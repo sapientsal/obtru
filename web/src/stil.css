@@ -173,3 +173,5 @@ select {
 .suchzeile input { min-height: 48px; }
 .stimme { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--rand); font-size: 14px; }
 .kurz { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
+input[type="range"] { min-height: 32px; padding: 0; border: none; background: transparent; accent-color: var(--gold); }
+label .leise { font-size: 12px; line-height: 1.35; }

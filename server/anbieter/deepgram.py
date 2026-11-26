@@ -18,11 +18,26 @@ ARTEN = {"StartOfTurn": BEGINN, "Update": ZWISCHEN, "EagerEndOfTurn": FAST_ENDE,
          "TurnResumed": WEITER, "EndOfTurn": ENDE}
 
 
-def adresse(voreilig: bool, sprache: str = "de") -> str:
+SCHWELLE_ENDE = (0.5, 0.9, 0.7)    # kleinster, größter, üblicher Wert
+SCHWELLE_FRUEH = (0.3, 0.9, 0.4)
+
+
+def begrenze(wert: float | None, grenzen: tuple[float, float, float]) -> float:
+    unten, oben, ueblich = grenzen
+    try:
+        return round(min(oben, max(unten, float(wert))), 2)
+    except (TypeError, ValueError):
+        return ueblich
+
+
+def adresse(voreilig: bool, schwelle_ende: float | None = None, schwelle_frueh: float | None = None,
+            sprache: str = "de") -> str:
+    """schwelle_ende: wie sicher das Satzende sein muss. schwelle_frueh: ab wann vorbereitet wird."""
+    ende = begrenze(schwelle_ende, SCHWELLE_ENDE)
     werte = {"model": MODELL, "encoding": "linear16", "sample_rate": ABTASTRATE_MIKROFON,
-             "language_hint": sprache}
+             "language_hint": sprache, "eot_threshold": ende}
     if voreilig:
-        werte["eager_eot_threshold"] = 0.5
+        werte["eager_eot_threshold"] = min(begrenze(schwelle_frueh, SCHWELLE_FRUEH), ende)
     return f"{ADRESSE}?{urlencode(werte)}"
 
 
@@ -37,8 +52,9 @@ def deute(nachricht: dict) -> Zuhoerereignis | None:
 
 
 class DeepgramZuhoerer:
-    def __init__(self, voreilig: bool = True):
-        self.voreilig = voreilig
+    def __init__(self, voreilig: bool = True, schwelle_ende: float | None = None,
+                 schwelle_frueh: float | None = None):
+        self.voreilig, self.schwelle_ende, self.schwelle_frueh = voreilig, schwelle_ende, schwelle_frueh
         self._leitung = None
 
     async def verbinde(self) -> None:
@@ -47,7 +63,8 @@ class DeepgramZuhoerer:
             raise AnbieterFehler("DEEPGRAM_API_KEY fehlt")
         try:
             self._leitung = await connect(
-                adresse(self.voreilig), additional_headers={"Authorization": f"Token {schluessel}"},
+                adresse(self.voreilig, self.schwelle_ende, self.schwelle_frueh),
+                additional_headers={"Authorization": f"Token {schluessel}"},
                 open_timeout=10,
             )
         except Exception as fehler:

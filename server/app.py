@@ -11,7 +11,7 @@ from server.kern import tuer as kern
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 
 def erlaubte_herkunft() -> list[str]:

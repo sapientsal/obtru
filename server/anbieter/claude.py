@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 
 import anthropic
+import httpx2
 
 from server.anbieter.form import AnbieterFehler
 
@@ -15,7 +16,13 @@ def kunde() -> anthropic.AsyncAnthropic:
     """Eine dauerhafte Verbindung spart bei jeder Antwort den Verbindungsaufbau."""
     global _kunde
     if _kunde is None:
-        _kunde = anthropic.AsyncAnthropic(max_retries=1, timeout=30.0)
+        # Üblich wäre: Verbindung nach 5 Sekunden Pause abbauen. Im Gespräch kostet der
+        # Neuaufbau bei jeder Antwort Zeit, deshalb bleibt sie zwei Minuten offen.
+        _kunde = anthropic.AsyncAnthropic(
+            max_retries=1, timeout=30.0,
+            http_client=anthropic.DefaultAsyncHttpxClient(limits=httpx2.Limits(
+                max_connections=100, max_keepalive_connections=20, keepalive_expiry=120.0)),
+        )
     return _kunde
 
 
@@ -24,6 +31,12 @@ class ClaudeDenker:
 
     def __init__(self, modell: str = MODELL):
         self.modell = modell
+
+    async def waerme(self) -> None:
+        try:
+            await kunde().models.list(limit=1)
+        except anthropic.APIError:
+            pass
 
     async def antworte(self, anweisung: str, verlauf: list[dict]) -> AsyncIterator[str]:
         try:

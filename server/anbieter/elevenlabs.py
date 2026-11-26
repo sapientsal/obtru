@@ -1,13 +1,24 @@
 """Sprechen mit ElevenLabs. Der Ton kommt stückweise, sobald er entsteht."""
 
+import asyncio
+import base64
+import json
 import os
 from collections.abc import AsyncIterator
+from contextlib import aclosing
+from urllib.parse import urlencode
 
 import httpx
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
 
 from server.anbieter.form import AnbieterFehler
+from server.anbieter.saetze import SATZENDE, in_saetze
 
 BASIS = "https://api.elevenlabs.io"
+BASIS_LAUFEND = "wss://api.elevenlabs.io"
+# Ab wie vielen Zeichen Ton erzeugt wird. Klein heißt früher Ton, groß heißt bessere Betonung.
+ZEICHEN_BIS_TON = [50, 90, 120, 160]
 ABTASTRATE = 24000
 MODELLE = ("eleven_flash_v2_5", "eleven_v4_turbo")
 _kunde: httpx.AsyncClient | None = None
@@ -17,7 +28,10 @@ def kunde() -> httpx.AsyncClient:
     """Dauerhafte Verbindung, damit nicht jeder Satz neu verbinden muss."""
     global _kunde
     if _kunde is None:
-        _kunde = httpx.AsyncClient(base_url=BASIS, timeout=httpx.Timeout(20.0, connect=5.0))
+        _kunde = httpx.AsyncClient(
+            base_url=BASIS, timeout=httpx.Timeout(20.0, connect=5.0),
+            limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=120.0),
+        )
     return _kunde
 
 
@@ -91,8 +105,10 @@ async def uebernimm(besitzer: str, stimme: str, name: str) -> str:
     return antwort.json().get("voice_id", stimme)
 
 
-class ElevenLabsSprecher:
-    name = "elevenlabs"
+class ElevenLabsSatzSprecher:
+    """Satzweise: Jeder fertige Satz wird einzeln in Ton verwandelt."""
+
+    name = "elevenlabs-satzweise"
     abtastrate = ABTASTRATE
 
     def __init__(self, stimme: str, modell: str = MODELLE[0]):
@@ -101,7 +117,7 @@ class ElevenLabsSprecher:
         self.stimme = stimme
         self.modell = modell
 
-    async def sprich(self, text: str) -> AsyncIterator[bytes]:
+    async def _satz(self, text: str) -> AsyncIterator[bytes]:
         paare = Paarbilder()
         try:
             async with kunde().stream(
@@ -118,3 +134,87 @@ class ElevenLabsSprecher:
                         yield ton
         except httpx.HTTPError as fehler:
             raise AnbieterFehler(f"ElevenLabs: {fehler}") from fehler
+
+    async def sprich(self, stuecke: AsyncIterator[str]) -> AsyncIterator[bytes]:
+        async with aclosing(in_saetze(stuecke)) as saetze:
+            async for satz in saetze:
+                async with aclosing(self._satz(satz)) as toene:
+                    async for ton in toene:
+                        yield ton
+
+
+def deute(nachricht: dict) -> tuple[bytes, bool]:
+    """Übersetzt eine Nachricht der laufenden Verbindung in (Ton, fertig)."""
+    if nachricht.get("error") or nachricht.get("code"):
+        raise AnbieterFehler(f"ElevenLabs: {nachricht.get('message') or nachricht.get('error')}")
+    ton = base64.b64decode(nachricht["audio"]) if nachricht.get("audio") else b""
+    return ton, bool(nachricht.get("isFinal"))
+
+
+class ElevenLabsSprecher:
+    """Laufend: Der Text geht an den Anbieter, während er entsteht.
+
+    Der Ton beginnt, sobald der erste kurze Satz fertig ist oder genug Zeichen
+    da sind. Die ganze Antwort ist ein Zusammenhang, das klingt natürlicher.
+    """
+
+    name = "elevenlabs-laufend"
+    abtastrate = ABTASTRATE
+
+    def __init__(self, stimme: str, modell: str = MODELLE[0]):
+        if modell not in MODELLE:
+            raise AnbieterFehler(f"Unbekanntes Stimmenmodell: {modell}")
+        self.stimme = stimme
+        self.modell = modell
+
+    def adresse(self) -> str:
+        werte = {"model_id": self.modell, "output_format": f"pcm_{ABTASTRATE}", "language_code": "de"}
+        return f"{BASIS_LAUFEND}/v1/text-to-speech/{self.stimme}/stream-input?{urlencode(werte)}"
+
+    async def _schreibe(self, leitung, stuecke: AsyncIterator[str]) -> None:
+        """Schickt den Text weiter. Nach dem ersten Satz wird sofort Ton verlangt."""
+        try:
+            await leitung.send(json.dumps({"text": " ", "generation_config": {"chunk_length_schedule": ZEICHEN_BIS_TON}}))
+            bisher, erster_satz_raus = "", False
+            async with aclosing(stuecke) as strom:
+                async for stueck in strom:
+                    if not stueck:
+                        continue
+                    bisher += stueck
+                    sofort = not erster_satz_raus and SATZENDE.search(bisher + " ") is not None
+                    erster_satz_raus = erster_satz_raus or sofort
+                    await leitung.send(json.dumps({"text": stueck, "flush": True} if sofort else {"text": stueck}))
+            await leitung.send(json.dumps({"text": ""}))
+        except ConnectionClosed:
+            pass
+        except BaseException:
+            await leitung.close()
+            raise
+
+    async def sprich(self, stuecke: AsyncIterator[str]) -> AsyncIterator[bytes]:
+        paare = Paarbilder()
+        try:
+            leitung = await connect(self.adresse(), additional_headers=kopf(), open_timeout=10, max_size=None)
+        except AnbieterFehler:
+            raise
+        except Exception as fehler:
+            raise AnbieterFehler(f"ElevenLabs nicht erreichbar: {fehler}") from fehler
+        schreiber = asyncio.create_task(self._schreibe(leitung, stuecke))
+        try:
+            async for roh in leitung:
+                ton, fertig = deute(json.loads(roh))
+                ton = paare.nimm(ton)
+                if ton:
+                    yield ton
+                if fertig:
+                    break
+            if schreiber.done() and not schreiber.cancelled() and schreiber.exception():
+                raise schreiber.exception()
+        except ConnectionClosed as fehler:
+            if schreiber.done() and not schreiber.cancelled() and schreiber.exception():
+                raise schreiber.exception() from None
+            if fehler.rcvd and fehler.rcvd.code not in (1000, 1001):
+                raise AnbieterFehler(f"ElevenLabs: Verbindung beendet ({fehler.rcvd.code} {fehler.rcvd.reason})") from fehler
+        finally:
+            schreiber.cancel()
+            await leitung.close()

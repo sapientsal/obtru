@@ -43,6 +43,10 @@ class FalscherDenker:
     def __init__(self, stuecke=("Guten Morgen. ", "Heute ist viel los."), uhr=None, dauer=0.0, fehler=None):
         self.stuecke, self.uhr, self.dauer, self.fehler = stuecke, uhr, dauer, fehler
         self.aufrufe = []
+        self.gewaermt = 0
+
+    async def waerme(self):
+        self.gewaermt += 1
 
     async def antworte(self, anweisung, verlauf):
         self.aufrufe.append((anweisung, list(verlauf)))
@@ -63,10 +67,13 @@ class FalscherSprecher:
         self.uhr, self.dauer, self.haengt = uhr, dauer, haengt
         self.saetze = []
 
-    async def sprich(self, text):
-        self.saetze.append(text)
-        if self.uhr:
-            self.uhr.zeit += self.dauer
-        yield f"<{text}>".encode()
-        if self.haengt is not None:
-            await self.haengt.wait()
+    async def sprich(self, stuecke):
+        from server.anbieter.saetze import in_saetze
+
+        async for text in in_saetze(stuecke):
+            self.saetze.append(text)
+            if self.uhr:
+                self.uhr.zeit += self.dauer
+            yield f"<{text}>".encode()
+            if self.haengt is not None:
+                await self.haengt.wait()

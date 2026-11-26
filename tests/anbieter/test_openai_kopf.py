@@ -34,3 +34,18 @@ async def test_antwort_kommt_stueckweise(monkeypatch):
 def test_modell_laesst_sich_in_coolify_aendern(monkeypatch):
     monkeypatch.setenv("OPENAI_MODELL", "anderes-modell")
     assert openai_kopf.modell() == "anderes-modell"
+
+
+async def test_waermen(monkeypatch):
+    aufrufe = []
+
+    class Modelle:
+        async def retrieve(self, name):
+            aufrufe.append(name)
+
+    kunde = Kunde()
+    kunde.models = Modelle()
+    monkeypatch.setattr(openai_kopf, "kunde", lambda: kunde)
+    monkeypatch.delenv("OPENAI_MODELL", raising=False)
+    await openai_kopf.OpenAIDenker().waerme()
+    assert aufrufe == [openai_kopf.STANDARD_MODELL]

@@ -28,11 +28,15 @@ def kopf(web, email="inhaber@nord.test"):
 def falsche_anbieter(monkeypatch):
     teile = {"zuhoerer": FalscherZuhoerer(), "denker": FalscherDenker(), "sprecher": FalscherSprecher()}
 
-    async def baue_sprecher(stimme, modell):
-        teile["wahl"] = (stimme, modell)
+    async def baue_sprecher(stimme, modell, laufend):
+        teile["wahl"] = (stimme, modell, laufend)
         return teile["sprecher"]
 
-    monkeypatch.setattr(anbieter, "baue_zuhoerer", lambda voreilig: teile["zuhoerer"])
+    def baue_zuhoerer(voreilig, schwelle_ende, schwelle_frueh):
+        teile["schwellen"] = (schwelle_ende, schwelle_frueh)
+        return teile["zuhoerer"]
+
+    monkeypatch.setattr(anbieter, "baue_zuhoerer", baue_zuhoerer)
     monkeypatch.setattr(anbieter, "baue_denker", lambda name: teile["denker"])
     monkeypatch.setattr(anbieter, "baue_sprecher", baue_sprecher)
     return teile
@@ -65,7 +69,8 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
     schluessel = anmelden(web)
     web.put("/sprache/lage", json={"text": "Ich warte auf WOBCOM."}, headers={"Authorization": f"Bearer {schluessel}"})
     with web.websocket_connect("/sprache/gespraech") as leitung:
-        leitung.send_json({"schluessel": schluessel, "kopf": "claude", "stimme": "s1", "voreilig": False})
+        leitung.send_json({"schluessel": schluessel, "kopf": "claude", "stimme": "s1", "voreilig": False,
+                           "laufend": False, "schwelle_ende": 0.6, "schwelle_frueh": 0.35})
         assert leitung.receive_json()["art"] == "bereit"
         leitung.send_bytes(b"\x00\x10" * 160)
         falsche_anbieter["zuhoerer"].sag(ENDE, "Worauf warte ich?")
@@ -78,7 +83,8 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
                 meldungen.append(__import__("json").loads(nachricht["text"]))
     assert ton == ["<Guten Morgen.>".encode(), "<Heute ist viel los.>".encode()]
     assert meldungen[-1]["antwort"] == "Guten Morgen. Heute ist viel los."
-    assert falsche_anbieter["wahl"] == ("s1", None)
+    assert falsche_anbieter["wahl"] == ("s1", None, False)
+    assert falsche_anbieter["schwellen"] == (0.6, 0.35)
     assert falsche_anbieter["zuhoerer"].ton == [b"\x00\x10" * 160]
     anweisung = falsche_anbieter["denker"].aufrufe[0][0]
     assert "Ich warte auf WOBCOM." in anweisung and "Assistent von inhaber nord" in anweisung
@@ -87,6 +93,7 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
     assert (eintrag["modul"], eintrag["aktion"]) == ("sprache", "antwort")
     assert eintrag["einzelheiten"]["frage"] == "Worauf warte ich?"
     assert eintrag["einzelheiten"]["voreilig"] is False
+    assert eintrag["einzelheiten"]["schwelle_ende"] == 0.6 and eintrag["einzelheiten"]["laufend"] is False
     firma = konten.finde_fuer_anmeldung("inhaber@nord.test")["firma_id"]
     assert verbrauch.stand(firma)["ki_aufrufe"]["wert"] == 1
 

@@ -90,14 +90,14 @@ def lage_speichern(eingabe: LageEingabe, konto: dict = Depends(aktuelles_konto))
     return {"status": "gespeichert"}
 
 
-def halte_fest(konto: dict, bericht: dict, voreilig: bool) -> None:
+def halte_fest(konto: dict, bericht: dict, einstellungen: dict) -> None:
     """Jede Antwort landet mit Text und Zeiten im Protokoll und im Verbrauch."""
     antwortzeit = bericht["schritte"].get("antwortzeit")
     protokolliere(
         konto["firma_id"], "sprache", "antwort", konto["id"],
         ergebnis="fehler" if bericht["fehler"] else "ok",
         dauer_ms=None if antwortzeit is None else int(antwortzeit * 1000),
-        einzelheiten={**bericht, "voreilig": voreilig},
+        einzelheiten={**bericht, **einstellungen},
     )
     buche_verbrauch(konto["firma_id"], ki_aufrufe=1)
 
@@ -123,17 +123,24 @@ async def gespraech(leitung: WebSocket) -> None:
     if await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "sprachminuten"):
         return await ende("Die Sprechzeit dieses Monats ist aufgebraucht")
 
-    voreilig = bool(start.get("voreilig", True))
+    einstellungen = {
+        "voreilig": bool(start.get("voreilig", True)),
+        "laufend": bool(start.get("laufend", True)),
+        "schwelle_ende": start.get("schwelle_ende"),
+        "schwelle_frueh": start.get("schwelle_frueh"),
+    }
+    voreilig = einstellungen["voreilig"]
     try:
         denker = anbieter.baue_denker(str(start.get("kopf") or "claude"))
-        sprecher = await anbieter.baue_sprecher(start.get("stimme"), start.get("stimmenmodell"))
-        zuhoerer = anbieter.baue_zuhoerer(voreilig)
+        sprecher = await anbieter.baue_sprecher(start.get("stimme"), start.get("stimmenmodell"),
+                                                einstellungen["laufend"])
+        zuhoerer = anbieter.baue_zuhoerer(voreilig, einstellungen["schwelle_ende"], einstellungen["schwelle_frueh"])
         await zuhoerer.verbinde()
     except anbieter.AnbieterFehler as fehler:
         return await ende(str(fehler))
 
     async def bei_antwort(bericht: dict) -> None:
-        await asyncio.to_thread(halte_fest, konto, bericht, voreilig)
+        await asyncio.to_thread(halte_fest, konto, bericht, einstellungen)
 
     ablauf = Gespraech(
         zuhoerer, denker, sprecher,
@@ -141,6 +148,7 @@ async def gespraech(leitung: WebSocket) -> None:
         sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig,
     )
     beginn = time.monotonic()
+    ablauf.waerme()
     aufgabe = asyncio.create_task(ablauf.laufe())
     await melde({"art": "bereit", "abtastrate_antwort": sprecher.abtastrate,
                  "abtastrate_mikrofon": anbieter.ABTASTRATE_MIKROFON})

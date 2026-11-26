@@ -35,6 +35,8 @@ async def test_sprecher_nimmt_gewaehlte_oder_erste_stimme(monkeypatch):
 
     monkeypatch.setattr(elevenlabs, "stimmen", stimmen)
     assert (await verzeichnis.baue_sprecher("meine", None)).stimme == "meine"
+    assert (await verzeichnis.baue_sprecher("meine", None)).name == "elevenlabs-laufend"
+    assert (await verzeichnis.baue_sprecher("meine", None, laufend=False)).name == "elevenlabs-satzweise"
     assert (await verzeichnis.baue_sprecher(None, "eleven_v4_turbo")).stimme == "erste"
     monkeypatch.setenv("ELEVENLABS_STIMME", "aus-coolify")
     assert (await verzeichnis.baue_sprecher(None, None)).stimme == "aus-coolify"
@@ -42,3 +44,4 @@ async def test_sprecher_nimmt_gewaehlte_oder_erste_stimme(monkeypatch):
 
 def test_zuhoerer():
     assert verzeichnis.baue_zuhoerer(voreilig=False).voreilig is False
+    assert verzeichnis.baue_zuhoerer(True, 0.6, 0.35).schwelle_frueh == 0.35

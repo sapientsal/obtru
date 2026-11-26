@@ -1,4 +1,4 @@
-from server.sprache.saetze import in_saetze, schneide
+from server.anbieter.saetze import in_saetze, schneide
 
 
 async def strom(*stuecke):

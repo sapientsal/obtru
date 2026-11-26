@@ -39,6 +39,8 @@ class Denker(Protocol):
     name: str
 
     def antworte(self, anweisung: str, verlauf: list[dict]) -> AsyncIterator[str]: ...
+    async def waerme(self) -> None:
+        """Hält die Verbindung zum Anbieter offen, damit die Antwort ohne Aufbau startet."""
 
 
 class Sprecher(Protocol):
@@ -47,7 +49,8 @@ class Sprecher(Protocol):
     name: str
     abtastrate: int
 
-    def sprich(self, text: str) -> AsyncIterator[bytes]: ...
+    def sprich(self, stuecke: AsyncIterator[str]) -> AsyncIterator[bytes]:
+        """Nimmt den Text, während er entsteht, und liefert den Ton, während er entsteht."""
 
 
 class AnbieterFehler(Exception):

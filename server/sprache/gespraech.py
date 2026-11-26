@@ -16,9 +16,9 @@ from dataclasses import dataclass, field
 from server.anbieter.tuer import BEGINN, ENDE, FAST_ENDE, WEITER, ZWISCHEN, Denker, Sprecher, Zuhoerer, Zuhoerereignis
 from server.sprache.lautstaerke import Sprechuhr
 from server.sprache.messung import Messung
-from server.sprache.saetze import in_saetze
 
 MAX_VERLAUF = 20
+WARM_NACH_SEKUNDEN = 20.0
 
 
 @dataclass
@@ -32,7 +32,8 @@ class Lauf:
     ende_erkannt: float | None = None
     erstes_wort: float | None = None
     erster_ton: float | None = None
-    gesprochen: list[str] = field(default_factory=list)
+    text: str = ""
+    gemeldet: str = ""
     vorbereitet: bool = False
 
 
@@ -55,6 +56,8 @@ class Gespraech:
         self.verlauf: list[dict] = []
         self.sprechuhr = Sprechuhr()
         self.lauf: Lauf | None = None
+        self._zuletzt_warm: float | None = None
+        self._nebenbei: set[asyncio.Task] = set()
 
     async def ton(self, daten: bytes) -> None:
         """Ton vom Mikrofon."""
@@ -74,6 +77,7 @@ class Gespraech:
             # Der Ton einer fertigen Antwort kann im Browser noch laufen, auch wenn der
             # Server längst alles geschickt hat. Deshalb geht "stopp" immer raus.
             await self.melde({"art": "stopp"})
+            self.waerme()
             if self.lauf and self.lauf.freigegeben.is_set():
                 await self._brich_ab(unterbrochen=True)
             await self.melde({"art": "hoert"})
@@ -113,28 +117,58 @@ class Gespraech:
         if unterbrochen:
             await self._schliesse_ab(lauf, abgebrochen=True)
 
-    async def _denke(self, lauf: Lauf, verlauf: list[dict]):
-        async for stueck in self.denker.antworte(self.anweisung, verlauf):
-            if lauf.erstes_wort is None:
-                lauf.erstes_wort = self.uhr()
+    def waerme(self) -> None:
+        """Hält die Verbindung zum Gesprächskopf offen. Läuft nebenher, blockiert nichts."""
+        jetzt = self.uhr()
+        if self._zuletzt_warm is not None and jetzt - self._zuletzt_warm < WARM_NACH_SEKUNDEN:
+            return
+        self._zuletzt_warm = jetzt
+        aufgabe = asyncio.create_task(self.denker.waerme())
+        self._nebenbei.add(aufgabe)
+        aufgabe.add_done_callback(self._nebenbei.discard)
+
+    async def _pumpe(self, lauf: Lauf, verlauf: list[dict], schlange: asyncio.Queue) -> None:
+        """Holt die Antwort des Gesprächskopfs. Startet sofort, ohne auf die Stimme zu warten."""
+        try:
+            async with aclosing(self.denker.antworte(self.anweisung, verlauf)) as strom:
+                async for stueck in strom:
+                    if lauf.erstes_wort is None:
+                        lauf.erstes_wort = self.uhr()
+                    lauf.text += stueck
+                    schlange.put_nowait(stueck)
+            schlange.put_nowait(None)
+        except Exception as fehler:
+            schlange.put_nowait(fehler)
+
+    @staticmethod
+    async def _lies(schlange: asyncio.Queue):
+        while (stueck := await schlange.get()) is not None:
+            if isinstance(stueck, Exception):
+                raise stueck
             yield stueck
+
+    async def _melde_text(self, lauf: Lauf) -> None:
+        if lauf.text.strip() != lauf.gemeldet:
+            lauf.gemeldet = lauf.text.strip()
+            await self.melde({"art": "antwort_text", "text": lauf.gemeldet})
 
     async def _antworte(self, lauf: Lauf) -> None:
         verlauf = self.verlauf + [{"role": "user", "content": lauf.frage}]
+        schlange: asyncio.Queue = asyncio.Queue()
+        pumpe = asyncio.create_task(self._pumpe(lauf, verlauf, schlange))
+        self._zuletzt_warm = self.uhr()
         try:
             # aclosing schließt die Verbindungen zu den Anbietern auch beim Abbrechen sofort.
-            async with aclosing(in_saetze(self._denke(lauf, verlauf))) as saetze:
-                async for satz in saetze:
-                    async with aclosing(self.sprecher.sprich(satz)) as toene:
-                        async for ton in toene:
-                            await lauf.freigegeben.wait()
-                            if lauf.erster_ton is None:
-                                lauf.erster_ton = self.uhr()
-                                await self.melde({"art": "spricht"})
-                            await self.sende_ton(ton)
+            async with aclosing(self.sprecher.sprich(self._lies(schlange))) as toene:
+                async for ton in toene:
                     await lauf.freigegeben.wait()
-                    lauf.gesprochen.append(satz)
-                    await self.melde({"art": "antwort_text", "text": satz})
+                    if lauf.erster_ton is None:
+                        lauf.erster_ton = self.uhr()
+                        await self.melde({"art": "spricht"})
+                    await self.sende_ton(ton)
+                    await self._melde_text(lauf)
+            await lauf.freigegeben.wait()
+            await self._melde_text(lauf)
         except asyncio.CancelledError:
             raise
         except Exception as fehler:
@@ -142,13 +176,15 @@ class Gespraech:
             await self.melde({"art": "fehler", "text": str(fehler)})
             await self._schliesse_ab(lauf, abgebrochen=True, fehler=str(fehler))
             return
+        finally:
+            pumpe.cancel()
         await self._schliesse_ab(lauf, abgebrochen=False)
 
     async def _schliesse_ab(self, lauf: Lauf, abgebrochen: bool, fehler: str = "") -> None:
         """Hält Frage und Antwort im Verlauf fest und meldet die Messwerte."""
         if self.lauf is lauf:
             self.lauf = None
-        antwort = " ".join(lauf.gesprochen)
+        antwort = lauf.text.strip() if lauf.erster_ton is not None else ""
         if antwort:
             self.verlauf += [{"role": "user", "content": lauf.frage}, {"role": "assistant", "content": antwort}]
             self.verlauf = self.verlauf[-MAX_VERLAUF:]

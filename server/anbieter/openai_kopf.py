@@ -3,6 +3,7 @@
 import os
 from collections.abc import AsyncIterator
 
+import httpx2
 import openai
 
 from server.anbieter.form import AnbieterFehler
@@ -15,7 +16,11 @@ _kunde: openai.AsyncOpenAI | None = None
 def kunde() -> openai.AsyncOpenAI:
     global _kunde
     if _kunde is None:
-        _kunde = openai.AsyncOpenAI(max_retries=1, timeout=30.0)
+        _kunde = openai.AsyncOpenAI(
+            max_retries=1, timeout=30.0,
+            http_client=openai.DefaultAsyncHttpxClient(limits=httpx2.Limits(
+                max_connections=100, max_keepalive_connections=20, keepalive_expiry=120.0)),
+        )
     return _kunde
 
 
@@ -25,6 +30,12 @@ def modell() -> str:
 
 class OpenAIDenker:
     name = "openai"
+
+    async def waerme(self) -> None:
+        try:
+            await kunde().models.retrieve(modell())
+        except openai.APIError:
+            pass
 
     async def antworte(self, anweisung: str, verlauf: list[dict]) -> AsyncIterator[str]:
         try:

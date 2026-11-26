@@ -26,8 +26,9 @@ def uebersicht() -> dict:
     }
 
 
-def baue_zuhoerer(voreilig: bool) -> Zuhoerer:
-    return DeepgramZuhoerer(voreilig=voreilig)
+def baue_zuhoerer(voreilig: bool, schwelle_ende: float | None = None,
+                  schwelle_frueh: float | None = None) -> Zuhoerer:
+    return DeepgramZuhoerer(voreilig, schwelle_ende, schwelle_frueh)
 
 
 def baue_denker(name: str) -> Denker:
@@ -39,11 +40,12 @@ def baue_denker(name: str) -> Denker:
     return bauart()
 
 
-async def baue_sprecher(stimme: str | None, modell: str | None) -> Sprecher:
+async def baue_sprecher(stimme: str | None, modell: str | None, laufend: bool = True) -> Sprecher:
     stimme = stimme or os.environ.get("ELEVENLABS_STIMME", "").strip()
     if not stimme:
         auswahl = await elevenlabs.stimmen()
         if not auswahl:
             raise AnbieterFehler("Im ElevenLabs-Konto ist keine Stimme vorhanden")
         stimme = auswahl[0]["id"]
-    return elevenlabs.ElevenLabsSprecher(stimme, modell or elevenlabs.MODELLE[0])
+    bauart = elevenlabs.ElevenLabsSprecher if laufend else elevenlabs.ElevenLabsSatzSprecher
+    return bauart(stimme, modell or elevenlabs.MODELLE[0])

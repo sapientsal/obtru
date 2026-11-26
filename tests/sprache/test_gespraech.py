@@ -47,7 +47,9 @@ async def test_frage_wird_satzweise_beantwortet_und_gemerkt():
     await a.sag(ENDE, "Was ist heute wichtig?")
     await a.warte()
     assert a.ton == ["<Guten Morgen.>".encode(), "<Heute ist viel los.>".encode()]
-    assert a.arten() == ["stopp", "hoert", "gehoert", "gehoert", "denkt", "spricht", "antwort_text", "antwort_text", "antwort_fertig"]
+    assert a.arten()[:6] == ["stopp", "hoert", "gehoert", "gehoert", "denkt", "spricht"]
+    assert a.arten()[-1] == "antwort_fertig"
+    assert a.meldungen[-2] == {"art": "antwort_text", "text": "Guten Morgen. Heute ist viel los."}
     assert a.gespraech.verlauf == [
         {"role": "user", "content": "Was ist heute wichtig?"},
         {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."},
@@ -66,7 +68,7 @@ async def test_zweite_frage_kennt_die_erste():
 
 
 async def test_antwortzeit_wird_ab_dem_letzten_gesprochenen_ton_gemessen():
-    a = Aufbau(dauer=0.5)
+    a = Aufbau(dauer=0.5, stuecke=("Guten Morgen.",))
     a.sprecher.dauer = 0.1
     laut = bytes([0, 40]) * 160
     await a.gespraech.ton(laut)            # zuletzt gesprochen bei 100.0
@@ -88,8 +90,37 @@ async def test_reinreden_stoppt_die_antwort_sofort():
     assert a.gespraech.lauf is None
     assert "stopp" in a.arten()
     assert a.berichte[0]["abgebrochen"] is True
-    assert len(a.ton) == 1
-    assert a.gespraech.verlauf == []       # nichts fertig gesprochen, also nichts gemerkt
+    assert len(a.ton) == 1                 # danach kommt kein Ton mehr
+    assert a.gespraech.verlauf[0]["content"] == "Erzähl mir alles."
+
+
+async def test_abbruch_vor_dem_ersten_ton_wird_nicht_gemerkt():
+    a = Aufbau(stuecke=("Ein Satz ohne Ende",))
+    a.denker.dauer = 0
+    hold = asyncio.Event()
+
+    async def haenge(anweisung, verlauf):
+        await hold.wait()
+        yield "nie"
+
+    a.denker.antworte = haenge
+    await a.sag(ENDE, "Frage?")
+    await asyncio.sleep(0)
+    await a.sag(BEGINN)
+    assert a.ton == [] and a.gespraech.verlauf == []
+    assert a.berichte[0]["abgebrochen"] is True and a.berichte[0]["antwort"] == ""
+
+
+async def test_beim_sprechbeginn_wird_die_verbindung_gewaermt_aber_nicht_staendig():
+    a = Aufbau()
+    await a.sag(BEGINN)
+    await a.sag(BEGINN)
+    await asyncio.sleep(0)
+    assert a.denker.gewaermt == 1
+    a.uhr.zeit += 30
+    await a.sag(BEGINN)
+    await asyncio.sleep(0)
+    assert a.denker.gewaermt == 2
 
 
 async def test_voreilig_bereitet_vor_und_gibt_erst_beim_sicheren_ende_frei():

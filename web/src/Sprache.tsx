@@ -33,6 +33,9 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   const [stimme, setStimme] = useState("");
   const [modell, setModell] = useState("");
   const [voreilig, setVoreilig] = useState(true);
+  const [laufend, setLaufend] = useState(true);
+  const [schwelleEnde, setSchwelleEnde] = useState(0.7);
+  const [schwelleFrueh, setSchwelleFrueh] = useState(0.4);
   const [lage, setLage] = useState("");
   const [lageStand, setLageStand] = useState("");
   const leitung = useRef<WebSocket | null>(null);
@@ -68,7 +71,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       setZustand("denkt");
       setGesagt("");
     } else if (meldung.art === "spricht") setZustand("spricht");
-    else if (meldung.art === "antwort_text") setGesagt((bisher) => `${bisher} ${meldung.text ?? ""}`.trim());
+    else if (meldung.art === "antwort_text") setGesagt(meldung.text ?? "");
     else if (meldung.art === "stopp") lautsprecher.current?.stopp();
     else if (meldung.art === "antwort_fertig") {
       setAntworten((bisher) => [meldung as Antwort, ...bisher].slice(0, 30));
@@ -84,7 +87,8 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       neu.binaryType = "arraybuffer";
       leitung.current = neu;
       neu.onopen = () => neu.send(JSON.stringify({
-        schluessel, kopf, stimme: stimme || null, stimmenmodell: modell || null, voreilig,
+        schluessel, kopf, stimme: stimme || null, stimmenmodell: modell || null, voreilig, laufend,
+        schwelle_ende: schwelleEnde, schwelle_frueh: schwelleFrueh,
       }));
       neu.onmessage = (ereignis) => {
         if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data));
@@ -182,9 +186,25 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
             </select>
           </label>
           <label className="haken">
+            <input type="checkbox" checked={laufend} onChange={(e) => setLaufend(e.target.checked)} disabled={laeuft} />
+            Stimme laufend starten, statt auf den fertigen Satz zu warten
+          </label>
+          <label>Satzende erkennen: {schwelleEnde.toFixed(2).replace(".", ",")}
+            <input type="range" min={0.5} max={0.9} step={0.05} value={schwelleEnde} disabled={laeuft}
+              onChange={(e) => setSchwelleEnde(Number(e.target.value))} />
+            <span className="leise">Links: antwortet schneller, fällt dir bei Denkpausen eher ins Wort. Rechts: wartet länger ab.</span>
+          </label>
+          <label className="haken">
             <input type="checkbox" checked={voreilig} onChange={(e) => setVoreilig(e.target.checked)} disabled={laeuft} />
             Antwort schon vorbereiten, wenn das Satzende wahrscheinlich ist
           </label>
+          {voreilig && (
+            <label>Früh vorbereiten ab: {Math.min(schwelleFrueh, schwelleEnde).toFixed(2).replace(".", ",")}
+              <input type="range" min={0.3} max={0.9} step={0.05} value={Math.min(schwelleFrueh, schwelleEnde)} disabled={laeuft}
+                onChange={(e) => setSchwelleFrueh(Number(e.target.value))} />
+              <span className="leise">Links: denkt früher mit, verwirft öfter umsonst (kostet etwas mehr). Rechts: denkt später mit.</span>
+            </label>
+          )}
           {uebersicht && (!uebersicht.zuhoeren.bereit || !uebersicht.sprechen.bereit) && (
             <p className="fehler">Es fehlt ein Schlüssel für Zuhören oder Sprechen in Coolify.</p>
           )}

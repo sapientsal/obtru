@@ -6,6 +6,11 @@ from server.anbieter.form import AnbieterFehler
 from tests.anbieter.hilfe import sammle
 
 
+async def text(*stuecke):
+    for stueck in stuecke:
+        yield stueck
+
+
 def test_ton_wird_nur_in_ganzen_paaren_weitergegeben():
     paare = elevenlabs.Paarbilder()
     assert paare.nimm(b"\x01\x02\x03") == b"\x01\x02"
@@ -45,7 +50,7 @@ def anbieter(monkeypatch):
 
 
 async def test_sprechen_schickt_text_und_liefert_ton(anbieter):
-    ton = b"".join(await sammle(elevenlabs.ElevenLabsSprecher("v1").sprich("Hallo")))
+    ton = b"".join(await sammle(elevenlabs.ElevenLabsSatzSprecher("v1").sprich(text("Hal", "lo."))))
     assert ton == b"\x01\x02\x03\x04"
     assert anbieter["pfad"] == "/v1/text-to-speech/v1/stream"
     assert anbieter["format"] == "pcm_24000"
@@ -55,7 +60,7 @@ async def test_sprechen_schickt_text_und_liefert_ton(anbieter):
 
 async def test_fehler_vom_anbieter_wird_gemeldet(anbieter):
     with pytest.raises(AnbieterFehler, match="401"):
-        await sammle(elevenlabs.ElevenLabsSprecher("kaputt").sprich("Hallo"))
+        await sammle(elevenlabs.ElevenLabsSatzSprecher("kaputt").sprich(text("Hallo.")))
 
 
 async def test_stimmen_liste(anbieter):
@@ -81,3 +86,64 @@ async def test_bibliothek_durchsuchen_und_stimme_uebernehmen(anbieter):
     assert b'"new_name":"Lena"' in anbieter["inhalt"].replace(b" ", b"")
     with pytest.raises(AnbieterFehler, match="402"):
         await elevenlabs.uebernimm("p9", "b9", "X")
+
+
+def test_nachricht_der_laufenden_verbindung():
+    import base64
+
+    assert elevenlabs.deute({"audio": base64.b64encode(b"\x01\x02").decode()}) == (b"\x01\x02", False)
+    assert elevenlabs.deute({"audio": None, "isFinal": True}) == (b"", True)
+    with pytest.raises(AnbieterFehler, match="Stimme unbekannt"):
+        elevenlabs.deute({"error": "voice_not_found", "message": "Stimme unbekannt"})
+
+
+class Leitung:
+    """Nachgebaute laufende Verbindung: merkt sich Gesendetes, liefert zwei Stücke Ton."""
+
+    def __init__(self):
+        import asyncio
+
+        self.gesendet, self.zu = [], False
+        self.schlange = asyncio.Queue()
+
+    async def send(self, roh):
+        import base64
+        import json
+
+        nachricht = json.loads(roh)
+        self.gesendet.append(nachricht)
+        if nachricht.get("flush"):
+            self.schlange.put_nowait(json.dumps({"audio": base64.b64encode(b"\x01\x02").decode()}))
+        if nachricht["text"] == "":
+            self.schlange.put_nowait(json.dumps({"audio": base64.b64encode(b"\x03\x04").decode()}))
+            self.schlange.put_nowait(json.dumps({"isFinal": True}))
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        return await self.schlange.get()
+
+    async def close(self):
+        self.zu = True
+
+
+async def test_laufend_schickt_text_stueckweise_und_verlangt_nach_dem_ersten_satz_sofort_ton(monkeypatch):
+    leitung, gesehen = Leitung(), {}
+
+    async def connect(adresse, **werte):
+        gesehen["adresse"], gesehen["kopf"] = adresse, werte["additional_headers"]
+        return leitung
+
+    monkeypatch.setattr(elevenlabs, "connect", connect)
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "geheim")
+    sprecher = elevenlabs.ElevenLabsSprecher("v1", "eleven_v4_turbo")
+    ton = await sammle(sprecher.sprich(text("Klar", ". ", "Dein Termin ", "ist um zwei.")))
+    assert ton == [b"\x01\x02", b"\x03\x04"]
+    assert gesehen["adresse"].startswith("wss://api.elevenlabs.io/v1/text-to-speech/v1/stream-input?")
+    assert "model_id=eleven_v4_turbo" in gesehen["adresse"] and "output_format=pcm_24000" in gesehen["adresse"]
+    assert gesehen["kopf"] == {"xi-api-key": "geheim"}
+    assert leitung.gesendet[0]["generation_config"]["chunk_length_schedule"][0] == 50
+    assert [n.get("flush", False) for n in leitung.gesendet[1:]] == [False, True, False, False, False]
+    assert leitung.gesendet[-1] == {"text": ""}
+    assert leitung.zu

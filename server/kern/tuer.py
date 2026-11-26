@@ -9,10 +9,10 @@ from server.kern.protokoll import protokolliere
 from server.kern.verbrauch import buche as buche_verbrauch
 from server.kern.verbrauch import grenze_erreicht
 from server.kern.wege import router
-from server.kern.zugang import aktuelles_konto, braucht_rolle
+from server.kern.zugang import aktuelles_konto, braucht_rolle, konto_aus_schluessel
 
 __all__ = [
-    "aktuelles_konto", "braucht_rolle", "buche_verbrauch", "firmen_verbindung",
+    "aktuelles_konto", "braucht_rolle", "konto_aus_schluessel", "buche_verbrauch", "firmen_verbindung",
     "grenze_erreicht", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden",
 ]
 

@@ -1,0 +1,107 @@
+"""Der Sprach-Dienst über seine Adressen, mit nachgebauten Anbietern."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server.anbieter import tuer as anbieter
+from server.anbieter.tuer import ENDE
+from server.app import app
+from server.kern import firmen, konten, verbrauch
+from tests.sprache.hilfe import FalscherDenker, FalscherSprecher, FalscherZuhoerer
+
+
+@pytest.fixture
+def web(personen):
+    return TestClient(app)
+
+
+def anmelden(web, email="inhaber@nord.test"):
+    antwort = web.post("/anmelden", json={"email": email, "passwort": "ein-langes-passwort"})
+    return antwort.json()["schluessel"]
+
+
+def kopf(web, email="inhaber@nord.test"):
+    return {"Authorization": f"Bearer {anmelden(web, email)}"}
+
+
+@pytest.fixture
+def falsche_anbieter(monkeypatch):
+    teile = {"zuhoerer": FalscherZuhoerer(), "denker": FalscherDenker(), "sprecher": FalscherSprecher()}
+
+    async def baue_sprecher(stimme, modell):
+        teile["wahl"] = (stimme, modell)
+        return teile["sprecher"]
+
+    monkeypatch.setattr(anbieter, "baue_zuhoerer", lambda voreilig: teile["zuhoerer"])
+    monkeypatch.setattr(anbieter, "baue_denker", lambda name: teile["denker"])
+    monkeypatch.setattr(anbieter, "baue_sprecher", baue_sprecher)
+    return teile
+
+
+def test_lage_speichern_und_lesen(web):
+    ich = kopf(web)
+    assert web.get("/sprache/lage", headers=ich).json() == {"text": ""}
+    assert web.put("/sprache/lage", json={"text": "Ich warte auf den Vertrag."}, headers=ich).status_code == 200
+    assert web.get("/sprache/lage", headers=ich).json() == {"text": "Ich warte auf den Vertrag."}
+    assert web.get("/sprache/lage", headers=kopf(web, "inhaber@sued.test")).json() == {"text": ""}
+    assert web.put("/sprache/lage", json={"text": "x" * 6001}, headers=ich).status_code == 422
+
+
+def test_anbieter_uebersicht_braucht_anmeldung_und_zeigt_keine_schluessel(web, monkeypatch):
+    monkeypatch.setenv("DEEPGRAM_API_KEY", "sehr-geheim")
+    assert web.get("/sprache/anbieter").status_code == 401
+    antwort = web.get("/sprache/anbieter", headers=kopf(web))
+    assert antwort.json()["zuhoeren"]["bereit"] is True
+    assert "sehr-geheim" not in antwort.text
+
+
+def test_gespraech_ohne_anmeldung_wird_abgewiesen(web, falsche_anbieter):
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": "erfunden"})
+        assert leitung.receive_json() == {"art": "fehler", "text": "Nicht angemeldet"}
+
+
+def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
+    schluessel = anmelden(web)
+    web.put("/sprache/lage", json={"text": "Ich warte auf WOBCOM."}, headers={"Authorization": f"Bearer {schluessel}"})
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": schluessel, "kopf": "claude", "stimme": "s1", "voreilig": False})
+        assert leitung.receive_json()["art"] == "bereit"
+        leitung.send_bytes(b"\x00\x10" * 160)
+        falsche_anbieter["zuhoerer"].sag(ENDE, "Worauf warte ich?")
+        meldungen, ton = [], []
+        while not meldungen or meldungen[-1]["art"] != "antwort_fertig":
+            nachricht = leitung.receive()
+            if nachricht.get("bytes"):
+                ton.append(nachricht["bytes"])
+            else:
+                meldungen.append(__import__("json").loads(nachricht["text"]))
+    assert ton == ["<Guten Morgen.>".encode(), "<Heute ist viel los.>".encode()]
+    assert meldungen[-1]["antwort"] == "Guten Morgen. Heute ist viel los."
+    assert falsche_anbieter["wahl"] == ("s1", None)
+    assert falsche_anbieter["zuhoerer"].ton == [b"\x00\x10" * 160]
+    anweisung = falsche_anbieter["denker"].aufrufe[0][0]
+    assert "Ich warte auf WOBCOM." in anweisung and "Assistent von inhaber nord" in anweisung
+
+    eintrag = web.get("/protokoll", headers={"Authorization": f"Bearer {schluessel}"}).json()[0]
+    assert (eintrag["modul"], eintrag["aktion"]) == ("sprache", "antwort")
+    assert eintrag["einzelheiten"]["frage"] == "Worauf warte ich?"
+    assert eintrag["einzelheiten"]["voreilig"] is False
+    firma = konten.finde_fuer_anmeldung("inhaber@nord.test")["firma_id"]
+    assert verbrauch.stand(firma)["ki_aufrufe"]["wert"] == 1
+
+
+def test_aufgebrauchte_sprechzeit_sperrt_das_gespraech(web, falsche_anbieter, db):
+    firma = firmen.lege_firma_an("Kleine Firma", grenze_sprachminuten=1)
+    konten.lege_konto_an(firma, "a@klein.test", "A", "inhaber", "ein-langes-passwort")
+    verbrauch.buche(firma, sprachminuten=1)
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": anmelden(web, "a@klein.test")})
+        assert "aufgebraucht" in leitung.receive_json()["text"]
+
+
+def test_fehlender_anbieter_wird_gemeldet(web, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": anmelden(web)})
+        assert "ANTHROPIC_API_KEY fehlt" in leitung.receive_json()["text"]

@@ -8,9 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from server.freigaben import tuer as freigaben
 from server.kern import tuer as kern
+from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -44,6 +45,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(kern.router)
     app.include_router(freigaben.router)
     app.include_router(werkzeuge.router)
+    app.include_router(sprache.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

@@ -33,6 +33,14 @@ def aktuelles_konto(schluessel: str = Depends(schluessel_aus_kopf)) -> dict:
     return konto
 
 
+def konto_aus_schluessel(schluessel: str) -> dict | None:
+    """Für Verbindungen ohne Kopfzeile (Sprach-Dienst). None, wenn kein Zugang."""
+    try:
+        return aktuelles_konto(schluessel)
+    except HTTPException:
+        return None
+
+
 def braucht_rolle(*rollen: str):
     """Für Wege, die nur bestimmte Rollen benutzen dürfen."""
 

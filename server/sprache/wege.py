@@ -1,0 +1,132 @@
+"""Die Adressen des Sprach-Dienstes.
+
+/sprache/gespraech ist eine Dauerverbindung: Der Browser schickt Ton vom
+Mikrofon (rohe 16-Bit-Werte, 16.000 pro Sekunde), der Server schickt Ton der
+Antwort und kurze Meldungen zurück.
+"""
+
+import asyncio
+import json
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+
+from server.anbieter import tuer as anbieter
+from server.kern.tuer import (
+    aktuelles_konto, buche_verbrauch, grenze_erreicht, konto_aus_schluessel, protokolliere,
+)
+from server.sprache import anweisung, lage
+from server.sprache.gespraech import Gespraech
+
+router = APIRouter(prefix="/sprache")
+MAX_DAUER_SEKUNDEN = 20 * 60
+
+
+class LageEingabe(BaseModel):
+    text: str
+
+
+@router.get("/anbieter")
+def anbieter_uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
+    return anbieter.uebersicht()
+
+
+@router.get("/stimmen")
+async def stimmen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
+    try:
+        return await anbieter.stimmen()
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(502, str(fehler)) from None
+
+
+@router.get("/lage")
+def lage_lesen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    return {"text": lage.lies(konto)}
+
+
+@router.put("/lage")
+def lage_speichern(eingabe: LageEingabe, konto: dict = Depends(aktuelles_konto)) -> dict:
+    try:
+        lage.speichere(konto, eingabe.text)
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    return {"status": "gespeichert"}
+
+
+def halte_fest(konto: dict, bericht: dict, voreilig: bool) -> None:
+    """Jede Antwort landet mit Text und Zeiten im Protokoll und im Verbrauch."""
+    antwortzeit = bericht["schritte"].get("antwortzeit")
+    protokolliere(
+        konto["firma_id"], "sprache", "antwort", konto["id"],
+        ergebnis="fehler" if bericht["fehler"] else "ok",
+        dauer_ms=None if antwortzeit is None else int(antwortzeit * 1000),
+        einzelheiten={**bericht, "voreilig": voreilig},
+    )
+    buche_verbrauch(konto["firma_id"], ki_aufrufe=1)
+
+
+@router.websocket("/gespraech")
+async def gespraech(leitung: WebSocket) -> None:
+    await leitung.accept()
+
+    async def melde(meldung: dict) -> None:
+        await leitung.send_text(json.dumps(meldung, ensure_ascii=False))
+
+    async def ende(grund: str) -> None:
+        await melde({"art": "fehler", "text": grund})
+        await leitung.close()
+
+    try:
+        start = json.loads(await asyncio.wait_for(leitung.receive_text(), timeout=10))
+    except Exception:
+        return await leitung.close()
+    konto = await asyncio.to_thread(konto_aus_schluessel, str(start.get("schluessel", "")))
+    if konto is None:
+        return await ende("Nicht angemeldet")
+    if await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "sprachminuten"):
+        return await ende("Die Sprechzeit dieses Monats ist aufgebraucht")
+
+    voreilig = bool(start.get("voreilig", True))
+    try:
+        denker = anbieter.baue_denker(str(start.get("kopf") or "claude"))
+        sprecher = await anbieter.baue_sprecher(start.get("stimme"), start.get("stimmenmodell"))
+        zuhoerer = anbieter.baue_zuhoerer(voreilig)
+        await zuhoerer.verbinde()
+    except anbieter.AnbieterFehler as fehler:
+        return await ende(str(fehler))
+
+    async def bei_antwort(bericht: dict) -> None:
+        await asyncio.to_thread(halte_fest, konto, bericht, voreilig)
+
+    ablauf = Gespraech(
+        zuhoerer, denker, sprecher,
+        anweisung.baue(konto["name"], await asyncio.to_thread(lage.lies, konto)),
+        sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig,
+    )
+    beginn = time.monotonic()
+    aufgabe = asyncio.create_task(ablauf.laufe())
+    await melde({"art": "bereit", "abtastrate_antwort": sprecher.abtastrate,
+                 "abtastrate_mikrofon": anbieter.ABTASTRATE_MIKROFON})
+    try:
+        while time.monotonic() - beginn < MAX_DAUER_SEKUNDEN and not aufgabe.done():
+            nachricht = await leitung.receive()
+            if nachricht["type"] == "websocket.disconnect":
+                break
+            if nachricht.get("bytes"):
+                await ablauf.ton(nachricht["bytes"])
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        await zuhoerer.schliesse()
+        aufgabe.cancel()
+        try:
+            await aufgabe
+        except (asyncio.CancelledError, Exception):
+            pass
+        minuten = round((time.monotonic() - beginn) / 60, 2)
+        await asyncio.to_thread(buche_verbrauch, konto["firma_id"], minuten)
+        try:
+            await leitung.close()
+        except RuntimeError:
+            pass

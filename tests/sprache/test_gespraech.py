@@ -1,0 +1,161 @@
+import asyncio
+
+import pytest
+
+from server.anbieter.tuer import BEGINN, ENDE, FAST_ENDE, WEITER, ZWISCHEN, Zuhoerereignis
+from server.sprache.gespraech import Gespraech
+from tests.sprache.hilfe import FalscherDenker, FalscherSprecher, FalscherZuhoerer, Uhr
+
+
+class Aufbau:
+    def __init__(self, voreilig=False, **denker):
+        self.uhr = Uhr()
+        self.ton, self.meldungen, self.berichte = [], [], []
+        self.denker = FalscherDenker(uhr=self.uhr, **denker)
+        self.sprecher = FalscherSprecher(uhr=self.uhr)
+        self.gespraech = Gespraech(
+            FalscherZuhoerer(), self.denker, self.sprecher, "Anweisung",
+            sende_ton=self._ton, melde=self._melde, bei_antwort=self._bericht,
+            voreilig=voreilig, uhr=self.uhr,
+        )
+
+    async def _ton(self, daten):
+        self.ton.append(daten)
+
+    async def _melde(self, meldung):
+        self.meldungen.append(meldung)
+
+    async def _bericht(self, bericht):
+        self.berichte.append(bericht)
+
+    async def sag(self, art, text=""):
+        await self.gespraech.verarbeite(Zuhoerereignis(art, text))
+
+    async def warte(self):
+        while self.gespraech.lauf and self.gespraech.lauf.aufgabe and not self.gespraech.lauf.aufgabe.done():
+            await asyncio.sleep(0)
+        await asyncio.sleep(0)
+
+    def arten(self):
+        return [meldung["art"] for meldung in self.meldungen]
+
+
+async def test_frage_wird_satzweise_beantwortet_und_gemerkt():
+    a = Aufbau()
+    await a.sag(BEGINN)
+    await a.sag(ZWISCHEN, "Was ist")
+    await a.sag(ENDE, "Was ist heute wichtig?")
+    await a.warte()
+    assert a.ton == ["<Guten Morgen.>".encode(), "<Heute ist viel los.>".encode()]
+    assert a.arten() == ["hoert", "gehoert", "gehoert", "denkt", "spricht", "antwort_text", "antwort_text", "antwort_fertig"]
+    assert a.gespraech.verlauf == [
+        {"role": "user", "content": "Was ist heute wichtig?"},
+        {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."},
+    ]
+    assert a.berichte[0]["abgebrochen"] is False and a.berichte[0]["kopf"] == "probe"
+
+
+async def test_zweite_frage_kennt_die_erste():
+    a = Aufbau()
+    await a.sag(ENDE, "Erste Frage?")
+    await a.warte()
+    await a.sag(ENDE, "Zweite Frage?")
+    await a.warte()
+    assert [n["content"] for n in a.denker.aufrufe[1][1]] == [
+        "Erste Frage?", "Guten Morgen. Heute ist viel los.", "Zweite Frage?"]
+
+
+async def test_antwortzeit_wird_ab_dem_letzten_gesprochenen_ton_gemessen():
+    a = Aufbau(dauer=0.5)
+    a.sprecher.dauer = 0.1
+    laut = bytes([0, 40]) * 160
+    await a.gespraech.ton(laut)            # zuletzt gesprochen bei 100.0
+    a.uhr.zeit = 100.3                     # Ende erkannt nach 0,3 s
+    await a.sag(ENDE, "Frage?")
+    await a.warte()
+    assert a.berichte[0]["schritte"] == {
+        "ende_erkennen": 0.3, "denken": 0.5, "stimme": 0.1, "antwortzeit": 0.9}
+
+
+async def test_reinreden_stoppt_die_antwort_sofort():
+    a = Aufbau()
+    a.sprecher.haengt = asyncio.Event()    # die Stimme ist mitten im ersten Satz
+    await a.sag(ENDE, "Erzähl mir alles.")
+    for _ in range(10):
+        await asyncio.sleep(0)
+    assert len(a.ton) == 1
+    await a.sag(BEGINN)
+    assert a.gespraech.lauf is None
+    assert "stopp" in a.arten()
+    assert a.berichte[0]["abgebrochen"] is True
+    assert len(a.ton) == 1
+    assert a.gespraech.verlauf == []       # nichts fertig gesprochen, also nichts gemerkt
+
+
+async def test_voreilig_bereitet_vor_und_gibt_erst_beim_sicheren_ende_frei():
+    a = Aufbau(voreilig=True)
+    await a.sag(FAST_ENDE, "Wann ist mein Termin?")
+    for _ in range(10):
+        await asyncio.sleep(0)
+    assert len(a.denker.aufrufe) == 1      # denkt schon
+    assert a.ton == []                     # aber noch nichts zu hören
+    await a.sag(ENDE, "Wann ist mein Termin?")
+    await a.warte()
+    assert len(a.denker.aufrufe) == 1      # dieselbe Antwort, nicht neu gedacht
+    assert len(a.ton) == 2
+    assert a.berichte[0]["vorbereitet"] is True
+    assert a.berichte[0]["schritte"]["denken"] >= 0
+
+
+async def test_voreilig_wird_verworfen_wenn_der_mensch_weiterspricht():
+    a = Aufbau(voreilig=True)
+    await a.sag(FAST_ENDE, "Wann ist")
+    await a.sag(WEITER)
+    assert a.gespraech.lauf is None
+    await a.sag(ENDE, "Wann ist mein Termin morgen?")
+    await a.warte()
+    assert a.denker.aufrufe[-1][1][-1]["content"] == "Wann ist mein Termin morgen?"
+    assert a.gespraech.verlauf[0]["content"] == "Wann ist mein Termin morgen?"
+    assert len(a.berichte) == 1
+
+
+async def test_voreilig_mit_anderem_endtext_denkt_neu():
+    a = Aufbau(voreilig=True)
+    await a.sag(FAST_ENDE, "Wann ist mein")
+    await a.sag(ENDE, "Wann ist mein Termin?")
+    await a.warte()
+    assert a.berichte[0]["frage"] == "Wann ist mein Termin?" and a.berichte[0]["vorbereitet"] is False
+
+
+async def test_ohne_voreilig_wird_nichts_vorbereitet():
+    a = Aufbau(voreilig=False)
+    await a.sag(FAST_ENDE, "Wann ist mein Termin?")
+    assert a.gespraech.lauf is None
+
+
+async def test_fehler_des_anbieters_wird_gemeldet_statt_zu_schweigen():
+    a = Aufbau(fehler=RuntimeError("Anbieter nicht erreichbar"))
+    await a.sag(ENDE, "Frage?")
+    await a.warte()
+    assert {"art": "fehler", "text": "Anbieter nicht erreichbar"} in a.meldungen
+    assert a.berichte[0]["fehler"] == "Anbieter nicht erreichbar"
+
+
+async def test_leeres_ende_wird_uebergangen():
+    a = Aufbau()
+    await a.sag(ENDE, "  ")
+    assert a.gespraech.lauf is None and a.meldungen == []
+
+
+async def test_laufe_liest_ereignisse_bis_der_zuhoerer_schliesst():
+    a = Aufbau()
+    zuhoerer = a.gespraech.zuhoerer
+    zuhoerer.sag(ENDE, "Frage?")
+    aufgabe = asyncio.create_task(a.gespraech.laufe())
+    for _ in range(20):
+        await asyncio.sleep(0)
+    await zuhoerer.schliesse()
+    await aufgabe
+    assert len(a.berichte) == 1
+    await a.gespraech.ton(b"\x00\x00")
+    assert zuhoerer.ton == [b"\x00\x00"]

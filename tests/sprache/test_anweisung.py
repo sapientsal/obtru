@@ -5,7 +5,9 @@ def test_anweisung_enthaelt_name_lage_und_regeln():
     text = baue("Salem", "Wartet auf den Vertrag.")
     assert "Assistent von Salem" in text
     assert text.endswith("Lage:\nWartet auf den Vertrag.")
-    assert "rate nie" in text and "nach \nFreigabe" not in text and "Freigabe" in text
+    assert "rate nie" in text and "Freigabe" in text
+    assert "Sprich Salem nicht ständig mit Namen an" in text
+    assert "zwei bis fünf Wörtern" in text
 
 
 def test_ohne_lage():

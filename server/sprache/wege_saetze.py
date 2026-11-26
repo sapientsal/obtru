@@ -51,6 +51,16 @@ async def testlauf_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
         raise HTTPException(409, str(fehler)) from None
 
 
+@router.post("/testreihen", dependencies=[Depends(nur_im_test)])
+async def testreihe_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Probiert die Regler automatisch durch, ausgehend von der gemerkten Wahl."""
+    try:
+        return {"reihe": testlauf.starte_reihe(konto, wahl.lies(konto))}
+    except ValueError as fehler:
+        raise HTTPException(409, str(fehler)) from None
+
+
 @router.get("/testlaeufe")
-def testlaeufe(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
-    return testlauf.liste(konto)
+def testlaeufe(konto: dict = Depends(aktuelles_konto)) -> dict:
+    laeufe = testlauf.liste(konto)
+    return {"laeufe": laeufe, "reihen": testlauf.reihen(laeufe)}

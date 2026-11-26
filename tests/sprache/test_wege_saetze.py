@@ -46,7 +46,10 @@ def test_testlauf_starten_und_auflisten(web, monkeypatch):
     web.put("/sprache/wahl", json={"stimme": "s1"}, headers=ich)
     assert web.post("/sprache/testlaeufe", headers=ich).json() == {"id": "lauf-1"}
     assert gestartet == [{"stimme": "s1"}]
-    assert web.get("/sprache/testlaeufe", headers=ich).json() == []
+    assert web.get("/sprache/testlaeufe", headers=ich).json() == {"laeufe": [], "reihen": []}
+    monkeypatch.setattr(testlauf, "starte_reihe", lambda konto, basis: gestartet.append(("reihe", basis)) or "reihe-1")
+    assert web.post("/sprache/testreihen", headers=ich).json() == {"reihe": "reihe-1"}
+    assert gestartet[-1] == ("reihe", {"stimme": "s1"})
 
 
 def test_testlauf_ohne_aufnahmen_wird_abgelehnt(web):

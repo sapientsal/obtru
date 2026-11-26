@@ -14,10 +14,10 @@ from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
-    aktuelles_konto, berechne_kosten, buche_verbrauch, demo_anmeldung, grenze_erreicht,
-    konto_aus_schluessel, kosten_zuhoeren, protokolliere,
+    aktuelles_konto, berechne_kosten, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere,
 )
 from server.sprache import anweisung, lage, pruefung, wahl
+from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
 
 router = APIRouter(prefix="/sprache")
@@ -100,28 +100,6 @@ def lage_speichern(eingabe: LageEingabe, konto: dict = Depends(aktuelles_konto))
     except ValueError as fehler:
         raise HTTPException(422, str(fehler)) from None
     return {"status": "gespeichert"}
-
-
-def halte_fest(konto: dict, bericht: dict, einstellungen: dict) -> None:
-    """Jede Antwort landet mit Text und Zeiten im Protokoll und im Verbrauch."""
-    antwortzeit = bericht["schritte"].get("antwortzeit")
-    kosten = berechne_kosten(bericht["verbrauch"], bericht["verworfen"])
-    protokolliere(
-        konto["firma_id"], "sprache", "antwort", konto["id"],
-        ergebnis="fehler" if bericht["fehler"] else "ok",
-        dauer_ms=None if antwortzeit is None else int(antwortzeit * 1000),
-        kosten_mikro=kosten["summe"],
-        einzelheiten={**bericht, **einstellungen, "kosten": kosten},
-    )
-    buche_verbrauch(konto["firma_id"], ki_aufrufe=1 + len(bericht["verworfen"]), kosten_mikro=kosten["summe"])
-
-
-def halte_gespraech_fest(konto: dict, minuten: float, modell: str) -> None:
-    """Am Ende eines Gesprächs: Sprechzeit und die Kosten des Zuhörens."""
-    zuhoeren = round(kosten_zuhoeren(modell, minuten) or 0)
-    protokolliere(konto["firma_id"], "sprache", "gespraech", konto["id"], kosten_mikro=zuhoeren,
-                  einzelheiten={"minuten": minuten, "kosten": {"zuhoeren": zuhoeren}})
-    buche_verbrauch(konto["firma_id"], sprachminuten=minuten, kosten_mikro=zuhoeren)
 
 
 @router.websocket("/gespraech")

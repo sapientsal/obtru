@@ -32,3 +32,11 @@ geprueft = false
 [zuhoeren."flux-general-multi"]
 je_minute = 0.0078
 geprueft = false
+
+# Schiedsrichter für Testläufe (nicht im Gespräch).
+[denken."claude-opus-5-5"]
+eingabe = 4.00
+ausgabe = 20.00
+cache_gelesen = 0.20
+cache_geschrieben = 5.00
+geprueft = false

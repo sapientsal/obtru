@@ -13,6 +13,7 @@ from psycopg.types.json import Jsonb
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import firmen_verbindung
 from server.sprache import anweisung, lage, testsaetze
+from server.sprache.festhalten import halte_fest, halte_urteil_fest
 from server.sprache.gespraech import Gespraech
 from server.sprache.messung import Messung, auswertung
 
@@ -20,6 +21,9 @@ STUECK_BYTES = 2560            # 80 Millisekunden Ton
 STUECK_SEKUNDEN = 0.08
 MAX_WARTEN_SEKUNDEN = 14.0
 VERALTET_MINUTEN = 20
+VERALTET_REIHE_MINUTEN = 90
+# Unter diesem Wert gilt ein Satz als abgeschnitten: Obtru ist ins Wort gefallen oder hat sich verhört.
+GRENZE_VERSTANDEN = 0.8
 _laufend: set[asyncio.Task] = set()
 
 
@@ -75,6 +79,23 @@ def _speichere(konto: dict, lauf_id: UUID, ergebnisse: list[dict], status: str) 
                            (Jsonb(ergebnisse), status, lauf_id))
 
 
+async def urteile(konto: dict, lauf_id: UUID, ergebnisse: list[dict]) -> None:
+    """Lässt den Schiedsrichter die Antworten beurteilen und hängt sein Urteil an jeden Satz."""
+    faelle = [e for e in ergebnisse if not e["fehler"]]
+    if not faelle:
+        return
+    try:
+        je_satz, verbrauch = await anbieter.bewerte_antworten(faelle)
+    except anbieter.AnbieterFehler as fehler:
+        for ergebnis in ergebnisse:
+            ergebnis["urteil_fehler"] = str(fehler)
+        return
+    for ergebnis in ergebnisse:
+        if ergebnis["nr"] in je_satz:
+            ergebnis["urteil"] = je_satz[ergebnis["nr"]]
+    await asyncio.to_thread(halte_urteil_fest, konto, verbrauch, str(lauf_id))
+
+
 async def fuehre_aus(konto: dict, lauf_id: UUID, einstellungen: dict, aufnahmen: list[tuple[dict, bytes]]) -> None:
     auftrag = anweisung.baue(konto["name"], await asyncio.to_thread(lage.lies, konto))
     ergebnisse: list[dict] = []
@@ -83,6 +104,8 @@ async def fuehre_aus(konto: dict, lauf_id: UUID, einstellungen: dict, aufnahmen:
         for satz, ton in aufnahmen:
             try:
                 bericht = await spiele_satz(ton, einstellungen, auftrag)
+                if "verbrauch" in bericht:
+                    await asyncio.to_thread(halte_fest, konto, bericht, {**einstellungen, "testlauf": str(lauf_id)})
             except Exception as fehler:
                 bericht = {"fehler": str(fehler), "schritte": {}}
             ergebnisse.append({
@@ -93,6 +116,7 @@ async def fuehre_aus(konto: dict, lauf_id: UUID, einstellungen: dict, aufnahmen:
                 "vorbereitet": bericht.get("vorbereitet", False),
             })
             await asyncio.to_thread(_speichere, konto, lauf_id, ergebnisse, "laeuft")
+        await urteile(konto, lauf_id, ergebnisse)
     except asyncio.CancelledError:
         status = "abgebrochen"
         raise
@@ -107,11 +131,46 @@ def zusammenfassung(ergebnisse: list[dict]) -> dict:
     werte["anzahl"] = len(ergebnisse)
     werte["verstanden"] = round(sum(e["verstanden"] for e in ergebnisse) / len(ergebnisse), 2) if ergebnisse else None
     werte["fehler"] = sum(bool(e.get("fehler")) for e in ergebnisse)
+    werte["abgeschnitten"] = sum(e["verstanden"] < GRENZE_VERSTANDEN for e in ergebnisse if not e.get("fehler"))
+    beurteilt = [e["urteil"] for e in ergebnisse if e.get("urteil")]
+    werte["beurteilt"] = len(beurteilt)
+    werte["passt"] = sum(u["passt"] for u in beurteilt)
+    werte["knapp"] = sum(u["knapp"] for u in beurteilt)
     return werte
 
 
-def starte(konto: dict, einstellungen: dict) -> UUID:
-    """Legt einen Testlauf an und lässt ihn im Hintergrund laufen."""
+def varianten(basis: dict) -> list[dict]:
+    """Die Regler-Stellungen einer Reihe: Satzende scharf bis vorsichtig, Vorbereiten früh und üblich."""
+    liste = []
+    for ende in (0.5, 0.6, 0.7):
+        for frueh in (0.3, 0.4):
+            if frueh <= ende:
+                liste.append({**basis, "voreilig": True, "schwelleEnde": ende, "schwelleFrueh": frueh})
+    return liste
+
+
+def rangliste(laeufe: list[dict]) -> list[dict]:
+    """Ordnet die fertigen Läufe einer Reihe: erst brauchbar, dann schnell.
+
+    Brauchbar heißt: nicht öfter ins Wort gefallen als die vorsichtigste Einstellung,
+    und keine Antwort ausgefallen. Unter den brauchbaren gewinnt die schnellste Mitte.
+    """
+    fertig = [lauf for lauf in laeufe if lauf["status"] == "fertig" and lauf["zusammenfassung"]["mitte"] is not None]
+    if not fertig:
+        return []
+    erlaubt = min(lauf["zusammenfassung"]["abgeschnitten"] for lauf in fertig)
+
+    def brauchbar(lauf: dict) -> bool:
+        z = lauf["zusammenfassung"]
+        return z["abgeschnitten"] <= erlaubt and z["fehler"] == 0
+
+    geordnet = sorted(fertig, key=lambda lauf: (not brauchbar(lauf), lauf["zusammenfassung"]["mitte"]))
+    return [{"id": lauf["id"], "brauchbar": brauchbar(lauf), "einstellungen": lauf["einstellungen"],
+             **{k: lauf["zusammenfassung"][k] for k in ("mitte", "im_ziel", "anzahl", "abgeschnitten", "passt", "beurteilt")}}
+            for lauf in geordnet]
+
+
+def _lege_an(konto: dict, einstellungen: list[dict], reihe: UUID | None) -> tuple[list[UUID], list[tuple[dict, bytes]]]:
     aufnahmen = [(satz, ton) for satz in testsaetze.saetze()
                  if (ton := testsaetze.lies_aufnahme(konto, satz["nr"])) is not None]
     if not aufnahmen:
@@ -121,24 +180,65 @@ def starte(konto: dict, einstellungen: dict) -> UUID:
             "SELECT 1 FROM sprach_testlaeufe WHERE konto_id = %s AND status = 'laeuft' "
             "AND erstellt_am > now() - make_interval(mins => %s)", (konto["id"], VERALTET_MINUTEN)).fetchone():
             raise ValueError("Es läuft schon ein Test")
-        lauf_id = verbindung.execute(
-            "INSERT INTO sprach_testlaeufe (firma_id, konto_id, einstellungen, anzahl) VALUES (%s, %s, %s, %s) RETURNING id",
-            (konto["firma_id"], konto["id"], Jsonb(einstellungen), len(aufnahmen))).fetchone()["id"]
-    aufgabe = asyncio.get_running_loop().create_task(fuehre_aus(konto, lauf_id, einstellungen, aufnahmen))
+        ids = [verbindung.execute(
+            "INSERT INTO sprach_testlaeufe (firma_id, konto_id, einstellungen, anzahl, reihe, status) "
+            "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            (konto["firma_id"], konto["id"], Jsonb(wahl), len(aufnahmen), reihe, "laeuft" if nr == 0 else "wartet"),
+        ).fetchone()["id"] for nr, wahl in enumerate(einstellungen)]
+    return ids, aufnahmen
+
+
+def _im_hintergrund(ablauf) -> None:
+    aufgabe = asyncio.get_running_loop().create_task(ablauf)
     _laufend.add(aufgabe)
     aufgabe.add_done_callback(_laufend.discard)
-    return lauf_id
+
+
+def starte(konto: dict, einstellungen: dict) -> UUID:
+    """Legt einen Testlauf an und lässt ihn im Hintergrund laufen."""
+    ids, aufnahmen = _lege_an(konto, [einstellungen], None)
+    _im_hintergrund(fuehre_aus(konto, ids[0], einstellungen, aufnahmen))
+    return ids[0]
+
+
+def starte_reihe(konto: dict, basis: dict) -> UUID:
+    """Probiert die Regler der Reihe nach durch: dieselben Sätze, jede Stellung einmal."""
+    from uuid import uuid4
+
+    reihe, stellungen = uuid4(), varianten(basis)
+    ids, aufnahmen = _lege_an(konto, stellungen, reihe)
+
+    async def nacheinander() -> None:
+        for lauf_id, wahl in zip(ids, stellungen):
+            await asyncio.to_thread(_speichere, konto, lauf_id, [], "laeuft")
+            await fuehre_aus(konto, lauf_id, wahl, aufnahmen)
+
+    _im_hintergrund(nacheinander())
+    return reihe
 
 
 def liste(konto: dict) -> list[dict]:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeilen = verbindung.execute(
-            "SELECT id, status, einstellungen, ergebnisse, anzahl, erstellt_am, "
-            "erstellt_am < now() - make_interval(mins => %s) AS veraltet FROM sprach_testlaeufe "
-            "WHERE konto_id = %s ORDER BY erstellt_am DESC LIMIT 20", (VERALTET_MINUTEN, konto["id"])).fetchall()
+            "SELECT id, status, einstellungen, ergebnisse, anzahl, erstellt_am, reihe, "
+            "erstellt_am < now() - make_interval(mins => CASE WHEN reihe IS NULL THEN %s ELSE %s END) AS veraltet "
+            "FROM sprach_testlaeufe WHERE konto_id = %s ORDER BY erstellt_am DESC, id LIMIT 40",
+            (VERALTET_MINUTEN, VERALTET_REIHE_MINUTEN, konto["id"])).fetchall()
     return [{
         "id": zeile["id"], "erstellt_am": zeile["erstellt_am"], "einstellungen": zeile["einstellungen"],
-        "status": "abgebrochen" if zeile["status"] == "laeuft" and zeile["veraltet"] else zeile["status"],
-        "geplant": zeile["anzahl"], "ergebnisse": zeile["ergebnisse"],
+        "status": "abgebrochen" if zeile["status"] in ("laeuft", "wartet") and zeile["veraltet"] else zeile["status"],
+        "geplant": zeile["anzahl"], "ergebnisse": zeile["ergebnisse"], "reihe": zeile["reihe"],
         "zusammenfassung": zusammenfassung(zeile["ergebnisse"]),
     } for zeile in zeilen]
+
+
+def reihen(laeufe: list[dict]) -> list[dict]:
+    """Fasst die Läufe je Reihe zusammen, mit Rangliste."""
+    je_reihe: dict = {}
+    for lauf in laeufe:
+        if lauf["reihe"]:
+            je_reihe.setdefault(lauf["reihe"], []).append(lauf)
+    return [{"reihe": reihe, "laeufe": len(gruppe),
+             "fertig": sum(lauf["status"] == "fertig" for lauf in gruppe),
+             "laeuft": any(lauf["status"] in ("laeuft", "wartet") for lauf in gruppe),
+             "rangliste": rangliste(gruppe)} for reihe, gruppe in je_reihe.items()]

@@ -202,3 +202,8 @@ wirklich geschieht. Erfundene Arbeitsschritte gibt es nicht.
   lassen (Datenschutz, je nach Vertragsverhältnis Arbeitsrecht). Wenn, dann
   nur als Hinweis an die Teamleitung, nie als Urteil. Über Stärken,
   Schwächen und Persönlichkeit hält Obtru nur fest, was jemand selbst sagt.
+- **Handbuch** (26.11.2026). Unter `docs/handbuch/` eine kurze Seite je
+  Bereich, die beschreibt, wie Obtru jetzt funktioniert: was es tut, wer was
+  darf, wo es im Code liegt. Die Entscheidungsnotizen sagen nur, warum etwas
+  so wurde, und veralten. Das Prüfprogramm könnte je Server-Modul eine Seite
+  verlangen. Salem: später, nicht jetzt.

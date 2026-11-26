@@ -14,6 +14,14 @@ router = APIRouter(prefix="/anbindungen")
 _bei_trennen: list[Callable[[dict, str], None]] = []
 
 
+_bei_verbinden: list[Callable[[dict], None]] = []
+
+
+def bei_verbinden(danach: Callable[[dict], None]) -> None:
+    """Andere Module melden hier an, was direkt nach dem Verbinden geschieht (Konto mit id und firma_id)."""
+    _bei_verbinden.append(danach)
+
+
 def bei_trennen(aufraeumen: Callable[[dict, str], None]) -> None:
     """Andere Module melden hier an, was sie löschen, wenn jemand eine Verbindung trennt (Konto, Adapter)."""
     _bei_trennen.append(aufraeumen)
@@ -49,6 +57,8 @@ async def outlook_rueckweg(code: str = "", state: str = "", error: str = "") -> 
     except anbieter.AnbieterFehler:
         return RedirectResponse(f"{ziel}&ergebnis=fehler")
     protokolliere(konto["firma_id"], "anbindungen", "verbunden", konto["id"], einzelheiten={"adapter": outlook.ADAPTER})
+    for danach in _bei_verbinden:
+        danach(konto)
     return RedirectResponse(f"{ziel}&ergebnis=verbunden")
 
 

@@ -13,7 +13,9 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import ablage
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
 from server.meetings import tuer as meetings
+from server.post import tuer as post
 
+STOFF = ("gedaechtnis", "aufgaben_und_zusagen", "wartet_auf_sein_ja", "termine", "mails_warten_auf_antwort", "du_wartest_auf_antwort")
 WOCHENTAGE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 
 AUFTRAG = """Du bist Obtru, die rechte Hand von {name}. Einmal am Tag schaust du auf alles, was du über ihn, \
@@ -21,14 +23,18 @@ seine Firma und seine offenen Dinge weißt, und sagst ihm, was dir auffällt. So
 morgens sagen würde: "Zwei Dinge, die du im Blick haben solltest."
 
 Du bekommst: das heutige Datum, das Gedächtnis (mit Art und Datum jedes Eintrags), die offenen Aufgaben und \
-Zusagen (mit Frist und Datum der Anlage), was auf sein Ja wartet, und Hinweise, die er zuletzt weggeräumt hat.
+Zusagen (mit Frist und Datum der Anlage), was auf sein Ja wartet, und Hinweise, die er zuletzt weggeräumt hat. \
+Ist sein Postfach verbunden, außerdem die Termine der nächsten Tage, Mails, die auf seine Antwort warten, und \
+eigene Mails, auf die er seit Tagen keine Antwort bekommen hat.
 
 Was einen Hinweis wert ist:
 - "wartet": Eine Zusage oder Aufgabe liegt auffällig lange oder ist deutlich überfällig. Nenn, wie lange. \
-Ebenso etwas, das seit Tagen auf sein Ja wartet.
+Ebenso etwas, das seit Tagen auf sein Ja wartet, \
+eine Mail eines Menschen, die seit Tagen unbeantwortet ist, oder eine eigene Mail, auf die seit Tagen keine Antwort kam.
 - "vorhaben": Ein Vorhaben oder Ziel aus dem Gedächtnis, zu dem es seit längerem keine einzige offene Aufgabe gibt.
 - "fokus": Er hat zuletzt mehrere neue Ideen aufgenommen, obwohl sein erklärtes Vorhaben oder Ziel ein anderes ist.
-- "widerspruch": Zwei Dinge im Gedächtnis oder in den Aufgaben passen nicht zusammen.
+- "widerspruch": Zwei Dinge im Gedächtnis, in den Aufgaben oder im Kalender passen nicht zusammen, zum \
+Beispiel zwei Termine zur selben Zeit oder eine Frist an einem Tag, der mit Terminen voll ist.
 - "sonstiges": Etwas anderes, das eine gute Assistenz ansprechen würde.
 
 So arbeitest du:
@@ -67,6 +73,7 @@ def lage(konto: dict) -> dict:
         "aufgaben_und_zusagen": aufgaben.ueberblick(konto),
         "wartet_auf_sein_ja": [zeile[2:] for zeile in meetings.wartet_text(konto).splitlines() if zeile],
         "zuletzt_weggeraeumt": ablage.weggeraeumte(konto),
+        **post.ueberblick(konto),       # Termine und offene Antworten, leer ohne verbundenes Postfach
     }
 
 
@@ -74,7 +81,7 @@ async def erzeuge(konto: dict, stichtag: date | None = None) -> int:
     """Erzeugt die Hinweise des Tages für ein Konto. Gibt ihre Zahl zurück."""
     stichtag = stichtag or heute()
     daten = await asyncio.to_thread(lage, konto)
-    if not daten["gedaechtnis"] and not daten["aufgaben_und_zusagen"] and not daten["wartet_auf_sein_ja"]:
+    if not any(daten[feld] for feld in STOFF):
         return await asyncio.to_thread(ablage.ersetze, konto, stichtag, [])      # ohne Stoff kein Aufruf, also keine Kosten
     daten["heute"] = {"datum": stichtag.isoformat(), "wochentag": WOCHENTAGE[stichtag.weekday()]}
     ergebnis, verbrauch = await anbieter.arbeite(AUFTRAG.format(name=konto["name"]), daten, Ergebnis)

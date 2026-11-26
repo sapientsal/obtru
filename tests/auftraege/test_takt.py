@@ -62,3 +62,28 @@ async def test_taktgeber_startet_und_stoppt():
     takt.stoppe()
     await asyncio.sleep(0)
     assert takt._aufgabe is None and erste.cancelled()
+
+
+async def test_takt_lauf_wiederholt_sich_nach_der_frist(personen):
+    chef = personen["nord_inhaber"]
+    await asyncio.to_thread(protokolliere, chef["firma_id"], "sprache", "gespraech", chef["id"])
+    gelaufen = []
+
+    async def ablauf(konto):
+        gelaufen.append(konto["email"])
+        if len(gelaufen) == 2:
+            raise RuntimeError("Microsoft nicht erreichbar")
+
+    plan.leere()
+    takt._zuletzt.clear()
+    plan.registriere_takt("post", 15, ablauf)
+    try:
+        assert await takt.runde(FRUEH) == 1                                         # läuft zu jeder Tageszeit
+        assert await takt.runde(FRUEH.replace(minute=40)) == 0                      # erst 10 Minuten her
+        assert await takt.runde(FRUEH.replace(minute=46)) == 1 and len(gelaufen) == 2   # Fehler hält nichts auf
+        assert await takt.runde(MORGEN) == 1 and len(gelaufen) == 3
+        eintrag = next(e for e in await asyncio.to_thread(protokoll.lies, chef) if e["modul"] == "auftraege")
+        assert (eintrag["aktion"], eintrag["ergebnis"]) == ("post", "fehler")
+    finally:
+        plan.leere()
+        takt._zuletzt.clear()

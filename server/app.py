@@ -14,10 +14,12 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
 from server.kern import tuer as kern
 from server.meetings import tuer as meetings
+from server.post import tuer as post
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
+POST_ALLE_MINUTEN = 15
 VERSION = "0.17.2"
 
 
@@ -39,7 +41,10 @@ async def lebenslauf(app: FastAPI):
 
 def starte_hintergrund() -> None:
     """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
+    auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
+    anbindungen.bei_verbinden(post.starte_abruf)
+    anbindungen.bei_trennen(post.bei_trennen)
     if kern.datenbank_vorhanden():
         auftraege.starte()
 
@@ -67,6 +72,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(meetings.router)
     app.include_router(anbindungen.router)
     app.include_router(hinweise.router)
+    app.include_router(post.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

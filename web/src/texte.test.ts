@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { betrag, datum, dollar, frist, mitGrenze, plusTage, tagesgruss, vorWann, wochentag } from "./texte";
+import { vorKurzem, betrag, datum, dollar, frist, mitGrenze, plusTage, tagesgruss, vorWann, wochentag } from "./texte";
 
 test("Datum in deutscher Schreibweise", () => {
   expect(datum("2026-12-10")).toBe("10.12.2026");
@@ -43,4 +43,12 @@ test("Geld und Verbrauch", () => {
   expect(mitGrenze(9, 10)).toBe("9 von 10");
   expect(mitGrenze(9, null)).toBe("9");
   expect(mitGrenze(120, 2000, dollar)).toBe("1,20 $ von 20,00 $");
+});
+
+test("wie lange ein Abruf her ist", () => {
+  const jetzt = new Date("2026-11-26T12:00:00Z");
+  const vor = (minuten: number) => new Date(jetzt.getTime() - minuten * 60_000).toISOString();
+  expect([vorKurzem(vor(0), jetzt), vorKurzem(vor(12), jetzt), vorKurzem(vor(75), jetzt), vorKurzem(vor(200), jetzt)])
+    .toEqual(["gerade eben", "vor 12 Minuten", "vor einer Stunde", "vor 3 Stunden"]);
+  expect(vorKurzem(vor(3 * 24 * 60), jetzt)).toBe("vor 3 Tagen");
 });

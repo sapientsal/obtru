@@ -43,6 +43,10 @@ export const AKTIONEN: Record<string, string> = {
   meeting_geloescht: "Meeting gelöscht",
   mitgehoert: "Meeting mitgehört",
   mitgedacht: "Mitgedacht",
+  abgerufen: "Neue Mails eingeordnet",
+  verbunden: "Postfach verbunden",
+  getrennt: "Postfach getrennt",
+  post: "Abruf des Postfachs",
   weggeraeumt: "Hinweis weggeräumt",
   aufgefallen: "Täglicher Lauf",
   eingeschaltet: "Anbindung eingeschaltet",
@@ -57,6 +61,16 @@ export const HERKUNFT: Record<string, string> = {
   getippt: "Von dir getippt",
   meeting: "Aus einem Meeting",
 };
+
+/** Wie lange ein Zeitpunkt her ist, auf die Minute: gerade eben, vor 12 Minuten, vor 3 Stunden, sonst wie vorWann. */
+export function vorKurzem(iso: string, jetzt: Date = new Date()): string {
+  const minuten = Math.floor((jetzt.getTime() - new Date(iso).getTime()) / 60_000);
+  if (minuten < 2) return "gerade eben";
+  if (minuten < 60) return `vor ${minuten} Minuten`;
+  if (minuten < 120) return "vor einer Stunde";
+  if (minuten < 24 * 60) return `vor ${Math.floor(minuten / 60)} Stunden`;
+  return vorWann(iso, jetzt);
+}
 
 /** Wie lange etwas her ist, in Worten: heute, gestern, vor 3 Tagen, sonst das Datum. */
 export function vorWann(iso: string, jetzt: Date = new Date()): string {

@@ -6,6 +6,7 @@ import { Aufgefallen } from "./Aufgefallen";
 import type { AufgabenStand } from "./Aufgaben";
 import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
+import { Post } from "./Post";
 import { frage, type Ich } from "./server";
 import { tagesgruss, tageBis, wochentag } from "./texte";
 
@@ -117,6 +118,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
           ))}
         </section>
       )}
+
+      <Post schluessel={schluessel} />
 
       <section className="spalte eng">
         <h2 className="etikett">HEUTE FÄLLIG · {faellig.length}</h2>

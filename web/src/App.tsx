@@ -19,13 +19,28 @@ import { useLage } from "./wartet";
 /** Was über den Reitern liegt: ein Gespräch oder die Testsätze. */
 type Vorn = null | "sprache" | { frage: string } | "kennenlernen" | "saetze" | "nacherzaehlen" | "anbindungen" | { mithoeren: Quelle } | { meeting: string | null };
 
+const RUECKKEHR: Record<string, string> = {
+  verbunden: "Dein Postfach ist verbunden. Ich lese jetzt die Mails der letzten 14 Tage. Das dauert ein, zwei Minuten.",
+  abgebrochen: "Du hast die Anmeldung bei Microsoft abgebrochen. Es wurde nichts verbunden.",
+  fehler: "Das Verbinden hat nicht geklappt. Versuch es bitte noch einmal.",
+};
+
+/** Kommt jemand von der Anmeldung bei Microsoft zurück, steht das Ergebnis in der Adresse. Sie wird danach aufgeräumt. */
+function liesRueckkehr(aufraeumen = true): string {
+  const werte = new URLSearchParams(window.location.search);
+  if (werte.get("anbindung") !== "outlook") return "";
+  if (aufraeumen) window.history.replaceState(null, "", window.location.pathname);
+  return RUECKKEHR[werte.get("ergebnis") ?? ""] ?? "";
+}
+
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
   const [admin, setAdmin] = useState<string | null>(() => liesSchluessel("admin"));
   const [hinweis, setHinweis] = useState("");
   const [reiter, setReiter] = useState<Reiter>("heute");
-  const [vorn, setVorn] = useState<Vorn>(null);
+  const [vorn, setVorn] = useState<Vorn>(() => (liesRueckkehr(false) ? "anbindungen" : null));
   const [bekannteMeetings, setBekannteMeetings] = useState<string[]>([]);
+  const [rueckkehr] = useState(() => liesRueckkehr());
 
   const lage = useLage(schluessel, `${reiter}/${typeof vorn === "string" ? vorn : vorn ? "offen" : ""}`);
 
@@ -56,7 +71,7 @@ export function App() {
     if (vorn === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
     // Nach dem Nacherzählen geht es direkt zum Ergebnis, das gerade sortiert wird.
     if (vorn === "nacherzaehlen") return <Sprache schluessel={schluessel} modus="nacherzaehlen" zurueck={() => oeffne({ meeting: null })} />;
-    if (vorn === "anbindungen") return <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} />;
+    if (vorn === "anbindungen") return <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} hinweis={rueckkehr} />;
     if (vorn !== null && typeof vorn === "object" && "mithoeren" in vorn) {
       return <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;
     }

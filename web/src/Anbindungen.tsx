@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Postfach, type Verbindung } from "./Postfach";
 import { frage } from "./server";
 
-type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean };
-type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean };
+type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean; persoenlich: boolean };
+type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean; verbindungen: Record<string, Verbindung>; outlook_eingerichtet: boolean };
 
-const BEREICHE: Record<string, string> = { meeting: "MEETINGS" };
+const BEREICHE: Record<string, string> = { meeting: "MEETINGS", post: "MAILS UND KALENDER" };
 
 /** Was an Obtru angehängt ist. Die Leitung schaltet für die ganze Firma ein und aus. */
-export function Anbindungen({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
+export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel: string; zurueck: () => void; hinweis?: string }) {
   const [stand, setStand] = useState<Stand | null>(null);
   const [meldung, setMeldung] = useState("");
 
@@ -38,6 +39,7 @@ export function Anbindungen({ schluessel, zurueck }: { schluessel: string; zurue
       <p className="leise breit">{stand?.darf_schalten === false
         ? "Hier siehst du, was an Obtru angehängt ist. Ein- und ausschalten kann die Leitung."
         : "Was du hier einschaltest, steht allen in der Firma zur Verfügung."}</p>
+      {hinweis && <p className="lernt" role="status">{hinweis}</p>}
       {meldung && <p className="fehler" role="alert">{meldung}</p>}
       {bereiche.map((bereich) => (
         <section className="spalte eng" key={bereich}>
@@ -52,6 +54,9 @@ export function Anbindungen({ schluessel, zurueck }: { schluessel: string; zurue
                 ) : <span className="marke">kommt später</span>}
               </div>
               <span className="leise">{a.beschreibung}</span>
+              {a.persoenlich && a.eingeschaltet && a.id === "outlook" && (
+                <Postfach schluessel={schluessel} verbindung={stand!.verbindungen.outlook} eingerichtet={stand!.outlook_eingerichtet} geaendert={lade} />
+              )}
             </div>
           ))}
         </section>

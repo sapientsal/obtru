@@ -1,0 +1,55 @@
+"""Die Adressen der Admin-Seite.
+
+Vorläufig kommt man nur über den Knopf bei den Testkonten hinein, also nur,
+wenn DEMO_ANMELDUNG eingeschaltet ist. Passwort oder PIN folgen später.
+"""
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+from server.kern import admin
+from server.kern.einstellungen import demo_anmeldung
+from server.kern.zugang import schluessel_aus_kopf
+
+router = APIRouter()
+
+
+class StatusEingabe(BaseModel):
+    status: str
+
+
+def admin_zugang(schluessel: str = Depends(schluessel_aus_kopf)) -> str:
+    if not admin.ist_admin(schluessel):
+        raise HTTPException(401, "Nicht als Admin angemeldet")
+    return schluessel
+
+
+@router.post("/demo/admin-anmelden")
+def demo_admin_anmelden() -> dict:
+    if not demo_anmeldung():
+        raise HTTPException(404, "Nicht gefunden")
+    return {"schluessel": admin.eroeffne_sitzung()}
+
+
+@router.post("/admin/abmelden")
+def abmelden(schluessel: str = Depends(admin_zugang)) -> dict:
+    admin.beende_sitzung(schluessel)
+    return {"status": "abgemeldet"}
+
+
+@router.get("/admin/firmen")
+def firmen(_: str = Depends(admin_zugang)) -> list[dict]:
+    return admin.firmen_uebersicht()
+
+
+@router.post("/admin/firmen/{firma_id}/status")
+def status_setzen(firma_id: UUID, eingabe: StatusEingabe, _: str = Depends(admin_zugang)) -> dict:
+    try:
+        gefunden = admin.setze_status(firma_id, eingabe.status)
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    if not gefunden:
+        raise HTTPException(404, "Diese Firma gibt es nicht")
+    return {"status": eingabe.status}

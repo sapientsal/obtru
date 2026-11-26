@@ -3,13 +3,14 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.kern import demo, konten, protokoll, sitzungen, verbrauch
+from server.kern import admin_wege, demo, konten, protokoll, sitzungen, verbrauch
 from server.kern.bremse import anmelde_bremse
 from server.kern.einstellungen import demo_anmeldung
 from server.kern.passwort import hash_passwort, pruefe_passwort
 from server.kern.zugang import aktuelles_konto, pruefe_firma, schluessel_aus_kopf
 
 router = APIRouter()
+router.include_router(admin_wege.router)
 _LEERLAUF = hash_passwort("nur-damit-die-pruefung-gleich-lang-dauert")
 
 

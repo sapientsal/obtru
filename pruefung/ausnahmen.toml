@@ -13,3 +13,7 @@
 [[tabelle]]
 name = "schema_stand"
 grund = "Technische Liste der eingespielten Tabellen-Dateien. Enthält keine Kundendaten und gehört keiner Firma."
+
+[[tabelle]]
+name = "admin_sitzungen"
+grund = "Sitzungen des Obtru-Admins. Der Admin gehört zu Obtru selbst und keiner Kundenfirma. Firmen-Verbindungen haben keinen Zugriff."

@@ -1,0 +1,63 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from server.app import app
+
+
+@pytest.fixture
+def web(personen, monkeypatch):
+    monkeypatch.setenv("DEMO_ANMELDUNG", "1")
+    return TestClient(app)
+
+
+def admin_kopf(web):
+    return {"Authorization": f"Bearer {web.post('/demo/admin-anmelden').json()['schluessel']}"}
+
+
+def firmen_kopf(web, email):
+    antwort = web.post("/anmelden", json={"email": email, "passwort": "ein-langes-passwort"})
+    return {"Authorization": f"Bearer {antwort.json()['schluessel']}"}
+
+
+def test_admin_knopf_gibt_es_nur_in_der_test_umgebung(web, monkeypatch):
+    monkeypatch.delenv("DEMO_ANMELDUNG")
+    assert web.post("/demo/admin-anmelden").status_code == 404
+
+
+def test_firmenkonten_kommen_nicht_auf_die_admin_seite(web):
+    assert web.get("/admin/firmen").status_code == 401
+    inhaber = firmen_kopf(web, "inhaber@nord.test")
+    assert web.get("/admin/firmen", headers=inhaber).status_code == 401
+    firma = web.get("/ich", headers=inhaber).json()["firma"]["id"]
+    assert web.post(f"/admin/firmen/{firma}/status", json={"status": "aktiv"}, headers=inhaber).status_code == 401
+
+
+def test_admin_schluessel_ist_kein_firmenzugang(web):
+    assert web.get("/ich", headers=admin_kopf(web)).status_code == 401
+
+
+def test_admin_sieht_alle_firmen_und_kann_sperren(web):
+    admin = admin_kopf(web)
+    liste = web.get("/admin/firmen", headers=admin).json()
+    assert [f["name"] for f in liste] == ["Firma nord", "Firma sued"]
+    inhaber = firmen_kopf(web, "inhaber@nord.test")
+    nord = liste[0]["id"]
+    assert web.post(f"/admin/firmen/{nord}/status", json={"status": "gesperrt"}, headers=admin).status_code == 200
+    assert web.get("/ich", headers=inhaber).status_code == 403
+    assert web.get("/ich", headers=firmen_kopf(web, "inhaber@sued.test")).status_code == 200
+    assert web.post(f"/admin/firmen/{nord}/status", json={"status": "aktiv"}, headers=admin).status_code == 200
+    assert web.get("/ich", headers=inhaber).status_code == 200
+
+
+def test_falsche_eingaben(web):
+    admin = admin_kopf(web)
+    nord = web.get("/admin/firmen", headers=admin).json()[0]["id"]
+    assert web.post(f"/admin/firmen/{nord}/status", json={"status": "kaputt"}, headers=admin).status_code == 422
+    fehlt = "00000000-0000-0000-0000-000000000000"
+    assert web.post(f"/admin/firmen/{fehlt}/status", json={"status": "aktiv"}, headers=admin).status_code == 404
+
+
+def test_admin_abmelden(web):
+    admin = admin_kopf(web)
+    assert web.post("/admin/abmelden", headers=admin).status_code == 200
+    assert web.get("/admin/firmen", headers=admin).status_code == 401

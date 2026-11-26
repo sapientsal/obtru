@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 
 from server.kern.tuer import firmen_verbindung
 
-ARTEN = ("nacherzaehlt", "vor_ort")
+ARTEN = ("nacherzaehlt", "vor_ort", "online")
 PUNKT_ARTEN = ("entscheidung", "aufgabe", "zusage", "vorschlag")
 MAX_ZEICHEN = 600
 MAX_PUNKTE = 60

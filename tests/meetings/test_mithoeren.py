@@ -149,3 +149,26 @@ def test_verbindung_meldet_an_und_liefert_das_meeting(aufbau, personen):
     bereit = next(m for m in meldungen if m["art"] == "bereit")
     assert meldungen[-1]["meeting"] == bereit["meeting"] and bereit["hoechstens_sekunden"] == 5400
     assert [str(n) for n in aufbau["sortiert"]] == [bereit["meeting"]]
+    assert ablage.liste(personen["nord_inhaber"])[0]["art"] == "vor_ort"
+
+
+def test_online_quelle_speichert_als_online_und_ausgeschaltete_quelle_wird_abgelehnt(aufbau, personen):
+    from server.anbindungen import ablage as anbindungen
+
+    web = TestClient(app)
+    schluessel = web.post("/anmelden", json={"email": "inhaber@nord.test", "passwort": "ein-langes-passwort"}).json()["schluessel"]
+    with web.websocket_connect("/meetings/mithoeren") as leitung:
+        leitung.send_json({"schluessel": schluessel, "quelle": "rechner"})
+        meldungen = [leitung.receive_json()]
+        for _ in range(3):
+            leitung.send_bytes(TON)
+        leitung.send_json({"art": "ende"})
+        while meldungen[-1]["art"] != "ende":
+            meldungen.append(leitung.receive_json())
+    assert ablage.liste(personen["nord_inhaber"])[0]["art"] == "online"
+    anbindungen.schalte(personen["nord_inhaber"], "meeting_rechner_ton", False)
+    for quelle in ("rechner", "erfunden"):
+        with web.websocket_connect("/meetings/mithoeren") as leitung:
+            leitung.send_json({"schluessel": schluessel, "quelle": quelle})
+            assert leitung.receive_json() == {"art": "fehler", "text": "Dieser Weg ist für deine Firma nicht eingeschaltet"}
+    assert web.get("/meetings", headers={"Authorization": f"Bearer {schluessel}"}).json()["quellen"] == ["vor_ort"]

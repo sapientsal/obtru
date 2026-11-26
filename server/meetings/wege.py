@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from server.anbieter import tuer as anbieter
 from server.aufgaben import tuer as aufgaben
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere
-from server.meetings import ablage, freigabe, hintergrund, mithoeren, probe, stimmprobe
+from server.meetings import ablage, freigabe, hintergrund, mithoeren, probe, quellen, stimmprobe
 
 router = APIRouter(prefix="/meetings")
 MAX_TEXT = 20_000
@@ -47,7 +47,8 @@ def _merke(konto: dict, aktion: str, meeting_id, **mehr) -> None:
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     meetings = [{**meeting, "schritt": hintergrund.schritt(meeting["id"])} for meeting in ablage.liste(konto)]
-    return {"meetings": meetings, "personen": aufgaben.personen(konto), "heute": aufgaben.heute()}
+    return {"meetings": meetings, "personen": aufgaben.personen(konto), "heute": aufgaben.heute(),
+            "quellen": quellen.erlaubte(konto["firma_id"])}
 
 
 @router.get("/{meeting_id}")

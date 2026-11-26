@@ -17,7 +17,7 @@ WOCHENTAGE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samsta
 AUFTRAG = """Du wertest für einen Assistenten namens Obtru ein Meeting aus. Du bekommst die Mitschrift, das \
 heutige Datum, den Namen der Person, der das Ergebnis gehört (besitzer), und die Personen der Firma. \
 Bei art "nacherzaehlt" erzählt der Besitzer Obtru im Nachhinein, was besprochen wurde. Dann zählen nur seine \
-Aussagen, Obtrus Fragen sind bloß Zusammenhang. Bei art "vor_ort" ist es die Mitschrift des Meetings selbst.
+Aussagen, Obtrus Fragen sind bloß Zusammenhang. Bei art "vor_ort" (am Tisch) und "online" (Teams, Zoom, Meet) ist es die Mitschrift des Meetings selbst.
 
 Zieh heraus, was aus dem Meeting folgt, in vier Arten:
 - "entscheidung": Etwas wurde beschlossen und gilt ab jetzt ("Wir machen erst die Datenübernahme fertig").
@@ -37,7 +37,7 @@ So arbeitest du:
 Ist es der Besitzer selbst, bleibt "fuer" null und "fuer_name" null. Ist es jemand, der nicht in der Liste \
 steht, bleibt "fuer" null und der genannte Name kommt in "fuer_name". Ist unklar, wer, bleiben beide null. \
 Auch eine Aufgabe, bei der noch offen ist, wer sie erledigt ("Irgendwer muss noch …"), hältst du fest, dann ohne Person.
-- Sagt in einer Mitschrift vor Ort jemand "ich mache das", dann ist die Person gemeint, die vor der Zeile steht. \
+- Sagt in der Mitschrift eines Meetings jemand "ich mache das", dann ist die Person gemeint, die vor der Zeile steht. \
 Steht dort nur eine Bezeichnung wie "Stimme 3", kommt genau diese Bezeichnung in "fuer_name".
 - faellig_am: nur wenn ein Zeitpunkt genannt wurde, als Datum JJJJ-MM-TT, berechnet vom heutigen Datum aus. \
 "Bis Freitag" ist der nächste Freitag, "nächste Woche" der Montag der nächsten Woche. Sonst null.

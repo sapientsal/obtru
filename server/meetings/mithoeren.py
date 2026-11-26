@@ -17,7 +17,7 @@ from uuid import UUID
 
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import buche_verbrauch, kosten_zuhoeren, protokolliere
-from server.meetings import ablage, hintergrund
+from server.meetings import ablage, hintergrund, quellen
 
 ABTASTRATE = anbieter.ABTASTRATE_MIKROFON
 MAX_DAUER_SEKUNDEN = 90 * 60
@@ -98,7 +98,7 @@ async def werte_aus(konto: dict, meeting_id: UUID, aufnahme: Aufnahme) -> None:
     await hintergrund.sortiere_sicher(konto, meeting_id)
 
 
-async def hoere_mit(konto: dict, empfange, melde) -> UUID | None:
+async def hoere_mit(konto: dict, empfange, melde, art: str = "vor_ort") -> UUID | None:
     """Ein Meeting mithören. empfange() liefert Ton (bytes), eine Meldung (dict) oder None beim Trennen.
 
     Gibt die Kennung des Meetings zurück, oder None, wenn nichts zu hören war.
@@ -106,7 +106,7 @@ async def hoere_mit(konto: dict, empfange, melde) -> UUID | None:
     mitschreiber = anbieter.baue_mitschreiber(ABTASTRATE)
     await mitschreiber.verbinde()
     aufnahme = Aufnahme()
-    meeting_id = await asyncio.to_thread(ablage.lege_an, konto, "vor_ort", [], "laeuft")
+    meeting_id = await asyncio.to_thread(ablage.lege_an, konto, art, [], "laeuft")
     fertige: list[tuple[int, str]] = []
 
     async def lies() -> None:
@@ -181,9 +181,11 @@ async def bediene(leitung, konto_aus_schluessel, grenze_erreicht) -> None:
         await melde({"art": "fehler", "text": "Nicht angemeldet"})
     elif await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "sprachminuten"):
         await melde({"art": "fehler", "text": "Die Sprechzeit dieses Monats ist aufgebraucht"})
+    elif (quelle := await asyncio.to_thread(quellen.waehle, konto["firma_id"], str(start.get("quelle") or "vor_ort"))) is None:
+        await melde({"art": "fehler", "text": "Dieser Weg ist für deine Firma nicht eingeschaltet"})
     else:
         try:
-            meeting_id = await hoere_mit(konto, empfange, melde)
+            meeting_id = await hoere_mit(konto, empfange, melde, quelle.art)
             await melde({"art": "ende", "meeting": meeting_id})
         except anbieter.AnbieterFehler as fehler:
             await melde({"art": "fehler", "text": str(fehler)})

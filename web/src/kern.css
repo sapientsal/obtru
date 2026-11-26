@@ -5,7 +5,7 @@
   flex-shrink: 0;
   view-transition-name: kern;
 }
-.schicht, .kern-puls, .kern-schein { position: absolute; inset: 0; width: 100%; height: 100%; }
+.schicht, .kern-puls, .kern-schein, .kern-wirkung { position: absolute; inset: 0; width: 100%; height: 100%; }
 .schicht, .kern-puls { will-change: transform; }
 .schicht { transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s; }
 
@@ -21,6 +21,10 @@
 .ring-c { animation: drehen 4.5s linear infinite, einblenden 0.6s ease-out 0.25s both; }
 .kern-rand { animation: einblenden 0.6s ease-out 0.25s both; }
 .kern-herz { animation: atmen 2.4s ease-in-out 1s infinite, zuenden 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+/* Im Gespräch übernimmt die Bewegung des Zustands; der goldene Bogen tritt zurück. */
+.kern.lebt.hoert .ring-b, .kern.lebt.bereit .ring-b, .kern.lebt.denkt .ring-b, .kern.lebt.spricht .ring-b { opacity: 0; }
+.kern.lebt.spricht .ring-c, .kern.lebt.hoert .ring-c { opacity: 0.55; }
 
 /* Zustände: Was der Assistent gerade tut, sieht man an den Ringen. */
 .kern.aus .ring-a, .kern.aus .ring-b, .kern.aus .ring-c { opacity: 0.35; }

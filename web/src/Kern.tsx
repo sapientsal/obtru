@@ -10,12 +10,16 @@ function Schicht({ klasse, children }: { klasse: string; children: ReactNode }) 
   );
 }
 
-type Eigenschaften = { groesse?: number | string; zustand?: string; bezug?: Ref<HTMLDivElement> };
+type Eigenschaften = {
+  groesse?: number | string; zustand?: string; bezug?: Ref<HTMLDivElement>;
+  /** Fläche für die Bewegung je Zustand (Balken, Lichtpunkte, Wellen). */
+  leinwand?: Ref<HTMLCanvasElement>;
+};
 
 /** Der lebende Kern. Über die Größe --pegel (0 bis 1) reagiert er auf die Stimme. */
-export function Kern({ groesse = 204, zustand = "ruht", bezug }: Eigenschaften) {
+export function Kern({ groesse = 204, zustand = "ruht", bezug, leinwand }: Eigenschaften) {
   return (
-    <div className={`kern ${zustand}`} style={{ width: groesse, height: groesse }} ref={bezug}>
+    <div className={`kern ${zustand} ${leinwand ? "lebt" : ""}`} style={{ width: groesse, height: groesse }} ref={bezug}>
       <div className="kern-schein" />
       <Schicht klasse="ring-a">
         <circle cx="100" cy="100" r="90" stroke="#3A3320" strokeWidth="1.5" strokeDasharray="2 10" />
@@ -28,6 +32,7 @@ export function Kern({ groesse = 204, zustand = "ruht", bezug }: Eigenschaften) 
       <Schicht klasse="ring-c">
         <circle cx="100" cy="100" r="60" stroke="#6B5219" strokeWidth="4" strokeDasharray="3 8" />
       </Schicht>
+      {leinwand && <canvas className="kern-wirkung" ref={leinwand} aria-hidden="true" />}
       <Schicht klasse="kern-rand">
         <circle cx="100" cy="100" r="49" stroke="#2A2412" strokeWidth="1" />
       </Schicht>

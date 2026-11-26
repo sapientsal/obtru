@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Einstellungen, STANDARD, type Wahl } from "./Einstellungen";
 import { Kern } from "./Kern";
+import { merke, type Messpunkt, zeichne } from "./kernwirkung";
 import { type Antwort, Messwerte, schnell, sek } from "./Messwerte";
 import { Schublade } from "./Schublade";
 import { SERVER_ADRESSE } from "./server";
@@ -28,6 +29,9 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   const leitung = useRef<WebSocket | null>(null);
   const anlage = useRef(new Tonanlage());
   const kern = useRef<HTMLDivElement>(null);
+  const leinwand = useRef<HTMLCanvasElement>(null);
+  const zustandBezug = useRef(zustand);
+  zustandBezug.current = zustand;
   const zeichenBis = useRef<number | null>(null);
   const woerter = gesagt ? gesagt.split(/\s+/) : [];
   const woerterBezug = useRef(woerter);
@@ -39,18 +43,24 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   useEffect(() => {
     let bild = 0;
     let weich = 0;
-    const zeichne = () => {
+    const verlauf: Messpunkt[] = [];
+    const ruhig = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const male = () => {
       const pegel = anlage.current.pegel();
-      const ziel = Math.min(1, Math.max(pegel.mikrofon * 6, pegel.antwort * 4));
+      const spricht = zustandBezug.current === "spricht";
+      const ziel = Math.min(1, spricht ? pegel.antwort * 4 : pegel.mikrofon * 6);
       weich += (ziel - weich) * (ziel > weich ? 0.5 : 0.12);
       kern.current?.style.setProperty("--pegel", weich.toFixed(3));
+      const t = performance.now() / 1000;
+      merke(verlauf, t, weich);
+      if (leinwand.current && !ruhig) zeichne(leinwand.current, zustandBezug.current, t, weich, verlauf);
       const zeichen = anlage.current.gesprocheneZeichen();
       setHell(zeichen === null
         ? gesprocheneWoerter(woerterBezug.current, anlage.current.fortschritt())
         : woerterBisZeichen(woerterBezug.current, zeichen));
-      bild = requestAnimationFrame(zeichne);
+      bild = requestAnimationFrame(male);
     };
-    bild = requestAnimationFrame(zeichne);
+    bild = requestAnimationFrame(male);
     return () => cancelAnimationFrame(bild);
   }, []);
 
@@ -135,7 +145,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       <div className="buehne">
         <button className="kernknopf" type="button" aria-label={laeuft ? "Gespräch beenden" : "Gespräch starten"}
           onClick={() => (laeuft ? beende() : void starte())}>
-          <Kern groesse="min(68vw, 300px)" zustand={zustand} bezug={kern} />
+          <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
         {fehler && <p className="fehler" role="alert">{fehler}</p>}

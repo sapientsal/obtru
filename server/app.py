@@ -10,10 +10,11 @@ from server.aufgaben import tuer as aufgaben
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.kern import tuer as kern
+from server.meetings import tuer as meetings
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -50,6 +51,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(sprache.router)
     app.include_router(gedaechtnis.router)
     app.include_router(aufgaben.router)
+    app.include_router(meetings.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

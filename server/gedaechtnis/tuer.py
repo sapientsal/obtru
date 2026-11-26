@@ -6,9 +6,22 @@ from server.gedaechtnis.hintergrund import starte_lernen
 from server.gedaechtnis.kennenlernen import EROEFFNUNG
 from server.gedaechtnis.wege import router
 
-__all__ = ["EROEFFNUNG", "als_text", "kennenlern_auftrag", "router", "starte_lernen"]
+__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "router", "starte_lernen"]
 
 
 def kennenlern_auftrag(konto: dict) -> str:
     """Die Zusatz-Anweisung für ein Kennenlern-Gespräch mit diesem Konto."""
     return kennenlernen.auftrag(konto["name"], ablage.liste(konto)["ich"])
+
+
+def halte_fuer_firma_fest(konto: dict, art: str, text: str, herkunft: str, beschlossen: bool) -> bool:
+    """Legt Firmenwissen an. Ist es beschlossen und gehört das Konto zur Leitung, gilt es sofort.
+
+    Sonst bleibt es ein Vorschlag, den die Leitung bestätigt. Gibt zurück, ob ein Eintrag entstand.
+    """
+    nummer = ablage.lege_an(konto, "firma", art, text, herkunft)
+    if nummer is None:
+        return False
+    if beschlossen:
+        ablage.entscheide(konto, nummer, True)      # tut nichts, wenn das Konto nicht zur Leitung gehört
+    return True

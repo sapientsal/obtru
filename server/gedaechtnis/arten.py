@@ -17,7 +17,7 @@ FIRMA = {
     "sonstiges": "Sonstiges",
 }
 ARTEN = {"ich": ICH, "firma": FIRMA}
-HERKUNFT = ("kennenlernen", "nebenbei", "gesagt", "uebernommen", "getippt")
+HERKUNFT = ("kennenlernen", "nebenbei", "gesagt", "uebernommen", "getippt", "meeting")
 LEITUNG = ("inhaber", "fuehrungskraft")
 
 # Das Kennenlernen: Thema (= Art im persönlichen Gedächtnis) und die Frage, mit der Obtru einsteigt.

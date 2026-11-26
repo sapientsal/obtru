@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from server.kern.tuer import firmen_verbindung
 
 ARTEN = ("aufgabe", "zusage")
-HERKUNFT = ("getippt", "gesagt", "nebenbei")
+HERKUNFT = ("getippt", "gesagt", "nebenbei", "meeting")
 LEITUNG = ("inhaber", "fuehrungskraft")
 MAX_ZEICHEN = 300
 MAX_OFFEN_JE_PERSON = 300

@@ -10,3 +10,13 @@ def test_kennenlern_auftrag_kennt_den_stand(personen):
     assert "- Wer du bist" in tuer.kennenlern_auftrag(wer)
     ablage.lege_an(wer, "ich", "person", "Du führst eine Vertriebsagentur.", "kennenlernen")
     assert "- Wer du bist" not in tuer.kennenlern_auftrag(wer)
+
+
+def test_firmenwissen_aus_meeting_gilt_nur_bei_der_leitung_sofort(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    assert tuer.halte_fuer_firma_fest(chef, "entscheidung", "Erst die Daten.", "meeting", True)
+    assert tuer.halte_fuer_firma_fest(chef, "regel", "Paten für neue Partner.", "meeting", False)
+    assert tuer.halte_fuer_firma_fest(mitarbeiter, "entscheidung", "Vom Mitarbeiter.", "meeting", True)
+    stand = ablage.liste(chef)
+    assert [e["text"] for e in stand["firma"]] == ["Erst die Daten."]
+    assert [e["text"] for e in stand["vorschlaege"]] == ["Paten für neue Partner.", "Vom Mitarbeiter."]

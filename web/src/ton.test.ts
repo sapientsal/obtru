@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { kannRechnerTon, lautstaerke, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
+import { istStille, kannRechnerTon, lautstaerke, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
 
 test("gleiche Abtastrate bleibt unverändert", () => {
   const werte = new Float32Array([0.1, 0.2]);
@@ -40,4 +40,10 @@ test("Ton des Rechners geht nur am Rechner in Chrome oder Edge", () => {
   expect(kannRechnerTon({ userAgent: chrome })).toBe(false);
   expect(kannRechnerTon({ userAgent: safari, mediaDevices: teilen })).toBe(false);
   expect(kannRechnerTon({ userAgent: handy, mediaDevices: teilen })).toBe(false);
+});
+
+test("Stille ist kein Signal, leises Rauschen schon", () => {
+  expect(istStille(0)).toBe(true);
+  expect(istStille(0.0001)).toBe(true);
+  expect(istStille(0.002)).toBe(false);
 });

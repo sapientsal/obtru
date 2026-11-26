@@ -71,6 +71,13 @@ class Sammler extends AudioWorkletProcessor {
 registerProcessor("sammler", Sammler);
 `;
 
+const PRUEFE_STILLE_NACH_MS = 2000;
+
+/** Echte Stille: nicht leise, sondern gar kein Signal. Ein offenes Mikrofon rauscht immer ein wenig. */
+export function istStille(spitze: number): boolean {
+  return spitze < 0.0004;
+}
+
 export const OHNE_TON = "Es wurde kein Ton geteilt. Wähle beim Teilen den Tab mit dem Meeting und setze den Haken bei „Tab-Audio teilen“.";
 
 /** Ob dieser Browser den Ton eines Tabs teilen kann: am Rechner in Chrome oder Edge. */
@@ -93,6 +100,7 @@ export class Tonanlage {
   private messer: AnalyserNode | null = null;
   private messwerte = new Float32Array(512);
   private mikrofonPegel = 0;
+  private spitze = 0;
   private antwortBeginn = 0;
   /** Je Stück Ton: wann es läuft und bis zu welchem Buchstaben des Textes es reicht. */
   private abschnitte: { beginn: number; ende: number; von: number; bis: number }[] = [];
@@ -111,19 +119,32 @@ export class Tonanlage {
     void this.kontext.resume();
   }
 
-  /** raum: Das Handy liegt auf dem Tisch und soll alle im Raum hören, auch die weiter weg. */
-  async starteMikrofon(beiTon: (ton: Int16Array) => void, raum = false): Promise<void> {
-    this.wecke();
-    const kontext = this.kontext!;
+  private async oeffneMikrofon(raum: boolean): Promise<void> {
+    this.quelle?.disconnect();
+    this.strom?.getTracks().forEach((spur) => spur.stop());
     this.strom = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: !raum, noiseSuppression: !raum, autoGainControl: true, channelCount: 1 },
     });
+    this.quelle = this.kontext!.createMediaStreamSource(this.strom);
+    this.quelle.connect(this.knoten!);
+  }
+
+  /**
+   * raum: Das Handy liegt auf dem Tisch und soll alle im Raum hören, auch die weiter weg. Dafür werden
+   * Echo- und Rauschunterdrückung ausgeschaltet. Manche Browser (Safari) liefern damit nur Stille.
+   * Kommt in den ersten Sekunden gar nichts an, wird das Mikrofon deshalb mit den üblichen Einstellungen neu geöffnet.
+   */
+  async starteMikrofon(beiTon: (ton: Int16Array) => void, raum = false): Promise<void> {
+    this.wecke();
+    const kontext = this.kontext!;
     await this.sammlerBereit;
     this.knoten = new AudioWorkletNode(kontext, "sammler");
     const rate = kontext.sampleRate;
     let puffer = new Float32Array(0);
+    this.spitze = 0;
     this.knoten.port.onmessage = (ereignis: MessageEvent<Float32Array>) => {
       this.mikrofonPegel = lautstaerke(ereignis.data);
+      this.spitze = Math.max(this.spitze, this.mikrofonPegel);
       const neu = rechneUm(ereignis.data, rate, MIKROFON_RATE);
       const zusammen = new Float32Array(puffer.length + neu.length);
       zusammen.set(puffer);
@@ -134,8 +155,13 @@ export class Tonanlage {
         puffer = puffer.slice(STUECK);
       }
     };
-    this.quelle = kontext.createMediaStreamSource(this.strom);
-    this.quelle.connect(this.knoten);
+    await this.oeffneMikrofon(raum);
+    if (raum) {
+      const knoten = this.knoten;
+      window.setTimeout(() => {
+        if (this.knoten === knoten && istStille(this.spitze)) void this.oeffneMikrofon(false).catch(() => undefined);
+      }, PRUEFE_STILLE_NACH_MS);
+    }
   }
 
   /**

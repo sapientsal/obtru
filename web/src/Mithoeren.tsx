@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { SERVER_ADRESSE } from "./server";
-import { Tonanlage } from "./ton";
+import { istStille, Tonanlage } from "./ton";
 import { tippgefuehl } from "./uebergang";
 
 export type Quelle = "vor_ort" | "rechner";
@@ -26,6 +26,7 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
   const [gerade, setGerade] = useState("");
   const [sekunden, setSekunden] = useState(0);
   const [pegel, setPegel] = useState(0);
+  const [still, setStill] = useState(false);
   const anlage = useRef(new Tonanlage());
   const leitung = useRef<WebSocket | null>(null);
   const wach = useRef<Wachhalter | null>(null);
@@ -41,7 +42,13 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
     if (zustand !== "laeuft") return;
     const beginn = Date.now();
     const uhr = window.setInterval(() => setSekunden(Math.floor((Date.now() - beginn) / 1000)), 500);
-    const messer = window.setInterval(() => setPegel(anlage.current.pegel().mikrofon), 120);
+    let zuletztTon = Date.now();
+    const messer = window.setInterval(() => {
+      const jetzt = anlage.current.pegel().mikrofon;
+      setPegel(jetzt);
+      if (!istStille(jetzt)) zuletztTon = Date.now();
+      setStill(Date.now() - zuletztTon > 6000);
+    }, 120);
     // Wird der Bildschirm kurz aus- und wieder angeschaltet, braucht es das Wachhalten neu.
     const wieder = () => { if (document.visibilityState === "visible") void halteWach(); };
     document.addEventListener("visibilitychange", wieder);
@@ -164,7 +171,8 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
           </div>
           <span className="etikett links">MITSCHRIFT · NAMEN ORDNE ICH DANACH ZU</span>
           <div className="livezeilen">
-            {zeilen.length === 0 && !gerade && <p className="leise">Noch nichts gehört.</p>}
+            {still && <p className="fehler" role="alert">Vom Mikrofon kommt kein Ton an. Prüf in den Einstellungen des Browsers, ob das richtige Mikrofon gewählt und nicht stummgeschaltet ist.</p>}
+            {zeilen.length === 0 && !gerade && !still && <p className="leise">Noch nichts gehört.</p>}
             {zeilen.slice(-7).map((zeile, nr) => <p key={zeilen.length - nr}>{zeile}</p>)}
             {gerade && <p className="gerade">{gerade}</p>}
           </div>

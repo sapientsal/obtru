@@ -107,3 +107,16 @@ Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
   Branchenpaket, nicht Teil des allgemeinen Pakets. Vorab zu klären: Wie
   groß ist die Zielgruppe, und zahlt sie dafür neben den Überwachungsdiensten,
   die es schon gibt?
+- **Gedächtnis ganz über das Gespräch** (Idee vom 26.11.2026). Ein eigener
+  Modus, in dem Obtru einen kennenlernt: wie man arbeitet, was einem wichtig
+  ist, Ideen, die man loswerden will. Alles, was er dabei lernt, landet
+  sichtbar im Gedächtnis. Kandidat für den Kern von Etappe 3.
+- **Anbindungen, gewünschte Reihenfolge** (26.11.2026): Google (Konto,
+  Mail, Kalender), Outlook-Mail, Google Drive und Sheets, LinkedIn. Der
+  Browser-Agent soll nicht nur lesen, sondern auch zuverlässig schreiben.
+  HubSpot und weitere CRM später. Vorab zu prüfen: LinkedIn erlaubt
+  automatische Zugriffe in der Regel nicht.
+- **Gebiete und Haustür-Vertrieb** (26.11.2026), für PV und Direktvertrieb:
+  Gebiete an Vertriebler vergeben, Karte mit Einfamilienhäusern,
+  Statusmeldungen je Haus. Gehört ins Branchenpaket Direktvertrieb. Nähe zum
+  eigenen CRM beachten: Das Konzept schließt ein zweites CRM aus.

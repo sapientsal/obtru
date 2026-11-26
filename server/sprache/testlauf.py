@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import firmen_verbindung
 from server.sprache import anweisung, lage, testsaetze
-from server.sprache.festhalten import halte_fest, halte_urteil_fest
+from server.sprache.festhalten import halte_fest, halte_gespraech_fest, halte_urteil_fest
 from server.sprache.gespraech import Gespraech
 from server.sprache.messung import Messung, auswertung
 
@@ -52,6 +52,7 @@ async def spiele_satz(ton: bytes, einstellungen: dict, auftrag: str, schlafe=asy
     async def nichts(_) -> None:
         return None
 
+    beginn = time.monotonic()
     ablauf = Gespraech(zuhoerer, denker, sprecher, auftrag, sende_ton=nichts, melde=nichts,
                        bei_antwort=bei_antwort, voreilig=voreilig)
     aufgabe = asyncio.create_task(ablauf.laufe())
@@ -70,7 +71,9 @@ async def spiele_satz(ton: bytes, einstellungen: dict, auftrag: str, schlafe=asy
             await aufgabe
         except (asyncio.CancelledError, Exception):
             pass
-    return berichte[0] if berichte else {"fehler": "Keine Antwort innerhalb der Wartezeit", "schritte": {}}
+    bericht = berichte[0] if berichte else {"fehler": "Keine Antwort innerhalb der Wartezeit", "schritte": {}}
+    # Auch ein Testlauf hört zu, und das kostet: Dauer und Modell für die Abrechnung.
+    return {**bericht, "hoersekunden": time.monotonic() - beginn, "zuhoermodell": zuhoerer.modell}
 
 
 def _speichere(konto: dict, lauf_id: UUID, ergebnisse: list[dict], status: str) -> None:
@@ -100,10 +103,13 @@ async def fuehre_aus(konto: dict, lauf_id: UUID, einstellungen: dict, aufnahmen:
     auftrag = anweisung.baue(konto["name"], await asyncio.to_thread(lage.lies, konto))
     ergebnisse: list[dict] = []
     status = "fertig"
+    gehoert = {"sekunden": 0.0, "modell": ""}
     try:
         for satz, ton in aufnahmen:
             try:
                 bericht = await spiele_satz(ton, einstellungen, auftrag)
+                gehoert["sekunden"] += bericht.get("hoersekunden", 0.0)
+                gehoert["modell"] = bericht.get("zuhoermodell", gehoert["modell"])
                 if "verbrauch" in bericht:
                     await asyncio.to_thread(halte_fest, konto, bericht, {**einstellungen, "testlauf": str(lauf_id)})
             except Exception as fehler:
@@ -122,6 +128,9 @@ async def fuehre_aus(konto: dict, lauf_id: UUID, einstellungen: dict, aufnahmen:
         raise
     finally:
         await asyncio.shield(asyncio.to_thread(_speichere, konto, lauf_id, ergebnisse, status))
+        if gehoert["sekunden"]:
+            await asyncio.shield(asyncio.to_thread(
+                halte_gespraech_fest, konto, round(gehoert["sekunden"] / 60, 2), gehoert["modell"]))
 
 
 def zusammenfassung(ergebnisse: list[dict]) -> dict:

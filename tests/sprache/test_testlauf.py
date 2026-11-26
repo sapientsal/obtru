@@ -162,6 +162,7 @@ async def test_lauf_wird_beurteilt_und_gebucht(personen, anbieter_nachgebaut, mo
     assert aktionen["antwort"]["einzelheiten"]["testlauf"] == str(lauf_id)
     assert aktionen["antwort"]["kosten_mikro"] > 0
     assert aktionen["schiedsrichter"]["kosten_mikro"] == 3000
+    assert "minuten" in aktionen["gespraech"]["einzelheiten"]      # auch das Zuhören im Test wird gebucht
 
 
 async def test_schiedsrichter_faellt_aus_der_lauf_bleibt(personen, anbieter_nachgebaut, monkeypatch):

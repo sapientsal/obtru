@@ -68,3 +68,24 @@ button.zeilenknopf { width: 100%; padding: 0; border: none; border-bottom: 1px s
 button.zeilenknopf:last-child { border-bottom: none; }
 .leise.gold { color: var(--gold); }
 .seite.meeting > p.leise { align-self: stretch; }
+
+/* Mithören */
+.sprechkarte.hoert { border-color: #6b3a26; background: #2a1410; }
+.sprechkarte.hoert .mikro { background: var(--warn); }
+.seite.mithoeren { background: radial-gradient(circle at 50% 18%, #1d1707 0%, transparent 52%); }
+.seite.mithoeren > p.leise, .etikett.links { align-self: stretch; }
+.hinweise { align-self: stretch; margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45; color: #c5cbd3; }
+button.unten { margin-top: auto; }
+.hoertmit { align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #6b3a26; border-radius: 14px; background: #2a1410; }
+.hoertmit > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #d9b5a3; font-variant-numeric: tabular-nums; }
+.hoertmit strong { font-size: 15px; font-weight: 600; color: var(--text); }
+.rot { width: 12px; height: 12px; flex-shrink: 0; border-radius: 50%; background: var(--warn); animation: blinken 1.2s ease-in-out infinite; }
+.pegelbalken { height: 48px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pegelbalken span { width: 4px; height: 44px; border-radius: 2px; background: #ffe9bd; transition: transform 0.12s ease-out; }
+.livezeilen { align-self: stretch; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+.livezeilen p { margin: 0; font-size: 14px; line-height: 1.4; color: #c5cbd3; }
+.livezeilen p.gerade { color: var(--text); }
+button.beenden { align-self: stretch; min-height: 56px; border: none; border-radius: 14px; background: var(--warn); color: #1a0d05; font-size: 16px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .rot { animation: none; } .pegelbalken span { transition: none; } }
+.seite.mithoeren button.unten { align-self: stretch; width: 100%; }
+.suchzeile input { min-width: 0; }

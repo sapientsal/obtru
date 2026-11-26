@@ -4,6 +4,7 @@ import type { Person } from "./Aufgabe";
 import { Kern } from "./Kern";
 import { Punkt, type MeetingPunkt } from "./Punkt";
 import { frage } from "./server";
+import { Stimme } from "./Stimme";
 
 type Eintrag = {
   id: string; titel: string; art: string; status: "laeuft" | "wird_sortiert" | "bereit" | "freigegeben" | "fehler";
@@ -73,18 +74,30 @@ export function Meeting({ schluessel, id, bekannt = [], zurueck, zuAufgaben }: E
       </main>
     );
   }
+  if (meeting?.status === "laeuft" && rahmen) {
+    return (
+      <main className="seite">{kopf("MEETING · NICHT BEENDET")}
+        <h1 className="links">Dieses Meeting wurde nicht beendet</h1>
+        <p className="leise">Die Verbindung ist vermutlich abgerissen. Was bis dahin mitgeschrieben wurde, ist gespeichert.</p>
+        {meldung && <p className="fehler" role="alert">{meldung}</p>}
+        <button className="haupt breit" type="button" onClick={() => void sende(`/meetings/${meeting.id}/abschliessen`, "POST")}>Jetzt sortieren</button>
+        <button className="breit gefahr" type="button" onClick={() => void sende(`/meetings/${meeting.id}`, "DELETE").then(zurueck)}>Löschen</button>
+      </main>
+    );
+  }
   if (!meeting || !rahmen || meeting.status === "wird_sortiert") {
     return (
       <main className="seite">{kopf("MEETING · WIRD SORTIERT")}
         <Kern groesse={132} />
         <p className="hinweis" role="status">OBTRU SORTIERT</p>
-        <p className="leise mitte">{meldung || "Ich lese die Mitschrift und ziehe heraus, was entschieden wurde, wer was erledigt und was zugesagt ist. Das dauert meist unter einer halben Minute."}</p>
+        <p className="leise mitte">{meldung || "Ich lese die Mitschrift und ziehe heraus, was entschieden wurde, wer was erledigt und was zugesagt ist. Nach einem langen Meeting kann das ein paar Minuten dauern. Du kannst die Seite schließen, das Ergebnis wartet dann unter Heute."}</p>
       </main>
     );
   }
 
   const basis = `/meetings/${meeting.id}`;
   const offen = meeting.status === "bereit";
+  const stimmen = [...new Set(meeting.mitschrift.map((z) => z.wer).filter((wer) => /^Stimme \d+$/.test(wer)))];
   const zeige = (p: MeetingPunkt) => (
     <Punkt key={p.id + p.text + p.faellig_am + p.fuer?.id} punkt={p} heute={rahmen.heute} personen={rahmen.personen} offen={offen}
       aendere={(pid, daten) => sende(`${basis}/punkte/${pid}`, "PATCH", daten)} streiche={(pid) => sende(`${basis}/punkte/${pid}`, "DELETE")} />
@@ -115,6 +128,17 @@ export function Meeting({ schluessel, id, bekannt = [], zurueck, zuAufgaben }: E
         );
       })}
       {offen && meeting.punkte.length === 0 && <p className="leer">Ich habe nichts gefunden, das festgehalten werden müsste.</p>}
+
+      {stimmen.length > 0 && meeting.status !== "freigegeben" && (
+        <section className="spalte eng">
+          <h2 className="etikett">WER IST WER?</h2>
+          {stimmen.map((stimme) => (
+            <Stimme key={stimme} stimme={stimme} personen={rahmen.personen}
+              beispiel={meeting.mitschrift.find((z) => z.wer === stimme)?.text ?? ""}
+              benenne={(daten) => sende(`${basis}/stimme`, "POST", { stimme, ...daten })} />
+          ))}
+        </section>
+      )}
 
       <details className="mitschrift">
         <summary>Mitschrift ansehen</summary>

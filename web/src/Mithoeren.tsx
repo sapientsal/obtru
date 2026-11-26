@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState } from "react";
+
+import { SERVER_ADRESSE } from "./server";
+import { Tonanlage } from "./ton";
+import { tippgefuehl } from "./uebergang";
+
+type Eigenschaften = { schluessel: string; zurueck: () => void; fertig: (meeting: string) => void };
+type Zustand = "bereit" | "verbindet" | "laeuft" | "endet" | "leer";
+type Wachhalter = { release: () => Promise<void> };
+
+const BALKEN = [0.5, 0.8, 0.6, 1, 0.7, 0.9, 0.55, 0.85, 0.65, 0.95, 0.6];
+const zwei = (zahl: number) => String(zahl).padStart(2, "0");
+
+/** Dauer wie 12:34 aus Sekunden. */
+export function dauerText(sekunden: number): string {
+  return `${zwei(Math.floor(sekunden / 60))}:${zwei(sekunden % 60)}`;
+}
+
+/** Meeting vor Ort: Obtru hört mit, schreibt mit und sagt nichts. Für alle im Raum deutlich sichtbar. */
+export function Mithoeren({ schluessel, zurueck, fertig }: Eigenschaften) {
+  const [zustand, setZustand] = useState<Zustand>("bereit");
+  const [fehler, setFehler] = useState("");
+  const [zeilen, setZeilen] = useState<string[]>([]);
+  const [gerade, setGerade] = useState("");
+  const [sekunden, setSekunden] = useState(0);
+  const [pegel, setPegel] = useState(0);
+  const anlage = useRef(new Tonanlage());
+  const leitung = useRef<WebSocket | null>(null);
+  const wach = useRef<Wachhalter | null>(null);
+
+  function raeumeAuf() {
+    anlage.current.ruhe();
+    void wach.current?.release().catch(() => undefined);
+    wach.current = null;
+  }
+
+  useEffect(() => () => { leitung.current?.close(); raeumeAuf(); }, []);
+  useEffect(() => {
+    if (zustand !== "laeuft") return;
+    const beginn = Date.now();
+    const uhr = window.setInterval(() => setSekunden(Math.floor((Date.now() - beginn) / 1000)), 500);
+    const messer = window.setInterval(() => setPegel(anlage.current.pegel().mikrofon), 120);
+    // Wird der Bildschirm kurz aus- und wieder angeschaltet, braucht es das Wachhalten neu.
+    const wieder = () => { if (document.visibilityState === "visible") void halteWach(); };
+    document.addEventListener("visibilitychange", wieder);
+    return () => { window.clearInterval(uhr); window.clearInterval(messer); document.removeEventListener("visibilitychange", wieder); };
+  }, [zustand]);
+
+  async function halteWach() {
+    try {
+      const sperre = (navigator as Navigator & { wakeLock?: { request: (art: "screen") => Promise<Wachhalter> } }).wakeLock;
+      wach.current = (await sperre?.request("screen")) ?? null;
+    } catch {
+      /* nicht jedes Gerät kann den Bildschirm wach halten */
+    }
+  }
+
+  function beiMeldung(meldung: { art: string; text?: string; fertig?: boolean; meeting?: string | null }) {
+    if (meldung.art === "bereit") setZustand("laeuft");
+    else if (meldung.art === "zeile") {
+      if (meldung.fertig) {
+        setZeilen((bisher) => [...bisher, meldung.text ?? ""].slice(-40));
+        setGerade("");
+      } else setGerade(meldung.text ?? "");
+    } else if (meldung.art === "ende") {
+      raeumeAuf();
+      if (meldung.meeting) fertig(meldung.meeting);
+      else setZustand("leer");
+    } else if (meldung.art === "fehler") {
+      setFehler(meldung.text ?? "Fehler");
+      raeumeAuf();
+      setZustand("bereit");
+    }
+  }
+
+  async function starte() {
+    setFehler("");
+    setZustand("verbindet");
+    tippgefuehl();
+    anlage.current.wecke();
+    try {
+      const neu = new WebSocket(`${SERVER_ADRESSE.replace(/^http/, "ws")}/meetings/mithoeren`);
+      neu.binaryType = "arraybuffer";
+      leitung.current = neu;
+      neu.onopen = () => neu.send(JSON.stringify({ schluessel }));
+      neu.onmessage = (ereignis) => { if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data)); };
+      neu.onclose = () => setZustand((jetzt) => {
+        if (jetzt === "laeuft") setFehler("Die Verbindung ist abgerissen. Was bis dahin mitgeschrieben wurde, ist gespeichert und wird sortiert. Du findest es unter Heute.");
+        return jetzt === "laeuft" || jetzt === "verbindet" ? "bereit" : jetzt;
+      });
+      await anlage.current.starteMikrofon((ton) => {
+        if (neu.readyState === WebSocket.OPEN) neu.send(ton.buffer as ArrayBuffer);
+      }, true);
+      await halteWach();
+    } catch (grund) {
+      setFehler(grund instanceof Error ? `Mikrofon oder Verbindung: ${grund.message}` : "Das hat nicht geklappt");
+      leitung.current?.close();
+      raeumeAuf();
+      setZustand("bereit");
+    }
+  }
+
+  function beende() {
+    setZustand("endet");
+    anlage.current.ruhe();
+    if (leitung.current?.readyState === WebSocket.OPEN) leitung.current.send(JSON.stringify({ art: "ende" }));
+    else setZustand("bereit");
+  }
+
+  const laeuft = zustand === "laeuft" || zustand === "endet";
+  return (
+    <main className="seite mithoeren">
+      <div className="kopfzeile">
+        <span className="etikett">MEETING · VOR ORT</span>
+        {!laeuft && <button className="schlicht" type="button" onClick={zurueck}>SCHLIESSEN</button>}
+      </div>
+
+      {!laeuft ? (
+        <>
+          <h1 className="links">{zustand === "leer" ? "Ich habe nichts gehört" : "Meeting mithören"}</h1>
+          <p className="leise">Leg das Handy in die Mitte des Tisches. Ich schreibe mit und sage nichts. Danach lege ich dir vor, was entschieden wurde und wer was erledigt.</p>
+          <ul className="hinweise">
+            <li>Sag allen im Raum, dass ich mithöre. Der Bildschirm zeigt es deutlich an.</li>
+            <li>Lass diese Seite offen und das Handy an. Wird es gesperrt oder wechselst du die App, hört das Mitschreiben auf.</li>
+            <li>Der Ton wird nach der Auswertung gelöscht. Es bleibt nur die Mitschrift.</li>
+          </ul>
+          {fehler && <p className="fehler" role="alert">{fehler}</p>}
+          <button className="haupt breit unten" type="button" disabled={zustand === "verbindet"} onClick={() => void starte()}>
+            {zustand === "verbindet" ? "Verbinde …" : "Mithören starten"}
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="hoertmit" role="status">
+            <span className="rot" />
+            <span><strong>Obtru hört mit</strong><span>Für alle im Raum sichtbar · {dauerText(sekunden)}</span></span>
+          </div>
+          <div className="pegelbalken" aria-hidden="true">
+            {BALKEN.map((anteil, nr) => <span key={nr} style={{ transform: `scaleY(${Math.max(0.12, Math.min(1, pegel * 6 * anteil))})` }} />)}
+          </div>
+          <span className="etikett links">MITSCHRIFT · NAMEN ORDNE ICH DANACH ZU</span>
+          <div className="livezeilen">
+            {zeilen.length === 0 && !gerade && <p className="leise">Noch nichts gehört.</p>}
+            {zeilen.slice(-7).map((zeile, nr) => <p key={zeilen.length - nr}>{zeile}</p>)}
+            {gerade && <p className="gerade">{gerade}</p>}
+          </div>
+          <button className="beenden unten" type="button" disabled={zustand === "endet"} onClick={beende}>
+            {zustand === "endet" ? "Wird beendet …" : "Meeting beenden und sortieren"}
+          </button>
+        </>
+      )}
+    </main>
+  );
+}

@@ -6,13 +6,13 @@ import { vorWann } from "./texte";
 export type MeetingKurz = { id: string; titel: string; art: string; status: string; erstellt_am: string; punkte: number };
 type Eigenschaften = {
   schluessel: string; meetings: MeetingKurz[];
-  nacherzaehlen: () => void; oeffne: (id: string) => void;
+  nacherzaehlen: () => void; oeffne: (id: string) => void; mithoeren: () => void;
 };
 
 const STATUS: Record<string, string> = { wird_sortiert: "wird sortiert", bereit: "braucht dein Ja", freigegeben: "freigegeben", fehler: "Fehler", laeuft: "läuft" };
 
 /** Der Einstieg in Meetings auf der Heute-Seite: nacherzählen (sprechen oder tippen) und die letzten Meetings. */
-export function MeetingKarte({ schluessel, meetings, nacherzaehlen, oeffne }: Eigenschaften) {
+export function MeetingKarte({ schluessel, meetings, nacherzaehlen, oeffne, mithoeren }: Eigenschaften) {
   const [tippt, setTippt] = useState(false);
   const [text, setText] = useState("");
   const [meldung, setMeldung] = useState("");
@@ -42,6 +42,14 @@ export function MeetingKarte({ schluessel, meetings, nacherzaehlen, oeffne }: Ei
         </div>
       ) : (
         <>
+          <button className="sprechkarte hoert" type="button" onClick={mithoeren}>
+            <span className="mikro" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A0D05" strokeWidth="2" strokeLinecap="round">
+                <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
+              </svg>
+            </span>
+            <span><strong>Meeting mithören</strong><span className="leise">Handy auf den Tisch. Ich schreibe mit und sage nichts.</span></span>
+          </button>
           <button className="sprechkarte" type="button" onClick={nacherzaehlen}>
             <span className="mikro" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1300" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

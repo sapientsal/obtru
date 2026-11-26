@@ -7,6 +7,7 @@ import { Gedaechtnis } from "./Gedaechtnis";
 import { Heute } from "./Heute";
 import { Leiste, type Reiter } from "./Leiste";
 import { Meeting } from "./Meeting";
+import { Mithoeren } from "./Mithoeren";
 import { Mehr } from "./Mehr";
 import { liesSchluessel, merkeSchluessel } from "./merker";
 import { Sprache } from "./Sprache";
@@ -14,7 +15,7 @@ import { Testsaetze } from "./Testsaetze";
 import { uebergang } from "./uebergang";
 
 /** Was über den Reitern liegt: ein Gespräch oder die Testsätze. */
-type Vorn = null | "sprache" | "kennenlernen" | "saetze" | "nacherzaehlen" | { meeting: string | null };
+type Vorn = null | "sprache" | "kennenlernen" | "saetze" | "nacherzaehlen" | "mithoeren" | { meeting: string | null };
 
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
@@ -48,6 +49,7 @@ export function App() {
     if (vorn === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
     // Nach dem Nacherzählen geht es direkt zum Ergebnis, das gerade sortiert wird.
     if (vorn === "nacherzaehlen") return <Sprache schluessel={schluessel} modus="nacherzaehlen" zurueck={() => oeffne({ meeting: null })} />;
+    if (vorn === "mithoeren") return <Mithoeren schluessel={schluessel} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;
     if (vorn !== null && typeof vorn === "object") {
       return <Meeting key={vorn.meeting ?? "neu"} schluessel={schluessel} id={vorn.meeting} bekannt={bekannteMeetings}
         zurueck={() => zeige("heute")} zuAufgaben={() => zeige("aufgaben")} />;
@@ -56,7 +58,7 @@ export function App() {
       <>
         {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")}
-          nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); oeffne("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} />}
+          nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); oeffne("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={() => oeffne("mithoeren")} />}
         {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={sprechen} />}
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={sprechen} />}
         {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} />}

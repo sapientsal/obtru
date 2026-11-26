@@ -100,11 +100,12 @@ export class Tonanlage {
     void this.kontext.resume();
   }
 
-  async starteMikrofon(beiTon: (ton: Int16Array) => void): Promise<void> {
+  /** raum: Das Handy liegt auf dem Tisch und soll alle im Raum hören, auch die weiter weg. */
+  async starteMikrofon(beiTon: (ton: Int16Array) => void, raum = false): Promise<void> {
     this.wecke();
     const kontext = this.kontext!;
     this.strom = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      audio: { echoCancellation: !raum, noiseSuppression: !raum, autoGainControl: true, channelCount: 1 },
     });
     await this.sammlerBereit;
     this.knoten = new AudioWorkletNode(kontext, "sammler");

@@ -13,11 +13,11 @@ type Wissen = {
 type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
   zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: () => void;
-  nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void;
+  nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void; mithoeren: () => void;
 };
 
 /** Heute: was auf ein Ja wartet und was fällig ist. */
-export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting }: Eigenschaften) {
+export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting, mithoeren }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [aufgaben, setAufgaben] = useState<AufgabenStand | null>(null);
   const [wissen, setWissen] = useState<Wissen | null>(null);
@@ -124,7 +124,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         </button>
       )}
 
-      <MeetingKarte schluessel={schluessel} meetings={meetings} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} />
+      <MeetingKarte schluessel={schluessel} meetings={meetings} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} mithoeren={mithoeren} />
 
       <button className="heutefuss" type="button" onClick={zumGedaechtnis}>
         <span>NEU GELERNT · {gelernt === 1 ? "1 EINTRAG" : `${gelernt} EINTRÄGE`}</span><span>DIESE WOCHE</span>

@@ -14,7 +14,7 @@ from server.meetings import tuer as meetings
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
-VERSION = "0.12.3"
+VERSION = "0.13.0"
 
 
 def erlaubte_herkunft() -> list[str]:

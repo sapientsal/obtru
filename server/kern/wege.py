@@ -3,7 +3,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.kern import demo, konten, sitzungen, verbrauch
+from server.kern import demo, konten, protokoll, sitzungen, verbrauch
+from server.kern.bremse import anmelde_bremse
 from server.kern.einstellungen import demo_anmeldung
 from server.kern.passwort import hash_passwort, pruefe_passwort
 from server.kern.zugang import aktuelles_konto, pruefe_firma, schluessel_aus_kopf
@@ -25,23 +26,33 @@ def _oeffentlich(konto: dict) -> dict:
     return {feld: konto[feld] for feld in ("id", "email", "name", "rolle")}
 
 
-def _melde_an(konto: dict) -> dict:
+def _melde_an(konto: dict, weg: str) -> dict:
     pruefe_firma(konto["firma_id"])
-    return {"schluessel": sitzungen.eroeffne(konto), "konto": _oeffentlich(konto)}
+    schluessel = sitzungen.eroeffne(konto)
+    protokoll.protokolliere(konto["firma_id"], "kern", "anmeldung", konto["id"], einzelheiten={"weg": weg})
+    return {"schluessel": schluessel, "konto": _oeffentlich(konto)}
 
 
 @router.post("/anmelden")
 def anmelden(eingabe: Anmeldung) -> dict:
-    konto = konten.finde_fuer_anmeldung(eingabe.email)
+    wer = eingabe.email.strip().lower()
+    if anmelde_bremse.gesperrt(wer):
+        raise HTTPException(429, "Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal versuchen.")
+    konto = konten.finde_fuer_anmeldung(wer)
     stimmt = pruefe_passwort(konto["passwort_hash"] if konto else _LEERLAUF, eingabe.passwort)
     if konto is None or not stimmt or not konto["aktiv"]:
+        anmelde_bremse.fehlversuch(wer)
+        if konto is not None:
+            protokoll.protokolliere(konto["firma_id"], "kern", "anmeldung", konto["id"], ergebnis="abgelehnt")
         raise HTTPException(401, "E-Mail oder Passwort stimmt nicht")
-    return _melde_an(konto)
+    anmelde_bremse.erfolg(wer)
+    return _melde_an(konto, "passwort")
 
 
 @router.post("/abmelden")
 def abmelden(konto: dict = Depends(aktuelles_konto), schluessel: str = Depends(schluessel_aus_kopf)) -> dict:
     sitzungen.beende(konto, schluessel)
+    protokoll.protokolliere(konto["firma_id"], "kern", "abmeldung", konto["id"])
     return {"status": "abgemeldet"}
 
 
@@ -60,6 +71,11 @@ def kollegen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
     return [_oeffentlich(zeile) for zeile in konten.sichtbare_konten(konto)]
 
 
+@router.get("/protokoll")
+def protokoll_lesen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
+    return protokoll.lies(konto)
+
+
 @router.get("/demo/konten")
 def demo_liste() -> list[dict]:
     """Leer, wenn die Demo-Anmeldung ausgeschaltet ist."""
@@ -73,4 +89,4 @@ def demo_anmelden(eingabe: DemoAnmeldung) -> dict:
     konto = konten.finde_fuer_anmeldung(eingabe.email)
     if konto is None or not konto["demo_konto"]:
         raise HTTPException(404, "Kein Demo-Konto")
-    return _melde_an(konto)
+    return _melde_an(konto, "demo")

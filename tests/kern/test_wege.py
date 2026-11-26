@@ -81,3 +81,20 @@ def test_demo_anmeldung_in_der_test_umgebung(web, monkeypatch):
     assert web.post("/demo/anmelden", json={"email": "inhaber@nord.test"}).status_code == 404
     abgelaufen = web.post("/demo/anmelden", json={"email": "inhaber@abgelaufen.obtru.test"})
     assert abgelaufen.status_code == 403 and "abgelaufen" in abgelaufen.json()["detail"]
+
+
+def test_anmelden_und_abmelden_stehen_im_protokoll(web):
+    web.post("/anmelden", json={"email": "inhaber@nord.test", "passwort": "falsch-falsch"})
+    anmeldung = kopf(web, "inhaber@nord.test")
+    eintraege = web.get("/protokoll", headers=anmeldung).json()
+    assert [(e["aktion"], e["ergebnis"]) for e in eintraege] == [("anmeldung", "ok"), ("anmeldung", "abgelehnt")]
+    assert web.get("/protokoll", headers=kopf(web, "inhaber@sued.test")).json()[0]["aktion"] == "anmeldung"
+    assert len(web.get("/protokoll", headers=kopf(web, "inhaber@sued.test")).json()) == 2
+
+
+def test_passwort_raten_wird_gebremst(web):
+    for _ in range(5):
+        assert web.post("/anmelden", json={"email": "inhaber@nord.test", "passwort": "falsch-falsch"}).status_code == 401
+    gebremst = web.post("/anmelden", json={"email": "Inhaber@nord.test", "passwort": PASSWORT})
+    assert gebremst.status_code == 429
+    assert web.post("/anmelden", json={"email": "inhaber@sued.test", "passwort": PASSWORT}).status_code == 200

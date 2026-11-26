@@ -9,7 +9,7 @@ import uuid
 import psycopg
 import pytest
 
-from server.kern import datenbank, migration
+from server.kern import bremse, datenbank, migration
 
 
 @pytest.fixture(scope="session")
@@ -36,6 +36,7 @@ def db(_datenbank):
     """Leert vor jedem Test alle Daten."""
     with datenbank.system_verbindung() as verbindung:
         verbindung.execute("TRUNCATE firmen CASCADE")
+    bremse.anmelde_bremse.leere()
     yield
 
 

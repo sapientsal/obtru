@@ -5,6 +5,7 @@ import os
 from server.kern import demo, migration
 from server.kern.datenbank import firmen_verbindung, schliesse_becken, system_verbindung
 from server.kern.einstellungen import demo_anmeldung
+from server.kern.protokoll import protokolliere
 from server.kern.verbrauch import buche as buche_verbrauch
 from server.kern.verbrauch import grenze_erreicht
 from server.kern.wege import router
@@ -12,7 +13,7 @@ from server.kern.zugang import aktuelles_konto, braucht_rolle
 
 __all__ = [
     "aktuelles_konto", "braucht_rolle", "buche_verbrauch", "firmen_verbindung",
-    "grenze_erreicht", "router", "starte", "stoppe", "datenbank_vorhanden",
+    "grenze_erreicht", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden",
 ]
 
 

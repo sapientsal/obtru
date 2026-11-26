@@ -14,6 +14,8 @@ from server.anbieter.claude import kunde
 from server.anbieter.form import AnbieterFehler
 
 MODELL = "claude-opus-5-5"
+# Das Urteil über 30 Antworten braucht Bedenkzeit. Die kurze Frist des Gesprächs gilt hier nicht.
+FRIST_SEKUNDEN = 240.0
 AUFTRAG = """Du beurteilst Antworten eines Sprach-Assistenten namens Obtru. Die Antworten werden vorgelesen.
 
 Zu jedem Fall bekommst du: den gesprochenen Satz, was der Assistent gehört hat, seine Antwort und die \
@@ -51,7 +53,7 @@ async def bewerte(faelle: list[dict]) -> tuple[dict[int, dict], dict]:
     daten = [{"nr": f["nr"], "satz": f["text"], "gehoert": f.get("gehoert", ""),
               "antwort": f.get("antwort", ""), "erwartet": f["erwartet"]} for f in faelle]
     try:
-        antwort = await kunde().beta.messages.parse(
+        antwort = await kunde().with_options(timeout=FRIST_SEKUNDEN, max_retries=2).beta.messages.parse(
             model=MODELL,
             max_tokens=16000,
             # Lehnt das Modell eine Anfrage ab, übernimmt ein anderes, statt dass der Lauf ohne Urteil endet.

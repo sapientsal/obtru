@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Freigaben } from "./Freigaben";
 import { Kern } from "./Kern";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
+import { fasseZusammen } from "./protokoll";
 import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
 type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void };
@@ -52,8 +53,13 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen }: Eigen
         <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
       </div>
       <button className="breit" type="button" onClick={zuAnbindungen}>Anbindungen</button>
-      <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
-      <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} />
+      {ich.demo && (
+        <section className="spalte eng">
+          <h2 className="etikett">NUR IM DEMO-MODUS · ENTWICKLERWERKZEUGE</h2>
+          <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
+          <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} art="probe" />
+        </section>
+      )}
       <section className="spalte">
         <h2 className="etikett">DIESE KONTEN DARFST DU SEHEN</h2>
         <div className="karte liste">
@@ -69,9 +75,9 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen }: Eigen
         <section className="spalte">
           <h2 className="etikett">PROTOKOLL · ZULETZT</h2>
           <div className="karte liste">
-            {protokoll.slice(0, 8).map((eintrag) => (
+            {fasseZusammen(protokoll).slice(0, 8).map((eintrag) => (
               <div className="zeile" key={eintrag.id}>
-                <span>{AKTIONEN[eintrag.aktion] ?? eintrag.aktion}</span>
+                <span>{AKTIONEN[eintrag.aktion] ?? eintrag.aktion}{eintrag.anzahl > 1 ? ` · ${eintrag.anzahl}-mal` : ""}</span>
                 <span className="leise">{uhrzeit(eintrag.zeit)}</span>
               </div>
             ))}

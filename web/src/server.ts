@@ -10,6 +10,7 @@ export type Anmeldung = { schluessel: string; konto: Konto };
 export type Ich = {
   konto: Konto;
   firma: { id: string; name: string; status: string; laeuft_ab_am: string | null };
+  demo?: boolean;
 };
 
 export type Freigabe = { id: string; werkzeug: string; titel: string; status: string };

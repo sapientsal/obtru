@@ -113,3 +113,10 @@ button.schalter > span { width: 26px; height: 26px; border-radius: 50%; backgrou
 button.schalter[aria-checked="true"] { background: var(--gold); }
 button.schalter[aria-checked="true"] > span { transform: translateX(20px); background: #1a1300; }
 .sprechkarte:disabled { opacity: 0.55; }
+
+/* Aufräumen nach Entscheidung 016 */
+.schnellfragen { display: flex; flex-wrap: wrap; gap: 8px; }
+.schnellfragen button { min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 13px; color: #c5cbd3; }
+.heutefuss .gold { flex-shrink: 0; }
+.leistenkern.arbeitet .ring { animation-duration: 2.5s; }
+.leistenkern.arbeitet .ring circle { stroke: var(--gold); }

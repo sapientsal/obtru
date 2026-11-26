@@ -14,9 +14,10 @@ import { liesSchluessel, merkeSchluessel } from "./merker";
 import { Sprache } from "./Sprache";
 import { Testsaetze } from "./Testsaetze";
 import { uebergang } from "./uebergang";
+import { useLage } from "./wartet";
 
 /** Was über den Reitern liegt: ein Gespräch oder die Testsätze. */
-type Vorn = null | "sprache" | "kennenlernen" | "saetze" | "nacherzaehlen" | "anbindungen" | { mithoeren: Quelle } | { meeting: string | null };
+type Vorn = null | "sprache" | { frage: string } | "kennenlernen" | "saetze" | "nacherzaehlen" | "anbindungen" | { mithoeren: Quelle } | { meeting: string | null };
 
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
@@ -25,6 +26,8 @@ export function App() {
   const [reiter, setReiter] = useState<Reiter>("heute");
   const [vorn, setVorn] = useState<Vorn>(null);
   const [bekannteMeetings, setBekannteMeetings] = useState<string[]>([]);
+
+  const lage = useLage(schluessel, `${reiter}/${typeof vorn === "string" ? vorn : vorn ? "offen" : ""}`);
 
   const zeige = useCallback((neu: Reiter) => uebergang(() => { setReiter(neu); setVorn(null); }), []);
   const oeffne = useCallback((neu: Vorn) => uebergang(() => setVorn(neu)), []);
@@ -43,7 +46,10 @@ export function App() {
 
   if (admin) return <Admin schluessel={admin} abgemeldet={abgemeldet} />;
   if (schluessel) {
-    const sprechen = () => oeffne("sprache");
+    const sprechen = (frage?: string) => oeffne(frage ? { frage } : "sprache");
+    if (vorn !== null && typeof vorn === "object" && "frage" in vorn) {
+      return <Sprache schluessel={schluessel} ersteFrage={vorn.frage} zurueck={() => oeffne(null)} />;
+    }
     if (vorn === "saetze") return <Testsaetze schluessel={schluessel} zurueck={() => oeffne(null)} />;
     if (vorn === "sprache") return <Sprache schluessel={schluessel} zurueck={() => oeffne(null)} />;
     // Das Kennenlernen führt zurück ins Gedächtnis, wo das Gelernte erscheint.
@@ -60,13 +66,13 @@ export function App() {
     }
     return (
       <>
-        {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen}
+        {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen} wartet={lage.wartet} geaendert={lage.neu}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")}
           nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); oeffne("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={(quelle) => oeffne({ mithoeren: quelle })} />}
-        {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={sprechen} />}
-        {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={sprechen} />}
+        {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={() => sprechen()} />}
+        {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={() => sprechen()} />}
         {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} zuAnbindungen={() => oeffne("anbindungen")} />}
-        <Leiste reiter={reiter} waehle={zeige} sprechen={sprechen} />
+        <Leiste reiter={reiter} waehle={zeige} sprechen={() => sprechen()} zahl={{ heute: lage.wartet }} arbeitet={lage.arbeitet} />
       </>
     );
   }

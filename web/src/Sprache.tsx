@@ -17,9 +17,10 @@ const ZUSTAND: Record<string, string> = {
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number } & Partial<Antwort>;
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
-type Eigenschaften = { schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen" };
+type Eigenschaften = { schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string };
 
-export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaften) {
+export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage }: Eigenschaften) {
+  const frageOffen = useRef(ersteFrage);
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
   const [gesagt, setGesagt] = useState("");
@@ -125,8 +126,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaf
       neu.onopen = () => neu.send(JSON.stringify({
         schluessel, kopf: wahl.kopf, stimme: wahl.stimme || null, stimmenmodell: wahl.modell || null,
         voreilig: wahl.voreilig, laufend: wahl.laufend,
-        schwelle_ende: wahl.schwelleEnde, schwelle_frueh: wahl.schwelleFrueh, modus,
+        schwelle_ende: wahl.schwelleEnde, schwelle_frueh: wahl.schwelleFrueh, modus, frage: frageOffen.current,
       }));
+      frageOffen.current = undefined;           // die angetippte Frage wird nur einmal gestellt
       neu.onmessage = (ereignis) => {
         if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data));
         else anlage.current.spiele(ereignis.data as ArrayBuffer, zeichenBis.current);
@@ -164,6 +166,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaf
           <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        {ersteFrage && !laeuft && !gesagt && (
+          <p className="leise mitte">Deine Frage: „{ersteFrage}“<br />Tippe auf den Kern, dann antworte ich.</p>
+        )}
         {modus === "nacherzaehlen" && !laeuft && !gesagt && (
           <p className="leise mitte">Erzähl, was besprochen wurde: was entschieden ist, wer was erledigt und bis wann. Wenn du fertig bist, tippe auf Zurück. Dann lege ich dir das Ergebnis zur Freigabe vor.</p>
         )}

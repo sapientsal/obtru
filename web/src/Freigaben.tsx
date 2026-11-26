@@ -2,8 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import { type Freigabe, frage, type Werkzeug } from "./server";
 
-/** Offene Freigaben mit Ja und Nein. In der Test-Umgebung lässt sich eine Probe erzeugen. */
-export function Freigaben({ schluessel, geaendert }: { schluessel: string; geaendert: () => void }) {
+type Eigenschaften = { schluessel: string; geaendert?: () => void; art: "offene" | "probe" };
+
+/**
+ * Freigaben für Aktionen nach außen.
+ * art "offene": die wartenden Freigaben als Karten, für „Braucht dein Ja“ auf der Seite Heute.
+ * art "probe": nur der Knopf, der im Demo-Modus eine Probe-Freigabe erzeugt.
+ */
+export function Freigaben({ schluessel, geaendert, art }: Eigenschaften) {
   const [offene, setOffene] = useState<Freigabe[]>([]);
   const [probe, setProbe] = useState(false);
   const [meldung, setMeldung] = useState("");
@@ -14,48 +20,53 @@ export function Freigaben({ schluessel, geaendert }: { schluessel: string; geaen
 
   useEffect(() => {
     lade();
+    if (art !== "probe") return;
     frage<Werkzeug[]>("/werkzeuge", { schluessel }).then(
       (liste) => setProbe(liste.some((werkzeug) => werkzeug.name === "vorlage")),
       () => undefined,
     );
-  }, [lade, schluessel]);
+  }, [lade, schluessel, art]);
 
   async function sende(pfad: string, daten?: unknown) {
     setMeldung("");
     try {
       const antwort = await frage<{ status: string }>(pfad, { methode: "POST", daten, schluessel });
       if (antwort.status === "ausgefuehrt") setMeldung("Freigegeben und ausgeführt.");
-      if (antwort.status === "abgelehnt") setMeldung("Verworfen. Es wurde nichts ausgeführt.");
+      else if (antwort.status === "abgelehnt") setMeldung("Verworfen. Es wurde nichts ausgeführt.");
+      else setMeldung("Die Probe-Freigabe liegt jetzt unter Heute bei „Braucht dein Ja“.");
     } catch (grund) {
       setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
     }
     lade();
-    geaendert();
+    geaendert?.();
   }
 
-  if (!probe && offene.length === 0) return null;
+  if (art === "probe") {
+    if (!probe) return null;
+    return (
+      <>
+        <button className="breit" type="button"
+          onClick={() => void sende("/werkzeuge/vorlage", { text: `Probe um ${new Date().toLocaleTimeString("de-DE")}` })}>
+          Probe-Freigabe erzeugen
+        </button>
+        {meldung && <p className="leise" role="status">{meldung}</p>}
+      </>
+    );
+  }
 
   return (
-    <section className="spalte">
-      <h2 className="etikett">FREIGABEN · {offene.length} OFFEN</h2>
+    <>
       {offene.map((freigabe) => (
         <div className="karte" key={freigabe.id}>
+          <span className="tippkopf"><span className="gold">FREIGABE · GEHT NACH AUSSEN</span></span>
           <span>{freigabe.titel}</span>
           <div className="knopfreihe zwei">
             <button type="button" onClick={() => void sende(`/freigaben/${freigabe.id}/nein`)}>Verwerfen</button>
-            <button className="haupt" type="button" onClick={() => void sende(`/freigaben/${freigabe.id}/ja`)}>
-              Freigeben
-            </button>
+            <button className="haupt klein" type="button" onClick={() => void sende(`/freigaben/${freigabe.id}/ja`)}>Freigeben</button>
           </div>
         </div>
       ))}
       {meldung && <p className="leise" role="status">{meldung}</p>}
-      {probe && (
-        <button type="button"
-          onClick={() => void sende("/werkzeuge/vorlage", { text: `Probe um ${new Date().toLocaleTimeString("de-DE")}` })}>
-          Probe-Freigabe erzeugen
-        </button>
-      )}
-    </section>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import type { AufgabenStand } from "./Aufgaben";
+import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
 import { frage, type Ich } from "./server";
 import { tagesgruss, tageBis, wochentag } from "./texte";
@@ -11,14 +12,17 @@ type Wissen = {
   ich: { erstellt_am: string }[]; firma: { erstellt_am: string }[];
   vorschlaege: { id: string; text: string; von: string | null }[]; darf_entscheiden: boolean; lernt: boolean;
 };
+/** Nur Fragen, die Obtru aus Aufgaben, Gedächtnis und Meetings wirklich beantworten kann. */
+const SCHNELLFRAGEN = ["Was steht bei mir an?", "Wartet etwas auf mich?", "Was ist heute fällig?"];
+
 type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
-  zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: () => void;
+  zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: (frage?: string) => void; wartet: number; geaendert: () => void;
   nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void; mithoeren: (quelle: "vor_ort" | "rechner") => void;
 };
 
 /** Heute: was auf ein Ja wartet und was fällig ist. */
-export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting, mithoeren }: Eigenschaften) {
+export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting, mithoeren, wartet, geaendert }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [aufgaben, setAufgaben] = useState<AufgabenStand | null>(null);
   const [wissen, setWissen] = useState<Wissen | null>(null);
@@ -80,9 +84,10 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
 
       <Arbeit gaenge={gaenge} />
 
-      {haengt.length + bereit.length + vorschlaege.length + regeln.length > 0 && (
+      {wartet > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">BRAUCHT DEIN JA · {haengt.length + bereit.length + vorschlaege.length + regeln.length}</h2>
+          <h2 className="etikett">BRAUCHT DEIN JA · {wartet}</h2>
+          <Freigaben schluessel={schluessel} art="offene" geaendert={geaendert} />
           {haengt.map((m) => (
             <button className="karte tipp warm" type="button" key={m.id} onClick={() => zumMeeting(m.id)}>
               <span className="tippkopf"><span className="dringend">MEETING · {m.status === "laeuft" ? "NICHT BEENDET" : "UNTERBROCHEN"}</span></span>
@@ -125,8 +130,15 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         </section>
       )}
 
+      <section className="spalte eng">
+        <h2 className="etikett">FRAG MICH</h2>
+        <div className="schnellfragen">
+          {SCHNELLFRAGEN.map((text) => <button key={text} type="button" onClick={() => sprechen(text)}>{text}</button>)}
+        </div>
+      </section>
+
       {meine.length === 0 && vorschlaege.length === 0 && (
-        <button className="sprechkarte" type="button" onClick={sprechen}>
+        <button className="sprechkarte" type="button" onClick={() => sprechen()}>
           <span className="mikro" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1300" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" />
@@ -138,9 +150,11 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
 
       <MeetingKarte schluessel={schluessel} meetings={meetings} quellen={quellen} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} mithoeren={mithoeren} />
 
-      <button className="heutefuss" type="button" onClick={zumGedaechtnis}>
-        <span>NEU GELERNT · {gelernt === 1 ? "1 EINTRAG" : `${gelernt} EINTRÄGE`}</span><span>DIESE WOCHE</span>
-      </button>
+      {gelernt > 0 && (
+        <button className="heutefuss" type="button" onClick={zumGedaechtnis}>
+          <span>{gelernt === 1 ? "1 NEUER EINTRAG" : `${gelernt} NEUE EINTRÄGE`} IM GEDÄCHTNIS DIESE WOCHE</span><span className="gold">ANSEHEN ›</span>
+        </button>
+      )}
     </main>
   );
 }

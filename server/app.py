@@ -6,9 +6,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from server.freigaben import tuer as freigaben
 from server.kern import tuer as kern
+from server.werkzeuge import tuer as werkzeuge
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -20,8 +22,15 @@ def erlaubte_herkunft() -> list[str]:
 @asynccontextmanager
 async def lebenslauf(app: FastAPI):
     kern.starte()
+    starte_werkzeuge()
     yield
     kern.stoppe()
+
+
+def starte_werkzeuge() -> None:
+    """Werkzeuge finden und mit den Freigaben verbinden. Die Vorlage nur in der Test-Umgebung."""
+    werkzeuge.lade_alle(mit_vorlage=kern.demo_anmeldung())
+    freigaben.setze_ausfuehrer(werkzeuge.fuehre_freigegebenes_aus)
 
 
 def erstelle_app() -> FastAPI:
@@ -33,6 +42,8 @@ def erstelle_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(kern.router)
+    app.include_router(freigaben.router)
+    app.include_router(werkzeuge.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

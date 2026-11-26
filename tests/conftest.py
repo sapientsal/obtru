@@ -56,3 +56,31 @@ def zwei_firmen(db):
             )
             firmen[kurz] = firma
     return firmen
+
+
+@pytest.fixture
+def personen(db):
+    """Zwei Firmen mit Inhaber und Mitarbeiter. Schlüssel z. B. 'nord_inhaber'."""
+    from server.kern import firmen, konten
+
+    ergebnis = {}
+    for kurz in ("nord", "sued"):
+        firma = firmen.lege_firma_an(f"Firma {kurz}")
+        for rolle in ("inhaber", "mitarbeiter"):
+            email = f"{rolle}@{kurz}.test"
+            konten.lege_konto_an(firma, email, f"{rolle} {kurz}", rolle, "ein-langes-passwort")
+            ergebnis[f"{kurz}_{rolle}"] = konten.finde_fuer_anmeldung(email)
+    return ergebnis
+
+
+@pytest.fixture
+def mit_vorlage(db):
+    """Schaltet das Probe-Werkzeug ein und verbindet Werkzeuge mit Freigaben."""
+    from server.freigaben import tuer as freigaben
+    from server.werkzeuge import tuer as werkzeuge
+
+    werkzeuge.lade_alle(mit_vorlage=True)
+    freigaben.setze_ausfuehrer(werkzeuge.fuehre_freigegebenes_aus)
+    yield
+    werkzeuge.lade_alle()
+    freigaben.setze_ausfuehrer(None)

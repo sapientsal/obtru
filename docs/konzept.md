@@ -127,3 +127,12 @@ Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
   CRM wie HubSpot direkt mit Obtru arbeiten können.
 - **Outlook zuerst** (26.11.2026): Salem nutzt für unfold sales vor allem
   Outlook. Etappe 4 beginnt deshalb mit Microsoft 365, Google folgt.
+- **Kennenlernen auf zwei Wegen** (26.11.2026): Obtru führt beim ersten Mal
+  durch ein Gespräch mit eigenen Fragen und merkt sich danach bei jedem
+  Gespräch nebenbei, was wichtig ist.
+- **Mehrere Anbindungen je Firma** (26.11.2026): Jede Firma schaltet die
+  Anbindungen frei, die sie nutzt, mehrere gleichzeitig (Outlook, Google
+  Mail und Kalender, Drive, Sheets und weitere). Manche gelten für die ganze
+  Firma, manche je Person. Zugangsdaten liegen verschlüsselt und nach Firmen
+  getrennt. Ein Werkzeug steht nur zur Verfügung, wenn seine Anbindung
+  eingerichtet ist.

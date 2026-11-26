@@ -217,7 +217,9 @@ class ElevenLabsSprecher:
                 ton = paare.nimm(ton)
                 if ton:
                     # Vor dem Ton melden, bis zu welchem Buchstaben er reicht: Der Text läuft exakt mit.
-                    zaehler["gesprochen"] = zaehler.get("gesprochen", 0) + zeichen
+                    # Ohne Zeitmarken bleibt der Wert leer, dann schätzt die Seite.
+                    if zeichen:
+                        zaehler["gesprochen"] = zaehler.get("gesprochen", 0) + zeichen
                     yield ton
                 if fertig:
                     break

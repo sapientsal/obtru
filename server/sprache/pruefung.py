@@ -39,9 +39,11 @@ async def _text():
 async def _stimme(stimme: str | None, modell: str | None, laufend: bool) -> str:
     """Zeit bis zum ersten Ton."""
     sprecher = await anbieter.baue_sprecher(stimme, modell, laufend)
-    async with aclosing(sprecher.sprich(_text())) as toene:
+    zaehler: dict = {}
+    async with aclosing(sprecher.sprich(_text(), zaehler)) as toene:
         async for ton in toene:
-            return f"erster Ton: {len(ton)} Bytes"
+            marken = "mit Zeitmarken" if zaehler.get("gesprochen") else "ohne Zeitmarken"
+            return f"erster Ton: {len(ton)} Bytes, {marken}"
     return "kein Ton"
 
 

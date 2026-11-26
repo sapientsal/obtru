@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from server.freigaben import tuer as freigaben
+from server.gedaechtnis import tuer as gedaechtnis
 from server.kern import tuer as kern
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
@@ -46,6 +47,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(freigaben.router)
     app.include_router(werkzeuge.router)
     app.include_router(sprache.router)
+    app.include_router(gedaechtnis.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

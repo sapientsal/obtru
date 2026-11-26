@@ -63,7 +63,7 @@ def lege_an(konto: dict, bereich: str, art: str, text: str, herkunft: str, begru
         ).fetchone()["id"]
 
 
-def _darf_aendern(konto: dict, zeile: dict) -> bool:
+def darf_aendern(konto: dict, zeile: dict) -> bool:
     if zeile["bereich"] == "ich":
         return zeile["konto_id"] == konto["id"]
     return ist_leitung(konto) or (zeile["status"] == "vorschlag" and zeile["von_konto_id"] == konto["id"])
@@ -79,7 +79,7 @@ def aendere(konto: dict, eintrag_id: UUID, text: str) -> bool:
         raise ValueError(f"Ein Eintrag braucht 1 bis {MAX_ZEICHEN} Zeichen")
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeile = _hole(verbindung, eintrag_id)
-        if zeile is None or not _darf_aendern(konto, zeile):
+        if zeile is None or not darf_aendern(konto, zeile):
             return False
         verbindung.execute("UPDATE gedaechtnis SET text = %s, geaendert_am = now() WHERE id = %s", (text, eintrag_id))
     return True
@@ -88,7 +88,7 @@ def aendere(konto: dict, eintrag_id: UUID, text: str) -> bool:
 def loesche(konto: dict, eintrag_id: UUID) -> bool:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeile = _hole(verbindung, eintrag_id)
-        if zeile is None or not _darf_aendern(konto, zeile):
+        if zeile is None or not darf_aendern(konto, zeile):
             return False
         verbindung.execute("DELETE FROM gedaechtnis WHERE id = %s", (eintrag_id,))
     return True

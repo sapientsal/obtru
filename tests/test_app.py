@@ -7,6 +7,7 @@ def test_gesund_antwortet():
     antwort = TestClient(app).get("/gesund")
     assert antwort.status_code == 200
     assert antwort.json()["status"] == "ok"
+    assert antwort.json()["datenbank"] in {"verbunden", "fehlt"}
 
 
 def test_erlaubte_herkunft_aus_umgebung(monkeypatch):

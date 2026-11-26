@@ -1,11 +1,14 @@
 """Einstieg des Servers. Hier werden nur die Module zusammengesteckt."""
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-VERSION = "0.1.0"
+from server.kern import tuer as kern
+
+VERSION = "0.2.0"
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -14,19 +17,32 @@ def erlaubte_herkunft() -> list[str]:
     return [teil.strip() for teil in roh.split(",") if teil.strip()]
 
 
+@asynccontextmanager
+async def lebenslauf(app: FastAPI):
+    kern.starte()
+    yield
+    kern.stoppe()
+
+
 def erstelle_app() -> FastAPI:
-    app = FastAPI(title="Obtru Server", version=VERSION)
+    app = FastAPI(title="Obtru Server", version=VERSION, lifespan=lebenslauf)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=erlaubte_herkunft(),
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.include_router(kern.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:
         """Lebenszeichen. Coolify und die Web-App fragen hier nach."""
-        return {"status": "ok", "dienst": "obtru-server", "version": VERSION}
+        return {
+            "status": "ok",
+            "dienst": "obtru-server",
+            "version": VERSION,
+            "datenbank": "verbunden" if kern.datenbank_vorhanden() else "fehlt",
+        }
 
     return app
 

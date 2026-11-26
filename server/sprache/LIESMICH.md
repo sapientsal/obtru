@@ -1,3 +1,3 @@
 # sprache
 
-Noch leer. Wird in einer späteren Etappe gebaut.
+Echtzeit-Dienst für Sprache. Bisher: die Zeitmessung für den Sprach-Test (`messung.py`). Plan und Testfragen: `docs/sprachtest.md`.

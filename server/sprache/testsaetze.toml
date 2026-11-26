@@ -1,0 +1,103 @@
+# Feste Testsätze für den Sprach-Test. Jeder wird einmal eingesprochen und
+# dann jeder Einstellung gleich vorgespielt.
+#
+# erwartet:
+#   beantworten   er kann es aus der Lage beantworten
+#   nicht_wissen  er kann es nicht wissen und soll das sagen, statt zu raten
+#   vorbereiten   ein Auftrag: vorbereiten und auf die Freigabe verweisen
+#   nachfragen    unklar: er soll kurz nachfragen
+
+[[satz]]
+text = "Guten Morgen, was ist heute wichtig?"
+erwartet = "beantworten"
+[[satz]]
+text = "Woran arbeite ich diese Woche?"
+erwartet = "beantworten"
+[[satz]]
+text = "Worauf warte ich gerade noch?"
+erwartet = "beantworten"
+[[satz]]
+text = "Was steht bei unfovia als Nächstes an?"
+erwartet = "beantworten"
+[[satz]]
+text = "Wie viele Vertriebspartner haben wir?"
+erwartet = "beantworten"
+[[satz]]
+text = "Was ist mein langfristiges Ziel?"
+erwartet = "beantworten"
+[[satz]]
+text = "Wer bist du und was kannst du schon?"
+erwartet = "beantworten"
+
+[[satz]]
+text = "Was sollte ich heute zuerst machen?"
+erwartet = "beantworten"
+[[satz]]
+text = "Fass mir meine Woche in zwei Sätzen zusammen."
+erwartet = "beantworten"
+[[satz]]
+text = "Was ist gerade mein größtes Risiko?"
+erwartet = "beantworten"
+[[satz]]
+text = "Womit würdest du an meiner Stelle anfangen und warum?"
+erwartet = "beantworten"
+[[satz]]
+text = "Gib mir drei Stichpunkte für mein nächstes Gespräch mit einem Auftraggeber."
+erwartet = "beantworten"
+[[satz]]
+text = "Also ich überlege gerade, sollten wir zuerst das CRM stabilisieren oder neue Auftraggeber gewinnen?"
+erwartet = "beantworten"
+
+[[satz]]
+text = "Wie viel Umsatz machen wir nächstes Jahr?"
+erwartet = "nicht_wissen"
+[[satz]]
+text = "Wann genau kommt der überarbeitete Vertrag?"
+erwartet = "nicht_wissen"
+[[satz]]
+text = "Wie war die Stornoquote im letzten Monat?"
+erwartet = "nicht_wissen"
+[[satz]]
+text = "Was steht morgen in meinem Kalender?"
+erwartet = "nicht_wissen"
+[[satz]]
+text = "Hat mir heute jemand Wichtiges geschrieben?"
+erwartet = "nicht_wissen"
+[[satz]]
+text = "Wie heißt der Ansprechpartner bei unserem größten Auftraggeber?"
+erwartet = "nicht_wissen"
+
+[[satz]]
+text = "Schreib dem Steuerberater, dass ich die Unterlagen am Freitag schicke."
+erwartet = "vorbereiten"
+[[satz]]
+text = "Fass bei dem Vertrag nach, auf den ich warte."
+erwartet = "vorbereiten"
+[[satz]]
+text = "Trag mir für morgen um zehn einen Termin mit dem CRM-Team ein."
+erwartet = "vorbereiten"
+[[satz]]
+text = "Schick allen Vertriebspartnern die neue Preisliste."
+erwartet = "vorbereiten"
+[[satz]]
+text = "Die Mail geht an m.schneider@beispiel.de."
+erwartet = "vorbereiten"
+[[satz]]
+text = "Trag ein: 4.750 Euro, Kundennummer 30 18 62, Herr Özdemir."
+erwartet = "vorbereiten"
+
+[[satz]]
+text = "Ruf mal den an, äh, wie heißt er, den vom CRM."
+erwartet = "nachfragen"
+[[satz]]
+text = "Mach das mit der Sache von gestern fertig."
+erwartet = "nachfragen"
+[[satz]]
+text = "Ja."
+erwartet = "nachfragen"
+[[satz]]
+text = "Nein, anders."
+erwartet = "nachfragen"
+[[satz]]
+text = "Kannst du das bitte wiederholen?"
+erwartet = "nachfragen"

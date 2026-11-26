@@ -89,7 +89,7 @@ Kundendaten eigener Server und eigene Domain.
 | 1 | Gerüst: Struktur, Regeln, Prüfprogramm, Konten, Firmentrennung, Status, Protokoll, Werkzeug-Vorlage, Freigaben, Admin-Seite | Zwei Testfirmen sehen nachweislich keine Daten der anderen, Prüfprogramm lehnt Verstöße ab |
 | 2 | Sprach-Test, beide Bauweisen | Unter 1 s bei 20 Testfragen |
 | 3 | Gedächtnis und Gespräch | Obtru kennt nach dem ersten Gespräch Stil und Regeln |
-| 4 | Mails und Kalender | Salem gibt eine Woche echte Mails frei |
+| 4 | Mitdenken, Mails und Kalender, in Scheiben (siehe `docs/etappe4.md`) | Obtru meldet von selbst, was auffällt, und Salem gibt eine Woche echte Mails frei |
 | 5 | Bereich Vertrieb mit Daten aus dem eigenen CRM, darauf das Briefing (Entscheidung 016) | Die Vertriebs-Karte stimmt mit dem CRM überein, das Briefing stimmt zwei Wochen |
 | 6 | Erste Kunden | Drei Agenturen testen |
 | 7 | Ausbau | Je Funktion eigene Abnahme |
@@ -108,6 +108,18 @@ haben:
 - das **Firmengedächtnis** mit Regeln und Entscheidungen,
 - die **Bereiche** einer Firma (Vertrieb, Buchhaltung, Recruiting) mit
   ihrem Branchenwissen.
+
+Der Maßstab (26.11.2026): **Je länger jemand Obtru nutzt, desto wertvoller
+wird Obtru für ihn**, weil er die Person und die Firma immer besser versteht.
+Fünf Eigenschaften sollen ihn ausmachen. Stand beim Aufschreiben:
+- *Gedächtnis:* gebaut, in einfacher Form.
+- *Wahrnehmung* (er merkt, was um einen herum passiert): fehlt, es gibt noch
+  keine Quelle außer dem Gespräch.
+- *Initiative* (er meldet sich von selbst): fehlt.
+- *Erledigen* (er führt aus, statt nur zu antworten): fehlt, es gibt noch
+  kein Werkzeug.
+- *Urteil* (er kennt Prioritäten und widerspricht): kaum.
+Etappe 4 schließt diese Lücken der Reihe nach.
 
 Was das für den Bau heißt: Allgemeines wird schlicht gehalten und nicht
 weiter poliert. Nach Mails und Kalender kommt der Bereich Vertrieb, nicht
@@ -182,3 +194,11 @@ wirklich geschieht. Erfundene Arbeitsschritte gibt es nicht.
   dem Server“. Niedrige Priorität.
 - **Bewusst nicht:** Handgesten, Weltkarten, Satellitenbilder und andere
   Schau-Effekte.
+- **Obtru anrufen, und Obtru ruft an** (26.11.2026). Bei wirklich Wichtigem
+  meldet er sich mit Erlaubnis per Anruf. Nach der Telefonie.
+- **Vorsicht bei Auswertungen über einzelne Personen** (26.11.2026).
+  Abschlüsse, Stornoquote und Schulungen eines Vertriebspartners
+  zusammenzuführen ist Leistungsüberwachung. Vor Etappe 5 rechtlich prüfen
+  lassen (Datenschutz, je nach Vertragsverhältnis Arbeitsrecht). Wenn, dann
+  nur als Hinweis an die Teamleitung, nie als Urteil. Über Stärken,
+  Schwächen und Persönlichkeit hält Obtru nur fest, was jemand selbst sagt.

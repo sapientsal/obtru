@@ -6,6 +6,15 @@ Stimmen, 42 Sekunden, dem Mitschreiber (Deepgram Nova-3) vorgespielt.
 - Stimmen live: nur zwei von drei getrennt, 71 % der Wörter bei der
   richtigen Stimme.
 - Stimmen am Stück nach dem Ende: alle drei getrennt, 98 %.
+
+**Nachgemessen am selben Tag, über den Weg, den ein echtes Meeting nimmt
+(Aufnahme als Datei hochladen):** In zwei von drei Läufen trennte die
+Auswertung am Stück alle drei Stimmen fehlerfrei, in einem Lauf nur zwei
+(72 %). Live waren es in jedem Lauf nur zwei. Am Stück ist also deutlich
+besser, aber nicht verlässlich: Zwei ähnliche Stimmen (hier zwei Frauen) in
+einem kurzen Gespräch können zusammenfallen. Ohne feste Längenangabe beim
+Hochladen war das Ergebnis durchgehend schlecht, deshalb wird sie gesetzt.
+
 Künstliche Stimmen ohne Raumhall sind der einfache Fall. Am Tisch mit einem
 Handy wird es schwerer. Das zeigt erst ein echter Test.
 

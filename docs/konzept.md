@@ -90,11 +90,30 @@ Kundendaten eigener Server und eigene Domain.
 | 2 | Sprach-Test, beide Bauweisen | Unter 1 s bei 20 Testfragen |
 | 3 | Gedächtnis und Gespräch | Obtru kennt nach dem ersten Gespräch Stil und Regeln |
 | 4 | Mails und Kalender | Salem gibt eine Woche echte Mails frei |
-| 5 | Zahlen und Briefing | Briefing stimmt zwei Wochen |
+| 5 | Bereich Vertrieb mit Daten aus dem eigenen CRM, darauf das Briefing (Entscheidung 016) | Die Vertriebs-Karte stimmt mit dem CRM überein, das Briefing stimmt zwei Wochen |
 | 6 | Erste Kunden | Drei Agenturen testen |
 | 7 | Ausbau | Je Funktion eigene Abnahme |
 
 Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
+
+## Wo der Vorsprung liegt
+
+Stand 26.11.2026, nach einem Blick auf andere Assistenten (unter anderem
+Google Gemini Spark). Allgemeine Funktionen wie Aufgabenliste, Planung,
+Meeting-Mitschrift und sichtbare Arbeitsschritte bauen die Großen selbst.
+Damit gewinnt Obtru nicht. Der Vorsprung kommt aus dem, was sie nicht
+haben:
+- die **Firmendaten**, zuerst das eigene CRM von unfold sales,
+- das **Team mit seinen Rollen**: wer was sieht, wer was freigibt,
+- das **Firmengedächtnis** mit Regeln und Entscheidungen,
+- die **Bereiche** einer Firma (Vertrieb, Buchhaltung, Recruiting) mit
+  ihrem Branchenwissen.
+
+Was das für den Bau heißt: Allgemeines wird schlicht gehalten und nicht
+weiter poliert. Nach Mails und Kalender kommt der Bereich Vertrieb, nicht
+ein allgemeines Zahlen-Paket. Es gibt genau eine Stelle für alles, was ein
+Ja braucht: „Braucht dein Ja“ auf der Seite Heute. Angezeigt wird nur, was
+wirklich geschieht. Erfundene Arbeitsschritte gibt es nicht.
 
 ## Ideen für später
 
@@ -141,3 +160,25 @@ Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
   Erst sinnvoll, wenn das Mithören per Handy im Alltag überzeugt. Hardware
   bedeutet Lager, Garantie und Zulassung; als Zwischenschritt reicht ein
   handelsübliches Konferenzmikrofon.
+- **Bereichs-Karten** (26.11.2026). Jeder Bereich einer Firma bekommt eine
+  Karte: ein paar Kennzahlen, Läufe heute (erledigt und geplant), ein kurzes
+  Protokoll. Das Branchenmodul steckt in so einer Karte. Die erste ist der
+  Vertrieb in Etappe 5.
+- **Sichtbare Arbeitsschritte im Gespräch** (26.11.2026). Ab dem ersten
+  echten Werkzeug in Etappe 4 meldet jedes Werkzeug, was es gerade tut
+  („Durchsucht Postfach …“). Von Anfang an so bauen, nicht nachrüsten.
+- **Aktualität des Gedächtnisses** (26.11.2026). Anzeigen, woher es
+  gefüttert wird und wann zuletzt („Mails alle 30 Minuten, zuletzt vor
+  5 Minuten“). Sinnvoll ab Etappe 4, wenn es Quellen gibt.
+- **Benannte Unter-Assistenten** (26.11.2026) mit festen Rollen und eigenem
+  Status (Mail-Assistent, Lead-Prüfer). Lohnt sich erst mit wiederkehrenden
+  Hintergrundläufen im Modul `auftraege`.
+- **Tagesbriefing nach Zeitblöcken** (26.11.2026) statt nur nach Themen.
+  Braucht den Kalender.
+- **Heller Modus** (26.11.2026) für draußen. Vorher müssen die fest
+  eingetragenen Farben in der Web-App aufgeräumt werden.
+- **Handy als Fernbedienung für den Rechner** (26.11.2026). Bräuchte ein
+  Programm auf dem eigenen Rechner und passt damit nicht zu „alles läuft auf
+  dem Server“. Niedrige Priorität.
+- **Bewusst nicht:** Handgesten, Weltkarten, Satellitenbilder und andere
+  Schau-Effekte.

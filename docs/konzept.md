@@ -28,7 +28,9 @@ Kunde richtet nichts selbst ein.
 | 3 | Telefon, Leads, Website-Analyse, Meetings | Ausbau, weitere Branchen |
 
 Bewusst nicht: Deko ohne Nutzen (Weltkugel, Kameras, Börsenkurse),
-Mitarbeiterüberwachung per Kamera, ein eigenes CRM.
+Mitarbeiterüberwachung per Kamera. Ein eigenes CRM wird in den nächsten
+Etappen nicht gebaut, ist aber langfristig gewollt (siehe
+`docs/entscheidungen/010`).
 
 ## Fundament: Kern mit Steckplätzen
 
@@ -118,5 +120,10 @@ Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
   automatische Zugriffe in der Regel nicht.
 - **Gebiete und Haustür-Vertrieb** (26.11.2026), für PV und Direktvertrieb:
   Gebiete an Vertriebler vergeben, Karte mit Einfamilienhäusern,
-  Statusmeldungen je Haus. Gehört ins Branchenpaket Direktvertrieb. Nähe zum
-  eigenen CRM beachten: Das Konzept schließt ein zweites CRM aus.
+  Statusmeldungen je Haus. Soll direkt in Obtru leben (siehe Entscheidung
+  010), als Teil des Branchenpakets Direktvertrieb. Hausdaten aus
+  öffentlichen Quellen, nach Lage sortiert. Datenschutz vorab klären.
+- **Eigenes CRM in Obtru** (26.11.2026): langfristig sollen Nutzer fremder
+  CRM wie HubSpot direkt mit Obtru arbeiten können.
+- **Outlook zuerst** (26.11.2026): Salem nutzt für unfold sales vor allem
+  Outlook. Etappe 4 beginnt deshalb mit Microsoft 365, Google folgt.

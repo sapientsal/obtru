@@ -8,6 +8,7 @@ def test_anweisung_enthaelt_name_lage_und_regeln():
     assert "rate nie" in text and "Freigabe" in text
     assert "Sprich Salem nicht ständig mit Namen an" in text
     assert "zwei bis fünf Wörtern" in text
+    assert "Versprich nichts" in text and "Sag dann nie die Lage auf" in text
 
 
 def test_ohne_lage():

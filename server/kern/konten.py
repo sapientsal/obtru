@@ -43,6 +43,23 @@ def finde_fuer_anmeldung(email: str) -> dict | None:
         ).fetchone()
 
 
+def kuerzlich_aktive(tage: int = 7) -> list[dict]:
+    """Konten über alle Firmen, die Obtru in den letzten Tagen selbst benutzt haben und deren Firma Zugang hat.
+
+    Für Hintergrundläufe: So kostet ein ungenutztes Konto nichts. Was Hintergrundläufe selbst ins Protokoll
+    schreiben, zählt nicht als Benutzung.
+    """
+    spalten = ", ".join(f"k.{spalte.strip()}" for spalte in OEFFENTLICH.split(","))
+    with system_verbindung() as verbindung:
+        return verbindung.execute(
+            f"SELECT {spalten} FROM konten k JOIN firmen f ON f.id = k.firma_id "
+            "WHERE k.aktiv AND f.status <> 'gesperrt' AND (f.laeuft_ab_am IS NULL OR f.laeuft_ab_am >= current_date) "
+            "AND EXISTS (SELECT 1 FROM protokoll p WHERE p.konto_id = k.id AND p.zeit > now() - make_interval(days => %s) "
+            "AND p.modul NOT IN ('auftraege', 'hinweise')) ORDER BY k.erstellt_am",
+            (tage,),
+        ).fetchall()
+
+
 def sichtbare_konten(konto: dict) -> list[dict]:
     """Die Konten, die dieses Konto nach seiner Rolle sehen darf."""
     bedingung, werte = "", ()

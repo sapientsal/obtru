@@ -16,7 +16,8 @@ server/              Python, FastAPI
   meetings/          Mitschrift, Sortierung, Freigabe
   anbindungen/       welche Adapter eine Firma eingeschaltet hat
   sprache/           Echtzeit-Dienst
-  auftraege/         Hintergrundaufträge
+  auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
+  hinweise/          was Obtru von sich aus auffällt
   freigaben/
   werkzeuge/
     _vorlage/        Muster für ein neues Werkzeug

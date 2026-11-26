@@ -1,0 +1,64 @@
+import asyncio
+from datetime import datetime
+
+from server.auftraege import ablage, plan, takt
+from server.kern import protokoll
+from server.kern.tuer import protokolliere
+
+FRUEH = datetime(2026, 11, 26, 5, 30, tzinfo=takt.ORT)
+MORGEN = datetime(2026, 11, 26, 6, 10, tzinfo=takt.ORT)
+
+
+async def test_runde_laeuft_einmal_am_tag_fuer_aktive_konten(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    await asyncio.to_thread(protokolliere, chef["firma_id"], "sprache", "gespraech", chef["id"])      # nur der Chef war aktiv
+    gelaufen = []
+
+    async def ablauf(konto):
+        gelaufen.append(konto["email"])
+
+    plan.leere()
+    plan.registriere("aufgefallen", 6, ablauf)
+    try:
+        assert await takt.runde(FRUEH) == 0 and gelaufen == []                 # noch zu früh
+        assert await takt.runde(MORGEN) == 1 and gelaufen == ["inhaber@nord.test"]
+        assert await takt.runde(MORGEN) == 0 and len(gelaufen) == 1            # heute schon gelaufen
+        assert await asyncio.to_thread(ablage.stand, chef, "aufgefallen", MORGEN.date()) == "fertig"
+        assert await asyncio.to_thread(ablage.stand, mitarbeiter, "aufgefallen", MORGEN.date()) is None
+        assert await takt.runde(MORGEN.replace(day=27)) == 1                   # am nächsten Tag wieder
+    finally:
+        plan.leere()
+
+
+async def test_fehler_wird_festgehalten_und_haelt_nichts_auf(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    for wer in (chef, mitarbeiter):
+        await asyncio.to_thread(protokolliere, wer["firma_id"], "sprache", "gespraech", wer["id"])
+    gelaufen = []
+
+    async def ablauf(konto):
+        if konto["id"] == chef["id"]:
+            raise RuntimeError("Arbeitskopf nicht erreichbar")
+        gelaufen.append(konto["email"])
+
+    plan.leere()
+    plan.registriere("aufgefallen", 6, ablauf)
+    try:
+        assert await takt.runde(MORGEN) == 2 and gelaufen == ["mitarbeiter@nord.test"]
+        assert await asyncio.to_thread(ablage.stand, chef, "aufgefallen", MORGEN.date()) == "fehler"
+        eintrag = next(e for e in await asyncio.to_thread(protokoll.lies, chef) if e["modul"] == "auftraege")
+        assert eintrag["ergebnis"] == "fehler" and "nicht erreichbar" in eintrag["einzelheiten"]["fehler"]
+        # Was der Hintergrundlauf selbst protokolliert, zählt nicht als Benutzung.
+        assert await takt.runde(MORGEN) == 0
+    finally:
+        plan.leere()
+
+
+async def test_taktgeber_startet_und_stoppt():
+    takt.starte()
+    erste = takt._aufgabe
+    takt.starte()
+    assert takt._aufgabe is erste and not erste.done()
+    takt.stoppe()
+    await asyncio.sleep(0)
+    assert takt._aufgabe is None and erste.cancelled()

@@ -44,3 +44,18 @@ def test_unbekannte_rolle_und_doppelte_email_werden_abgelehnt(team):
         konten.lege_konto_an(team["firma"], "x@beispiel.test", "X", "admin", "ein-langes-passwort")
     with pytest.raises(psycopg.errors.UniqueViolation):
         konten.lege_konto_an(team["firma"], "mit1@beispiel.test", "X", "mitarbeiter", "ein-langes-passwort")
+
+
+def test_kuerzlich_aktive_nur_mit_eigener_benutzung_und_zugang(personen):
+    from server.kern import datenbank, protokoll
+
+    chef, mitarbeiter, sued = personen["nord_inhaber"], personen["nord_mitarbeiter"], personen["sued_inhaber"]
+    assert konten.kuerzlich_aktive() == []
+    protokoll.protokolliere(chef["firma_id"], "sprache", "gespraech", chef["id"])
+    protokoll.protokolliere(mitarbeiter["firma_id"], "hinweise", "erkannt", mitarbeiter["id"])       # Hintergrundlauf zählt nicht
+    protokoll.protokolliere(sued["firma_id"], "aufgaben", "angelegt", sued["id"])
+    assert sorted(k["email"] for k in konten.kuerzlich_aktive()) == ["inhaber@nord.test", "inhaber@sued.test"]
+    with datenbank.system_verbindung() as verbindung:
+        verbindung.execute("UPDATE firmen SET status = 'gesperrt' WHERE id = %s", (sued["firma_id"],))
+        verbindung.execute("UPDATE protokoll SET zeit = now() - interval '10 days' WHERE konto_id = %s", (chef["id"],))
+    assert konten.kuerzlich_aktive() == []

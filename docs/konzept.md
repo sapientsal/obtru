@@ -129,6 +129,9 @@ wirklich geschieht. Erfundene Arbeitsschritte gibt es nicht.
 
 ## Ideen für später
 
+- Anhänge: Ankreuzfelder in Formularen, Word und Excel lesen und ausfüllen,
+  eingescannte Formulare ausfüllen, Anhänge über 3 MB (Microsoft erlaubt
+  das nur in Teilen hochgeladen).
 - Reisen und Unterkünfte aus Buchungsbestätigungen.
 - **Technik-Überblick für Leute mit eigenen Programmen** (Idee vom
   26.11.2026). Obtru verbindet sich mit Server, Domains und Sicherungen und

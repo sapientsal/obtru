@@ -44,3 +44,9 @@ Scheiben, jede für sich benutzbar.
   echt geprüft.
 
 Damit sind alle vier Scheiben gebaut. Abgenommen ist bisher nur Scheibe 1.
+
+## Nachtrag (27.11.2026): Anhänge
+
+Auf Salems Wunsch nach Scheibe 4: Obtru zeigt Anhänge, liest sie beim
+Entwerfen, füllt Formulare aus, lässt die Person in Obtru unterschreiben
+und schickt die Dateien mit der Antwort zurück. Siehe Entscheidung 020.

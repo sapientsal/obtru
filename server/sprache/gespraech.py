@@ -71,6 +71,9 @@ class Gespraech:
     async def verarbeite(self, ereignis: Zuhoerereignis) -> None:
         text = ereignis.text.strip()
         if ereignis.art == BEGINN:
+            # Der Ton einer fertigen Antwort kann im Browser noch laufen, auch wenn der
+            # Server längst alles geschickt hat. Deshalb geht "stopp" immer raus.
+            await self.melde({"art": "stopp"})
             if self.lauf and self.lauf.freigegeben.is_set():
                 await self._brich_ab(unterbrochen=True)
             await self.melde({"art": "hoert"})
@@ -108,7 +111,6 @@ class Gespraech:
         except (asyncio.CancelledError, Exception):
             pass
         if unterbrochen:
-            await self.melde({"art": "stopp"})
             await self._schliesse_ab(lauf, abgebrochen=True)
 
     async def _denke(self, lauf: Lauf, verlauf: list[dict]):

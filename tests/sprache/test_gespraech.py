@@ -47,7 +47,7 @@ async def test_frage_wird_satzweise_beantwortet_und_gemerkt():
     await a.sag(ENDE, "Was ist heute wichtig?")
     await a.warte()
     assert a.ton == ["<Guten Morgen.>".encode(), "<Heute ist viel los.>".encode()]
-    assert a.arten() == ["hoert", "gehoert", "gehoert", "denkt", "spricht", "antwort_text", "antwort_text", "antwort_fertig"]
+    assert a.arten() == ["stopp", "hoert", "gehoert", "gehoert", "denkt", "spricht", "antwort_text", "antwort_text", "antwort_fertig"]
     assert a.gespraech.verlauf == [
         {"role": "user", "content": "Was ist heute wichtig?"},
         {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."},
@@ -159,3 +159,14 @@ async def test_laufe_liest_ereignisse_bis_der_zuhoerer_schliesst():
     assert len(a.berichte) == 1
     await a.gespraech.ton(b"\x00\x00")
     assert zuhoerer.ton == [b"\x00\x00"]
+
+
+async def test_reinreden_stoppt_auch_ton_der_im_browser_noch_laeuft():
+    """Der Server ist mit der Antwort fertig, der Browser spielt sie aber noch ab."""
+    a = Aufbau()
+    await a.sag(ENDE, "Erzähl mir alles.")
+    await a.warte()
+    assert a.gespraech.lauf is None
+    a.meldungen.clear()
+    await a.sag(BEGINN)
+    assert a.arten() == ["stopp", "hoert"]

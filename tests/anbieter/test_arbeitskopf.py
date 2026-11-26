@@ -43,3 +43,20 @@ async def test_ablehnung_wird_als_fehler_gemeldet(monkeypatch):
     monkeypatch.setattr(arbeitskopf, "kunde", lambda: Kunde(stop_reason="refusal"))
     with pytest.raises(AnbieterFehler, match="kein Ergebnis"):
         await arbeitskopf.arbeite("Sortiere.", {}, Ergebnis)
+
+
+async def test_beilagen_kommen_vor_die_daten_und_unlesbares_faellt_weg(monkeypatch):
+    kunde = Kunde()
+    monkeypatch.setattr(arbeitskopf, "kunde", lambda: kunde)
+    beilagen = [{"name": "Einwilligung.pdf", "typ": "application/pdf", "daten": b"%PDF-1.4"},
+                {"name": "Foto.png", "typ": "image/png", "daten": b"\x89PNG"},
+                {"name": "Liste.csv", "typ": "text/csv", "daten": "Gebiet;Häuser\nNord;12".encode()},
+                {"name": "Vertrag.docx", "typ": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daten": b"PK"}]
+    await arbeitskopf.arbeite("Lies.", {"frage": "x"}, Ergebnis, beilagen)
+    inhalt = kunde.aufruf["messages"][0]["content"]
+    arten = [teil["type"] for teil in inhalt]
+    assert arten == ["text", "document", "text", "image", "text", "text", "text"]
+    assert inhalt[0]["text"] == "Beilage „Einwilligung.pdf“:" and inhalt[1]["source"] == {"type": "base64", "media_type": "application/pdf", "data": "JVBERi0xLjQ="}
+    assert inhalt[5]["text"] == "Gebiet;Häuser\nNord;12" and '"frage": "x"' in inhalt[6]["text"]
+    assert "Vertrag.docx" not in str(inhalt)
+    assert arbeitskopf.lesbar("application/pdf") and not arbeitskopf.lesbar("application/zip")

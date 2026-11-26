@@ -4,7 +4,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.freigaben import ablage as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
-from server.post import ablage, entwuerfe, senden
+from server.post import ablage, dateien, entwuerfe, senden
 from tests.post.hilfe import mail
 
 
@@ -15,13 +15,15 @@ def postfach(personen, mit_vorlage, monkeypatch):
     async def zugang(konto):
         return teile["zugang"]
 
-    async def antworte(zugang, fremd_id, an, text):
+    async def antworte(zugang, fremd_id, an, text, dateien=None):
         if teile["kaputt"]:
             raise anbieter.AnbieterFehler("Microsoft 503")
         teile["gesendet"].append(("antwort", fremd_id, an, text))
+        teile["dateien"] = dateien
 
-    async def sende_neu(zugang, an, betreff, text):
+    async def sende_neu(zugang, an, betreff, text, dateien=None):
         teile["gesendet"].append(("neu", betreff, an, text))
+        teile["dateien"] = dateien
 
     monkeypatch.setattr(anbindungen, "outlook_zugang", zugang)
     monkeypatch.setattr(anbieter.microsoft, "antworte", antworte)
@@ -116,3 +118,17 @@ def test_mit_haken_wird_nach_dem_senden_ein_vorgang_daraus(personen, postfach):
     assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
     vorgang = vorgaenge.laufende(chef)[0]
     assert (vorgang["faden"], vorgang["an"], vorgang["status"]) == ("f1", ["brandt@wobcom.test"], "wartet")
+
+
+def test_dateien_gehen_mit_und_eine_fehlende_unterschrift_haelt_auf(personen, postfach):
+    chef = personen["nord_inhaber"]
+    nummer = fertiger_entwurf(chef, an=["tim@unfold.test"], betreff="Einwilligung")
+    formular = dateien.lege_an(chef, nummer, "Einwilligung.pdf", "application/pdf", b"%PDF", "ausgefuellt",
+                               unterschrift_feld={"seite": 0, "x0": 1, "x1": 2, "top": 1, "bottom": 2})
+    with pytest.raises(ValueError, match="Unterschrift"):
+        senden.gib_frei(chef, nummer)
+    assert postfach["gesendet"] == []
+    dateien.ersetze(chef, formular, b"%PDF unterschrieben", unterschrieben=True)
+    assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
+    assert [(d["name"], d["typ"], bytes(d["daten"])) for d in postfach["dateien"]] == [("Einwilligung.pdf", "application/pdf", b"%PDF unterschrieben")]
+    assert dateien.liste(chef, nummer) == []                                    # nach dem Senden gelöscht

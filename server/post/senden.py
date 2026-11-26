@@ -12,7 +12,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
-from server.post import entwuerfe
+from server.post import dateien, entwuerfe
 from server.werkzeuge import tuer as werkzeuge
 
 WERKZEUG = "mail_senden"
@@ -34,17 +34,19 @@ async def sende(konto: dict, entwurf_id: UUID) -> dict:
     entwurf = await asyncio.to_thread(entwuerfe.hole, konto, entwurf_id)
     if entwurf is None or entwurf["status"] not in ("offen", "fehler"):
         raise ValueError("Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
-    grund = entwuerfe.bereit_zum_senden(entwurf)
+    angehaengt = await asyncio.to_thread(dateien.liste, konto, entwurf_id)
+    grund = entwuerfe.bereit_zum_senden(entwurf, angehaengt)
     if grund:
         raise ValueError(grund)
+    mit = await asyncio.to_thread(dateien.zum_senden, konto, entwurf_id) if angehaengt else None
     zugang = await anbindungen.outlook_zugang(konto)
     if zugang is None:
         raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     if entwurf["bezug_fremd_id"]:
-        await anbieter.microsoft.antworte(zugang, entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"])
+        await anbieter.microsoft.antworte(zugang, entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"], mit)
     else:
-        await anbieter.microsoft.sende_neu(zugang, entwurf["an"], entwurf["betreff"], entwurf["text"])
-    return {"an": entwurf["an"], "betreff": entwurf["betreff"]}
+        await anbieter.microsoft.sende_neu(zugang, entwurf["an"], entwurf["betreff"], entwurf["text"], mit)
+    return {"an": entwurf["an"], "betreff": entwurf["betreff"], "dateien": [datei["name"] for datei in mit or []]}
 
 
 def gib_frei(konto: dict, entwurf_id: UUID) -> dict:
@@ -52,7 +54,7 @@ def gib_frei(konto: dict, entwurf_id: UUID) -> dict:
     entwurf = entwuerfe.hole(konto, entwurf_id)
     if entwurf is None or entwurf["status"] not in ("offen", "fehler"):
         raise LookupError("Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
-    grund = entwuerfe.bereit_zum_senden(entwurf)
+    grund = entwuerfe.bereit_zum_senden(entwurf, dateien.liste(konto, entwurf_id))
     if grund:
         raise ValueError(grund)
     freigabe_id = entwurf["freigabe_id"]

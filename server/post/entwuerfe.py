@@ -6,6 +6,7 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 
 from server.kern.tuer import firmen_verbindung
+from server.post import dateien
 
 EMAIL = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 PLATZHALTER = "[Bitte ergänzen"
@@ -86,23 +87,24 @@ def aendere(konto: dict, entwurf_id: UUID, aenderungen: dict) -> bool:
     return True
 
 
-def bereit_zum_senden(entwurf: dict) -> str:
-    """Leer, wenn der Entwurf so hinausgehen darf. Sonst der Grund, warum nicht."""
+def bereit_zum_senden(entwurf: dict, angehaengt: list[dict] = ()) -> str:
+    """Leer, wenn der Entwurf so hinausgehen darf. Sonst der Grund, warum nicht. angehaengt: die Dateien am Entwurf."""
     if not entwurf["an"]:
         return "Es fehlt die Adresse, an die die Mail gehen soll"
     if PLATZHALTER in entwurf["text"]:
         return "Im Text steht noch eine Stelle zum Ergänzen"
     if not entwurf["betreff"] and not entwurf["bezug_fremd_id"]:
         return "Es fehlt ein Betreff"
-    return ""
+    return dateien.hindernis(list(angehaengt))
 
 
 def schliesse_ab(konto: dict, entwurf_id: UUID, status: str, fehler: str = "") -> None:
-    """Gesendet: der Text wird geleert. Verworfen: der Entwurf wird gelöscht. Fehler: er bleibt zum neuen Versuch."""
+    """Gesendet: der Text und die Dateien werden gelöscht. Verworfen: der Entwurf wird gelöscht. Fehler: er bleibt zum neuen Versuch."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         if status == "verworfen":
             verbindung.execute("DELETE FROM post_entwuerfe WHERE id = %s AND konto_id = %s", (entwurf_id, konto["id"]))
         elif status == "gesendet":
+            verbindung.execute("DELETE FROM post_entwurf_anhaenge WHERE entwurf_id = %s AND konto_id = %s", (entwurf_id, konto["id"]))
             verbindung.execute("UPDATE post_entwuerfe SET status = 'gesendet', text = '', entwurf_ki = '', anlass = '', fehler = '', "
                                "gesendet_am = now() WHERE id = %s AND konto_id = %s", (entwurf_id, konto["id"]))
         else:

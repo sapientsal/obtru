@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { Freigaben } from "./Freigaben";
 import { Kern } from "./Kern";
-import { frage, type Ich, type Konto } from "./server";
-import { datum, ROLLEN, STATUS } from "./texte";
+import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
+import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
 type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void };
 
-/** Vorläufige Startseite: zeigt, wer angemeldet ist und wen man sehen darf. */
+/** Vorläufige Startseite: wer angemeldet ist, Freigaben, sichtbare Konten, Protokoll. */
 export function Start({ schluessel, abgemeldet }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [kollegen, setKollegen] = useState<Konto[]>([]);
+  const [protokoll, setProtokoll] = useState<Protokolleintrag[]>([]);
+
+  const ladeProtokoll = useCallback(() => {
+    frage<Protokolleintrag[]>("/protokoll", { schluessel }).then(setProtokoll, () => undefined);
+  }, [schluessel]);
 
   useEffect(() => {
     Promise.all([
@@ -19,10 +25,11 @@ export function Start({ schluessel, abgemeldet }: Eigenschaften) {
       ([wer, liste]) => {
         setIch(wer);
         setKollegen(liste);
+        ladeProtokoll();
       },
       (grund: Error) => abgemeldet(grund.message),
     );
-  }, [schluessel, abgemeldet]);
+  }, [schluessel, abgemeldet, ladeProtokoll]);
 
   async function abmelden() {
     await frage("/abmelden", { methode: "POST", schluessel }).catch(() => undefined);
@@ -42,6 +49,7 @@ export function Start({ schluessel, abgemeldet }: Eigenschaften) {
       <Kern groesse={132} />
       <h1>Hallo {ich.konto.name}</h1>
       <p className="hinweis">{(ROLLEN[ich.konto.rolle] ?? ich.konto.rolle).toUpperCase()} · {ich.firma.name.toUpperCase()}</p>
+      <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} />
       <section className="spalte">
         <h2 className="etikett">DIESE KONTEN DARFST DU SEHEN</h2>
         <div className="karte liste">
@@ -53,6 +61,19 @@ export function Start({ schluessel, abgemeldet }: Eigenschaften) {
           ))}
         </div>
       </section>
+      {protokoll.length > 0 && (
+        <section className="spalte">
+          <h2 className="etikett">PROTOKOLL · ZULETZT</h2>
+          <div className="karte liste">
+            {protokoll.slice(0, 8).map((eintrag) => (
+              <div className="zeile" key={eintrag.id}>
+                <span>{AKTIONEN[eintrag.aktion] ?? eintrag.aktion}</span>
+                <span className="leise">{uhrzeit(eintrag.zeit)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

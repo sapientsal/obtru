@@ -4,7 +4,9 @@ import { Kern } from "./Kern";
 import { type Anmeldung as Ergebnis, type DemoKonto, frage, ServerFehler } from "./server";
 import { ROLLEN, STATUS } from "./texte";
 
-export function Anmeldung({ fertig }: { fertig: (ergebnis: Ergebnis) => void }) {
+type Eigenschaften = { fertig: (ergebnis: Ergebnis) => void; alsAdmin: (schluessel: string) => void };
+
+export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
   const [email, setEmail] = useState("");
   const [passwort, setPasswort] = useState("");
   const [fehler, setFehler] = useState("");
@@ -24,6 +26,15 @@ export function Anmeldung({ fertig }: { fertig: (ergebnis: Ergebnis) => void }) 
       setFehler(grund instanceof ServerFehler ? grund.message : "Das hat nicht geklappt");
     } finally {
       setLaeuft(false);
+    }
+  }
+
+  async function oeffneAdmin() {
+    setFehler("");
+    try {
+      alsAdmin((await frage<{ schluessel: string }>("/demo/admin-anmelden", { methode: "POST" })).schluessel);
+    } catch (grund) {
+      setFehler(grund instanceof ServerFehler ? grund.message : "Das hat nicht geklappt");
     }
   }
 
@@ -75,6 +86,13 @@ export function Anmeldung({ fertig }: { fertig: (ergebnis: Ergebnis) => void }) 
               </div>
             );
           })}
+          <div className="karte">
+            <div className="kartenkopf">
+              <span>Obtru Admin</span>
+              <span className="etikett">ALLE FIRMEN</span>
+            </div>
+            <button type="button" onClick={() => void oeffneAdmin()}>Admin-Seite öffnen</button>
+          </div>
         </section>
       )}
     </main>

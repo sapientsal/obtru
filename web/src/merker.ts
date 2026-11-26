@@ -1,18 +1,19 @@
 /** Merkt sich den Sitzungsschlüssel im Browser, damit man angemeldet bleibt. */
-const NAME = "obtru.schluessel";
+export type Art = "konto" | "admin";
+const NAMEN: Record<Art, string> = { konto: "obtru.schluessel", admin: "obtru.admin" };
 
-export function liesSchluessel(): string | null {
+export function liesSchluessel(art: Art = "konto"): string | null {
   try {
-    return localStorage.getItem(NAME);
+    return localStorage.getItem(NAMEN[art]);
   } catch {
     return null;
   }
 }
 
-export function merkeSchluessel(schluessel: string | null): void {
+export function merkeSchluessel(schluessel: string | null, art: Art = "konto"): void {
   try {
-    if (schluessel) localStorage.setItem(NAME, schluessel);
-    else localStorage.removeItem(NAME);
+    if (schluessel) localStorage.setItem(NAMEN[art], schluessel);
+    else localStorage.removeItem(NAMEN[art]);
   } catch {
     /* Ohne Speicher bleibt man nur bis zum Neuladen angemeldet. */
   }

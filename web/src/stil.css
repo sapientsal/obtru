@@ -101,3 +101,34 @@ button.schlicht { border: none; min-height: 44px; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .ring-a, .ring-b, .ring-c, .kern-herz { animation: none; }
 }
+
+/* Freigaben und Admin-Seite */
+.knopfreihe.zwei { grid-template-columns: 1fr 1fr; align-items: end; }
+.knopfreihe.zwei button { font-size: 14px; min-height: 48px; }
+button.gefahr { border-color: #6b3a26; color: var(--warn); }
+
+.seite.breit { max-width: 1100px; align-items: stretch; background: none; }
+.seite.breit h1 { text-align: left; }
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+
+.marke { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--rand); text-transform: uppercase; }
+.marke.gut { color: var(--gruen); }
+.marke.schlecht { color: var(--warn); }
+
+.werte { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
+.werte dt { color: var(--leise); }
+.werte dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.werte dd.warnung { color: var(--gold); }
+.werte dd.erreicht { color: var(--warn); }
+
+.wahl { gap: 4px; }
+select {
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--rand);
+  background: var(--grund);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}

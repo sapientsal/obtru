@@ -12,6 +12,23 @@ export type Ich = {
   firma: { id: string; name: string; status: string; laeuft_ab_am: string | null };
 };
 
+export type Freigabe = { id: string; werkzeug: string; titel: string; status: string };
+export type Protokolleintrag = { id: number; zeit: string; modul: string; aktion: string; ergebnis: string };
+export type Werkzeug = { name: string; beschreibung: string; art: string; braucht_freigabe: boolean };
+export type Messwert = { wert: number; grenze: number | null; bewertung: string };
+export type AdminFirma = {
+  id: string;
+  name: string;
+  status: string;
+  laeuft_ab_am: string | null;
+  zugang_erlaubt: boolean;
+  zugang_grund: string;
+  konten: number;
+  module: string[];
+  letzte_aktion: string | null;
+  verbrauch: { sprachminuten: Messwert; ki_aufrufe: Messwert; kosten_cent: Messwert };
+};
+
 /** Fehler mit einer Meldung, die man dem Nutzer zeigen kann. */
 export class ServerFehler extends Error {
   constructor(

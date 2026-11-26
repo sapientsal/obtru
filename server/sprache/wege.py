@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
-    aktuelles_konto, buche_verbrauch, grenze_erreicht, konto_aus_schluessel, protokolliere,
+    aktuelles_konto, buche_verbrauch, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere,
 )
 from server.sprache import anweisung, lage, pruefung
 from server.sprache.gespraech import Gespraech
@@ -25,6 +25,12 @@ MAX_DAUER_SEKUNDEN = 20 * 60
 
 class LageEingabe(BaseModel):
     text: str
+
+
+class StimmeEingabe(BaseModel):
+    besitzer: str
+    id: str
+    name: str
 
 
 @router.get("/anbieter")
@@ -38,6 +44,29 @@ async def stimmen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
         return await anbieter.stimmen()
     except anbieter.AnbieterFehler as fehler:
         raise HTTPException(502, str(fehler)) from None
+
+
+@router.get("/stimmen/bibliothek")
+async def stimmen_bibliothek(suche: str = "", seite: int = 0, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Deutsche Stimmen aus der Bibliothek des Anbieters, mit Hörprobe."""
+    try:
+        return await anbieter.stimmen_bibliothek("de", suche, max(0, seite))
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(502, str(fehler)) from None
+
+
+@router.post("/stimmen/uebernehmen")
+async def stimme_uebernehmen(eingabe: StimmeEingabe, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Nimmt eine Stimme ins Konto von Obtru auf. Vorläufig nur in der Test-Umgebung."""
+    if not demo_anmeldung():
+        raise HTTPException(403, "Stimmen lassen sich nur in der Test-Umgebung hinzufügen")
+    try:
+        neu = await anbieter.stimme_uebernehmen(eingabe.besitzer, eingabe.id, eingabe.name)
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(502, str(fehler)) from None
+    protokolliere(konto["firma_id"], "sprache", "stimme_uebernommen", konto["id"],
+                  einzelheiten={"stimme": neu, "name": eingabe.name})
+    return {"id": neu}
 
 
 @router.post("/pruefung")

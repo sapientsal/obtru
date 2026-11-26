@@ -105,3 +105,23 @@ def test_fehlender_anbieter_wird_gemeldet(web, monkeypatch):
     with web.websocket_connect("/sprache/gespraech") as leitung:
         leitung.send_json({"schluessel": anmelden(web)})
         assert "ANTHROPIC_API_KEY fehlt" in leitung.receive_json()["text"]
+
+
+def test_stimmen_bibliothek_und_uebernehmen_nur_in_der_test_umgebung(web, monkeypatch):
+    async def bibliothek(sprache, suche, seite):
+        return {"mehr": False, "stimmen": [{"id": "b1", "name": f"{sprache}:{suche}:{seite}"}]}
+
+    async def uebernehmen(besitzer, stimme, name):
+        return "neu1"
+
+    monkeypatch.setattr(anbieter, "stimmen_bibliothek", bibliothek)
+    monkeypatch.setattr(anbieter, "stimme_uebernehmen", uebernehmen)
+    ich = kopf(web)
+    liste = web.get("/sprache/stimmen/bibliothek?suche=ruhig&seite=1", headers=ich).json()
+    assert liste["stimmen"][0]["name"] == "de:ruhig:1"
+    eingabe = {"besitzer": "p1", "id": "b1", "name": "Lena"}
+    monkeypatch.delenv("DEMO_ANMELDUNG", raising=False)
+    assert web.post("/sprache/stimmen/uebernehmen", json=eingabe, headers=ich).status_code == 403
+    monkeypatch.setenv("DEMO_ANMELDUNG", "1")
+    assert web.post("/sprache/stimmen/uebernehmen", json=eingabe, headers=ich).json() == {"id": "neu1"}
+    assert web.get("/protokoll", headers=ich).json()[0]["aktion"] == "stimme_uebernommen"

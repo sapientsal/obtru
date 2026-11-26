@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Kern } from "./Kern";
 import { frage, SERVER_ADRESSE } from "./server";
+import { Stimmen } from "./Stimmen";
 import { Lautsprecher, Mikrofon } from "./ton";
 
 type Schritte = { ende_erkennen: number | null; denken: number | null; stimme: number | null; antwortzeit: number | null };
@@ -169,6 +170,12 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
               {stimmen.map((s) => <option key={s.id} value={s.id}>{s.name}{s.sprache ? ` (${s.sprache})` : ""}</option>)}
             </select>
           </label>
+          {!laeuft && (
+            <Stimmen schluessel={schluessel} uebernommen={(id, name) => {
+              setStimmen((bisher) => [{ id, name, sprache: "de" }, ...bisher.filter((s) => s.id !== id)]);
+              setStimme(id);
+            }} />
+          )}
           <label>Stimmenmodell
             <select value={modell} onChange={(e) => setModell(e.target.value)} disabled={laeuft}>
               {(uebersicht?.sprechen.modelle ?? [""]).map((m) => <option key={m} value={m}>{m || "Standard"}</option>)}

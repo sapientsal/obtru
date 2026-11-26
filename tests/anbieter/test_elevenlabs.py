@@ -23,6 +23,16 @@ def anbieter(monkeypatch):
         gesehen["schluessel"] = anfrage.headers.get("xi-api-key")
         if anfrage.url.path == "/v1/voices":
             return httpx.Response(200, json={"voices": [{"voice_id": "v1", "name": "Anna", "labels": {"language": "de"}}]})
+        if anfrage.url.path == "/v1/shared-voices":
+            gesehen["suche"] = dict(anfrage.url.params)
+            return httpx.Response(200, json={"has_more": True, "voices": [{
+                "voice_id": "b1", "public_owner_id": "p1", "name": "Lena", "gender": "female", "age": "young",
+                "description": "Ruhig", "preview_url": "https://x/probe.mp3", "free_users_allowed": False}]})
+        if anfrage.url.path == "/v1/voices/add/p1/b1":
+            gesehen["inhalt"] = anfrage.content
+            return httpx.Response(200, json={"voice_id": "neu1"})
+        if anfrage.url.path.startswith("/v1/voices/add/"):
+            return httpx.Response(402, json={"detail": "Tarif reicht nicht"})
         if "kaputt" in anfrage.url.path:
             return httpx.Response(401, json={"detail": "falscher Schlüssel"})
         gesehen["inhalt"] = anfrage.content
@@ -58,3 +68,16 @@ def test_unbekanntes_modell_und_fehlender_schluessel(monkeypatch):
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
     with pytest.raises(AnbieterFehler, match="ELEVENLABS_API_KEY"):
         elevenlabs.kopf()
+
+
+async def test_bibliothek_durchsuchen_und_stimme_uebernehmen(anbieter):
+    ergebnis = await elevenlabs.bibliothek("de", "ruhig")
+    assert anbieter["suche"]["language"] == "de" and anbieter["suche"]["search"] == "ruhig"
+    assert ergebnis["mehr"] is True
+    assert ergebnis["stimmen"][0] == {
+        "id": "b1", "besitzer": "p1", "name": "Lena", "geschlecht": "female", "alter": "young",
+        "beschreibung": "Ruhig", "hoerprobe": "https://x/probe.mp3", "frei": False, "schon_da": False}
+    assert await elevenlabs.uebernimm("p1", "b1", "Lena") == "neu1"
+    assert b'"new_name":"Lena"' in anbieter["inhalt"].replace(b" ", b"")
+    with pytest.raises(AnbieterFehler, match="402"):
+        await elevenlabs.uebernimm("p9", "b9", "X")

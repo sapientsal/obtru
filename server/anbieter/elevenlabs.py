@@ -55,6 +55,42 @@ async def stimmen() -> list[dict]:
     ]
 
 
+async def bibliothek(sprache: str = "de", suche: str = "", seite: int = 0) -> dict:
+    """Stimmen aus der öffentlichen Bibliothek, mit Hörprobe."""
+    werte: dict = {"language": sprache, "page_size": 24, "page": seite}
+    if suche.strip():
+        werte["search"] = suche.strip()
+    try:
+        antwort = await kunde().get("/v1/shared-voices", params=werte, headers=kopf())
+        antwort.raise_for_status()
+    except httpx.HTTPError as fehler:
+        raise AnbieterFehler(f"ElevenLabs: {fehler}") from fehler
+    daten = antwort.json()
+    return {
+        "mehr": bool(daten.get("has_more")),
+        "stimmen": [
+            {"id": s["voice_id"], "besitzer": s["public_owner_id"], "name": s.get("name", ""),
+             "geschlecht": s.get("gender", ""), "alter": s.get("age", ""),
+             "beschreibung": s.get("description") or s.get("descriptive") or "",
+             "hoerprobe": s.get("preview_url"), "frei": bool(s.get("free_users_allowed")),
+             "schon_da": bool(s.get("is_added_by_user"))}
+            for s in daten.get("voices", [])
+        ],
+    }
+
+
+async def uebernimm(besitzer: str, stimme: str, name: str) -> str:
+    """Nimmt eine Stimme aus der Bibliothek ins eigene Konto. Gibt ihre Kennung zurück."""
+    try:
+        antwort = await kunde().post(f"/v1/voices/add/{besitzer}/{stimme}", headers=kopf(),
+                                     json={"new_name": name[:60] or "Obtru"})
+    except httpx.HTTPError as fehler:
+        raise AnbieterFehler(f"ElevenLabs: {fehler}") from fehler
+    if antwort.status_code >= 400:
+        raise AnbieterFehler(f"ElevenLabs {antwort.status_code}: {antwort.text[:300]}")
+    return antwort.json().get("voice_id", stimme)
+
+
 class ElevenLabsSprecher:
     name = "elevenlabs"
     abtastrate = ABTASTRATE

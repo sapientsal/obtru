@@ -1,6 +1,8 @@
 """Die Tür der Anbieter. KI-Modell, Stimme und Spracherkennung nur über diese Tür."""
 
+from server.anbieter.elevenlabs import bibliothek as stimmen_bibliothek
 from server.anbieter.elevenlabs import stimmen
+from server.anbieter.elevenlabs import uebernimm as stimme_uebernehmen
 from server.anbieter.form import (
     ABTASTRATE_MIKROFON, BEGINN, ENDE, FAST_ENDE, WEITER, ZWISCHEN,
     AnbieterFehler, Denker, Sprecher, Zuhoerer, Zuhoerereignis,
@@ -10,5 +12,5 @@ from server.anbieter.verzeichnis import baue_denker, baue_sprecher, baue_zuhoere
 __all__ = [
     "ABTASTRATE_MIKROFON", "BEGINN", "ENDE", "FAST_ENDE", "WEITER", "ZWISCHEN",
     "AnbieterFehler", "Denker", "Sprecher", "Zuhoerer", "Zuhoerereignis",
-    "baue_denker", "baue_sprecher", "baue_zuhoerer", "stimmen", "uebersicht",
+    "baue_denker", "baue_sprecher", "baue_zuhoerer", "stimmen", "stimmen_bibliothek", "stimme_uebernehmen", "uebersicht",
 ]

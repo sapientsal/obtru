@@ -26,6 +26,17 @@ export const AKTIONEN: Record<string, string> = {
   abgelehnt: "Abgelehnt",
   ausgefuehrt: "Ausgeführt",
   status_gesetzt: "Firmenstatus geändert",
+  gespraech: "Gespräch geführt",
+  antwort: "Antwort gegeben",
+  gelernt: "Gedächtnis gepflegt",
+  erkannt: "Aufgaben herausgehört",
+  angelegt: "Aufgabe angelegt",
+  geaendert: "Geändert",
+  geloescht: "Gelöscht",
+  erledigt: "Aufgabe erledigt",
+  wieder_offen: "Aufgabe wieder offen",
+  vorschlag_angenommen: "Vorschlag angenommen",
+  vorschlag_abgelehnt: "Vorschlag verworfen",
 };
 
 export const HERKUNFT: Record<string, string> = {
@@ -44,6 +55,45 @@ export function vorWann(iso: string, jetzt: Date = new Date()): string {
   if (tage === 1) return "gestern";
   if (tage < 14) return `vor ${tage} Tagen`;
   return new Date(iso).toLocaleDateString("de-DE");
+}
+
+const WOCHENTAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+
+function alsTag(iso: string): number {
+  const [jahr, monat, tag] = iso.slice(0, 10).split("-").map(Number);
+  return Date.UTC(jahr, monat - 1, tag) / 86_400_000;
+}
+
+/** Der Wochentag zu einem Datum wie 2026-11-26. */
+export function wochentag(iso: string): string {
+  return WOCHENTAGE[new Date(alsTag(iso) * 86_400_000).getUTCDay()];
+}
+
+/** Ein Datum wie 2026-11-26 um einige Tage verschoben. */
+export function plusTage(iso: string, tage: number): string {
+  return new Date((alsTag(iso) + tage) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Wie viele Tage von heute bis zu einem Datum sind. Negativ heißt: schon vorbei. */
+export function tageBis(iso: string, heute: string): number {
+  return alsTag(iso) - alsTag(heute);
+}
+
+/** Eine Frist in Worten: heute, morgen, bis Freitag, überfällig seit 2 Tagen. */
+export function frist(iso: string | null, heute: string): { text: string; dringend: boolean } | null {
+  if (!iso) return null;
+  const tage = tageBis(iso, heute);
+  if (tage < 0) return { text: tage === -1 ? "überfällig seit gestern" : `überfällig seit ${-tage} Tagen`, dringend: true };
+  if (tage === 0) return { text: "heute", dringend: true };
+  if (tage === 1) return { text: "morgen", dringend: false };
+  if (tage < 7) return { text: `bis ${wochentag(iso)}`, dringend: false };
+  const [, monat, tag] = iso.split("-");
+  return { text: `bis ${Number(tag)}.${Number(monat)}.`, dringend: false };
+}
+
+/** Der Gruß zur Tageszeit. */
+export function tagesgruss(stunde: number): string {
+  return stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
 }
 
 /** Uhrzeit wie 14:05 aus einem Zeitstempel. */

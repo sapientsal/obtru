@@ -9,10 +9,10 @@ type Stand = {
   kennenlernen: { themen: { id: string; titel: string; erledigt: boolean }[]; erledigt: number; anzahl: number; naechstes: string | null };
   darf_entscheiden: boolean; lernt: boolean;
 };
-type Eigenschaften = { schluessel: string; zurueck: () => void; kennenlernen: () => void; sprechen: () => void };
+type Eigenschaften = { schluessel: string; kennenlernen: () => void; sprechen: () => void };
 
 /** Was Obtru über dich und die Firma weiß. Gefüllt über das Gespräch, hier lesbar und änderbar. */
-export function Gedaechtnis({ schluessel, zurueck, kennenlernen, sprechen }: Eigenschaften) {
+export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschaften) {
   const [stand, setStand] = useState<Stand | null>(null);
   const [reiter, setReiter] = useState<"ich" | "firma">("ich");
   const [meldung, setMeldung] = useState("");
@@ -40,7 +40,7 @@ export function Gedaechtnis({ schluessel, zurueck, kennenlernen, sprechen }: Eig
   const aendere = (id: string, text: string) => sende(`/gedaechtnis/${id}`, "PATCH", { text });
   const loesche = (id: string) => sende(`/gedaechtnis/${id}`, "DELETE");
 
-  if (!stand) return <main className="seite"><p className="leise">{meldung || "Lade …"}</p></main>;
+  if (!stand) return <main className="seite mitleiste"><p className="leise">{meldung || "Lade …"}</p></main>;
 
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const neue = [...stand.ich, ...stand.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
@@ -49,10 +49,9 @@ export function Gedaechtnis({ schluessel, zurueck, kennenlernen, sprechen }: Eig
   const arten = stand.arten[reiter];
 
   return (
-    <main className="seite">
+    <main className="seite mitleiste">
       <div className="kopfzeile">
         <span className="etikett">{neue === 1 ? "1 NEUER EINTRAG" : `${neue} NEUE EINTRÄGE`} DIESE WOCHE</span>
-        <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
       </div>
       <h1 className="links">Gedächtnis</h1>
       <div className="reiter" role="tablist">

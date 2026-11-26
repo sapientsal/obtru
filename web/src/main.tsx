@@ -6,6 +6,7 @@ import "./stil.css";
 import "./kern.css";
 import "./gespraech.css";
 import "./gedaechtnis.css";
+import "./aufgaben.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { betrag, datum, dollar, mitGrenze, vorWann } from "./texte";
+import { betrag, datum, dollar, frist, mitGrenze, plusTage, tagesgruss, vorWann, wochentag } from "./texte";
 
 test("Datum in deutscher Schreibweise", () => {
   expect(datum("2026-12-10")).toBe("10.12.2026");
@@ -13,6 +13,24 @@ test("wie lange etwas her ist", () => {
   expect(vorWann(new Date(2026, 10, 25, 23, 0).toISOString(), jetzt)).toBe("gestern");
   expect(vorWann(new Date(2026, 10, 23, 12, 0).toISOString(), jetzt)).toBe("vor 3 Tagen");
   expect(vorWann(new Date(2026, 9, 1, 12, 0).toISOString(), jetzt)).toBe("1.10.2026");
+});
+
+test("Fristen in Worten", () => {
+  const heute = "2026-11-26";
+  expect(wochentag(heute)).toBe("Donnerstag");
+  expect(plusTage(heute, 1)).toBe("2026-11-27");
+  expect(plusTage("2026-12-31", 1)).toBe("2027-01-01");
+  expect(frist(null, heute)).toBeNull();
+  expect(frist("2026-11-26", heute)).toEqual({ text: "heute", dringend: true });
+  expect(frist("2026-11-27", heute)).toEqual({ text: "morgen", dringend: false });
+  expect(frist("2026-12-01", heute)?.text).toBe("bis Dienstag");
+  expect(frist("2026-12-24", heute)?.text).toBe("bis 24.12.");
+  expect(frist("2026-11-25", heute)).toEqual({ text: "überfällig seit gestern", dringend: true });
+  expect(frist("2026-11-20", heute)?.text).toBe("überfällig seit 6 Tagen");
+});
+
+test("Gruß zur Tageszeit", () => {
+  expect([tagesgruss(7), tagesgruss(13), tagesgruss(21)]).toEqual(["Guten Morgen", "Guten Tag", "Guten Abend"]);
 });
 
 test("Geld und Verbrauch", () => {

@@ -1,0 +1,27 @@
+export type Reiter = "heute" | "aufgaben" | "gedaechtnis" | "mehr";
+
+type Eigenschaften = { reiter: Reiter; waehle: (reiter: Reiter) => void; sprechen: () => void; zahl?: Partial<Record<Reiter, number>> };
+
+const FELDER: [Reiter, string][] = [["heute", "Heute"], ["aufgaben", "Aufgaben"], ["gedaechtnis", "Gedächtnis"], ["mehr", "Mehr"]];
+
+/** Die untere Leiste: vier Seiten und in der Mitte der Kern zum Sprechen. */
+export function Leiste({ reiter, waehle, sprechen, zahl = {} }: Eigenschaften) {
+  const feld = ([id, name]: [Reiter, string]) => (
+    <button key={id} type="button" aria-current={reiter === id ? "page" : undefined} onClick={() => waehle(id)}>
+      {name}
+      {(zahl[id] ?? 0) > 0 && <span className="zahl" aria-label={`${zahl[id]} warten auf dich`}>{zahl[id]}</span>}
+    </button>
+  );
+  return (
+    <nav className="leiste" aria-label="Hauptbereiche">
+      {FELDER.slice(0, 2).map(feld)}
+      <button className="leistenkern" type="button" aria-label="Mit Obtru sprechen" onClick={sprechen}>
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 44 44" fill="none">
+          <g className="ring"><circle cx="22" cy="22" r="20" stroke="#6B5219" strokeWidth="2" strokeDasharray="3 6" /></g>
+          <circle className="mitte" cx="22" cy="22" r="11" fill="#F2B544" />
+        </svg>
+      </button>
+      {FELDER.slice(2).map(feld)}
+    </nav>
+  );
+}

@@ -5,10 +5,10 @@ import { Kern } from "./Kern";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
-type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zurSprache: () => void; zuSaetzen: () => void; zumGedaechtnis: () => void };
+type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void };
 
-/** Vorläufige Startseite: wer angemeldet ist, Freigaben, sichtbare Konten, Protokoll. */
-export function Start({ schluessel, abgemeldet, zurSprache, zuSaetzen, zumGedaechtnis }: Eigenschaften) {
+/** Alles, was nicht jeden Tag gebraucht wird: Konto, Testwerkzeuge, Freigaben, Protokoll. */
+export function Mehr({ schluessel, abgemeldet, zuSaetzen }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [kollegen, setKollegen] = useState<Konto[]>([]);
   const [protokoll, setProtokoll] = useState<Protokolleintrag[]>([]);
@@ -36,21 +36,21 @@ export function Start({ schluessel, abgemeldet, zurSprache, zuSaetzen, zumGedaec
     abgemeldet();
   }
 
-  if (!ich) return <main className="seite"><Kern groesse={132} /></main>;
+  if (!ich) return <main className="seite mitleiste"><Kern groesse={96} /></main>;
 
   const ablauf = ich.firma.laeuft_ab_am ? ` · BIS ${datum(ich.firma.laeuft_ab_am)}` : "";
 
   return (
-    <main className="seite">
+    <main className="seite mitleiste">
       <div className="kopfzeile">
         <span className="etikett">{(STATUS[ich.firma.status] ?? ich.firma.status).toUpperCase()}{ablauf}</span>
         <button className="schlicht" type="button" onClick={() => void abmelden()}>ABMELDEN</button>
       </div>
-      <Kern groesse={132} />
-      <h1>Hallo {ich.konto.name}</h1>
-      <p className="hinweis">{(ROLLEN[ich.konto.rolle] ?? ich.konto.rolle).toUpperCase()} · {ich.firma.name.toUpperCase()}</p>
-      <button className="haupt breit" type="button" onClick={zurSprache}>Mit Obtru sprechen</button>
-      <button className="breit" type="button" onClick={zumGedaechtnis}>Gedächtnis</button>
+      <h1 className="links">Mehr</h1>
+      <div className="karte">
+        <div className="kartenkopf"><span>{ich.konto.name}</span><span className="leise">{ROLLEN[ich.konto.rolle] ?? ich.konto.rolle}</span></div>
+        <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
+      </div>
       <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
       <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} />
       <section className="spalte">

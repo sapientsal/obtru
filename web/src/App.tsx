@@ -2,22 +2,28 @@ import { useCallback, useState } from "react";
 
 import { Admin } from "./Admin";
 import { Anmeldung } from "./Anmeldung";
+import { Aufgaben } from "./Aufgaben";
 import { Gedaechtnis } from "./Gedaechtnis";
+import { Heute } from "./Heute";
+import { Leiste, type Reiter } from "./Leiste";
+import { Mehr } from "./Mehr";
 import { liesSchluessel, merkeSchluessel } from "./merker";
 import { Sprache } from "./Sprache";
-import { Start } from "./Start";
 import { Testsaetze } from "./Testsaetze";
 import { uebergang } from "./uebergang";
 
-type Ansicht = "start" | "sprache" | "kennenlernen" | "firmengespraech" | "gedaechtnis" | "saetze";
+/** Was über den Reitern liegt: ein Gespräch oder die Testsätze. */
+type Vorn = null | "sprache" | "kennenlernen" | "saetze";
 
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
   const [admin, setAdmin] = useState<string | null>(() => liesSchluessel("admin"));
   const [hinweis, setHinweis] = useState("");
-  const [ansicht, setAnsicht] = useState<Ansicht>("start");
+  const [reiter, setReiter] = useState<Reiter>("heute");
+  const [vorn, setVorn] = useState<Vorn>(null);
 
-  const zeige = useCallback((neu: Ansicht) => uebergang(() => setAnsicht(neu)), []);
+  const zeige = useCallback((neu: Reiter) => uebergang(() => { setReiter(neu); setVorn(null); }), []);
+  const oeffne = useCallback((neu: Vorn) => uebergang(() => setVorn(neu)), []);
 
   const abgemeldet = useCallback((grund?: string) => {
     merkeSchluessel(null);
@@ -25,24 +31,29 @@ export function App() {
     uebergang(() => {
       setSchluessel(null);
       setAdmin(null);
-      setAnsicht("start");
+      setReiter("heute");
+      setVorn(null);
       setHinweis(grund && !grund.startsWith("Nicht ") ? grund : "");
     });
   }, []);
 
   if (admin) return <Admin schluessel={admin} abgemeldet={abgemeldet} />;
   if (schluessel) {
-    if (ansicht === "saetze") return <Testsaetze schluessel={schluessel} zurueck={() => zeige("start")} />;
-    if (ansicht === "sprache") return <Sprache schluessel={schluessel} zurueck={() => zeige("start")} />;
-    // Aus dem Gedächtnis heraus gestartete Gespräche führen dorthin zurück, wo das Gelernte erscheint.
-    if (ansicht === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
-    if (ansicht === "firmengespraech") return <Sprache schluessel={schluessel} zurueck={() => zeige("gedaechtnis")} />;
-    if (ansicht === "gedaechtnis") {
-      return <Gedaechtnis schluessel={schluessel} zurueck={() => zeige("start")}
-        kennenlernen={() => zeige("kennenlernen")} sprechen={() => zeige("firmengespraech")} />;
-    }
-    return <Start schluessel={schluessel} abgemeldet={abgemeldet} zurSprache={() => zeige("sprache")}
-      zuSaetzen={() => zeige("saetze")} zumGedaechtnis={() => zeige("gedaechtnis")} />;
+    const sprechen = () => oeffne("sprache");
+    if (vorn === "saetze") return <Testsaetze schluessel={schluessel} zurueck={() => oeffne(null)} />;
+    if (vorn === "sprache") return <Sprache schluessel={schluessel} zurueck={() => oeffne(null)} />;
+    // Das Kennenlernen führt zurück ins Gedächtnis, wo das Gelernte erscheint.
+    if (vorn === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
+    return (
+      <>
+        {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen}
+          zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")} />}
+        {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={sprechen} />}
+        {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={sprechen} />}
+        {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} />}
+        <Leiste reiter={reiter} waehle={zeige} sprechen={sprechen} />
+      </>
+    );
   }
 
   return (

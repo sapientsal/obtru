@@ -1,0 +1,52 @@
+/* Die untere Leiste */
+.seite.mitleiste { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+  padding: 0 max(4px, calc((100vw - 460px) / 2)) env(safe-area-inset-bottom); border-top: 1px solid #1f242c; background: rgba(12, 14, 18, 0.94);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); view-transition-name: leiste; }
+.leiste button { position: relative; min-height: 64px; padding: 0; border: none; border-radius: 0; font-size: 12px; color: #c5cbd3; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.leiste button[aria-current="page"] { color: var(--gold); font-weight: 600; }
+.leiste .zahl { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--gold); color: #1a1300; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
+.leistenkern .ring { transform-origin: 22px 22px; animation: leistendreh 10s linear infinite; }
+.leistenkern .mitte { transform-origin: 22px 22px; animation: leistenatem 2.2s ease-in-out infinite; }
+@keyframes leistendreh { to { transform: rotate(360deg); } }
+@keyframes leistenatem { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .leistenkern .ring, .leistenkern .mitte { animation: none; } }
+
+/* Die Aufgaben-Seite */
+.reiter.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reiter.vier button { min-height: 40px; padding: 0 2px; font-size: 12px; }
+button.neu { align-self: stretch; min-height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 10px; border: 1px dashed #3a404a; border-radius: 14px; color: var(--leise); text-align: left; }
+.fristwahl { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; }
+.fristwahl button { min-height: 44px; padding: 0 14px; font-size: 13px; }
+.fristwahl button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.fristwahl input, .karte input[type="date"] { min-height: 44px; min-width: 0; font-size: 14px; color-scheme: dark; }
+button.mittig { align-self: center; }
+.karte label { min-width: 0; }
+.karte label select, .karte label input[type="date"] { width: 100%; min-height: 48px; }
+.knopfreihe.drei { grid-template-columns: 1fr 1fr 1fr; }
+.knopfreihe.drei button { min-height: 48px; font-size: 14px; }
+
+.karte.aufgabe { border-color: #1f242c; border-radius: 14px; }
+.aufgabenzeile { display: flex; align-items: flex-start; gap: 4px; }
+button.haken { flex-shrink: 0; width: 44px; min-height: 44px; margin: -9px 0 -9px -9px; padding: 0; border: none; display: flex; align-items: center; justify-content: center; }
+button.haken > span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #3a404a; display: flex; align-items: center; justify-content: center; transition: background 0.2s, border-color 0.2s; }
+button.haken[aria-pressed="true"] > span { border-color: var(--gruen); background: var(--gruen); }
+button.haken:disabled > span { border-style: dashed; }
+button.aufgabentext { flex: 1; min-width: 0; min-height: 0; padding: 0; border: none; border-radius: 6px; text-align: left; display: flex; flex-direction: column; gap: 4px; opacity: 1; cursor: pointer; }
+button.aufgabentext:disabled { cursor: default; }
+.aufgabentext .titel { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.aufgabe.erledigt .titel { color: #7c8490; text-decoration: line-through; }
+.angaben { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--leise); }
+.dringend, .leise.dringend { color: var(--warn); }
+.angaben .herkunft { color: #c9a24a; }
+.angaben .blass { color: #7c8490; }
+
+/* Heute */
+button.karte.tipp { align-self: stretch; min-height: 0; text-align: left; align-items: stretch; font-size: 14px; line-height: 1.4; border-radius: 14px; }
+button.karte.tipp.warm { border-color: #3a3320; }
+.tippkopf > span { white-space: nowrap; }
+button.karte.liste.tipp { padding: 4px 14px; gap: 0; }
+.tippkopf { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--leise); }
+.karte.tipp > span:not(.tippkopf):not(.zeile) { margin-top: -4px; }
+.zeile .knapp { flex-shrink: 0; font-size: 12px; }
+button.heutefuss { align-self: stretch; margin-top: 8px; padding: 10px 0; min-height: 44px; border: none; border-top: 1px solid #1f242c; border-radius: 0; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--leise); }

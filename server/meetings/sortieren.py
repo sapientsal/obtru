@@ -22,8 +22,10 @@ Aussagen, Obtrus Fragen sind bloß Zusammenhang. Bei art "vor_ort" ist es die Mi
 Zieh heraus, was aus dem Meeting folgt, in vier Arten:
 - "entscheidung": Etwas wurde beschlossen und gilt ab jetzt ("Wir machen erst die Datenübernahme fertig").
 - "aufgabe": Jemand soll etwas Bestimmtes erledigen oder übernimmt es in der Runde ("Ich rufe morgen die Partner an").
-- "zusage": Jemand hat einem Menschen außerhalb der Runde etwas versprochen oder will dort nachfassen \
-("Ich habe dem Kunden zugesagt, mich nächste Woche zu melden"). Im Zweifel ist es eine Aufgabe.
+- "zusage": Ein Versprechen zwischen der Runde und jemandem außerhalb, in beide Richtungen: Jemand aus der Runde \
+hat einem Außenstehenden etwas zugesagt oder will dort nachfassen ("Ich melde mich nächste Woche beim Kunden"), \
+oder ein Außenstehender hat etwas zugesagt, auf das nun gewartet wird ("Die Steuerberaterin schickt mir bis \
+Dienstag die Auswertung", dann steht ihr Name in "fuer_name"). Im Zweifel ist es eine Aufgabe.
 - "vorschlag": Eine Regel oder Idee für die Firma wurde vorgeschlagen, aber noch nicht beschlossen.
 
 So arbeitest du:

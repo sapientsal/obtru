@@ -19,6 +19,7 @@ export function herkunftText(aufgabe: AufgabenEintrag): string {
   if (aufgabe.art === "zusage") teile.push("Zusage");
   if (aufgabe.von) teile.push(`von ${aufgabe.von}`);
   else if (aufgabe.herkunft === "getippt") teile.push("von dir");
+  else if (aufgabe.herkunft === "meeting") teile.push("aus Meeting");
   else teile.push(aufgabe.herkunft === "nebenbei" ? "von Obtru · aus Gespräch" : "aus Gespräch");
   return teile.join(" · ");
 }

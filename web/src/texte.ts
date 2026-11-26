@@ -37,6 +37,10 @@ export const AKTIONEN: Record<string, string> = {
   wieder_offen: "Aufgabe wieder offen",
   vorschlag_angenommen: "Vorschlag angenommen",
   vorschlag_abgelehnt: "Vorschlag verworfen",
+  sortiert: "Meeting sortiert",
+  nacherzaehlt: "Meeting nacherzählt",
+  meeting_freigegeben: "Meeting freigegeben",
+  meeting_geloescht: "Meeting gelöscht",
 };
 
 export const HERKUNFT: Record<string, string> = {
@@ -45,6 +49,7 @@ export const HERKUNFT: Record<string, string> = {
   gesagt: "Von dir gesagt",
   uebernommen: "Aus deinem früheren Text",
   getippt: "Von dir getippt",
+  meeting: "Aus einem Meeting",
 };
 
 /** Wie lange etwas her ist, in Worten: heute, gestern, vor 3 Tagen, sonst das Datum. */

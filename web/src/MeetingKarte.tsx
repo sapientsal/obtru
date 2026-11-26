@@ -1,0 +1,68 @@
+import { useState } from "react";
+
+import { frage } from "./server";
+import { vorWann } from "./texte";
+
+export type MeetingKurz = { id: string; titel: string; art: string; status: string; erstellt_am: string; punkte: number };
+type Eigenschaften = {
+  schluessel: string; meetings: MeetingKurz[];
+  nacherzaehlen: () => void; oeffne: (id: string) => void;
+};
+
+const STATUS: Record<string, string> = { wird_sortiert: "wird sortiert", bereit: "braucht dein Ja", freigegeben: "freigegeben", fehler: "Fehler", laeuft: "läuft" };
+
+/** Der Einstieg in Meetings auf der Heute-Seite: nacherzählen (sprechen oder tippen) und die letzten Meetings. */
+export function MeetingKarte({ schluessel, meetings, nacherzaehlen, oeffne }: Eigenschaften) {
+  const [tippt, setTippt] = useState(false);
+  const [text, setText] = useState("");
+  const [meldung, setMeldung] = useState("");
+
+  async function sende() {
+    setMeldung("");
+    try {
+      const antwort = await frage<{ id: string }>("/meetings/nacherzaehlen", { methode: "POST", daten: { text }, schluessel });
+      oeffne(antwort.id);
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
+    }
+  }
+
+  return (
+    <section className="spalte eng">
+      <h2 className="etikett">MEETINGS</h2>
+      {tippt ? (
+        <div className="karte">
+          <textarea autoFocus value={text} rows={6} maxLength={20000} aria-label="Bericht über das Meeting"
+            placeholder="Was wurde besprochen? Was ist entschieden, wer erledigt was bis wann?" onChange={(e) => setText(e.target.value)} />
+          {meldung && <p className="fehler" role="alert">{meldung}</p>}
+          <div className="knopfreihe zwei">
+            <button type="button" onClick={() => setTippt(false)}>Abbrechen</button>
+            <button className="haupt klein" type="button" disabled={!text.trim()} onClick={() => void sende()}>Sortieren</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <button className="sprechkarte" type="button" onClick={nacherzaehlen}>
+            <span className="mikro" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1300" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" />
+              </svg>
+            </span>
+            <span><strong>Meeting nacherzählen</strong><span className="leise">Erzähl mir, was besprochen wurde. Ich sortiere es.</span></span>
+          </button>
+          <button className="schlicht mittig" type="button" onClick={() => setTippt(true)}>LIEBER TIPPEN</button>
+        </>
+      )}
+      {meetings.length > 0 && (
+        <div className="karte liste">
+          {meetings.slice(0, 4).map((m) => (
+            <button className="zeile zeilenknopf" type="button" key={m.id} onClick={() => oeffne(m.id)}>
+              <span>{m.titel || "Meeting"}</span>
+              <span className={`leise knapp ${m.status === "bereit" ? "gold" : ""}`}>{STATUS[m.status] ?? m.status} · {vorWann(m.erstellt_am)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

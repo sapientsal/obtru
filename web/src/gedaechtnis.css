@@ -1,5 +1,5 @@
 /* Die Gedächtnis-Seite */
-h1.links { align-self: flex-start; font-size: 28px; }
+h1.links { align-self: flex-start; font-size: 28px; text-align: left; }
 .reiter { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; }
 .reiter button { min-height: 44px; border: none; border-radius: 10px; background: transparent; color: #c5cbd3; font-size: 14px; }
 .reiter button[aria-selected="true"] { background: var(--gold); color: #1a1300; font-weight: 600; }

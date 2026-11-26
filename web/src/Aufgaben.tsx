@@ -12,7 +12,7 @@ const FILTER: [Filter, string][] = [["alle", "Alle"], ["meine", "Meine"], ["obtr
 /** Welche Aufgaben ein Filter zeigt. */
 export function passt(aufgabe: AufgabenEintrag, filter: Filter): boolean {
   if (filter === "meine") return aufgabe.fuer.ich;
-  if (filter === "obtru") return aufgabe.herkunft === "nebenbei";
+  if (filter === "obtru") return aufgabe.herkunft === "nebenbei" || aufgabe.herkunft === "meeting";
   if (filter === "zusage") return aufgabe.art === "zusage";
   return true;
 }

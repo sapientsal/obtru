@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fristText } from "./Aufgabe";
 import type { AufgabenStand } from "./Aufgaben";
+import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
 import { frage, type Ich } from "./server";
 import { tagesgruss, tageBis, wochentag } from "./texte";
 
@@ -12,17 +13,20 @@ type Wissen = {
 type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
   zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: () => void;
+  nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void;
 };
 
 /** Heute: was auf ein Ja wartet und was fällig ist. */
-export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen }: Eigenschaften) {
+export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [aufgaben, setAufgaben] = useState<AufgabenStand | null>(null);
   const [wissen, setWissen] = useState<Wissen | null>(null);
+  const [meetings, setMeetings] = useState<MeetingKurz[]>([]);
 
   const lade = useCallback(() => {
     frage<AufgabenStand>("/aufgaben", { schluessel }).then(setAufgaben, () => undefined);
     frage<Wissen>("/gedaechtnis", { schluessel }).then(setWissen, () => undefined);
+    frage<{ meetings: MeetingKurz[] }>("/meetings", { schluessel }).then((antwort) => setMeetings(antwort.meetings), () => undefined);
   }, [schluessel]);
 
   useEffect(() => {
@@ -30,7 +34,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
     lade();
   }, [schluessel, abgemeldet, lade]);
 
-  const arbeitet = Boolean(aufgaben?.sortiert || wissen?.lernt);
+  const sortiertMeeting = meetings.some((m) => m.status === "wird_sortiert");
+  const arbeitet = Boolean(aufgaben?.sortiert || wissen?.lernt || sortiertMeeting);
   useEffect(() => {
     if (!arbeitet) return;
     const takt = window.setInterval(lade, 2500);
@@ -45,6 +50,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const naechste = meine.filter((a) => !faellig.includes(a)).slice(0, 3);
   const vorschlaege = aufgaben.aufgaben.filter((a) => a.status === "vorschlag");
   const regeln = wissen.darf_entscheiden ? wissen.vorschlaege : [];
+  const bereit = meetings.filter((m) => m.status === "bereit");
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const gelernt = [...wissen.ich, ...wissen.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const [, monat, tag] = heute.split("-");
@@ -66,11 +72,17 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       </div>
       <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
 
-      {arbeitet && <p className="lernt" role="status"><span className="punkt an" />Obtru sortiert gerade dein letztes Gespräch …</p>}
+      {arbeitet && <p className="lernt" role="status"><span className="punkt an" />{sortiertMeeting ? "Obtru sortiert gerade ein Meeting …" : "Obtru sortiert gerade dein letztes Gespräch …"}</p>}
 
-      {vorschlaege.length + regeln.length > 0 && (
+      {bereit.length + vorschlaege.length + regeln.length > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">BRAUCHT DEIN JA · {vorschlaege.length + regeln.length}</h2>
+          <h2 className="etikett">BRAUCHT DEIN JA · {bereit.length + vorschlaege.length + regeln.length}</h2>
+          {bereit.map((m) => (
+            <button className="karte tipp warm" type="button" key={m.id} onClick={() => zumMeeting(m.id)}>
+              <span className="tippkopf"><span className="gold">AUS DEM MEETING</span><span>{m.punkte === 1 ? "1 PUNKT" : `${m.punkte} PUNKTE`}</span></span>
+              <span>{m.titel || "Meeting"}: Ergebnis prüfen und freigeben</span>
+            </button>
+          ))}
           {vorschlaege.slice(0, 3).map((a) => (
             <button className="karte tipp warm" type="button" key={a.id} onClick={zuAufgaben}>
               <span className="tippkopf"><span className="gold">VORSCHLAG FÜR EINE AUFGABE</span><span>{a.fuer.ich ? "" : `FÜR ${a.fuer.name.split(" ")[0].toUpperCase()}`}</span></span>
@@ -111,6 +123,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
           <span><strong>Mit Obtru sprechen</strong><span className="leise">Erzähl, was heute ansteht</span></span>
         </button>
       )}
+
+      <MeetingKarte schluessel={schluessel} meetings={meetings} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} />
 
       <button className="heutefuss" type="button" onClick={zumGedaechtnis}>
         <span>NEU GELERNT · {gelernt === 1 ? "1 EINTRAG" : `${gelernt} EINTRÄGE`}</span><span>DIESE WOCHE</span>

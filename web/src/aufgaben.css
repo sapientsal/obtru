@@ -50,3 +50,21 @@ button.karte.liste.tipp { padding: 4px 14px; gap: 0; }
 .karte.tipp > span:not(.tippkopf):not(.zeile) { margin-top: -4px; }
 .zeile .knapp { flex-shrink: 0; font-size: 12px; }
 button.heutefuss { align-self: stretch; margin-top: 8px; padding: 10px 0; min-height: 44px; border: none; border-top: 1px solid #1f242c; border-radius: 0; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--leise); }
+
+/* Meetings */
+.etikett.gruen { color: var(--gruen); }
+button.karte.punktzeile { align-self: stretch; min-height: 52px; padding: 12px 14px; border-radius: 14px; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font-size: 14px; line-height: 1.4; opacity: 1; }
+button.karte.punktzeile:disabled { cursor: default; }
+button.karte.punktzeile.vorschlag { border: 1px dashed #6b5219; }
+.punktzeile .leise { font-size: 13px; }
+.punktzeile .knapp { flex-shrink: 0; font-size: 12px; }
+.mitschrift { align-self: stretch; font-size: 13px; color: var(--leise); }
+.mitschrift summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.mitschrift p { margin: 0 0 10px; line-height: 1.45; color: #c5cbd3; }
+.mitschrift strong { display: block; font-size: 12px; color: var(--gold); }
+.knopfreihe.unten { align-self: stretch; margin-top: auto; padding-top: 12px; }
+.knopfreihe.unten button { min-height: 52px; }
+button.zeilenknopf { width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--rand); border-radius: 0; text-align: left; }
+button.zeilenknopf:last-child { border-bottom: none; }
+.leise.gold { color: var(--gold); }
+.seite.meeting > p.leise { align-self: stretch; }

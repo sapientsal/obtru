@@ -17,7 +17,7 @@ const ZUSTAND: Record<string, string> = {
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number } & Partial<Antwort>;
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
-type Eigenschaften = { schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" };
+type Eigenschaften = { schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen" };
 
 export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaften) {
   const [zustand, setZustand] = useState("aus");
@@ -152,7 +152,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaf
           <span className={`punkt ${laeuft ? "an" : ""}`} />
           {letzte ? (
             <span className={schnell(letzte) ? "gut" : "langsam"}>{sek(letzte.schritte.antwortzeit)}</span>
-          ) : (modus === "kennenlernen" ? "KENNENLERNEN" : laeuft ? "VERBUNDEN" : "BEREIT")}
+          ) : (modus === "kennenlernen" ? "KENNENLERNEN" : modus === "nacherzaehlen" ? "MEETING NACHERZÄHLEN" : laeuft ? "VERBUNDEN" : "BEREIT")}
           {gemessen.length > 0 && <span> · {gemessen.filter(schnell).length}/{gemessen.length} UNTER 1 S</span>}
         </button>
         <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
@@ -164,6 +164,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaf
           <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        {modus === "nacherzaehlen" && !laeuft && !gesagt && (
+          <p className="leise mitte">Erzähl, was besprochen wurde: was entschieden ist, wer was erledigt und bis wann. Wenn du fertig bist, tippe auf Zurück. Dann lege ich dir das Ergebnis zur Freigabe vor.</p>
+        )}
         {modus === "kennenlernen" && !laeuft && !gesagt && (
           <p className="leise mitte">Ich stelle dir ein paar Fragen. Du kannst jederzeit aufhören, ich merke mir, was du bis dahin erzählt hast.</p>
         )}

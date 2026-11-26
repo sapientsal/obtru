@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import ablage, bewerten
+from server.post import ablage, bewerten, nachfassen
 
 ADAPTER = "outlook"
 ERSTER_RUECKBLICK_TAGE = 14
@@ -54,6 +54,11 @@ async def _hole(konto: dict, zugang: str) -> dict:
                                                (heute + timedelta(days=TERMINE_VORAUS_TAGE)).strftime("%Y-%m-%dT%H:%M:%S"))
     await asyncio.to_thread(ablage.ersetze_termine, konto, termine)
     await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, len(termine))
+    try:
+        await nachfassen.pruefe(konto)                # neue Antworten erledigen Vorgänge, fällige werden nachgefasst
+    except Exception as fehler:
+        await asyncio.to_thread(protokolliere, konto["firma_id"], "post", "nachfassen", konto["id"], "fehler", None, 0,
+                                {"fehler": str(fehler)[:300]})
     return {"mails": gespeichert, "termine": len(termine)}
 
 

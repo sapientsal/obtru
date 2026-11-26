@@ -96,3 +96,24 @@ async def test_schreiben_im_hintergrund_stellt_zur_freigabe(verbunden, monkeypat
     monkeypatch.setattr(entwerfen.schreiben, "schreibe", kaputt)
     await entwerfen.starte_schreiben(verbunden, nummer)                                       # der Fehler hält nichts auf
     assert any(e["ergebnis"] == "fehler" for e in await asyncio.to_thread(protokoll.lies, verbunden))
+
+
+async def test_im_blick_aus_dem_gespraech(verbunden, monkeypatch):
+    beobachtet, gestartet = [], []
+    er_wartet = (await asyncio.to_thread(ablage.ich_warte_auf, verbunden))[0]["id"]
+    wartet = (await asyncio.to_thread(ablage.warten_auf_mich, verbunden))[0]["id"]
+
+    async def arbeite(auftrag, daten, form):
+        return Bitten(bitten=[
+            Bitte(art="im_blick", mail_id=str(er_wartet), an_name="Tim", frist_tage=2),
+            Bitte(art="im_blick", mail_id=str(wartet), an_name="Brandt"),                  # eine eingegangene Mail: nicht erlaubt
+            Bitte(art="antwort", mail_id=str(wartet), an_name="Brandt", anlass="Passt.", im_blick=True),
+        ]), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 10, "ausgabe": 10, "cache_gelesen": 0}
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(entwerfen, "beobachte", lambda konto, mail_id, frist: beobachtet.append((mail_id, frist)))
+    monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: gestartet.append(nummer))
+    assert await entwerfen.erkenne_aus_gespraech(verbunden, GESPRAECH) == 1
+    assert beobachtet == [(er_wartet, 2)]
+    entwurf = (await asyncio.to_thread(entwuerfe.liste, verbunden))[0]
+    assert entwurf["im_blick"] is True and len(gestartet) == 1

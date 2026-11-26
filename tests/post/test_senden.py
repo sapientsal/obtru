@@ -104,3 +104,15 @@ def test_lernen_aus_korrektur(personen, monkeypatch):
     monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append(gespraech[0]["content"]))
     senden.lerne_aus_korrektur(personen["nord_inhaber"], "Sehr geehrter Herr Brandt", "Hallo Herr Brandt")
     assert "Dein Entwurf:\nSehr geehrter Herr Brandt" in gelernt[0] and "Meine Fassung:\nHallo Herr Brandt" in gelernt[0]
+
+
+def test_mit_haken_wird_nach_dem_senden_ein_vorgang_daraus(personen, postfach):
+    from server.post import vorgaenge
+
+    chef = personen["nord_inhaber"]
+    ablage.speichere_mails(chef, [mail("m1", faden="f1", vor_tagen=2, offen=True)])
+    nummer = fertiger_entwurf(chef, entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"]))
+    entwuerfe.aendere(chef, nummer, {"im_blick": True})
+    assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
+    vorgang = vorgaenge.laufende(chef)[0]
+    assert (vorgang["faden"], vorgang["an"], vorgang["status"]) == ("f1", ["brandt@wobcom.test"], "wartet")

@@ -100,3 +100,21 @@ def test_entwuerfe_anstossen_aendern_senden_verwerfen(web, personen, mit_vorlage
     weg = web.post("/post/entwuerfe", json={"mail_id": mail_id}, headers=ich).json()["id"]
     assert web.post(f"/post/entwuerfe/{weg}/verwerfen", headers=ich).json() == {"status": "verworfen"}
     assert web.post(f"/post/entwuerfe/{weg}/verwerfen", headers=ich).status_code == 404
+
+
+def test_im_blick_behalten_und_beenden(web, personen):
+    ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
+    verbindung.speichere(chef, "outlook", "Salem", "salem@unfold.test", {"zugang": "zu", "erneuerung": "er", "laeuft_ab": 2e9})
+    ablage.speichere_mails(chef, [mail("s1", "gesendet", faden="f1", vor_tagen=4, offen=True, betreff="Preisliste", an=["tim@unfold.test"]),
+                                  mail("e1", faden="f2", vor_tagen=1, offen=True)])
+    gesendet, eingang = ablage.ich_warte_auf(chef)[0]["id"], ablage.warten_auf_mich(chef)[0]["id"]
+    assert web.post("/post/vorgaenge", json={"mail_id": str(eingang)}, headers=ich).status_code == 404
+    nummer = web.post("/post/vorgaenge", json={"mail_id": str(gesendet), "frist_tage": 99}, headers=ich).json()["id"]
+    assert web.post("/post/vorgaenge", json={"mail_id": str(gesendet)}, headers=ich).status_code == 409
+    vorgang = web.get("/post", headers=ich).json()["vorgaenge"][0]
+    assert (vorgang["id"], vorgang["status"], vorgang["an_name"], vorgang["versuche"], vorgang["hoechstens"]) == (nummer, "wartet", "tim@unfold.test", 0, 2)
+    assert vorgang["verlauf"][0]["text"] == "Mail gesendet"
+    assert web.post(f"/post/vorgaenge/{nummer}/beenden", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
+    assert web.post(f"/post/vorgaenge/{nummer}/beenden", headers=ich).json() == {"status": "beendet"}
+    assert web.post(f"/post/vorgaenge/{nummer}/beenden", headers=ich).status_code == 404
+    assert web.get("/post", headers=ich).json()["vorgaenge"][0]["status"] == "beendet"

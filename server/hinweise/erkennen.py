@@ -15,7 +15,7 @@ from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
 from server.meetings import tuer as meetings
 from server.post import tuer as post
 
-STOFF = ("gedaechtnis", "aufgaben_und_zusagen", "wartet_auf_sein_ja", "termine", "mails_warten_auf_antwort", "du_wartest_auf_antwort")
+STOFF = ("gedaechtnis", "aufgaben_und_zusagen", "wartet_auf_sein_ja", "termine", "mails_warten_auf_antwort", "du_wartest_auf_antwort", "im_blick")
 WOCHENTAGE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 
 AUFTRAG = """Du bist Obtru, die rechte Hand von {name}. Einmal am Tag schaust du auf alles, was du über ihn, \
@@ -25,7 +25,9 @@ morgens sagen würde: "Zwei Dinge, die du im Blick haben solltest."
 Du bekommst: das heutige Datum, das Gedächtnis (mit Art und Datum jedes Eintrags), die offenen Aufgaben und \
 Zusagen (mit Frist und Datum der Anlage), was auf sein Ja wartet, und Hinweise, die er zuletzt weggeräumt hat. \
 Ist sein Postfach verbunden, außerdem die Termine der nächsten Tage, Mails, die auf seine Antwort warten, und \
-eigene Mails, auf die er seit Tagen keine Antwort bekommen hat.
+eigene Mails, auf die er seit Tagen keine Antwort bekommen hat, und Vorgänge, die Obtru im Blick behält (im_blick). \
+Ein Vorgang mit status "beendet" nach mehrmaligem Nachfassen ist einen Hinweis wert: Er sollte entscheiden, wie es \
+weitergeht. Ein laufender Vorgang, bei dem Obtru ohnehin nachfasst, braucht keinen eigenen Hinweis.
 
 Was einen Hinweis wert ist:
 - "wartet": Eine Zusage oder Aufgabe liegt auffällig lange oder ist deutlich überfällig. Nenn, wie lange. \

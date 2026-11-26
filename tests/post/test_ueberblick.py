@@ -6,7 +6,7 @@ from tests.post.hilfe import mail, termin
 
 def test_ueberblick_und_text_fuer_das_gespraech(personen):
     chef, tag = personen["nord_inhaber"], ueberblick.heute()
-    assert ueberblick.fuer(chef) == {"termine": [], "mails_warten_auf_antwort": [], "du_wartest_auf_antwort": []}
+    assert ueberblick.fuer(chef) == {"termine": [], "mails_warten_auf_antwort": [], "du_wartest_auf_antwort": [], "im_blick": []}
     assert ueberblick.als_text(chef) == ""
     morgen = tag + timedelta(days=1)
     ablage.ersetze_termine(chef, [

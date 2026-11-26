@@ -11,7 +11,7 @@ from server.anbindungen import tuer as anbindungen
 import asyncio
 
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
-from server.post import abruf, entwerfen, entwuerfe, probe, schreiben, senden, ueberblick
+from server.post import abruf, entwerfen, entwuerfe, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge
 
 router = APIRouter(prefix="/post")
 PAUSE_SEKUNDEN = 60
@@ -25,11 +25,44 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         return {"verbunden": False}
     return {"verbunden": True, "email": verbindung["email"], "status": verbindung["status"], "fehler": verbindung["fehler"],
             "zuletzt_abgerufen_am": verbindung["zuletzt_abgerufen_am"], "heute": ueberblick.heute(), **ueberblick.fuer(konto),
-            "entwuerfe": [_zeige(entwurf) for entwurf in entwuerfe.liste(konto)]}
+            "entwuerfe": [_zeige(entwurf) for entwurf in entwuerfe.liste(konto)],
+            "vorgaenge": [_zeige_vorgang(vorgang) for vorgang in vorgaenge.liste(konto)]}
+
+
+def _zeige_vorgang(vorgang: dict) -> dict:
+    return {**{feld: vorgang[feld] for feld in ("id", "status", "betreff", "an_name", "faellig_am", "versuche", "hoechstens", "verlauf")},
+            "entwurf_id": vorgang["entwurf_id"]}
+
+
+class ImBlick(BaseModel):
+    mail_id: UUID
+    frist_tage: int = vorgaenge.FRIST_TAGE
+
+
+@router.post("/vorgaenge", status_code=201)
+def im_blick_behalten(eingabe: ImBlick, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Eine eigene gesendete Mail im Blick behalten: Obtru fasst nach, wenn keine Antwort kommt, immer erst nach dem Ja."""
+    try:
+        nummer = nachfassen.im_blick_aus_mail(konto, eingabe.mail_id, min(max(eingabe.frist_tage, 1), 30))
+    except LookupError as fehler:
+        raise HTTPException(404, str(fehler)) from None
+    if nummer is None:
+        raise HTTPException(409, "Diese Mail ist schon im Blick")
+    protokolliere(konto["firma_id"], "post", "im_blick", konto["id"], einzelheiten={"vorgang": str(nummer)})
+    return {"id": nummer}
+
+
+@router.post("/vorgaenge/{vorgang_id}/beenden")
+def vorgang_beenden(vorgang_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not nachfassen.beende(konto, vorgang_id):
+        raise HTTPException(404, "Diesen Vorgang gibt es nicht, oder er ist schon abgeschlossen")
+    protokolliere(konto["firma_id"], "post", "vorgang_beendet", konto["id"], einzelheiten={"vorgang": str(vorgang_id)})
+    return {"status": "beendet"}
 
 
 def _zeige(entwurf: dict) -> dict:
     return {**{feld: entwurf[feld] for feld in ("id", "status", "anlass", "an", "an_name", "betreff", "text", "offene_punkte", "fehler")},
+            "im_blick": entwurf["im_blick"], "nachfassen": entwurf["vorgang_id"] is not None,
             "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]), "bezug_id": entwurf["bezug_mail_id"],
             "sendebereit": entwurf["status"] in ("offen", "fehler") and not entwuerfe.bereit_zum_senden(entwurf),
             "hindernis": entwuerfe.bereit_zum_senden(entwurf) if entwurf["status"] != "wird_geschrieben" else ""}
@@ -39,11 +72,13 @@ class NeuerEntwurf(BaseModel):
     mail_id: UUID | None = None
     art: str = "antwort"
     anlass: str = ""
+    im_blick: bool = False
     an: list[str] = []
     an_name: str = ""
 
 
 class Aenderung(BaseModel):
+    im_blick: bool | None = None
     an: list[str] | None = None
     betreff: str | None = None
     text: str | None = None
@@ -58,7 +93,7 @@ async def entwurf_anstossen(eingabe: NeuerEntwurf, konto: dict = Depends(aktuell
         raise HTTPException(402, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
     try:
         entwurf_id = entwerfen.bereite_vor(konto, eingabe.anlass, eingabe.mail_id, eingabe.an, eingabe.an_name,
-                                           "nachfassen" if eingabe.art == "nachfassen" else "antwort")
+                                           "nachfassen" if eingabe.art == "nachfassen" else "antwort", eingabe.im_blick)
     except LookupError as fehler:
         raise HTTPException(404, str(fehler)) from None
     entwerfen.starte_schreiben(konto, entwurf_id)

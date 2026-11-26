@@ -11,7 +11,7 @@ EMAIL = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 PLATZHALTER = "[Bitte ergänzen"
 MAX_TEXT = 8000
 _SPALTEN = ("id, status, anlass, bezug_mail_id, bezug_fremd_id, an, an_name, betreff, text, entwurf_ki, offene_punkte, "
-            "freigabe_id, fehler, erstellt_am, gesendet_am")
+            "freigabe_id, fehler, erstellt_am, gesendet_am, im_blick, vorgang_id")
 
 
 def gueltige_adressen(adressen: list[str]) -> list[str]:
@@ -24,14 +24,14 @@ def gueltige_adressen(adressen: list[str]) -> list[str]:
     return gesehen[:20]
 
 
-def lege_an(konto: dict, anlass: str, bezug: dict | None, an: list[str], an_name: str) -> UUID:
+def lege_an(konto: dict, anlass: str, bezug: dict | None, an: list[str], an_name: str, im_blick: bool = False) -> UUID:
     """Legt einen Entwurf an, der gerade geschrieben wird. bezug ist die Mail, auf die geantwortet wird."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "INSERT INTO post_entwuerfe (firma_id, konto_id, anlass, bezug_mail_id, bezug_fremd_id, an, an_name) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO post_entwuerfe (firma_id, konto_id, anlass, bezug_mail_id, bezug_fremd_id, an, an_name, im_blick) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (konto["firma_id"], konto["id"], anlass.strip()[:600], bezug["id"] if bezug else None,
-             bezug["fremd_id"] if bezug else "", Jsonb(gueltige_adressen(an)), an_name.strip()[:120])).fetchone()["id"]
+             bezug["fremd_id"] if bezug else "", Jsonb(gueltige_adressen(an)), an_name.strip()[:120], im_blick)).fetchone()["id"]
 
 
 def hole(konto: dict, entwurf_id: UUID) -> dict | None:
@@ -58,13 +58,18 @@ def ist_fertig(konto: dict, entwurf_id: UUID, betreff: str, text: str, offene_pu
         ).fetchone() is not None
 
 
+def gehoert_zu(konto: dict, entwurf_id: UUID, vorgang_id: UUID) -> None:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE post_entwuerfe SET vorgang_id = %s WHERE id = %s AND konto_id = %s", (vorgang_id, entwurf_id, konto["id"]))
+
+
 def setze_freigabe(konto: dict, entwurf_id: UUID, freigabe_id: UUID) -> None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         verbindung.execute("UPDATE post_entwuerfe SET freigabe_id = %s WHERE id = %s AND konto_id = %s", (freigabe_id, entwurf_id, konto["id"]))
 
 
 def aendere(konto: dict, entwurf_id: UUID, aenderungen: dict) -> bool:
-    """Ändert an, betreff oder text, solange der Entwurf nicht gesendet ist."""
+    """Ändert an, betreff, text oder im_blick, solange der Entwurf nicht gesendet ist."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         entwurf = verbindung.execute(f"SELECT {_SPALTEN} FROM post_entwuerfe WHERE id = %s AND konto_id = %s AND status IN ('offen', 'fehler') "
                                      "FOR UPDATE", (entwurf_id, konto["id"])).fetchone()
@@ -75,8 +80,9 @@ def aendere(konto: dict, entwurf_id: UUID, aenderungen: dict) -> bool:
         text = str(aenderungen.get("text", entwurf["text"])).strip()
         if not text or len(text) > MAX_TEXT:
             raise ValueError(f"Der Text braucht 1 bis {MAX_TEXT} Zeichen")
-        verbindung.execute("UPDATE post_entwuerfe SET an = %s, betreff = %s, text = %s WHERE id = %s",
-                           (Jsonb(an), betreff, text, entwurf_id))
+        im_blick = bool(aenderungen["im_blick"]) if "im_blick" in aenderungen else entwurf["im_blick"]
+        verbindung.execute("UPDATE post_entwuerfe SET an = %s, betreff = %s, text = %s, im_blick = %s WHERE id = %s",
+                           (Jsonb(an), betreff, text, im_blick, entwurf_id))
     return True
 
 
@@ -114,7 +120,7 @@ def markiere_beantwortet(konto: dict, mail_id: UUID | None) -> None:
 def bezugsmail(konto: dict, mail_id: UUID) -> dict | None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "SELECT id, fremd_id, ordner, betreff, von_name, von_email, an, zeit, zusammenfassung FROM post_mails WHERE id = %s AND konto_id = %s",
+            "SELECT id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, zusammenfassung FROM post_mails WHERE id = %s AND konto_id = %s",
             (mail_id, konto["id"])).fetchone()
 
 

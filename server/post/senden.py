@@ -16,6 +16,7 @@ from server.post import entwuerfe
 from server.werkzeuge import tuer as werkzeuge
 
 WERKZEUG = "mail_senden"
+nach_dem_senden = None      # wird von nachfassen gesetzt: legt Vorgänge an oder führt sie weiter
 
 
 def beantrage(konto: dict, entwurf_id: UUID) -> UUID:
@@ -66,6 +67,8 @@ def gib_frei(konto: dict, entwurf_id: UUID) -> dict:
         return {"status": "fehler", "fehler": fehler}
     entwuerfe.markiere_beantwortet(konto, entwurf["bezug_mail_id"])
     entwuerfe.schliesse_ab(konto, entwurf_id, "gesendet")
+    if nach_dem_senden is not None:
+        nach_dem_senden(konto, entwurf)
     return {"status": "gesendet", "korrigiert": entwurf["entwurf_ki"].strip() != entwurf["text"].strip(),
             "entwurf_ki": entwurf["entwurf_ki"], "fassung": entwurf["text"]}
 

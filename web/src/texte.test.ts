@@ -1,10 +1,18 @@
 import { expect, test } from "vitest";
 
-import { betrag, datum, dollar, mitGrenze } from "./texte";
+import { betrag, datum, dollar, mitGrenze, vorWann } from "./texte";
 
 test("Datum in deutscher Schreibweise", () => {
   expect(datum("2026-12-10")).toBe("10.12.2026");
   expect(datum(null)).toBe("");
+});
+
+test("wie lange etwas her ist", () => {
+  const jetzt = new Date(2026, 10, 26, 9, 0);
+  expect(vorWann(new Date(2026, 10, 26, 0, 30).toISOString(), jetzt)).toBe("heute");
+  expect(vorWann(new Date(2026, 10, 25, 23, 0).toISOString(), jetzt)).toBe("gestern");
+  expect(vorWann(new Date(2026, 10, 23, 12, 0).toISOString(), jetzt)).toBe("vor 3 Tagen");
+  expect(vorWann(new Date(2026, 9, 1, 12, 0).toISOString(), jetzt)).toBe("1.10.2026");
 });
 
 test("Geld und Verbrauch", () => {

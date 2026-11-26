@@ -27,6 +27,7 @@
   overflow-y: auto;
   mask-image: linear-gradient(to bottom, black 85%, transparent);
 }
+.mitte { max-width: 300px; text-align: center; font-size: 13px; line-height: 1.45; }
 .du { margin: 0; color: var(--leise); font-size: 15px; line-height: 1.4; }
 .gesagt {
   margin: 0;

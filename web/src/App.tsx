@@ -2,18 +2,22 @@ import { useCallback, useState } from "react";
 
 import { Admin } from "./Admin";
 import { Anmeldung } from "./Anmeldung";
+import { Gedaechtnis } from "./Gedaechtnis";
 import { liesSchluessel, merkeSchluessel } from "./merker";
 import { Sprache } from "./Sprache";
 import { Start } from "./Start";
 import { Testsaetze } from "./Testsaetze";
 import { uebergang } from "./uebergang";
 
+type Ansicht = "start" | "sprache" | "kennenlernen" | "firmengespraech" | "gedaechtnis" | "saetze";
+
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
   const [admin, setAdmin] = useState<string | null>(() => liesSchluessel("admin"));
   const [hinweis, setHinweis] = useState("");
-  const [sprache, setSprache] = useState(false);
-  const [saetze, setSaetze] = useState(false);
+  const [ansicht, setAnsicht] = useState<Ansicht>("start");
+
+  const zeige = useCallback((neu: Ansicht) => uebergang(() => setAnsicht(neu)), []);
 
   const abgemeldet = useCallback((grund?: string) => {
     merkeSchluessel(null);
@@ -21,17 +25,25 @@ export function App() {
     uebergang(() => {
       setSchluessel(null);
       setAdmin(null);
-      setSprache(false);
-      setSaetze(false);
+      setAnsicht("start");
       setHinweis(grund && !grund.startsWith("Nicht ") ? grund : "");
     });
   }, []);
 
   if (admin) return <Admin schluessel={admin} abgemeldet={abgemeldet} />;
-  if (schluessel && saetze) return <Testsaetze schluessel={schluessel} zurueck={() => uebergang(() => setSaetze(false))} />;
-  if (schluessel && sprache) return <Sprache schluessel={schluessel} zurueck={() => uebergang(() => setSprache(false))} />;
-  if (schluessel) return <Start schluessel={schluessel} abgemeldet={abgemeldet} zurSprache={() => uebergang(() => setSprache(true))}
-    zuSaetzen={() => uebergang(() => setSaetze(true))} />;
+  if (schluessel) {
+    if (ansicht === "saetze") return <Testsaetze schluessel={schluessel} zurueck={() => zeige("start")} />;
+    if (ansicht === "sprache") return <Sprache schluessel={schluessel} zurueck={() => zeige("start")} />;
+    // Aus dem Gedächtnis heraus gestartete Gespräche führen dorthin zurück, wo das Gelernte erscheint.
+    if (ansicht === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
+    if (ansicht === "firmengespraech") return <Sprache schluessel={schluessel} zurueck={() => zeige("gedaechtnis")} />;
+    if (ansicht === "gedaechtnis") {
+      return <Gedaechtnis schluessel={schluessel} zurueck={() => zeige("start")}
+        kennenlernen={() => zeige("kennenlernen")} sprechen={() => zeige("firmengespraech")} />;
+    }
+    return <Start schluessel={schluessel} abgemeldet={abgemeldet} zurSprache={() => zeige("sprache")}
+      zuSaetzen={() => zeige("saetze")} zumGedaechtnis={() => zeige("gedaechtnis")} />;
+  }
 
   return (
     <>

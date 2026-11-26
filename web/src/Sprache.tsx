@@ -17,7 +17,9 @@ const ZUSTAND: Record<string, string> = {
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number } & Partial<Antwort>;
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
-export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
+type Eigenschaften = { schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" };
+
+export function Sprache({ schluessel, zurueck, modus = "gespraech" }: Eigenschaften) {
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
   const [gesagt, setGesagt] = useState("");
@@ -123,7 +125,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       neu.onopen = () => neu.send(JSON.stringify({
         schluessel, kopf: wahl.kopf, stimme: wahl.stimme || null, stimmenmodell: wahl.modell || null,
         voreilig: wahl.voreilig, laufend: wahl.laufend,
-        schwelle_ende: wahl.schwelleEnde, schwelle_frueh: wahl.schwelleFrueh,
+        schwelle_ende: wahl.schwelleEnde, schwelle_frueh: wahl.schwelleFrueh, modus,
       }));
       neu.onmessage = (ereignis) => {
         if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data));
@@ -150,7 +152,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
           <span className={`punkt ${laeuft ? "an" : ""}`} />
           {letzte ? (
             <span className={schnell(letzte) ? "gut" : "langsam"}>{sek(letzte.schritte.antwortzeit)}</span>
-          ) : (laeuft ? "VERBUNDEN" : "BEREIT")}
+          ) : (modus === "kennenlernen" ? "KENNENLERNEN" : laeuft ? "VERBUNDEN" : "BEREIT")}
           {gemessen.length > 0 && <span> · {gemessen.filter(schnell).length}/{gemessen.length} UNTER 1 S</span>}
         </button>
         <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
@@ -162,6 +164,9 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
           <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        {modus === "kennenlernen" && !laeuft && !gesagt && (
+          <p className="leise mitte">Ich stelle dir ein paar Fragen. Du kannst jederzeit aufhören, ich merke mir, was du bis dahin erzählt hast.</p>
+        )}
         {fehler && <p className="fehler" role="alert">{fehler}</p>}
       </div>
 

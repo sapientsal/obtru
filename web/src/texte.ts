@@ -28,6 +28,24 @@ export const AKTIONEN: Record<string, string> = {
   status_gesetzt: "Firmenstatus geändert",
 };
 
+export const HERKUNFT: Record<string, string> = {
+  kennenlernen: "Aus dem Kennenlernen",
+  nebenbei: "Nebenbei gelernt",
+  gesagt: "Von dir gesagt",
+  uebernommen: "Aus deinem früheren Text",
+  getippt: "Von dir getippt",
+};
+
+/** Wie lange etwas her ist, in Worten: heute, gestern, vor 3 Tagen, sonst das Datum. */
+export function vorWann(iso: string, jetzt: Date = new Date()): string {
+  const tag = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86_400_000);
+  const tage = tag(jetzt) - tag(new Date(iso));
+  if (tage <= 0) return "heute";
+  if (tage === 1) return "gestern";
+  if (tage < 14) return `vor ${tage} Tagen`;
+  return new Date(iso).toLocaleDateString("de-DE");
+}
+
 /** Uhrzeit wie 14:05 aus einem Zeitstempel. */
 export function uhrzeit(iso: string): string {
   return new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });

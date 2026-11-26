@@ -28,24 +28,11 @@ type Eigenschaften = { schluessel: string; wahl: Wahl; aendere: (teil: Partial<W
 export function Einstellungen({ schluessel, wahl, aendere, laeuft }: Eigenschaften) {
   const [uebersicht, setUebersicht] = useState<Uebersicht | null>(null);
   const [stimmen, setStimmen] = useState<Stimme[]>([]);
-  const [lage, setLage] = useState("");
-  const [lageStand, setLageStand] = useState("");
 
   useEffect(() => {
     frage<Uebersicht>("/sprache/anbieter", { schluessel }).then(setUebersicht, () => undefined);
     frage<Stimme[]>("/sprache/stimmen", { schluessel }).then(setStimmen, () => undefined);
-    frage<{ text: string }>("/sprache/lage", { schluessel }).then((antwort) => setLage(antwort.text), () => undefined);
   }, [schluessel]);
-
-  async function speichereLage() {
-    setLageStand("");
-    try {
-      await frage("/sprache/lage", { methode: "PUT", daten: { text: lage }, schluessel });
-      setLageStand("Gespeichert. Gilt ab dem nächsten Start.");
-    } catch (grund) {
-      setLageStand(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
-    }
-  }
 
   const frueh = Math.min(wahl.schwelleFrueh, wahl.schwelleEnde);
 
@@ -103,13 +90,7 @@ export function Einstellungen({ schluessel, wahl, aendere, laeuft }: Eigenschaft
           )}
         </div>
       </section>
-      <section className="spalte eng">
-        <h2 className="etikett">WAS OBTRU ÜBER DICH WEISS (TEST)</h2>
-        <textarea value={lage} onChange={(e) => setLage(e.target.value)} rows={8} maxLength={6000}
-          aria-label="Deine Lage" placeholder="Wer du bist, woran du arbeitest, was diese Woche ansteht, worauf du wartest." />
-        <button type="button" onClick={() => void speichereLage()}>Speichern</button>
-        {lageStand && <p className="leise" role="status">{lageStand}</p>}
-      </section>
+      <p className="leise">Was Obtru über dich weiß, steht im Gedächtnis. Dort kannst du es lesen, ändern und löschen.</p>
     </>
   );
 }

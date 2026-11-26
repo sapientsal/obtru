@@ -28,6 +28,7 @@ GESPRAECH = [
 ]
 PAUSE_SEKUNDEN = 0.5
 STUECK_SEKUNDEN = 0.1
+GLEICHZEITIG = 4
 
 
 def woerter(text: str) -> list[str]:
@@ -66,7 +67,13 @@ async def pruefe() -> dict:
     if len(auswahl) < 2:
         raise anbieter.AnbieterFehler("Für die Probe braucht das ElevenLabs-Konto mindestens zwei Stimmen")
     erwartet = [(person % len(auswahl), text) for person, text in GESPRAECH]
-    toene = await asyncio.gather(*(_ton(auswahl[person], text) for person, text in erwartet))
+    schranke = asyncio.Semaphore(GLEICHZEITIG)        # der Stimmen-Anbieter erlaubt nur wenige Anfragen zugleich
+
+    async def einer(person: int, text: str) -> tuple[bytes, int]:
+        async with schranke:
+            return await _ton(auswahl[person], text)
+
+    toene = await asyncio.gather(*(einer(person, text) for person, text in erwartet))
     abtastrate = toene[0][1]
     pause = b"\x00\x00" * int(abtastrate * PAUSE_SEKUNDEN)
     alles = pause.join(ton for ton, _ in toene) + pause * 2

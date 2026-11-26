@@ -112,3 +112,15 @@ def test_wartet_text_nennt_die_vorschlaege(personen):
     ablage.lege_an(wer, "Liste fertig machen", herkunft="nebenbei", vorschlag=True)
     assert ablage.wartet_text(wer) == "- Vorschlag für eine Aufgabe: Liste fertig machen"
     assert ablage.wartet_text(personen["nord_mitarbeiter"]) == ""
+
+
+def test_ueberblick_fuer_das_mitdenken(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    ablage.lege_an(chef, "Bei WOBCOM nachfassen", art="zusage", faellig_am=date(2026, 11, 20))
+    ablage.lege_an(chef, "Sache des Mitarbeiters", fuer=mitarbeiter["id"])
+    ablage.lege_an(chef, "Nur Vorschlag", herkunft="nebenbei", vorschlag=True)
+    ablage.setze_erledigt(chef, ablage.lege_an(chef, "Fertig"), True)
+    blick = ablage.ueberblick(chef)
+    assert sorted(a["titel"] for a in blick) == ["Bei WOBCOM nachfassen", "Nur Vorschlag"]
+    zusage = next(a for a in blick if a["art"] == "zusage")
+    assert zusage["faellig_am"] == "2026-11-20" and len(zusage["seit"]) == 10 and zusage["nur_vorschlag"] is False

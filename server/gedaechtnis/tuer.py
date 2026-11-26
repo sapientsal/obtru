@@ -6,7 +6,7 @@ from server.gedaechtnis.hintergrund import starte_lernen
 from server.gedaechtnis.kennenlernen import EROEFFNUNG
 from server.gedaechtnis.wege import router
 
-__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "router", "starte_lernen", "wartet_text"]
+__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "router", "starte_lernen", "ueberblick", "wartet_text"]
 
 
 def kennenlern_auftrag(konto: dict) -> str:
@@ -32,3 +32,11 @@ def wartet_text(konto: dict) -> str:
     if not ablage.ist_leitung(konto):
         return ""
     return "\n".join(f"- Vorschlag für die Firma: {eintrag['text']}" for eintrag in ablage.liste(konto)["vorschlaege"][:10])
+
+
+def ueberblick(konto: dict) -> list[dict]:
+    """Für das Mitdenken: was dieses Konto im Gedächtnis sieht, mit Art und Datum. Vorschläge sind gekennzeichnet."""
+    eintraege = ablage.liste(konto)
+    return [{"bereich": e["bereich"], "art": e["art"], "text": e["text"], "seit": e["erstellt_am"].date().isoformat(),
+             "nur_vorschlag": e["status"] == "vorschlag"}
+            for e in eintraege["ich"] + eintraege["firma"] + (eintraege["vorschlaege"] if ablage.ist_leitung(konto) else [])]

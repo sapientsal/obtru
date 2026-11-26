@@ -30,3 +30,13 @@ def test_alter_freitext_wird_einmal_uebernommen_und_dann_entfernt(personen, monk
     assert wissen.uebernimm_lage(wer) is True
     assert gelernt == [([{"role": "user", "content": "Ich bin Geschäftsführer."}], "uebernommen")]
     assert lage.lies(wer) == "" and wissen.uebernimm_lage(wer) is False
+
+
+def test_was_aufgefallen_ist_gehoert_zum_wissen(personen):
+    from datetime import date
+
+    from server.hinweise import ablage as hinweise
+
+    wer = personen["nord_inhaber"]
+    hinweise.ersetze(wer, date(2026, 11, 26), [{"art": "wartet", "titel": "Zusage wartet", "text": "Du wolltest bei WOBCOM nachfassen."}])
+    assert wissen.fuer(wer).endswith("- Zusage wartet: Du wolltest bei WOBCOM nachfassen.") and "aufgefallen" in wissen.fuer(wer)

@@ -27,3 +27,13 @@ def test_wartet_text_nur_fuer_die_leitung(personen):
     ablage.lege_an(mitarbeiter, "firma", "regel", "Neue Partner bekommen einen Paten.", "gesagt")
     assert tuer.wartet_text(chef) == "- Vorschlag für die Firma: Neue Partner bekommen einen Paten."
     assert tuer.wartet_text(mitarbeiter) == ""
+
+
+def test_ueberblick_fuer_das_mitdenken(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    ablage.lege_an(chef, "ich", "vorhaben", "Du führst gerade das CRM ein.", "gesagt")
+    ablage.lege_an(mitarbeiter, "firma", "regel", "Neue Partner bekommen einen Paten.", "gesagt")
+    blick = tuer.ueberblick(chef)
+    assert [(e["art"], e["nur_vorschlag"]) for e in blick] == [("vorhaben", False), ("regel", True)] and len(blick[0]["seit"]) == 10
+    assert tuer.ueberblick(personen["sued_inhaber"]) == []                 # andere Firma sieht nichts
+    assert tuer.ueberblick(personen["nord_mitarbeiter"]) == []             # Vorschläge sind nur für die Leitung Stoff

@@ -164,6 +164,13 @@ def als_text(konto: dict, hoechstens: int = 25) -> str:
     return "\n".join(zeilen)
 
 
+def ueberblick(konto: dict) -> list[dict]:
+    """Für das Mitdenken: die eigenen offenen Aufgaben, Zusagen und Vorschläge mit ihren Daten."""
+    return [{"titel": a["titel"], "art": a["art"], "nur_vorschlag": a["status"] == "vorschlag",
+             "faellig_am": a["faellig_am"].isoformat() if a["faellig_am"] else None, "seit": a["erstellt_am"].date().isoformat()}
+            for a in liste(konto) if a["status"] != "erledigt" and (a["fuer_konto_id"] == konto["id"] or a["status"] == "vorschlag")]
+
+
 def wartet_text(konto: dict) -> str:
     """Für den Gesprächskopf: Aufgaben-Vorschläge, die auf ein Ja dieses Kontos warten."""
     return "\n".join(f"- Vorschlag für eine Aufgabe: {a['titel']}" for a in liste(konto) if a["status"] == "vorschlag")

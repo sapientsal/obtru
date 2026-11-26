@@ -8,14 +8,17 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from server.anbindungen import tuer as anbindungen
 from server.aufgaben import tuer as aufgaben
+from server.auftraege import tuer as auftraege
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
+from server.hinweise import tuer as hinweise
 from server.kern import tuer as kern
 from server.meetings import tuer as meetings
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
-VERSION = "0.16.1"
+AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
+VERSION = "0.17.0"
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -28,8 +31,17 @@ def erlaubte_herkunft() -> list[str]:
 async def lebenslauf(app: FastAPI):
     kern.starte()
     starte_werkzeuge()
+    starte_hintergrund()
     yield
+    auftraege.stoppe()
     kern.stoppe()
+
+
+def starte_hintergrund() -> None:
+    """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
+    auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
+    if kern.datenbank_vorhanden():
+        auftraege.starte()
 
 
 def starte_werkzeuge() -> None:
@@ -54,6 +66,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(aufgaben.router)
     app.include_router(meetings.router)
     app.include_router(anbindungen.router)
+    app.include_router(hinweise.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

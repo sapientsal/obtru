@@ -6,9 +6,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from server.anbieter import tuer as anbieter
 from server.aufgaben import tuer as aufgaben
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
-from server.meetings import ablage, freigabe, hintergrund, probe
+from server.meetings import ablage, freigabe, hintergrund, probe, stimmprobe
 
 router = APIRouter(prefix="/meetings")
 MAX_TEXT = 20_000
@@ -112,3 +113,14 @@ async def probe_laufen_lassen(konto: dict = Depends(aktuelles_konto)) -> dict:
     if not demo_anmeldung():
         raise HTTPException(403, "Die Probe gibt es nur in der Test-Umgebung")
     return await probe.pruefe_alle()
+
+
+@router.post("/stimmprobe")
+async def stimmprobe_laufen_lassen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Misst mit künstlichen Stimmen, wie gut der Mitschreiber Stimmen trennt. Nur in der Test-Umgebung."""
+    if not demo_anmeldung():
+        raise HTTPException(403, "Die Probe gibt es nur in der Test-Umgebung")
+    try:
+        return await stimmprobe.pruefe()
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(502, str(fehler)) from None

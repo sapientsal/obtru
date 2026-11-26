@@ -33,6 +33,11 @@ geprueft = false
 je_minute = 0.0078
 geprueft = false
 
+# Mitschreiben im Meeting, mit Unterscheidung der Stimmen (Grundpreis plus Aufschlag für Stimmen).
+[zuhoeren."nova-3"]
+je_minute = 0.0112
+geprueft = false
+
 # Schiedsrichter für Testläufe (nicht im Gespräch).
 [denken."claude-opus-5-5"]
 eingabe = 4.00

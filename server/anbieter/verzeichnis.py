@@ -6,6 +6,7 @@ from server.anbieter import elevenlabs
 from server.anbieter.claude import ClaudeDenker
 from server.anbieter.deepgram import DeepgramZuhoerer
 from server.anbieter.form import AnbieterFehler, Denker, Sprecher, Zuhoerer
+from server.anbieter.mitschreiber import DeepgramMitschreiber
 from server.anbieter.openai_kopf import OpenAIDenker
 
 KOEPFE = {"claude": ("ANTHROPIC_API_KEY", ClaudeDenker), "openai": ("OPENAI_API_KEY", OpenAIDenker)}
@@ -29,6 +30,11 @@ def uebersicht() -> dict:
 def baue_zuhoerer(voreilig: bool, schwelle_ende: float | None = None,
                   schwelle_frueh: float | None = None) -> Zuhoerer:
     return DeepgramZuhoerer(voreilig, schwelle_ende, schwelle_frueh)
+
+
+def baue_mitschreiber(abtastrate: int = 16000) -> DeepgramMitschreiber:
+    """Schreibt mit und unterscheidet die Stimmen. Für Meetings, nicht für das Gespräch mit Obtru."""
+    return DeepgramMitschreiber(abtastrate)
 
 
 def baue_denker(name: str) -> Denker:

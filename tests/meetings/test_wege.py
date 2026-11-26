@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server.app import app
-from server.meetings import ablage, hintergrund, probe
+from server.meetings import ablage, hintergrund, probe, stimmprobe
 
 
 @pytest.fixture
@@ -78,3 +78,15 @@ def test_nochmal_nach_fehler_und_probe(web, personen, monkeypatch):
     assert web.post("/meetings/probe", headers=ich).status_code == 403
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     assert web.post("/meetings/probe", headers=ich).json()["bestanden"] == 9
+
+
+def test_stimmprobe_nur_in_der_test_umgebung(web, monkeypatch):
+    async def pruefe():
+        return {"anteil_richtig": 0.97}
+
+    monkeypatch.setattr(stimmprobe, "pruefe", pruefe)
+    ich = kopf(web, "inhaber@nord.test")
+    monkeypatch.delenv("DEMO_ANMELDUNG", raising=False)
+    assert web.post("/meetings/stimmprobe", headers=ich).status_code == 403
+    monkeypatch.setenv("DEMO_ANMELDUNG", "1")
+    assert web.post("/meetings/stimmprobe", headers=ich).json() == {"anteil_richtig": 0.97}

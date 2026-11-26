@@ -1,0 +1,99 @@
+# Obtru – Konzept in Kurzform
+
+Stand 26.11.2026. Langfassung: „Jarvis – Konzept und Bauplan“ (dort steht
+noch „Jarvis“, gemeint ist immer Obtru). Entwurf der Oberfläche:
+„Assistent – Entwurf der Oberfläche“.
+
+## Was Obtru ist
+
+Ein KI-Assistent für Unternehmen, bedient per Sprache in der Web-App. Für
+jeden in der Firma: Inhaber, Führungskräfte, Mitarbeiter, jeder mit eigenem
+Zugang, eigenem Gedächtnis und eigenen Rechten. Er kennt die Firma und ihre
+Zahlen, meldet sich von selbst und erledigt Aufgaben nach Freigabe.
+
+Positionierung: für die Geschäftsführung die rechte Hand, für Mitarbeiter
+der Assistent, der die eigene Arbeit kennt. Unterschied zu ChatGPT und Co.:
+Obtru kennt Firma, Zahlen und offene Vorgänge und handelt von selbst.
+
+Zwei Pakete von Anfang an: allgemein, und Direktvertrieb/Außendienst
+(Glasfaser, Energie, PV). Erster Test bei unfold sales. Läuft als Abo, der
+Kunde richtet nichts selbst ein.
+
+## Stufen
+
+| Stufe | Funktionen | Ergebnis |
+|---|---|---|
+| 1 | Gedächtnis, Sprache in der Web-App, Mails und Kalender mit Freigabe, offene Zusagen | Salem nutzt Obtru täglich |
+| 2 | Morgen-Briefing, Zahlen aus CRM und Portalen, Warnungen aufs Handy | Verkaufbar an andere Agenturen |
+| 3 | Telefon, Leads, Website-Analyse, Meetings | Ausbau, weitere Branchen |
+
+Bewusst nicht: Deko ohne Nutzen (Weltkugel, Kameras, Börsenkurse),
+Mitarbeiterüberwachung per Kamera, ein eigenes CRM.
+
+## Fundament: Kern mit Steckplätzen
+
+Kanäle (Web-App, später Telefon) sprechen mit einem Kern. Jede Fähigkeit ist
+ein Werkzeug. Anbieter (KI-Modell, Stimme, Telefonie) sind austauschbar.
+
+Sechs feste Bausteine:
+
+1. **Konten und Firmen.** Abgetrennter Bereich pro Firma. Status Demo, Test,
+   aktiv, gesperrt, mit Ablaufdatum und Verbrauchsgrenzen. Rollen wie
+   Inhaber, Vertriebsleiter, Innendienst. Kleine Admin-Seite mit allen
+   Firmen, Verbrauch, Kosten, Modulen, Sperren.
+2. **Gedächtnis.** Eins für die Firma, eins pro Person.
+3. **Werkzeuge.** Alle in derselben Form: Name, was es kann, liest oder
+   schreibt, welche Freigabe es braucht.
+4. **Aufträge im Hintergrund.**
+5. **Freigaben.** Nichts geht nach außen ohne Ja.
+6. **Protokoll.** Jede Aktion. Daraus Kosten, Fehlersuche, Übersicht.
+
+## Oberfläche
+
+Zuerst fürs Handy. Drei Reiter: Heute, Freigaben, Gedächtnis. In der Mitte
+ein lebender Kern (hört zu, denkt nach, spricht), auf jedem Bildschirm klein
+sichtbar. Dunkler Grund, Akzent Gold (#F2B544), Schriften Inter, Space
+Grotesk, JetBrains Mono. Am großen Bildschirm drei Bereiche: links Aufträge
+und Freigaben, Mitte Gespräch, rechts Ergebnis.
+
+## Sprache
+
+Ziel: Antwort unter einer Sekunde. Mithören statt warten, Satzende erkennen,
+schnelles Modell fürs Gespräch, großes im Hintergrund, Unterbrechen möglich,
+ein einziger Dienst vom Mikrofon bis zur Stimme.
+
+## Technik
+
+Server Python (FastAPI), Web-App React mit TypeScript, PostgreSQL. Sprache
+als eigener Echtzeit-Dienst. Hosting in der EU. Test-Adressen
+obtru.unfovia.com (Web-App) und obtru-api.unfovia.com (Server) auf dem
+Coolify-Server. Test- und echte Umgebung von Anfang an. Vor echten
+Kundendaten eigener Server und eigene Domain.
+
+## Sicherheit, Datenschutz, Kosten
+
+- Rechte und Freigaben im Programm, nicht in der KI-Anweisung.
+- Fremder Text ist Information, nie Befehl.
+- Werkzeugrechte: lesen, entwerfen, ausführen.
+- Zugangsdaten verschlüsselt, getrennt pro Kunde.
+- EU-Server, Auftragsverarbeitungsvertrag, Kunde kann alles einsehen und löschen.
+- Kosten pro Kunde mitzählen, Monatslimit mit Warnung.
+
+## Etappen
+
+| Etappe | Was | Fertig, wenn |
+|---|---|---|
+| 0 | Entscheidungen, Entwurf | Entwurf abgenommen, Anteile geregelt |
+| 1 | Gerüst: Struktur, Regeln, Prüfprogramm, Konten, Firmentrennung, Status, Protokoll, Werkzeug-Vorlage, Freigaben, Admin-Seite | Zwei Testfirmen sehen nachweislich keine Daten der anderen, Prüfprogramm lehnt Verstöße ab |
+| 2 | Sprach-Test, beide Bauweisen | Unter 1 s bei 20 Testfragen |
+| 3 | Gedächtnis und Gespräch | Obtru kennt nach dem ersten Gespräch Stil und Regeln |
+| 4 | Mails und Kalender | Salem gibt eine Woche echte Mails frei |
+| 5 | Zahlen und Briefing | Briefing stimmt zwei Wochen |
+| 6 | Erste Kunden | Drei Agenturen testen |
+| 7 | Ausbau | Je Funktion eigene Abnahme |
+
+Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
+
+## Ideen für später
+
+- Reisen und Unterkünfte aus Buchungsbestätigungen.

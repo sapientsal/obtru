@@ -47,3 +47,17 @@ Aufteilung als Entwurf abgestimmt (Entscheidung 006).
 - Meetings brauchen ein Zuhör-Modell, das Sprecher unterscheidet. Namen
   ordnet anfangs ein Mensch zu.
 - Online-Meetings: als Teilnehmer beitreten oder Ton des Rechners abgreifen.
+
+## Stand (26.11.2026)
+
+Alle vier Scheiben sind gebaut und auf der Test-Umgebung, die Abnahme durch
+Salem steht für die Scheiben 2 bis 4 noch aus.
+- Scheibe 1: Gedächtnis und Kennenlernen. Abgenommen.
+- Scheibe 2: Aufgaben, untere Leiste, Seite Heute (Entscheidung 012).
+- Scheibe 3: Nacherzählen, Mithören vor Ort, „Obtru arbeitet gerade“
+  (Entscheidungen 013 und 014).
+- Scheibe 4: Online-Meeting über den Ton des Rechners, Anbindungen als
+  Adapter je Firma (Entscheidung 015). Der Weg „Obtru als Teilnehmer“ ist
+  vorgesehen, aber nicht gebaut.
+
+Noch nie mit echtem Mikrofon geprüft: das Mithören am Tisch und online.

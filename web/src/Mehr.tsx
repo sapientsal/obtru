@@ -5,10 +5,10 @@ import { Kern } from "./Kern";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
-type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void };
+type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void };
 
 /** Alles, was nicht jeden Tag gebraucht wird: Konto, Testwerkzeuge, Freigaben, Protokoll. */
-export function Mehr({ schluessel, abgemeldet, zuSaetzen }: Eigenschaften) {
+export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [kollegen, setKollegen] = useState<Konto[]>([]);
   const [protokoll, setProtokoll] = useState<Protokolleintrag[]>([]);
@@ -51,6 +51,7 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen }: Eigenschaften) {
         <div className="kartenkopf"><span>{ich.konto.name}</span><span className="leise">{ROLLEN[ich.konto.rolle] ?? ich.konto.rolle}</span></div>
         <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
       </div>
+      <button className="breit" type="button" onClick={zuAnbindungen}>Anbindungen</button>
       <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
       <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} />
       <section className="spalte">

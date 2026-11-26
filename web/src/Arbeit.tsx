@@ -16,7 +16,7 @@ export function arbeitsgaenge(meetings: MeetingStand[], lernt: boolean, suchtAuf
   for (const meeting of meetings) {
     if (meeting.status !== "wird_sortiert" || !meeting.schritt) continue;
     const suchen = "Entscheidungen, Aufgaben und Zusagen heraussuchen";
-    gaenge.push(meeting.art === "vor_ort"
+    gaenge.push(meeting.art !== "nacherzaehlt"
       ? { titel: "Wertet das Meeting aus", schritte: reihe(["Aufnahme auswerten und Stimmen trennen", "Ton löschen", suchen, "Zur Freigabe bereitlegen"], meeting.schritt === "stimmen" ? 0 : 2) }
       : { titel: "Sortiert das nacherzählte Meeting", schritte: reihe(["Bericht lesen", suchen, "Zur Freigabe bereitlegen"], 1) });
   }

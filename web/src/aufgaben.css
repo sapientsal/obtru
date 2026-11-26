@@ -103,3 +103,13 @@ button.arbeit { align-self: stretch; min-height: 0; padding: 12px 14px; border: 
 .schritte > span.wartet { color: #7c8490; }
 .schritte > span > span:last-child { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) { .schritte > span.laeuft > span:last-child { animation: none; } }
+
+/* Anbindungen */
+p.leise.breit { align-self: stretch; }
+.karte.anbindung.spaeter { opacity: 0.6; }
+.anbindung .kartenkopf > span:first-child { line-height: 1.3; }
+button.schalter { flex-shrink: 0; width: 52px; min-height: 0; height: 32px; padding: 3px; border: none; border-radius: 16px; background: #3a404a; display: flex; align-items: center; transition: background 0.2s; }
+button.schalter > span { width: 26px; height: 26px; border-radius: 50%; background: #eceef1; transition: transform 0.2s; }
+button.schalter[aria-checked="true"] { background: var(--gold); }
+button.schalter[aria-checked="true"] > span { transform: translateX(20px); background: #1a1300; }
+.sprechkarte:disabled { opacity: 0.55; }

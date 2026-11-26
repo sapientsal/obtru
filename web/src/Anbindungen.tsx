@@ -1,0 +1,61 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { frage } from "./server";
+
+type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean };
+type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean };
+
+const BEREICHE: Record<string, string> = { meeting: "MEETINGS" };
+
+/** Was an Obtru angehängt ist. Die Leitung schaltet für die ganze Firma ein und aus. */
+export function Anbindungen({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
+  const [stand, setStand] = useState<Stand | null>(null);
+  const [meldung, setMeldung] = useState("");
+
+  const lade = useCallback(() => {
+    frage<Stand>("/anbindungen", { schluessel }).then(setStand, (grund: Error) => setMeldung(grund.message));
+  }, [schluessel]);
+  useEffect(lade, [lade]);
+
+  async function schalte(anbindung: Anbindung) {
+    setMeldung("");
+    try {
+      await frage(`/anbindungen/${anbindung.id}`, { methode: "PUT", daten: { an: !anbindung.eingeschaltet }, schluessel });
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
+    }
+    lade();
+  }
+
+  const bereiche = [...new Set((stand?.anbindungen ?? []).map((a) => a.bereich))];
+  return (
+    <main className="seite">
+      <div className="kopfzeile">
+        <span className="etikett">FÜR DIE GANZE FIRMA</span>
+        <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
+      </div>
+      <h1 className="links">Anbindungen</h1>
+      <p className="leise breit">{stand?.darf_schalten === false
+        ? "Hier siehst du, was an Obtru angehängt ist. Ein- und ausschalten kann die Leitung."
+        : "Was du hier einschaltest, steht allen in der Firma zur Verfügung."}</p>
+      {meldung && <p className="fehler" role="alert">{meldung}</p>}
+      {bereiche.map((bereich) => (
+        <section className="spalte eng" key={bereich}>
+          <h2 className="etikett">{BEREICHE[bereich] ?? bereich.toUpperCase()}</h2>
+          {stand!.anbindungen.filter((a) => a.bereich === bereich).map((a) => (
+            <div className={`karte anbindung ${a.gebaut ? "" : "spaeter"}`} key={a.id}>
+              <div className="kartenkopf">
+                <span>{a.name}</span>
+                {a.gebaut ? (
+                  <button className="schalter" type="button" role="switch" aria-checked={a.eingeschaltet} aria-label={`${a.name} ${a.eingeschaltet ? "ausschalten" : "einschalten"}`}
+                    disabled={!stand!.darf_schalten} onClick={() => void schalte(a)}><span /></button>
+                ) : <span className="marke">kommt später</span>}
+              </div>
+              <span className="leise">{a.beschreibung}</span>
+            </div>
+          ))}
+        </section>
+      ))}
+    </main>
+  );
+}

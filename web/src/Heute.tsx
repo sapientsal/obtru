@@ -14,7 +14,7 @@ type Wissen = {
 type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
   zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: () => void;
-  nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void; mithoeren: () => void;
+  nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void; mithoeren: (quelle: "vor_ort" | "rechner") => void;
 };
 
 /** Heute: was auf ein Ja wartet und was fällig ist. */
@@ -23,11 +23,15 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const [aufgaben, setAufgaben] = useState<AufgabenStand | null>(null);
   const [wissen, setWissen] = useState<Wissen | null>(null);
   const [meetings, setMeetings] = useState<MeetingKurz[]>([]);
+  const [quellen, setQuellen] = useState<string[]>([]);
 
   const lade = useCallback(() => {
     frage<AufgabenStand>("/aufgaben", { schluessel }).then(setAufgaben, () => undefined);
     frage<Wissen>("/gedaechtnis", { schluessel }).then(setWissen, () => undefined);
-    frage<{ meetings: MeetingKurz[] }>("/meetings", { schluessel }).then((antwort) => setMeetings(antwort.meetings), () => undefined);
+    frage<{ meetings: MeetingKurz[]; quellen: string[] }>("/meetings", { schluessel }).then((antwort) => {
+      setMeetings(antwort.meetings);
+      setQuellen(antwort.quellen);
+    }, () => undefined);
   }, [schluessel]);
 
   useEffect(() => {
@@ -132,7 +136,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         </button>
       )}
 
-      <MeetingKarte schluessel={schluessel} meetings={meetings} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} mithoeren={mithoeren} />
+      <MeetingKarte schluessel={schluessel} meetings={meetings} quellen={quellen} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} mithoeren={mithoeren} />
 
       <button className="heutefuss" type="button" onClick={zumGedaechtnis}>
         <span>NEU GELERNT · {gelernt === 1 ? "1 EINTRAG" : `${gelernt} EINTRÄGE`}</span><span>DIESE WOCHE</span>

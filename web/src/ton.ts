@@ -71,11 +71,22 @@ class Sammler extends AudioWorkletProcessor {
 registerProcessor("sammler", Sammler);
 `;
 
+export const OHNE_TON = "Es wurde kein Ton geteilt. Wähle beim Teilen den Tab mit dem Meeting und setze den Haken bei „Tab-Audio teilen“.";
+
+/** Ob dieser Browser den Ton eines Tabs teilen kann: am Rechner in Chrome oder Edge. */
+export function kannRechnerTon(navi: { userAgent: string; mediaDevices?: { getDisplayMedia?: unknown } } = navigator): boolean {
+  const mobil = /Android|iPhone|iPad|iPod|Mobile/i.test(navi.userAgent);
+  const chromium = /Chrome\//.test(navi.userAgent);
+  return !mobil && chromium && typeof navi.mediaDevices?.getDisplayMedia === "function";
+}
+
 export class Tonanlage {
   private kontext: AudioContext | null = null;
   private sammlerBereit: Promise<void> | null = null;
   private strom: MediaStream | null = null;
   private quelle: MediaStreamAudioSourceNode | null = null;
+  private rechnerStrom: MediaStream | null = null;
+  private rechnerQuelle: MediaStreamAudioSourceNode | null = null;
   private knoten: AudioWorkletNode | null = null;
   private naechster = 0;
   private laufend = new Set<AudioBufferSourceNode>();
@@ -125,6 +136,32 @@ export class Tonanlage {
     };
     this.quelle = kontext.createMediaStreamSource(this.strom);
     this.quelle.connect(this.knoten);
+  }
+
+  /**
+   * Für Online-Meetings: nimmt den Ton eines geteilten Tabs oder Bildschirms zusammen mit dem Mikrofon auf.
+   * Der Browser fragt, was geteilt werden soll. Ohne geteilten Ton gibt es einen Fehler mit Erklärung.
+   * beiEnde wird gerufen, wenn das Teilen im Browser beendet wird.
+   */
+  async starteRechnerTon(beiTon: (ton: Int16Array) => void, beiEnde: () => void): Promise<void> {
+    this.wecke();
+    const geteilt = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    if (geteilt.getAudioTracks().length === 0) {
+      geteilt.getTracks().forEach((spur) => spur.stop());
+      throw new Error(OHNE_TON);
+    }
+    this.rechnerStrom = geteilt;
+    geteilt.getTracks().forEach((spur) => spur.addEventListener("ended", beiEnde, { once: true }));
+    try {
+      await this.starteMikrofon(beiTon);
+    } catch (grund) {
+      geteilt.getTracks().forEach((spur) => spur.stop());
+      this.rechnerStrom = null;
+      throw grund;
+    }
+    // Beide Quellen laufen in denselben Sammler und werden dort zu einem Ton.
+    this.rechnerQuelle = this.kontext!.createMediaStreamSource(new MediaStream(geteilt.getAudioTracks()));
+    this.rechnerQuelle.connect(this.knoten!);
   }
 
   /** Hängt ein Stück Ton lückenlos an das bisher Gespielte an. */
@@ -199,6 +236,10 @@ export class Tonanlage {
     this.quelle?.disconnect();
     this.knoten?.disconnect();
     this.strom?.getTracks().forEach((spur) => spur.stop());
+    this.rechnerQuelle?.disconnect();
+    this.rechnerStrom?.getTracks().forEach((spur) => spur.stop());
+    this.rechnerQuelle = null;
+    this.rechnerStrom = null;
     this.quelle = null;
     this.knoten = null;
     this.strom = null;

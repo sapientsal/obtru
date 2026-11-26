@@ -41,6 +41,9 @@ export const AKTIONEN: Record<string, string> = {
   nacherzaehlt: "Meeting nacherzählt",
   meeting_freigegeben: "Meeting freigegeben",
   meeting_geloescht: "Meeting gelöscht",
+  mitgehoert: "Meeting mitgehört",
+  eingeschaltet: "Anbindung eingeschaltet",
+  ausgeschaltet: "Anbindung ausgeschaltet",
 };
 
 export const HERKUNFT: Record<string, string> = {

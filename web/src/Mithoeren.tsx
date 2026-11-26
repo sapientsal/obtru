@@ -4,7 +4,8 @@ import { SERVER_ADRESSE } from "./server";
 import { Tonanlage } from "./ton";
 import { tippgefuehl } from "./uebergang";
 
-type Eigenschaften = { schluessel: string; zurueck: () => void; fertig: (meeting: string) => void };
+export type Quelle = "vor_ort" | "rechner";
+type Eigenschaften = { schluessel: string; quelle?: Quelle; zurueck: () => void; fertig: (meeting: string) => void };
 type Zustand = "bereit" | "verbindet" | "laeuft" | "endet" | "leer";
 type Wachhalter = { release: () => Promise<void> };
 
@@ -17,7 +18,8 @@ export function dauerText(sekunden: number): string {
 }
 
 /** Meeting vor Ort: Obtru hört mit, schreibt mit und sagt nichts. Für alle im Raum deutlich sichtbar. */
-export function Mithoeren({ schluessel, zurueck, fertig }: Eigenschaften) {
+export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: Eigenschaften) {
+  const online = quelle === "rechner";
   const [zustand, setZustand] = useState<Zustand>("bereit");
   const [fehler, setFehler] = useState("");
   const [zeilen, setZeilen] = useState<string[]>([]);
@@ -79,21 +81,26 @@ export function Mithoeren({ schluessel, zurueck, fertig }: Eigenschaften) {
     tippgefuehl();
     anlage.current.wecke();
     try {
+      const schicke = (ton: Int16Array) => {
+        if (leitung.current?.readyState === WebSocket.OPEN) leitung.current.send(ton.buffer as ArrayBuffer);
+      };
+      // Erst der Ton, dann die Verbindung: Bricht man das Teilen ab, entsteht gar kein Meeting.
+      if (online) await anlage.current.starteRechnerTon(schicke, () => beendeRef.current());
       const neu = new WebSocket(`${SERVER_ADRESSE.replace(/^http/, "ws")}/meetings/mithoeren`);
       neu.binaryType = "arraybuffer";
       leitung.current = neu;
-      neu.onopen = () => neu.send(JSON.stringify({ schluessel }));
+      neu.onopen = () => neu.send(JSON.stringify({ schluessel, quelle }));
       neu.onmessage = (ereignis) => { if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data)); };
       neu.onclose = () => setZustand((jetzt) => {
         if (jetzt === "laeuft") setFehler("Die Verbindung ist abgerissen. Was bis dahin mitgeschrieben wurde, ist gespeichert und wird sortiert. Du findest es unter Heute.");
         return jetzt === "laeuft" || jetzt === "verbindet" ? "bereit" : jetzt;
       });
-      await anlage.current.starteMikrofon((ton) => {
-        if (neu.readyState === WebSocket.OPEN) neu.send(ton.buffer as ArrayBuffer);
-      }, true);
+      if (!online) await anlage.current.starteMikrofon(schicke, true);
       await halteWach();
     } catch (grund) {
-      setFehler(grund instanceof Error ? `Mikrofon oder Verbindung: ${grund.message}` : "Das hat nicht geklappt");
+      const abgebrochen = grund instanceof Error && grund.name === "NotAllowedError";
+      setFehler(abgebrochen ? (online ? "Du hast nichts geteilt. Ohne den Ton des Meetings kann ich nicht mitschreiben." : "Ohne Mikrofon kann ich nicht mitschreiben.")
+        : grund instanceof Error ? grund.message : "Das hat nicht geklappt");
       leitung.current?.close();
       raeumeAuf();
       setZustand("bereit");
@@ -107,23 +114,40 @@ export function Mithoeren({ schluessel, zurueck, fertig }: Eigenschaften) {
     else setZustand("bereit");
   }
 
+  const beendeRef = useRef(beende);
+  beendeRef.current = beende;
+
   const laeuft = zustand === "laeuft" || zustand === "endet";
   return (
     <main className="seite mithoeren">
       <div className="kopfzeile">
-        <span className="etikett">MEETING · VOR ORT</span>
+        <span className="etikett">MEETING · {online ? "ONLINE" : "VOR ORT"}</span>
         {!laeuft && <button className="schlicht" type="button" onClick={zurueck}>SCHLIESSEN</button>}
       </div>
 
       {!laeuft ? (
         <>
-          <h1 className="links">{zustand === "leer" ? "Ich habe nichts gehört" : "Meeting mithören"}</h1>
-          <p className="leise">Leg das Handy in die Mitte des Tisches. Ich schreibe mit und sage nichts. Danach lege ich dir vor, was entschieden wurde und wer was erledigt.</p>
-          <ul className="hinweise">
-            <li>Sag allen im Raum, dass ich mithöre. Der Bildschirm zeigt es deutlich an.</li>
-            <li>Lass diese Seite offen und das Handy an. Wird es gesperrt oder wechselst du die App, hört das Mitschreiben auf.</li>
-            <li>Der Ton wird nach der Auswertung gelöscht. Es bleibt nur die Mitschrift.</li>
-          </ul>
+          <h1 className="links">{zustand === "leer" ? "Ich habe nichts gehört" : online ? "Online-Meeting mithören" : "Meeting mithören"}</h1>
+          {online ? (
+            <>
+              <p className="leise">Für Teams, Zoom oder Meet im Browser. Ich schreibe mit und sage nichts. Danach lege ich dir vor, was entschieden wurde und wer was erledigt.</p>
+              <ul className="hinweise">
+                <li>Öffne das Meeting in einem eigenen Tab. Nach „Mithören starten“ fragt der Browser, was du teilen willst: Wähle den Tab mit dem Meeting und setze den Haken bei „Tab-Audio teilen“.</li>
+                <li>Sag den anderen, dass ich mithöre. Für sie ist es sonst nicht sichtbar.</li>
+                <li>Nimm am besten ein Headset. Über Lautsprecher höre ich die anderen doppelt.</li>
+                <li>Lass diese Seite offen. Der Ton wird nach der Auswertung gelöscht, es bleibt nur die Mitschrift.</li>
+              </ul>
+            </>
+          ) : (
+            <>
+              <p className="leise">Leg das Handy in die Mitte des Tisches. Ich schreibe mit und sage nichts. Danach lege ich dir vor, was entschieden wurde und wer was erledigt.</p>
+              <ul className="hinweise">
+                <li>Sag allen im Raum, dass ich mithöre. Der Bildschirm zeigt es deutlich an.</li>
+                <li>Lass diese Seite offen und das Handy an. Wird es gesperrt oder wechselst du die App, hört das Mitschreiben auf.</li>
+                <li>Der Ton wird nach der Auswertung gelöscht. Es bleibt nur die Mitschrift.</li>
+              </ul>
+            </>
+          )}
           {fehler && <p className="fehler" role="alert">{fehler}</p>}
           <button className="haupt breit unten" type="button" disabled={zustand === "verbindet"} onClick={() => void starte()}>
             {zustand === "verbindet" ? "Verbinde …" : "Mithören starten"}
@@ -133,7 +157,7 @@ export function Mithoeren({ schluessel, zurueck, fertig }: Eigenschaften) {
         <>
           <div className="hoertmit" role="status">
             <span className="rot" />
-            <span><strong>Obtru hört mit</strong><span>Für alle im Raum sichtbar · {dauerText(sekunden)}</span></span>
+            <span><strong>Obtru hört mit</strong><span>{online ? "Dein Mikrofon und der Ton des Meetings" : "Für alle im Raum sichtbar"} · {dauerText(sekunden)}</span></span>
           </div>
           <div className="pegelbalken" aria-hidden="true">
             {BALKEN.map((anteil, nr) => <span key={nr} style={{ transform: `scaleY(${Math.max(0.12, Math.min(1, pegel * 6 * anteil))})` }} />)}

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { lautstaerke, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
+import { kannRechnerTon, lautstaerke, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
 
 test("gleiche Abtastrate bleibt unverändert", () => {
   const werte = new Float32Array([0.1, 0.2]);
@@ -29,4 +29,15 @@ test("gesprochene Buchstaben folgen dem Ton", () => {
 
 test("16-Bit-Werte mit Begrenzung", () => {
   expect(Array.from(zu16Bit(new Float32Array([0, 1, -1, 2, -2, 0.5])))).toEqual([0, 32767, -32768, 32767, -32768, 16383]);
+});
+
+test("Ton des Rechners geht nur am Rechner in Chrome oder Edge", () => {
+  const teilen = { getDisplayMedia: () => undefined };
+  const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36";
+  const safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+  const handy = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36";
+  expect(kannRechnerTon({ userAgent: chrome, mediaDevices: teilen })).toBe(true);
+  expect(kannRechnerTon({ userAgent: chrome })).toBe(false);
+  expect(kannRechnerTon({ userAgent: safari, mediaDevices: teilen })).toBe(false);
+  expect(kannRechnerTon({ userAgent: handy, mediaDevices: teilen })).toBe(false);
 });

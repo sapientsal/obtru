@@ -12,6 +12,7 @@ from collections import Counter
 from difflib import SequenceMatcher
 
 from server.anbieter import tuer as anbieter
+from server.meetings.mithoeren import Aufnahme
 
 GESPRAECH = [
     (0, "Guten Morgen zusammen. Lasst uns kurz die Woche durchgehen."),
@@ -103,7 +104,13 @@ async def pruefe(tempo: float = 1.0) -> dict:
     finally:
         leser.cancel()
         await mitschreiber.schliesse()
-    am_stueck = [(stueck.stimme, stueck.text) for stueck in await anbieter.schreibe_aufnahme_mit(alles, abtastrate)]
+    aufnahme = Aufnahme(abtastrate)             # derselbe Weg wie nach einem echten Meeting: als Datei hochladen
+    try:
+        aufnahme.schreibe(alles)
+        aufnahme.schliesse()
+        am_stueck = [(stueck.stimme, stueck.text) for stueck in await anbieter.schreibe_datei_mit(aufnahme.pfad)]
+    finally:
+        aufnahme.loesche()
     zeilen = lambda stuecke: [{"stimme": stimme, "text": text} for stimme, text in stuecke]      # noqa: E731
     return {
         "sekunden_ton": round(len(alles) / 2 / abtastrate, 1), "tempo": tempo,

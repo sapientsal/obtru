@@ -136,3 +136,8 @@ Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
   Firma, manche je Person. Zugangsdaten liegen verschlüsselt und nach Firmen
   getrennt. Ein Werkzeug steht nur zur Verfügung, wenn seine Anbindung
   eingerichtet ist.
+- **Eigenes Aufnahmegerät für Meetings** (26.11.2026): ein kleines Gerät
+  für den Besprechungsraum, das Meetings aufnimmt und an Obtru übergibt.
+  Erst sinnvoll, wenn das Mithören per Handy im Alltag überzeugt. Hardware
+  bedeutet Lager, Garantie und Zulassung; als Zwischenschritt reicht ein
+  handelsübliches Konferenzmikrofon.

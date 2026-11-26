@@ -7,13 +7,13 @@ import { Schublade } from "./Schublade";
 import { SERVER_ADRESSE } from "./server";
 import { Tonanlage } from "./ton";
 import { tippgefuehl } from "./uebergang";
-import { gesprocheneWoerter } from "./woerter";
+import { gesprocheneWoerter, woerterBisZeichen } from "./woerter";
 
 const ZUSTAND: Record<string, string> = {
   aus: "TIPPE ZUM STARTEN", verbindet: "VERBINDE …", bereit: "ICH HÖRE", hoert: "HÖRT ZU",
   denkt: "DENKT NACH", spricht: "SPRICHT",
 };
-type Meldung = { art: string; text?: string; abtastrate_antwort?: number } & Partial<Antwort>;
+type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number } & Partial<Antwort>;
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
 export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
@@ -28,6 +28,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   const leitung = useRef<WebSocket | null>(null);
   const anlage = useRef(new Tonanlage());
   const kern = useRef<HTMLDivElement>(null);
+  const zeichenBis = useRef<number | null>(null);
   const woerter = gesagt ? gesagt.split(/\s+/) : [];
   const woerterBezug = useRef(woerter);
   woerterBezug.current = woerter;
@@ -43,7 +44,10 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       const ziel = Math.min(1, Math.max(pegel.mikrofon * 6, pegel.antwort * 4));
       weich += (ziel - weich) * (ziel > weich ? 0.5 : 0.12);
       kern.current?.style.setProperty("--pegel", weich.toFixed(3));
-      setHell(gesprocheneWoerter(woerterBezug.current, anlage.current.fortschritt()));
+      const zeichen = anlage.current.gesprocheneZeichen();
+      setHell(zeichen === null
+        ? gesprocheneWoerter(woerterBezug.current, anlage.current.fortschritt())
+        : woerterBisZeichen(woerterBezug.current, zeichen));
       bild = requestAnimationFrame(zeichne);
     };
     bild = requestAnimationFrame(zeichne);
@@ -72,7 +76,9 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
     else if (meldung.art === "denkt") {
       setZustand("denkt");
       setGesagt("");
-    } else if (meldung.art === "spricht") setZustand("spricht");
+      anlage.current.neueAntwort();
+    } else if (meldung.art === "ton") zeichenBis.current = meldung.zeichen ?? null;
+    else if (meldung.art === "spricht") setZustand("spricht");
     else if (meldung.art === "antwort_text") setGesagt(meldung.text ?? "");
     else if (meldung.art === "stopp") anlage.current.stopp();
     else if (meldung.art === "antwort_fertig") {
@@ -97,7 +103,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       }));
       neu.onmessage = (ereignis) => {
         if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data));
-        else anlage.current.spiele(ereignis.data as ArrayBuffer);
+        else anlage.current.spiele(ereignis.data as ArrayBuffer, zeichenBis.current);
       };
       neu.onclose = () => beende();
       await anlage.current.starteMikrofon((ton) => {

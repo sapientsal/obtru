@@ -151,3 +151,23 @@ button.mailtext strong { font-size: 13px; font-weight: 600; }
 button.schlicht.links { align-self: flex-start; color: var(--gold); }
 .entwurfsfrage { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
 .entwurfsfrage input { min-height: 44px; font-size: 14px; }
+
+/* Vorgänge im Blick */
+.karte.vorgang { gap: 8px; }
+.karte.vorgang.erledigt, .karte.vorgang.beendet { opacity: 0.75; }
+button.vorgangkopf { min-height: 0; padding: 0; border: none; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+button.vorgangkopf strong { font-size: 15px; font-weight: 600; }
+.tippkopf .gruen { color: var(--gruen); }
+ol.liste-schritte { margin: 0; padding: 8px 0 0; list-style: none; }
+ol.liste-schritte li { display: flex; justify-content: space-between; gap: 10px; }
+.knopfzeile { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+.mailentwurf label.haken { font-size: 13px; color: #c5cbd3; }
+ol.liste-schritte { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--rand); font-family: var(--mono); font-size: 12px; }
+ol.liste-schritte li { color: #c5cbd3; }
+ol.liste-schritte li > span:last-child { flex-shrink: 0; }
+ol.liste-schritte li.fertig > span:last-child { color: var(--gruen); }
+ol.liste-schritte li.laeuft { color: var(--text); }
+ol.liste-schritte li.laeuft > span:last-child { color: var(--gold); }
+ol.liste-schritte li.wartet { color: #7c8490; }
+.mailentwurf .tippkopf { flex-wrap: wrap; }
+.mailentwurf .tippkopf > span { white-space: normal; overflow-wrap: anywhere; }

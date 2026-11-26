@@ -1,13 +1,15 @@
 import { useState } from "react";
 
 import type { Entwurf } from "./MailEntwurf";
+import type { Vorgang } from "./Vorgaenge";
 import { vorWann } from "./texte";
 
 type Termin = { titel: string; beginn: string; ende: string; ganztag: boolean; ort: string; online: boolean };
-type Mail = { id: string; von?: string; an?: string; betreff: string; worum: string; am: string };
+type Mail = { id: string; von?: string; an?: string; betreff: string; worum: string; am: string; im_blick?: boolean };
 export type PostStand = {
   verbunden: boolean; heute?: string; termine?: Termin[]; mails_warten_auf_antwort?: Mail[]; du_wartest_auf_antwort?: Mail[];
   entwuerfe?: (Entwurf & { bezug_id: string | null })[];
+  vorgaenge?: Vorgang[];
 };
 
 /** Die Uhrzeit eines Termins, zum Beispiel „10:00–11:00“. */
@@ -16,7 +18,13 @@ export function terminZeit(termin: { beginn: string; ende: string; ganztag: bool
 }
 
 /** Auf der Seite Heute: die Termine des Tages und offene Antworten aus dem verbundenen Postfach. */
-export function Post({ stand, entwirf }: { stand: PostStand | null; entwirf: (mailId: string, art: "antwort" | "nachfassen", anlass: string) => Promise<void> }) {
+type Eigenschaften = {
+  stand: PostStand | null;
+  entwirf: (mailId: string, art: "antwort" | "nachfassen", anlass: string) => Promise<void>;
+  imBlick: (mailId: string) => Promise<void>;
+};
+
+export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
   const [offen, setOffen] = useState<string | null>(null);
   const [anlass, setAnlass] = useState("");
   const [beschaeftigt, setBeschaeftigt] = useState(false);
@@ -47,9 +55,15 @@ export function Post({ stand, entwirf }: { stand: PostStand | null; entwirf: (ma
           </div>
         </form>
       ) : inArbeit.has(m.id) ? <span className="leise">Entwurf liegt oben bei „Braucht dein Ja“.</span> : (
-        <button className="schlicht links" type="button" onClick={() => { setOffen(m.id); setAnlass(""); }}>
-          {art === "antwort" ? "ANTWORT ENTWERFEN" : "NACHFASSEN"}
-        </button>
+        <span className="knopfzeile">
+          <button className="schlicht links" type="button" onClick={() => { setOffen(m.id); setAnlass(""); }}>
+            {art === "antwort" ? "ANTWORT ENTWERFEN" : "JETZT NACHFASSEN"}
+          </button>
+          {art === "nachfassen" && (m.im_blick
+            ? <span className="leise">Im Blick</span>
+            : <button className="schlicht links" type="button" disabled={beschaeftigt}
+              onClick={() => { setBeschaeftigt(true); void imBlick(m.id).finally(() => setBeschaeftigt(false)); }}>IM BLICK BEHALTEN</button>)}
+        </span>
       )}
     </div>
   );

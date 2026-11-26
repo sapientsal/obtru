@@ -39,5 +39,8 @@ Scheiben, jede für sich benutzbar.
   (`docs/outlook.md`). Gegen das echte Microsoft noch nie geprüft.
 - Scheibe 3 (Entwürfe, Freigabe, Senden): gebaut auf dem ungeprüften Lesen,
   auf Salems Wunsch. Senden ebenfalls noch nie echt geprüft.
-- Scheibe 4 (Nachfassen als längerer Auftrag): offen. Ein einfaches
-  „Nachfassen“ als Entwurf gibt es schon.
+- Scheibe 4 (Nachfassen als Vorgang über mehrere Tage): gebaut
+  (Entscheidung 019). Hängt am Postfach und ist damit ebenfalls noch nie
+  echt geprüft.
+
+Damit sind alle vier Scheiben gebaut. Abgenommen ist bisher nur Scheibe 1.

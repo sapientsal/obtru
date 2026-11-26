@@ -23,11 +23,12 @@ def _mail(mail: dict, gegenueber: str) -> dict:
 
 
 def fuer(konto: dict, tage: int = 7) -> dict:
-    """Termine der nächsten Tage und offene Antworten in beide Richtungen."""
+    """Termine der nächsten Tage, offene Antworten in beide Richtungen und die Vorgänge, die Obtru im Blick behält."""
+    im_blick = {vorgang["faden"] for vorgang in vorgaenge.laufende(konto) if vorgang["faden"]}
     return {
         "termine": [_termin(termin) for termin in ablage.termine(konto, heute(), tage)],
         "mails_warten_auf_antwort": [_mail(mail, "von") for mail in ablage.warten_auf_mich(konto)],
-        "du_wartest_auf_antwort": [_mail(mail, "an") for mail in ablage.ich_warte_auf(konto)],
+        "du_wartest_auf_antwort": [{**_mail(mail, "an"), "im_blick": mail["faden"] in im_blick} for mail in ablage.ich_warte_auf(konto)],
         "im_blick": [{"an": v["an_name"], "betreff": v["betreff"], "status": v["status"], "nachgefasst": v["versuche"],
                       "faellig_am": v["faellig_am"].isoformat(), "zuletzt": v["verlauf"][-1]["text"] if v["verlauf"] else ""}
                      for v in vorgaenge.liste(konto)],

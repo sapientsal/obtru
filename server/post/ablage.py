@@ -65,7 +65,7 @@ def termine(konto: dict, von: date, tage: int = 1) -> list[dict]:
 
 
 _OFFEN = (
-    "SELECT m.id, m.betreff, m.von_name, m.von_email, m.an, m.zeit, m.zusammenfassung FROM post_mails m "
+    "SELECT m.id, m.faden, m.betreff, m.von_name, m.von_email, m.an, m.zeit, m.zusammenfassung FROM post_mails m "
     "WHERE m.konto_id = %(ich)s AND m.ordner = %(ordner)s AND m.antwort_offen AND m.zeit < now() - make_interval(days => %(ab)s) "
     # Erledigt ist es, sobald im selben Faden später etwas in die andere Richtung ging.
     "AND NOT EXISTS (SELECT 1 FROM post_mails a WHERE a.konto_id = m.konto_id AND a.faden = m.faden AND m.faden <> '' "

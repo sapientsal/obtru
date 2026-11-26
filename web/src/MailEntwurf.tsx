@@ -4,7 +4,7 @@ import { frage } from "./server";
 
 export type Entwurf = {
   id: string; status: "wird_geschrieben" | "offen" | "fehler"; anlass: string; an: string[]; an_name: string; betreff: string; text: string;
-  offene_punkte: string[]; fehler: string; antwort: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
+  offene_punkte: string[]; fehler: string; antwort: boolean; im_blick: boolean; nachfassen: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
 };
 type Eigenschaften = { schluessel: string; entwurf: Entwurf; geaendert: () => void };
 
@@ -22,8 +22,10 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [meldung, setMeldung] = useState("");
   const [sicher, setSicher] = useState(false);
+  const [imBlick, setImBlick] = useState(entwurf.im_blick);
   const basis = `/post/entwuerfe/${entwurf.id}`;
   const empfaenger = entwurf.an_name || entwurf.an.join(", ") || "noch ohne Empfänger";
+  const art = entwurf.nachfassen ? "NACHFASSEN BEI" : entwurf.antwort ? "ANTWORT AN" : "NEUE MAIL AN";
 
   async function tue(pfad: string, daten?: unknown) {
     setBeschaeftigt(true);
@@ -40,18 +42,18 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
   if (entwurf.status === "wird_geschrieben") {
     return (
       <div className="karte mailentwurf">
-        <span className="tippkopf"><span className="gold">MAIL · {entwurf.antwort ? "ANTWORT" : "NEU"} AN {empfaenger.toUpperCase()}</span></span>
+        <span className="tippkopf"><span className="gold">{art} {empfaenger.toUpperCase()}</span></span>
         <span className="leise"><span className="punkt an" /> {entwurf.schritt === "lesen" ? "Ich lese die Mail …" : "Ich schreibe den Entwurf …"}</span>
       </div>
     );
   }
 
-  const aenderungen = bearbeitet ? { text, an: adressen(an), betreff } : {};
+  const aenderungen = bearbeitet ? { text, an: adressen(an), betreff, im_blick: imBlick } : { im_blick: imBlick };
   const ohneAdresse = !entwurf.antwort && adressen(bearbeitet ? an : entwurf.an.join(",")).length === 0;
   return (
     <div className={`karte mailentwurf ${entwurf.status === "fehler" ? "fehlerhaft" : ""}`}>
       <span className="tippkopf">
-        <span className="gold">MAIL · {entwurf.antwort ? "ANTWORT" : "NEU"} AN {empfaenger.toUpperCase()}</span>
+        <span className="gold">{art} {empfaenger.toUpperCase()}</span>
         <span>GEHT NACH AUSSEN</span>
       </span>
       {bearbeitet ? (
@@ -69,6 +71,12 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
       )}
       {entwurf.offene_punkte.length > 0 && (
         <span className="leise">Offen: {entwurf.offene_punkte.join(" · ")}</span>
+      )}
+      {entwurf.nachfassen ? <span className="leise">Gehört zu einem Vorgang unter „Im Blick“. Danach warte ich wieder auf Antwort.</span> : (
+        <label className="haken">
+          <input type="checkbox" checked={imBlick} onChange={(e) => setImBlick(e.target.checked)} />
+          Im Blick behalten und nachfassen, falls keine Antwort kommt
+        </label>
       )}
       {entwurf.status === "fehler" && <span className="fehler">{entwurf.fehler}</span>}
       {!bearbeitet && entwurf.hindernis && <span className="fehler">{entwurf.hindernis}. Tippe den Text an, um ihn zu ändern.</span>}

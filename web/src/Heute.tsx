@@ -8,6 +8,7 @@ import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
 import { MailEntwurf } from "./MailEntwurf";
 import { Post, type PostStand } from "./Post";
+import { Vorgaenge } from "./Vorgaenge";
 import { frage, type Ich } from "./server";
 import { tagesgruss, tageBis, wochentag } from "./texte";
 
@@ -130,7 +131,11 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         await frage("/post/entwuerfe", { methode: "POST", daten: { mail_id: mailId, art, anlass }, schluessel }).catch(() => undefined);
         lade();
         geaendert();
+      }} imBlick={async (mailId) => {
+        await frage("/post/vorgaenge", { methode: "POST", daten: { mail_id: mailId }, schluessel }).catch(() => undefined);
+        lade();
       }} />
+      <Vorgaenge schluessel={schluessel} vorgaenge={post?.vorgaenge ?? []} geaendert={lade} />
 
       <section className="spalte eng">
         <h2 className="etikett">HEUTE FÄLLIG · {faellig.length}</h2>

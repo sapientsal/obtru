@@ -45,5 +45,29 @@ Kern und oben links „ONLINE“.
 
 ## 4. Datenbank
 
-Kommt mit den Konten und Firmen dazu (PostgreSQL 16 als eigener Teil im
-selben Projekt).
+Im Projekt: **+ New** → Databases → **PostgreSQL** (Version 16).
+
+- Name: `obtru-db`. Alles andere so lassen.
+- „Make it publicly available“ bleibt **aus**. Die Datenbank ist dann nur
+  innerhalb von Coolify erreichbar, nicht aus dem Internet.
+- **Start** drücken.
+- Die Adresse unter **Postgres URL (internal)** kopieren. Sie beginnt mit
+  `postgres://postgres:...`.
+
+Empfohlen: unter **Backups** eine tägliche Sicherung einschalten.
+
+## 5. Server mit der Datenbank verbinden
+
+Beim Server unter **Environment Variables** zwei Einträge anlegen:
+
+| Name | Wert |
+|---|---|
+| `DATABASE_URL` | die kopierte interne Adresse |
+| `DEMO_ANMELDUNG` | `1` (nur in der Test-Umgebung, nie in der echten) |
+
+Dann den Server **Redeploy**. Prüfung:
+`https://obtru-api.unfovia.com/gesund` zeigt `"datenbank":"verbunden"`, und
+auf `https://obtru.unfovia.com` erscheinen unter der Anmeldung die
+Testkonten.
+
+Der Server legt seine Tabellen beim Start selbst an.

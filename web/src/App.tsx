@@ -1,30 +1,31 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
-import { Kern } from "./Kern";
-import { pruefeServer, type ServerStatus } from "./server";
-
-const TEXT: Record<ServerStatus, string> = {
-  prueft: "VERBINDE …",
-  online: "ONLINE",
-  offline: "SERVER NICHT ERREICHBAR",
-};
+import { Anmeldung } from "./Anmeldung";
+import { liesSchluessel, merkeSchluessel } from "./merker";
+import { Start } from "./Start";
 
 export function App() {
-  const [status, setStatus] = useState<ServerStatus>("prueft");
+  const [schluessel, setSchluessel] = useState<string | null>(liesSchluessel);
+  const [hinweis, setHinweis] = useState("");
 
-  useEffect(() => {
-    void pruefeServer().then(setStatus);
+  const abgemeldet = useCallback((grund?: string) => {
+    merkeSchluessel(null);
+    setSchluessel(null);
+    setHinweis(grund && grund !== "Nicht angemeldet" ? grund : "");
   }, []);
 
+  if (schluessel) return <Start schluessel={schluessel} abgemeldet={abgemeldet} />;
+
   return (
-    <main className="seite">
-      <div className={`statuszeile status-${status}`} role="status">
-        <span className="punkt" />
-        {TEXT[status]}
-      </div>
-      <Kern />
-      <h1>Obtru</h1>
-      <p className="hinweis">DAS GERÜST STEHT</p>
-    </main>
+    <>
+      {hinweis && <p className="banner" role="alert">{hinweis}</p>}
+      <Anmeldung
+        fertig={(ergebnis) => {
+          merkeSchluessel(ergebnis.schluessel);
+          setHinweis("");
+          setSchluessel(ergebnis.schluessel);
+        }}
+      />
+    </>
   );
 }

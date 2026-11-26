@@ -18,6 +18,7 @@ from server.kern.tuer import (
 )
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
+from server.meetings import tuer as meetings
 from server.sprache import anweisung, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
@@ -120,9 +121,10 @@ async def gespraech(leitung: WebSocket) -> None:
         "laufend": bool(start.get("laufend", True)),
         "schwelle_ende": start.get("schwelle_ende"),
         "schwelle_frueh": start.get("schwelle_frueh"),
-        "modus": "kennenlernen" if start.get("modus") == "kennenlernen" else "gespraech",
+        "modus": start.get("modus") if start.get("modus") in ("kennenlernen", "nacherzaehlen") else "gespraech",
     }
     kennenlernen = einstellungen["modus"] == "kennenlernen"
+    nacherzaehlen = einstellungen["modus"] == "nacherzaehlen"
     voreilig = einstellungen["voreilig"]
     try:
         denker = anbieter.baue_denker(str(start.get("kopf") or "claude"))
@@ -139,7 +141,8 @@ async def gespraech(leitung: WebSocket) -> None:
     ablauf = Gespraech(
         zuhoerer, denker, sprecher,
         anweisung.baue(konto["name"], await asyncio.to_thread(wissen.fuer, konto),
-                       await asyncio.to_thread(gedaechtnis.kennenlern_auftrag, konto) if kennenlernen else ""),
+                       await asyncio.to_thread(gedaechtnis.kennenlern_auftrag, konto) if kennenlernen
+                       else meetings.nacherzaehl_auftrag(konto["name"]) if nacherzaehlen else ""),
         sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig,
     )
     beginn = time.monotonic()
@@ -147,6 +150,8 @@ async def gespraech(leitung: WebSocket) -> None:
     aufgabe = asyncio.create_task(ablauf.laufe())
     await melde({"art": "bereit", "abtastrate_antwort": sprecher.abtastrate,
                  "abtastrate_mikrofon": anbieter.ABTASTRATE_MIKROFON})
+    if nacherzaehlen:
+        ablauf.eroeffne(meetings.NACHERZAEHL_EROEFFNUNG)
     if kennenlernen:
         ablauf.eroeffne(gedaechtnis.EROEFFNUNG)
     try:
@@ -161,8 +166,12 @@ async def gespraech(leitung: WebSocket) -> None:
     finally:
         # Zuerst das Lernen anstoßen: Der Arbeitskopf sortiert im Hintergrund, was dauerhaft wichtig war.
         # Das steht vorn, damit es auch dann geschieht, wenn das Aufräumen danach unterbrochen wird.
-        gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
-        aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
+        # Ein nacherzähltes Meeting geht nur in die Meeting-Sortierung. Dort gilt nichts ohne Freigabe.
+        if nacherzaehlen:
+            meetings.starte_nacherzaehltes(konto, list(ablauf.mitschrift))
+        else:
+            gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
+            aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
         await zuhoerer.schliesse()
         aufgabe.cancel()
         try:

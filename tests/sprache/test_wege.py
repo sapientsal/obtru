@@ -194,6 +194,28 @@ def test_kennenlernen_obtru_spricht_zuerst_und_lernt_danach(web, falsche_anbiete
     assert gelernt == [([{"role": "assistant", "content": "Guten Morgen. Heute ist viel los."}], "kennenlernen")]
 
 
+def test_nacherzaehlen_geht_nur_in_die_meeting_sortierung(web, falsche_anbieter, monkeypatch):
+    from server.aufgaben import tuer as aufgaben
+    from server.gedaechtnis import tuer as gedaechtnis
+    from server.meetings import tuer as meetings
+
+    erzaehlt, anderes = [], []
+    monkeypatch.setattr(meetings, "starte_nacherzaehltes", lambda konto, gespraech: erzaehlt.append(gespraech))
+    monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda *a, **k: anderes.append("lernen"))
+    monkeypatch.setattr(aufgaben, "starte_erkennen", lambda *a, **k: anderes.append("erkennen"))
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": anmelden(web), "modus": "nacherzaehlen", "voreilig": False})
+        meldungen = []
+        while not meldungen or meldungen[-1]["art"] != "antwort_fertig":
+            nachricht = leitung.receive()
+            if nachricht.get("text"):
+                meldungen.append(__import__("json").loads(nachricht["text"]))
+    anweisung, verlauf = falsche_anbieter["denker"].aufrufe[0]
+    assert "Meeting nacherzählen" in anweisung and verlauf[-1]["content"] == meetings.NACHERZAEHL_EROEFFNUNG
+    warte_bis(lambda: erzaehlt)
+    assert len(erzaehlt) == 1 and anderes == []
+
+
 def test_alter_freitext_laesst_sich_uebernehmen(web, monkeypatch):
     from server.sprache import lage, wissen
 

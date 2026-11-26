@@ -3,6 +3,8 @@ import "@fontsource/inter/600.css";
 import "@fontsource/space-grotesk/600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "./stil.css";
+import "./kern.css";
+import "./gespraech.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -5,6 +5,7 @@ import { Anmeldung } from "./Anmeldung";
 import { liesSchluessel, merkeSchluessel } from "./merker";
 import { Sprache } from "./Sprache";
 import { Start } from "./Start";
+import { uebergang } from "./uebergang";
 
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
@@ -15,15 +16,17 @@ export function App() {
   const abgemeldet = useCallback((grund?: string) => {
     merkeSchluessel(null);
     merkeSchluessel(null, "admin");
-    setSchluessel(null);
-    setAdmin(null);
-    setSprache(false);
-    setHinweis(grund && !grund.startsWith("Nicht ") ? grund : "");
+    uebergang(() => {
+      setSchluessel(null);
+      setAdmin(null);
+      setSprache(false);
+      setHinweis(grund && !grund.startsWith("Nicht ") ? grund : "");
+    });
   }, []);
 
   if (admin) return <Admin schluessel={admin} abgemeldet={abgemeldet} />;
-  if (schluessel && sprache) return <Sprache schluessel={schluessel} zurueck={() => setSprache(false)} />;
-  if (schluessel) return <Start schluessel={schluessel} abgemeldet={abgemeldet} zurSprache={() => setSprache(true)} />;
+  if (schluessel && sprache) return <Sprache schluessel={schluessel} zurueck={() => uebergang(() => setSprache(false))} />;
+  if (schluessel) return <Start schluessel={schluessel} abgemeldet={abgemeldet} zurSprache={() => uebergang(() => setSprache(true))} />;
 
   return (
     <>
@@ -31,13 +34,17 @@ export function App() {
       <Anmeldung
         fertig={(ergebnis) => {
           merkeSchluessel(ergebnis.schluessel);
-          setHinweis("");
-          setSchluessel(ergebnis.schluessel);
+          uebergang(() => {
+            setHinweis("");
+            setSchluessel(ergebnis.schluessel);
+          });
         }}
         alsAdmin={(neu) => {
           merkeSchluessel(neu, "admin");
-          setHinweis("");
-          setAdmin(neu);
+          uebergang(() => {
+            setHinweis("");
+            setAdmin(neu);
+          });
         }}
       />
     </>

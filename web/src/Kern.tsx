@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 /** Eine Schicht des Kerns. Jede dreht sich als eigenes Bild, damit der Browser
  *  sie flüssig bewegen kann, auch wenn die Seite gerade beschäftigt ist. */
@@ -10,10 +10,13 @@ function Schicht({ klasse, children }: { klasse: string; children: ReactNode }) 
   );
 }
 
-/** Der lebende Kern aus dem Entwurf. */
-export function Kern({ groesse = 204 }: { groesse?: number }) {
+type Eigenschaften = { groesse?: number | string; zustand?: string; bezug?: Ref<HTMLDivElement> };
+
+/** Der lebende Kern. Über die Größe --pegel (0 bis 1) reagiert er auf die Stimme. */
+export function Kern({ groesse = 204, zustand = "ruht", bezug }: Eigenschaften) {
   return (
-    <div className="kern" style={{ width: groesse, height: groesse }}>
+    <div className={`kern ${zustand}`} style={{ width: groesse, height: groesse }} ref={bezug}>
+      <div className="kern-schein" />
       <Schicht klasse="ring-a">
         <circle cx="100" cy="100" r="90" stroke="#3A3320" strokeWidth="1.5" strokeDasharray="2 10" />
         <circle cx="100" cy="10" r="2.5" fill="#F2B544" />
@@ -28,16 +31,18 @@ export function Kern({ groesse = 204 }: { groesse?: number }) {
       <Schicht klasse="kern-rand">
         <circle cx="100" cy="100" r="49" stroke="#2A2412" strokeWidth="1" />
       </Schicht>
-      <Schicht klasse="kern-herz">
-        <defs>
-          <radialGradient id="kern-glut" cx="50%" cy="45%" r="55%">
-            <stop offset="0%" stopColor="#FFE3A3" />
-            <stop offset="45%" stopColor="#F2B544" />
-            <stop offset="100%" stopColor="#5A3F0C" />
-          </radialGradient>
-        </defs>
-        <circle cx="100" cy="100" r="38" fill="url(#kern-glut)" />
-      </Schicht>
+      <div className="kern-puls">
+        <Schicht klasse="kern-herz">
+          <defs>
+            <radialGradient id="kern-glut" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stopColor="#FFE3A3" />
+              <stop offset="45%" stopColor="#F2B544" />
+              <stop offset="100%" stopColor="#5A3F0C" />
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="100" r="38" fill="url(#kern-glut)" />
+        </Schicht>
+      </div>
     </div>
   );
 }

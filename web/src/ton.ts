@@ -23,6 +23,14 @@ export function rechneUm(werte: Float32Array, von: number, nach: number): Float3
   return ergebnis;
 }
 
+/** Mittlere Lautstärke eines Stücks Ton, 0 bis 1. */
+export function lautstaerke(werte: Float32Array): number {
+  if (werte.length === 0) return 0;
+  let summe = 0;
+  for (let i = 0; i < werte.length; i++) summe += werte[i] * werte[i];
+  return Math.sqrt(summe / werte.length);
+}
+
 /** Wandelt Kommazahlen von -1 bis 1 in 16-Bit-Werte. */
 export function zu16Bit(werte: Float32Array): Int16Array {
   const ergebnis = new Int16Array(werte.length);
@@ -59,12 +67,19 @@ export class Tonanlage {
   private knoten: AudioWorkletNode | null = null;
   private naechster = 0;
   private laufend = new Set<AudioBufferSourceNode>();
+  private messer: AnalyserNode | null = null;
+  private messwerte = new Float32Array(512);
+  private mikrofonPegel = 0;
+  private antwortBeginn = 0;
   rateAntwort = 24000;
 
   /** Muss direkt im Tippen aufgerufen werden, sonst bleibt der Ton in Safari stumm. */
   wecke(): void {
     if (!this.kontext) {
       this.kontext = new AudioContext();
+      this.messer = this.kontext.createAnalyser();
+      this.messer.fftSize = 512;
+      this.messer.connect(this.kontext.destination);
       const adresse = URL.createObjectURL(new Blob([SAMMLER], { type: "application/javascript" }));
       this.sammlerBereit = this.kontext.audioWorklet.addModule(adresse).then(() => URL.revokeObjectURL(adresse));
     }
@@ -82,6 +97,7 @@ export class Tonanlage {
     const rate = kontext.sampleRate;
     let puffer = new Float32Array(0);
     this.knoten.port.onmessage = (ereignis: MessageEvent<Float32Array>) => {
+      this.mikrofonPegel = lautstaerke(ereignis.data);
       const neu = rechneUm(ereignis.data, rate, MIKROFON_RATE);
       const zusammen = new Float32Array(puffer.length + neu.length);
       zusammen.set(puffer);
@@ -106,12 +122,30 @@ export class Tonanlage {
     for (let i = 0; i < werte.length; i++) kanal[i] = werte[i] / 0x8000;
     const quelle = kontext.createBufferSource();
     quelle.buffer = puffer;
-    quelle.connect(kontext.destination);
+    quelle.connect(this.messer ?? kontext.destination);
+    if (this.naechster <= kontext.currentTime) this.antwortBeginn = kontext.currentTime + 0.03;
     this.naechster = Math.max(this.naechster, kontext.currentTime + 0.03);
     quelle.start(this.naechster);
     this.naechster += puffer.duration;
     this.laufend.add(quelle);
     quelle.onended = () => this.laufend.delete(quelle);
+  }
+
+  /** Wie laut gerade gesprochen wird, je 0 bis 1: am Mikrofon und in der Antwort. */
+  pegel(): { mikrofon: number; antwort: number } {
+    let antwort = 0;
+    if (this.messer && this.laufend.size > 0) {
+      this.messer.getFloatTimeDomainData(this.messwerte);
+      antwort = lautstaerke(this.messwerte);
+    }
+    return { mikrofon: this.mikrofonPegel, antwort };
+  }
+
+  /** Welcher Anteil der bisher erhaltenen Antwort schon zu hören war, 0 bis 1. */
+  fortschritt(): number {
+    const kontext = this.kontext;
+    if (!kontext || this.naechster <= this.antwortBeginn) return 0;
+    return Math.max(0, Math.min(1, (kontext.currentTime - this.antwortBeginn) / (this.naechster - this.antwortBeginn)));
   }
 
   /** Sofort still, zum Beispiel wenn man dem Assistenten ins Wort fällt. */
@@ -125,6 +159,7 @@ export class Tonanlage {
     });
     this.laufend.clear();
     this.naechster = 0;
+    this.antwortBeginn = 0;
   }
 
   /** Gespräch zu Ende: Mikrofon aus, Anlage nur pausieren statt abbauen. */
@@ -136,6 +171,7 @@ export class Tonanlage {
     this.quelle = null;
     this.knoten = null;
     this.strom = null;
+    this.mikrofonPegel = 0;
     void this.kontext?.suspend();
   }
 }

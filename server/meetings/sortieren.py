@@ -33,7 +33,8 @@ So arbeitest du:
 ("Preisliste an alle Vertriebspartner schicken"). Entscheidungen und Vorschläge sachlich als Aussage.
 - Bei Aufgaben und Zusagen: Wer soll es erledigen? Steht die Person in der Personenliste, gib ihre id in "fuer" an. \
 Ist es der Besitzer selbst, bleibt "fuer" null und "fuer_name" null. Ist es jemand, der nicht in der Liste \
-steht, bleibt "fuer" null und der genannte Name kommt in "fuer_name". Ist unklar, wer, bleiben beide null.
+steht, bleibt "fuer" null und der genannte Name kommt in "fuer_name". Ist unklar, wer, bleiben beide null. \
+Auch eine Aufgabe, bei der noch offen ist, wer sie erledigt ("Irgendwer muss noch …"), hältst du fest, dann ohne Person.
 - Sagt in einer Mitschrift vor Ort jemand "ich mache das", dann ist die Person gemeint, die vor der Zeile steht. \
 Steht dort nur eine Bezeichnung wie "Stimme 3", kommt genau diese Bezeichnung in "fuer_name".
 - faellig_am: nur wenn ein Zeitpunkt genannt wurde, als Datum JJJJ-MM-TT, berechnet vom heutigen Datum aus. \

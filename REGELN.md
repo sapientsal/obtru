@@ -12,6 +12,7 @@ docs/entscheidungen/ eine kurze Notiz pro wichtiger Entscheidung
 server/              Python, FastAPI
   kern/              Konten, Firmen, Rollen, Protokoll, Kosten
   gedaechtnis/
+  aufgaben/          Aufgaben und Zusagen
   sprache/           Echtzeit-Dienst
   auftraege/         Hintergrundaufträge
   freigaben/

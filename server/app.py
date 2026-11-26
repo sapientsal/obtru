@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from server.aufgaben import tuer as aufgaben
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.kern import tuer as kern
@@ -48,6 +49,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(werkzeuge.router)
     app.include_router(sprache.router)
     app.include_router(gedaechtnis.router)
+    app.include_router(aufgaben.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

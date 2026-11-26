@@ -42,6 +42,7 @@ def test_aus_der_mail_ausfuellen_unterschreiben_entfernen(web, lage):  # noqa: F
     assert [feld["bezeichnung"] for feld in datei["felder"]] == ["Datum", "Vorname", "Nachname"]
     stand = web.get("/post", headers=ich).json()["entwuerfe"][0]
     assert stand["dateien"][0]["id"] == datei_id and stand["sendebereit"]
+    assert stand["anhaenge_der_mail"] == [{"id": "a1", "name": "Einwilligung.pdf", "groesse": 2000}]
     geaendert = web.patch(f"{pfad}/{datei_id}", json={"werte": {"f2": "Salem"}, "unterschrift_noetig": True}, headers=ich).json()
     assert geaendert["felder"][1]["wert"] == "Salem" and geaendert["unterschrift_noetig"]
     stand = web.get("/post", headers=ich).json()["entwuerfe"][0]

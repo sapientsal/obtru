@@ -1,10 +1,17 @@
 import { useState } from "react";
 
+import { EntwurfDateien, erwaehntAnhang } from "./EntwurfDateien";
+import type { Datei, MailAnhang } from "./EntwurfDateien";
 import { frage } from "./server";
 
 export type Entwurf = {
   id: string; status: "wird_geschrieben" | "offen" | "fehler"; anlass: string; an: string[]; an_name: string; betreff: string; text: string;
   offene_punkte: string[]; fehler: string; antwort: boolean; im_blick: boolean; nachfassen: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
+  dateien?: Datei[]; anhaenge_der_mail?: MailAnhang[];
+};
+
+const SCHRITTE: Record<string, string> = {
+  lesen: "Ich lese die Mail und ihre Anhänge …", schreiben: "Ich schreibe den Entwurf …", ausfuellen: "Ich fülle das Formular aus …",
 };
 type Eigenschaften = { schluessel: string; entwurf: Entwurf; geaendert: () => void };
 
@@ -43,7 +50,7 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
     return (
       <div className="karte mailentwurf">
         <span className="tippkopf"><span className="gold">{art} {empfaenger.toUpperCase()}</span></span>
-        <span className="leise"><span className="punkt an" /> {entwurf.schritt === "lesen" ? "Ich lese die Mail …" : "Ich schreibe den Entwurf …"}</span>
+        <span className="leise"><span className="punkt an" /> {SCHRITTE[entwurf.schritt ?? ""] ?? SCHRITTE.schreiben}</span>
       </div>
     );
   }
@@ -69,6 +76,11 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
           <span className="leise">An: {entwurf.an.join(", ") || "– bitte eintragen –"} · Tippen zum Ändern</span>
         </button>
       )}
+      <EntwurfDateien schluessel={schluessel} entwurfId={entwurf.id} dateien={entwurf.dateien ?? []}
+        anhaengeDerMail={entwurf.anhaenge_der_mail ?? []} geaendert={geaendert} />
+      {erwaehntAnhang(bearbeitet ? text : entwurf.text) && (entwurf.dateien ?? []).length === 0 && (
+        <span className="fehler">Im Text steht „anbei“, aber es hängt keine Datei an.</span>
+      )}
       {entwurf.offene_punkte.length > 0 && (
         <span className="leise">Offen: {entwurf.offene_punkte.join(" · ")}</span>
       )}
@@ -79,7 +91,7 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
         </label>
       )}
       {entwurf.status === "fehler" && <span className="fehler">{entwurf.fehler}</span>}
-      {!bearbeitet && entwurf.hindernis && <span className="fehler">{entwurf.hindernis}. Tippe den Text an, um ihn zu ändern.</span>}
+      {!bearbeitet && entwurf.hindernis && <span className="fehler">{entwurf.hindernis}.{entwurf.hindernis.includes("Text") ? " Tippe den Text an, um ihn zu ändern." : ""}</span>}
       {meldung && <span className="fehler" role="alert">{meldung}</span>}
       <div className="knopfreihe zwei">
         <button type="button" className={sicher ? "gefahr" : ""} disabled={beschaeftigt}

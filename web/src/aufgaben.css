@@ -171,3 +171,24 @@ ol.liste-schritte li.laeuft > span:last-child { color: var(--gold); }
 ol.liste-schritte li.wartet { color: #7c8490; }
 .mailentwurf .tippkopf { flex-wrap: wrap; }
 .mailentwurf .tippkopf > span { white-space: normal; overflow-wrap: anywhere; }
+
+/* Anhänge und Dateien am Entwurf */
+.anhaenge { display: flex; flex-wrap: wrap; gap: 6px; }
+.anhang { font-size: 12px; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--rand); color: var(--leise); max-width: 100%; overflow-wrap: anywhere; }
+.anhang::before { content: "📎 "; }
+.dateien { display: flex; flex-direction: column; gap: 8px; }
+.datei { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--grund); border: 1px solid var(--rand); }
+.datei strong { font-size: 14px; overflow-wrap: anywhere; }
+.datei .marke { align-self: flex-start; white-space: nowrap; }
+.vorschau { position: relative; border-radius: 8px; overflow: hidden; background: #fff; }
+.vorschau img { display: block; width: 100%; height: auto; }
+.vorschau.waehlen { outline: 2px dashed var(--gold); outline-offset: 2px; cursor: crosshair; }
+.vorschau .stelle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid var(--gold); }
+.vorschau .seiten { display: flex; justify-content: center; align-items: center; gap: 16px; background: var(--flaeche); }
+.vorschau .seiten button { min-width: 44px; font-size: 20px; }
+.felder { display: flex; flex-direction: column; gap: 8px; }
+.unterschrift { display: flex; flex-direction: column; gap: 8px; }
+.unterschrift canvas { width: 100%; height: 160px; background: #fff; border-radius: 10px; touch-action: none; }
+button.schlicht.links.leise { color: var(--leise); }
+.datei .zeilenkopf { flex-wrap: wrap; row-gap: 6px; }
+.datei .zeilenkopf > span:first-child { flex: 1 1 180px; }

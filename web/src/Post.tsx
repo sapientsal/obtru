@@ -5,7 +5,10 @@ import type { Vorgang } from "./Vorgaenge";
 import { vorWann } from "./texte";
 
 type Termin = { titel: string; beginn: string; ende: string; ganztag: boolean; ort: string; online: boolean };
-type Mail = { id: string; von?: string; an?: string; betreff: string; worum: string; am: string; im_blick?: boolean };
+type Mail = {
+  id: string; von?: string; an?: string; betreff: string; worum: string; am: string; im_blick?: boolean;
+  anhaenge?: { name: string; typ: string; groesse: number }[];
+};
 export type PostStand = {
   verbunden: boolean; heute?: string; termine?: Termin[]; mails_warten_auf_antwort?: Mail[]; du_wartest_auf_antwort?: Mail[];
   entwuerfe?: (Entwurf & { bezug_id: string | null })[];
@@ -40,6 +43,11 @@ export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
         <span><strong>{wer}</strong><span className="leise">{m.worum || m.betreff}</span></span>
         <span className="leise knapp">{vorWann(`${m.am}T12:00:00`)}</span>
       </span>
+      {(m.anhaenge ?? []).length > 0 && (
+        <span className="anhaenge" aria-label="Anhänge">
+          {m.anhaenge!.map((a) => <span className="anhang" key={a.name}>{a.name}</span>)}
+        </span>
+      )}
       {offen === m.id ? (
         <form className="entwurfsfrage" onSubmit={(e) => {
           e.preventDefault();

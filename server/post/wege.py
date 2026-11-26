@@ -69,7 +69,13 @@ def _zeige(entwurf: dict, konto: dict) -> dict:
             "im_blick": entwurf["im_blick"], "nachfassen": entwurf["vorgang_id"] is not None,
             "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]), "bezug_id": entwurf["bezug_mail_id"],
             "sendebereit": entwurf["status"] in ("offen", "fehler") and not hindernis, "hindernis": hindernis,
-            "dateien": [zeige_datei(datei) for datei in angehaengt]}
+            "dateien": [zeige_datei(datei) for datei in angehaengt], "anhaenge_der_mail": _anhaenge_der_mail(konto, entwurf)}
+
+
+def _anhaenge_der_mail(konto: dict, entwurf: dict) -> list[dict]:
+    """Die Anhänge der Mail, auf die geantwortet wird: die kann die Person mitschicken."""
+    bezug = entwuerfe.bezugsmail(konto, entwurf["bezug_mail_id"]) if entwurf["bezug_mail_id"] else None
+    return [{"id": a["fremd_id"], "name": a["name"], "groesse": a["groesse"]} for a in (bezug or {}).get("anhaenge") or []]
 
 
 class NeuerEntwurf(BaseModel):

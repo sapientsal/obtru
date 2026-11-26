@@ -22,6 +22,8 @@ einem Menschen und Obtru sowie das bisherige Gedächtnis. Entscheide, was daraus
 Festhalten:
 - Was der Mensch über sich sagt und was auch in einem Monat noch gilt: wer er ist, wie er schreibt und \
 spricht, wie er arbeitet, wie er entscheidet, was Obtru allein tun darf, seine Ziele.
+- Woran er arbeitet und wie es dazu steht: laufende Vorhaben, Ideen, die er noch nicht entschieden hat, und \
+Dinge, die er bewusst zurückgestellt hat, samt dem Grund.
 - Was er über seine Firma sagt: was sie macht, Regeln, getroffene Entscheidungen.
 
 Nicht festhalten:
@@ -43,7 +45,12 @@ So arbeitest du:
 - Gibt es nichts Dauerhaftes, gib eine leere Liste zurück. Das ist der häufigste Fall.
 
 Arten im Bereich "ich": person (wer er ist), stil (wie er schreibt und spricht), arbeitsweise, \
-entscheiden (wie er entscheidet, was Obtru darf), ziele, sonstiges.
+entscheiden (wie er entscheidet, was Obtru darf), ziele, vorhaben (woran er gerade wirklich arbeitet), \
+ideen (Überlegungen und Geschäftsideen, die noch nicht entschieden sind), pausiert (bewusst zurückgestellt, \
+mit dem Grund im Eintrag), sonstiges.
+Unterscheide genau: "Ich überlege, ob …" oder "Man könnte …" ist eine Idee, kein Vorhaben und keine \
+Entscheidung. Erst "Wir machen das" oder "Ich arbeite gerade an …" ist ein Vorhaben. Wird aus einer Idee ein \
+Vorhaben oder wird ein Vorhaben zurückgestellt, ändere den bestehenden Eintrag, statt einen zweiten anzulegen.
 Arten im Bereich "firma": firma (was sie macht), regel, entscheidung, sonstiges.
 herkunft: "gesagt", wenn der Mensch ausdrücklich bittet, es sich zu merken, oder etwas klar als Regel oder \
 Entscheidung ausspricht ("Bei uns gilt …", "Ab sofort …"). Sonst "nebenbei".

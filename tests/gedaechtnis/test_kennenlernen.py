@@ -3,15 +3,15 @@ from server.gedaechtnis import kennenlernen
 
 def test_am_anfang_ist_alles_offen():
     stand = kennenlernen.stand([])
-    assert (stand["erledigt"], stand["anzahl"]) == (0, 5)
+    assert (stand["erledigt"], stand["anzahl"]) == (0, 6)
     assert stand["naechstes"] == "Wer du bist und was deine Firma macht"
 
 
 def test_themen_mit_eintrag_gelten_als_erledigt():
     stand = kennenlernen.stand([{"art": "person"}, {"art": "stil"}, {"art": "sonstiges"}])
     assert stand["erledigt"] == 2 and stand["naechstes"] == "Wie du arbeitest"
-    alle = kennenlernen.stand([{"art": art} for art in ("person", "stil", "arbeitsweise", "entscheiden", "ziele")])
-    assert alle["erledigt"] == 5 and alle["naechstes"] is None
+    alle = kennenlernen.stand([{"art": art} for art in ("person", "stil", "arbeitsweise", "entscheiden", "ziele", "vorhaben")])
+    assert alle["erledigt"] == 6 and alle["naechstes"] is None
 
 
 def test_auftrag_nennt_nur_offene_themen():

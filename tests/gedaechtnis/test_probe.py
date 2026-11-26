@@ -49,3 +49,9 @@ async def test_alle_faelle_werden_geprueft_und_fehler_gezaehlt(monkeypatch):
     kalt = next(f for f in ergebnis["faelle"] if f["name"] == "Stimmung wird nicht gemerkt")
     assert kalt["bestanden"] is False and "nicht erreichbar" in kalt["ergebnis"]
     assert ergebnis["bestanden"] == sum(bool(f.get("nichts")) for f in probe.faelle()) - 1
+
+
+def test_art_wird_geprueft_wenn_der_fall_sie_vorgibt():
+    idee = Ergebnis(aenderungen=[Aenderung(aktion="neu", bereich="ich", art="ideen", text="Du überlegst einen Stromtarif.")])
+    assert probe.beurteile({"soll": ["Stromtarif"], "bereich": "ich", "art": "ideen"}, idee)[0] is True
+    assert probe.beurteile({"soll": ["Stromtarif"], "bereich": "ich", "art": "vorhaben"}, idee)[0] is False

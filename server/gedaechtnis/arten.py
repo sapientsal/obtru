@@ -7,6 +7,9 @@ ICH = {
     "arbeitsweise": "So arbeitest du",
     "entscheiden": "So entscheidest du",
     "ziele": "Deine Ziele",
+    "vorhaben": "Woran du arbeitest",
+    "ideen": "Ideen, noch nicht entschieden",
+    "pausiert": "Zurückgestellt, und warum",
     "sonstiges": "Sonstiges",
 }
 # Firmengedächtnis
@@ -27,6 +30,7 @@ THEMEN = (
     ("arbeitsweise", "Wie du arbeitest"),
     ("entscheiden", "Wie du entscheidest und was ich allein erledigen darf"),
     ("ziele", "Was deine Ziele sind"),
+    ("vorhaben", "Woran du gerade arbeitest und was du zurückgestellt hast"),
 )
 
 

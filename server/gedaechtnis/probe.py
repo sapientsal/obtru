@@ -35,7 +35,8 @@ def beurteile(fall: dict, ergebnis: Ergebnis) -> tuple[bool, str]:
     erwartete_aktion = "aendern" if fall.get("aendert") else "neu"
     for aenderung in aenderungen:
         passt_text = all(wort.lower() in aenderung.text.lower() for wort in fall.get("soll", []))
-        if aenderung.aktion == erwartete_aktion and aenderung.bereich == fall.get("bereich", "ich") and passt_text:
+        passt_art = aenderung.art == fall.get("art", aenderung.art)
+        if aenderung.aktion == erwartete_aktion and aenderung.bereich == fall.get("bereich", "ich") and passt_text and passt_art:
             return True, kurz
     return False, kurz
 

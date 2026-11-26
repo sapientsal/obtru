@@ -25,7 +25,7 @@ def daten(fall: dict) -> dict:
     gespraech += [{"wer": "Obtru", "text": text} for text in fall.get("obtru", [])]
     offen = [{"id": f"offen-{nr}", "titel": titel, "faellig_am": None} for nr, titel in enumerate(fall.get("offen", []))]
     return {"gespraech": gespraech, "heute": HEUTE, "sprecher": "Salem", "offene_aufgaben": offen,
-            "personen": list(PERSONEN.values())}
+            "personen": list(PERSONEN.values()), "obtru_entwirft_mails": bool(fall.get("postfach"))}
 
 
 def beurteile(fall: dict, ergebnis: Ergebnis) -> tuple[bool, str]:

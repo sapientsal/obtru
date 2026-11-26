@@ -95,3 +95,15 @@ mensch = ["Setz auf die Liste: Preisliste an alle Partner schicken und den Termi
 soll = ["Bank"]
 ausdruecklich = true
 anzahl = 2
+
+[[fall]]
+name = "Bitte um eine Mail wird keine Aufgabe, wenn Obtru sie entwirft"
+mensch = ["Schreib bitte Herrn Brandt, dass die Laufzeit im Vertrag für uns passt."]
+postfach = true
+nichts = true
+
+[[fall]]
+name = "Ohne Postfach bleibt die Bitte um eine Mail eine Aufgabe"
+mensch = ["Trag ein: Herrn Brandt schreiben, dass die Laufzeit im Vertrag passt."]
+soll = ["Brandt"]
+ausdruecklich = true

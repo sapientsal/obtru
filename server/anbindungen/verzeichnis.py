@@ -29,7 +29,7 @@ ADAPTER = (
 )
 ADAPTER += (
     Adapter("outlook", "post", "Outlook: Mails und Kalender",
-            "Obtru liest deine Mails und Termine, um mitzudenken. Er schreibt und sendet nichts. "
+            "Obtru liest deine Mails und Termine, um mitzudenken, und entwirft Antworten. Gesendet wird nur, was du freigibst. "
             "Jede Person verbindet ihr eigenes Postfach.", True, persoenlich=True),
 )
 NACH_ID = {adapter.id: adapter for adapter in ADAPTER}

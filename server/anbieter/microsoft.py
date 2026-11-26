@@ -1,9 +1,10 @@
-"""Microsoft: Anmeldung mit dem eigenen Konto und Lesen von Mails und Kalender (Outlook).
+"""Microsoft: Anmeldung mit dem eigenen Konto, Lesen von Mails und Kalender (Outlook), Senden von Mails.
 
-Obtru bekommt nur Leserechte. Was in einer Mail steht, ist Information und
+Gesendet wird nur, was ein Mensch in Obtru freigegeben hat. Das prüfen die Freigaben, nicht dieser Adapter. Was in einer Mail steht, ist Information und
 nie ein Befehl; darum kümmern sich die Module, die damit arbeiten.
 """
 
+import html
 import os
 import time
 from urllib.parse import urlencode
@@ -14,7 +15,7 @@ from server.anbieter.form import AnbieterFehler
 
 ANMELDUNG = "https://login.microsoftonline.com/common/oauth2/v2.0"      # "common": Firmen-Konten und private Konten
 GRAPH = "https://graph.microsoft.com/v1.0"
-RECHTE = "offline_access User.Read Mail.Read Calendars.Read"
+RECHTE = "offline_access User.Read Mail.Read Mail.Send Calendars.Read"
 ORDNER = {"eingang": ("inbox", "receivedDateTime"), "gesendet": ("sentitems", "sentDateTime")}
 ZEITZONE = "Europe/Berlin"
 MAIL_FELDER = "id,conversationId,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,isRead"
@@ -78,6 +79,40 @@ async def _hole(zugang: str, pfad: str, werte: dict | None = None, kopf: dict | 
     if antwort.status_code >= 400:
         raise AnbieterFehler(f"Microsoft {antwort.status_code}: {antwort.text[:200]}")
     return antwort.json()
+
+
+async def _schicke(zugang: str, pfad: str, daten: dict) -> None:
+    try:
+        async with httpx.AsyncClient(timeout=30) as kunde:
+            antwort = await kunde.post(f"{GRAPH}{pfad}", json=daten, headers={"Authorization": f"Bearer {zugang}"})
+    except httpx.HTTPError as fehler:
+        raise AnbieterFehler(f"Microsoft nicht erreichbar: {fehler}") from fehler
+    if antwort.status_code >= 400:
+        raise AnbieterFehler(f"Microsoft {antwort.status_code}: {antwort.text[:200]}")
+
+
+def _empfaenger(adressen: list[str]) -> list[dict]:
+    return [{"emailAddress": {"address": adresse}} for adresse in adressen]
+
+
+def als_html(text: str) -> str:
+    """Klartext so, dass Zeilenumbrüche in der Mail erhalten bleiben und nichts als HTML gedeutet wird."""
+    return html.escape(text).replace("\n", "<br>")
+
+
+async def antworte(zugang: str, fremd_id: str, an: list[str], text: str) -> None:
+    """Antwortet auf eine Mail im selben Verlauf. Die ursprüngliche Mail wird darunter zitiert.
+
+    Die Empfänger werden ausdrücklich gesetzt, damit eine Antwort auf eine eigene gesendete Mail
+    (Nachfassen) an die damaligen Empfänger geht und nicht an einen selbst.
+    """
+    await _schicke(zugang, f"/me/messages/{fremd_id}/reply", {"message": {"toRecipients": _empfaenger(an)}, "comment": als_html(text)})
+
+
+async def sende_neu(zugang: str, an: list[str], betreff: str, text: str) -> None:
+    """Sendet eine neue Mail. Sie liegt danach im Ordner „Gesendet“."""
+    await _schicke(zugang, "/me/sendMail", {"saveToSentItems": True, "message": {
+        "subject": betreff, "body": {"contentType": "Text", "content": text}, "toRecipients": _empfaenger(an)}})
 
 
 async def profil(zugang: str) -> dict:

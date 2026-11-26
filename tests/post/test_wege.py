@@ -57,3 +57,46 @@ def test_jetzt_abrufen_und_probe(web, monkeypatch):
     assert web.post("/post/probe", headers=ich).status_code == 403
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     assert web.post("/post/probe", headers=ich).json()["bestanden"] == 8
+
+
+def test_entwuerfe_anstossen_aendern_senden_verwerfen(web, personen, mit_vorlage, monkeypatch):
+    from server.anbindungen import tuer as anbindungen
+    from server.post import entwerfen, entwuerfe, senden
+
+    ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
+    assert web.post("/post/entwuerfe", json={"anlass": "x"}, headers=ich).status_code == 409          # kein Postfach
+    verbindung.speichere(chef, "outlook", "Salem", "salem@unfold.test", {"zugang": "zu", "erneuerung": "er", "laeuft_ab": 2e9})
+    ablage.speichere_mails(chef, [mail("m1", faden="f1", vor_tagen=2, offen=True, betreff="Vertrag")])
+    mail_id = str(ablage.warten_auf_mich(chef)[0]["id"])
+    gestartet, gesendet, gelernt = [], [], []
+    monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: gestartet.append(nummer))
+    monkeypatch.setattr(senden, "lerne_aus_korrektur", lambda konto, alt, neu: gelernt.append(neu))
+
+    async def zugang(konto):
+        return "zu"
+
+    async def antworte(zugang, fremd_id, an, text):
+        gesendet.append((fremd_id, an, text))
+
+    monkeypatch.setattr(anbindungen, "outlook_zugang", zugang)
+    monkeypatch.setattr(anbieter.microsoft, "antworte", antworte)
+    assert web.post("/post/entwuerfe", json={"mail_id": "00000000-0000-0000-0000-000000000000"}, headers=ich).status_code == 404
+    nummer = web.post("/post/entwuerfe", json={"mail_id": mail_id, "anlass": "Laufzeit passt"}, headers=ich).json()["id"]
+    assert [str(n) for n in gestartet] == [nummer]
+    stand = web.get("/post", headers=ich).json()["entwuerfe"][0]
+    assert (stand["status"], stand["an"], stand["antwort"], stand["sendebereit"], stand["hindernis"]) == (
+        "wird_geschrieben", ["brandt@wobcom.test"], True, False, "")
+    entwuerfe.ist_fertig(chef, nummer, "AW: Vertrag", "Hallo Herr Brandt, [Bitte ergänzen: Startdatum].", ["Startdatum"])
+    senden.beantrage(chef, nummer)
+    stand = web.get("/post", headers=ich).json()["entwuerfe"][0]
+    assert stand["status"] == "offen" and stand["sendebereit"] is False and "Ergänzen" in stand["hindernis"]
+    assert web.post(f"/post/entwuerfe/{nummer}/senden", json={}, headers=ich).status_code == 422 and gesendet == []
+    assert web.patch(f"/post/entwuerfe/{nummer}", json={"text": " "}, headers=ich).status_code == 422
+    assert web.patch(f"/post/entwuerfe/{nummer}", json={"text": "Zwischenstand"}, headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
+    assert web.post(f"/post/entwuerfe/{nummer}/senden", json={"text": "Hallo Herr Brandt, ab Januar passt."}, headers=ich).json() == {"status": "gesendet"}
+    assert gesendet == [("m1", ["brandt@wobcom.test"], "Hallo Herr Brandt, ab Januar passt.")] and gelernt == ["Hallo Herr Brandt, ab Januar passt."]
+    assert web.get("/post", headers=ich).json()["entwuerfe"] == []
+    assert web.post(f"/post/entwuerfe/{nummer}/senden", json={}, headers=ich).status_code == 404
+    weg = web.post("/post/entwuerfe", json={"mail_id": mail_id}, headers=ich).json()["id"]
+    assert web.post(f"/post/entwuerfe/{weg}/verwerfen", headers=ich).json() == {"status": "verworfen"}
+    assert web.post(f"/post/entwuerfe/{weg}/verwerfen", headers=ich).status_code == 404

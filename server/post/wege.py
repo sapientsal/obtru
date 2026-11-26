@@ -4,11 +4,14 @@ import time
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
-from server.kern.tuer import aktuelles_konto, demo_anmeldung
-from server.post import abruf, probe, ueberblick
+import asyncio
+
+from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
+from server.post import abruf, entwerfen, entwuerfe, probe, schreiben, senden, ueberblick
 
 router = APIRouter(prefix="/post")
 PAUSE_SEKUNDEN = 60
@@ -21,7 +24,86 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     if verbindung is None:
         return {"verbunden": False}
     return {"verbunden": True, "email": verbindung["email"], "status": verbindung["status"], "fehler": verbindung["fehler"],
-            "zuletzt_abgerufen_am": verbindung["zuletzt_abgerufen_am"], "heute": ueberblick.heute(), **ueberblick.fuer(konto)}
+            "zuletzt_abgerufen_am": verbindung["zuletzt_abgerufen_am"], "heute": ueberblick.heute(), **ueberblick.fuer(konto),
+            "entwuerfe": [_zeige(entwurf) for entwurf in entwuerfe.liste(konto)]}
+
+
+def _zeige(entwurf: dict) -> dict:
+    return {**{feld: entwurf[feld] for feld in ("id", "status", "anlass", "an", "an_name", "betreff", "text", "offene_punkte", "fehler")},
+            "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]),
+            "sendebereit": entwurf["status"] in ("offen", "fehler") and not entwuerfe.bereit_zum_senden(entwurf),
+            "hindernis": entwuerfe.bereit_zum_senden(entwurf) if entwurf["status"] != "wird_geschrieben" else ""}
+
+
+class NeuerEntwurf(BaseModel):
+    mail_id: UUID | None = None
+    art: str = "antwort"
+    anlass: str = ""
+    an: list[str] = []
+    an_name: str = ""
+
+
+class Aenderung(BaseModel):
+    an: list[str] | None = None
+    betreff: str | None = None
+    text: str | None = None
+
+
+@router.post("/entwuerfe", status_code=201)
+async def entwurf_anstossen(eingabe: NeuerEntwurf, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Lässt Obtru eine Antwort, ein Nachfassen oder eine neue Mail entwerfen. Geschrieben wird im Hintergrund."""
+    if abruf.ADAPTER not in anbindungen.verbindungen(konto):
+        raise HTTPException(409, "Es ist kein Postfach verbunden")
+    if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
+        raise HTTPException(402, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
+    try:
+        entwurf_id = entwerfen.bereite_vor(konto, eingabe.anlass, eingabe.mail_id, eingabe.an, eingabe.an_name,
+                                           "nachfassen" if eingabe.art == "nachfassen" else "antwort")
+    except LookupError as fehler:
+        raise HTTPException(404, str(fehler)) from None
+    entwerfen.starte_schreiben(konto, entwurf_id)
+    return {"id": entwurf_id}
+
+
+def _uebernimm(konto: dict, entwurf_id: UUID, eingabe: Aenderung) -> None:
+    gesetzt = {feld: wert for feld, wert in eingabe.model_dump().items() if wert is not None}
+    try:
+        if gesetzt and not entwuerfe.aendere(konto, entwurf_id, gesetzt):
+            raise HTTPException(404, "Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+
+
+@router.patch("/entwuerfe/{entwurf_id}")
+def entwurf_aendern(entwurf_id: UUID, eingabe: Aenderung, konto: dict = Depends(aktuelles_konto)) -> dict:
+    _uebernimm(konto, entwurf_id, eingabe)
+    return {"status": "geaendert"}
+
+
+@router.post("/entwuerfe/{entwurf_id}/senden")
+async def entwurf_senden(entwurf_id: UUID, eingabe: Aenderung, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Das Ja: letzte Änderungen übernehmen, freigeben, senden. Wurde der Text geändert, lernt das Gedächtnis den Stil."""
+    _uebernimm(konto, entwurf_id, eingabe)
+    try:
+        ergebnis = await asyncio.to_thread(senden.gib_frei, konto, entwurf_id)
+    except LookupError as fehler:
+        raise HTTPException(404, str(fehler)) from None
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    if ergebnis["status"] == "fehler":
+        raise HTTPException(502, f"Senden hat nicht geklappt: {ergebnis['fehler']}")
+    if ergebnis["korrigiert"]:
+        senden.lerne_aus_korrektur(konto, ergebnis["entwurf_ki"], ergebnis["fassung"])
+    protokolliere(konto["firma_id"], "post", "gesendet", konto["id"], einzelheiten={"entwurf": str(entwurf_id), "korrigiert": ergebnis["korrigiert"]})
+    return {"status": "gesendet"}
+
+
+@router.post("/entwuerfe/{entwurf_id}/verwerfen")
+def entwurf_verwerfen(entwurf_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not senden.verwirf(konto, entwurf_id):
+        raise HTTPException(404, "Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
+    protokolliere(konto["firma_id"], "post", "verworfen", konto["id"], einzelheiten={"entwurf": str(entwurf_id)})
+    return {"status": "verworfen"}
 
 
 @router.post("/abrufen")

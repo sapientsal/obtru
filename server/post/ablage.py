@@ -46,6 +46,7 @@ def speichere_mails(konto: dict, mails: list[dict]) -> int:
 def ersetze_termine(konto: dict, termine: list[dict]) -> None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         verbindung.execute("DELETE FROM post_termine WHERE konto_id = %s", (konto["id"],))
+        verbindung.execute("DELETE FROM post_entwuerfe WHERE konto_id = %s", (konto["id"],))
         for termin in termine:
             verbindung.execute(
                 "INSERT INTO post_termine (firma_id, konto_id, fremd_id, titel, beginn, ende, ganztag, ort, online, teilnehmer) "

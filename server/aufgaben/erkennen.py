@@ -12,6 +12,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
+from server.anbindungen import tuer as anbindungen
 from server.aufgaben import ablage
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
 
@@ -33,6 +34,8 @@ Was keine Aufgabe ist:
 - Bitten an Obtru, jetzt gleich etwas zu sagen oder zu erklären ("Fass das zusammen", "Was denkst du?").
 - Was Obtru gesagt oder vorgeschlagen hat. Nur Aussagen des Sprechers zählen.
 - Was schon in den offenen Aufgaben steht. Lege nichts doppelt an.
+- Ist obtru_entwirft_mails true: Bitten an Obtru, eine Mail zu schreiben, zu beantworten oder per Mail \
+nachzufassen. Dafür bereitet Obtru selbst einen Entwurf vor.
 
 So arbeitest du:
 - ausdruecklich = true nur, wenn der Sprecher Obtru klar bittet, es festzuhalten: "Trag ein", "Schreib auf", \
@@ -113,6 +116,7 @@ def _lage(konto: dict) -> dict:
             {"id": str(a["id"]), "titel": a["titel"], "faellig_am": a["faellig_am"].isoformat() if a["faellig_am"] else None}
             for a in ablage.liste(konto) if a["status"] != "erledigt" and a["fuer_konto_id"] == konto["id"]],
         "personen": [{"id": str(p["id"]), "name": p["name"]} for p in ablage.personen(konto) if p["id"] != konto["id"]],
+        "obtru_entwirft_mails": "outlook" in anbindungen.verbindungen(konto),
     }
 
 

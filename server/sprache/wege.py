@@ -19,6 +19,7 @@ from server.kern.tuer import (
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
+from server.post import tuer as post
 from server.sprache import anweisung, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
@@ -176,6 +177,7 @@ async def gespraech(leitung: WebSocket) -> None:
         else:
             gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
             aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
+            post.starte_entwuerfe_aus_gespraech(konto, list(ablauf.mitschrift))
         await zuhoerer.schliesse()
         aufgabe.cancel()
         try:

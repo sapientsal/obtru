@@ -1,0 +1,87 @@
+"""Senden: Ein Entwurf geht erst nach dem Ja der Person hinaus, über ihr eigenes Postfach.
+
+Der Weg führt immer über die Freigaben. Das Werkzeug „mail_senden“ ruft
+sende() erst auf, wenn die Freigabe entschieden ist. Ohne Freigabe gibt es
+keinen anderen Weg zu Microsoft.
+"""
+
+import asyncio
+from uuid import UUID
+
+from server.anbieter import tuer as anbieter
+from server.anbindungen import tuer as anbindungen
+from server.freigaben import tuer as freigaben
+from server.gedaechtnis import tuer as gedaechtnis
+from server.post import entwuerfe
+from server.werkzeuge import tuer as werkzeuge
+
+WERKZEUG = "mail_senden"
+
+
+def beantrage(konto: dict, entwurf_id: UUID) -> UUID:
+    """Stellt den Entwurf zur Freigabe. Der Titel sagt dem Menschen genau, was hinausgehen soll."""
+    entwurf = entwuerfe.hole(konto, entwurf_id)
+    an = entwurf["an_name"] or ", ".join(entwurf["an"]) or "noch ohne Empfänger"
+    antwort = werkzeuge.rufe_auf(konto, WERKZEUG, {"entwurf": str(entwurf_id), "an": an, "betreff": entwurf["betreff"]})
+    freigabe_id = UUID(antwort["freigabe_id"])
+    entwuerfe.setze_freigabe(konto, entwurf_id, freigabe_id)
+    return freigabe_id
+
+
+async def sende(konto: dict, entwurf_id: UUID) -> dict:
+    """Sendet einen Entwurf. Nur über das Werkzeug aufrufen, also erst nach der Freigabe."""
+    entwurf = await asyncio.to_thread(entwuerfe.hole, konto, entwurf_id)
+    if entwurf is None or entwurf["status"] not in ("offen", "fehler"):
+        raise ValueError("Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
+    grund = entwuerfe.bereit_zum_senden(entwurf)
+    if grund:
+        raise ValueError(grund)
+    zugang = await anbindungen.outlook_zugang(konto)
+    if zugang is None:
+        raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
+    if entwurf["bezug_fremd_id"]:
+        await anbieter.microsoft.antworte(zugang, entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"])
+    else:
+        await anbieter.microsoft.sende_neu(zugang, entwurf["an"], entwurf["betreff"], entwurf["text"])
+    return {"an": entwurf["an"], "betreff": entwurf["betreff"]}
+
+
+def gib_frei(konto: dict, entwurf_id: UUID) -> dict:
+    """Das Ja der Person. Läuft ohne eigene Ereignisschleife (im Hintergrund-Faden), weil das Werkzeug selbst eine braucht."""
+    entwurf = entwuerfe.hole(konto, entwurf_id)
+    if entwurf is None or entwurf["status"] not in ("offen", "fehler"):
+        raise LookupError("Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
+    grund = entwuerfe.bereit_zum_senden(entwurf)
+    if grund:
+        raise ValueError(grund)
+    freigabe_id = entwurf["freigabe_id"]
+    if entwurf["status"] == "fehler" or freigabe_id is None:      # ein neuer Versuch braucht eine neue Freigabe
+        freigabe_id = beantrage(konto, entwurf_id)
+    ergebnis = freigaben.entscheide(konto, freigabe_id, True)
+    if ergebnis is None:
+        raise LookupError("Die Freigabe ist schon entschieden")
+    if ergebnis["status"] != "ausgefuehrt":
+        fehler = str((ergebnis.get("ergebnis") or {}).get("fehler") or "Unbekannter Fehler")
+        entwuerfe.schliesse_ab(konto, entwurf_id, "fehler", fehler)
+        return {"status": "fehler", "fehler": fehler}
+    entwuerfe.markiere_beantwortet(konto, entwurf["bezug_mail_id"])
+    entwuerfe.schliesse_ab(konto, entwurf_id, "gesendet")
+    return {"status": "gesendet", "korrigiert": entwurf["entwurf_ki"].strip() != entwurf["text"].strip(),
+            "entwurf_ki": entwurf["entwurf_ki"], "fassung": entwurf["text"]}
+
+
+def verwirf(konto: dict, entwurf_id: UUID) -> bool:
+    entwurf = entwuerfe.hole(konto, entwurf_id)
+    if entwurf is None or entwurf["status"] not in ("offen", "fehler", "wird_geschrieben"):
+        return False
+    if entwurf["freigabe_id"] and entwurf["status"] == "offen":
+        freigaben.entscheide(konto, entwurf["freigabe_id"], False)
+    entwuerfe.schliesse_ab(konto, entwurf_id, "verworfen")
+    return True
+
+
+def lerne_aus_korrektur(konto: dict, entwurf_ki: str, fassung: str) -> None:
+    """Hat die Person den Entwurf vor dem Senden geändert, lernt das Gedächtnis daraus ihren Stil."""
+    gedaechtnis.starte_lernen(konto, [{"role": "user", "content": (
+        "So habe ich deinen Mail-Entwurf geändert, bevor ich ihn gesendet habe. Merk dir daraus nur, was dauerhaft für "
+        f"meinen Stil gilt, nicht den Inhalt dieser einen Mail.\n\nDein Entwurf:\n{entwurf_ki}\n\nMeine Fassung:\n{fassung}")}])

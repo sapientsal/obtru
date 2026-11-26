@@ -5,8 +5,9 @@ Damit Obtru Mails und Termine lesen kann, braucht der Server eine
 nicht je Person. Danach verbindet jede Person ihr eigenes Postfach in der
 App unter Mehr → Anbindungen.
 
-Obtru bittet nur um **Leserechte**. Schreiben und Senden kommen erst mit
-einer späteren Scheibe und brauchen dann eine neue Zustimmung.
+Obtru bittet um das Recht, Mails und Termine zu **lesen** und Mails zu
+**senden**. Gesendet wird nur, was du in Obtru ausdrücklich freigibst. Mails
+ändern oder löschen und Termine anlegen kann Obtru nicht.
 
 ## 1. App bei Microsoft registrieren
 
@@ -28,7 +29,7 @@ einer späteren Scheibe und brauchen dann eine neue Zustimmung.
    ID). Er wird nur einmal angezeigt.
 8. Links **API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph →
    Delegierte Berechtigungen**. Wähle: `offline_access`, `User.Read`,
-   `Mail.Read`, `Calendars.Read`.
+   `Mail.Read`, `Mail.Send`, `Calendars.Read`.
 
 ## 2. Werte in Coolify hinterlegen
 

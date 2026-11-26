@@ -15,7 +15,7 @@ def test_vorlage_ist_nur_auf_wunsch_dabei():
     assert verzeichnis.hole("vorlage") is None
     verzeichnis.lade_alle(mit_vorlage=True)
     assert verzeichnis.hole("vorlage").art == "ausfuehren"
-    assert [w.name for w in verzeichnis.alle()] == ["vorlage"]
+    assert [w.name for w in verzeichnis.alle()] == ["mail_senden", "vorlage"]
 
 
 def test_doppelter_name_wird_abgelehnt():

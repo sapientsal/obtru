@@ -12,14 +12,14 @@ def test_ohne_app_daten_nicht_eingerichtet(monkeypatch):
         microsoft.anmelde_adresse("https://server/rueckweg", "zustand")
 
 
-def test_anmelde_adresse_bittet_nur_um_leserechte(monkeypatch):
+def test_anmelde_adresse_bittet_um_lesen_und_senden_aber_nicht_um_aendern(monkeypatch):
     monkeypatch.setenv("MICROSOFT_CLIENT_ID", "app-123")
     monkeypatch.setenv("MICROSOFT_CLIENT_SECRET", "geheim")
     adresse = microsoft.anmelde_adresse("https://obtru-api.unfovia.com/anbindungen/outlook/rueckweg", "abc")
     assert adresse.startswith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?")
     assert "client_id=app-123" in adresse and "state=abc" in adresse and "geheim" not in adresse
     assert "Mail.Read" in adresse and "Calendars.Read" in adresse and "offline_access" in adresse
-    assert "Send" not in adresse and "ReadWrite" not in adresse
+    assert "Mail.Send" in adresse and "ReadWrite" not in adresse
 
 
 def test_marken_werden_gedeutet():
@@ -49,3 +49,23 @@ def test_termin_wird_gedeutet():
     assert (termin["titel"], termin["beginn"], termin["ende"], termin["ort"]) == ("Jour fixe", "2026-11-27T10:00:00", "2026-11-27T11:00:00", "Besprechungsraum")
     assert termin["teilnehmer"] == ["Jonas Weber", "tim@x.de"] and termin["online"] and not termin["ganztag"] and not termin["abgesagt"]
     assert microsoft.deute_termin({"id": "t2"})["titel"] == "Ohne Titel"
+
+
+def test_text_wird_sicher_als_html_verpackt():
+    assert microsoft.als_html("Hallo Herr Brandt,\n\npasst <so> & gut.") == "Hallo Herr Brandt,<br><br>passt &lt;so&gt; &amp; gut."
+
+
+async def test_antworten_und_neu_senden_schicken_das_richtige(monkeypatch):
+    gesendet = []
+
+    async def schicke(zugang, pfad, daten):
+        gesendet.append((pfad, daten))
+
+    monkeypatch.setattr(microsoft, "_schicke", schicke)
+    await microsoft.antworte("zu", "m1", ["brandt@wobcom.test"], "Passt.\nGruß")
+    await microsoft.sende_neu("zu", ["tim@unfold.test"], "Preisliste", "Hallo Tim")
+    (pfad1, daten1), (pfad2, daten2) = gesendet
+    assert pfad1 == "/me/messages/m1/reply" and daten1["comment"] == "Passt.<br>Gruß"
+    assert daten1["message"]["toRecipients"] == [{"emailAddress": {"address": "brandt@wobcom.test"}}]
+    assert pfad2 == "/me/sendMail" and daten2["saveToSentItems"] is True
+    assert daten2["message"]["subject"] == "Preisliste" and daten2["message"]["body"] == {"contentType": "Text", "content": "Hallo Tim"}

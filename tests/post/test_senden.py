@@ -1,0 +1,106 @@
+import pytest
+
+from server.anbieter import tuer as anbieter
+from server.anbindungen import tuer as anbindungen
+from server.freigaben import ablage as freigaben
+from server.gedaechtnis import tuer as gedaechtnis
+from server.post import ablage, entwuerfe, senden
+from tests.post.hilfe import mail
+
+
+@pytest.fixture
+def postfach(personen, mit_vorlage, monkeypatch):
+    teile = {"gesendet": [], "zugang": "zu", "kaputt": False}
+
+    async def zugang(konto):
+        return teile["zugang"]
+
+    async def antworte(zugang, fremd_id, an, text):
+        if teile["kaputt"]:
+            raise anbieter.AnbieterFehler("Microsoft 503")
+        teile["gesendet"].append(("antwort", fremd_id, an, text))
+
+    async def sende_neu(zugang, an, betreff, text):
+        teile["gesendet"].append(("neu", betreff, an, text))
+
+    monkeypatch.setattr(anbindungen, "outlook_zugang", zugang)
+    monkeypatch.setattr(anbieter.microsoft, "antworte", antworte)
+    monkeypatch.setattr(anbieter.microsoft, "sende_neu", sende_neu)
+    return teile
+
+
+def fertiger_entwurf(konto, bezug=None, an=("brandt@wobcom.test",), text="Hallo Herr Brandt,\npasst.\nSalem", betreff="AW: Vertrag"):
+    nummer = entwuerfe.lege_an(konto, "Laufzeit passt", bezug, list(an), "Herr Brandt")
+    entwuerfe.ist_fertig(konto, nummer, betreff, text, [])
+    senden.beantrage(konto, nummer)
+    return nummer
+
+
+def test_nichts_geht_ohne_freigabe_hinaus_und_mit_ja_genau_einmal(personen, postfach):
+    chef = personen["nord_inhaber"]
+    ablage.speichere_mails(chef, [mail("m1", faden="f1", vor_tagen=2, offen=True)])
+    bezug = entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"])
+    nummer = fertiger_entwurf(chef, bezug)
+    offene = freigaben.liste(chef)
+    assert [(f["werkzeug"], f["titel"]) for f in offene] == [("mail_senden", "Mail an Herr Brandt: „AW: Vertrag“")]
+    assert "passt" not in str(offene[0]["eingabe"])                                    # der Text steht nicht in der Freigabe
+    assert postfach["gesendet"] == []                                                   # beantragt heißt noch nicht gesendet
+    entwuerfe.aendere(chef, nummer, {"text": "Hallo Herr Brandt,\npasst so. Danke!\nSalem"})
+    ergebnis = senden.gib_frei(chef, nummer)
+    assert ergebnis["status"] == "gesendet" and ergebnis["korrigiert"] is True and ergebnis["fassung"].endswith("Danke!\nSalem")
+    assert postfach["gesendet"] == [("antwort", "m1", ["brandt@wobcom.test"], "Hallo Herr Brandt,\npasst so. Danke!\nSalem")]
+    assert entwuerfe.hole(chef, nummer)["text"] == "" and ablage.warten_auf_mich(chef) == []
+    assert freigaben.liste(chef) == [] and freigaben.liste(chef, nur_offene=False)[0]["status"] == "ausgefuehrt"
+    with pytest.raises(LookupError):
+        senden.gib_frei(chef, nummer)
+    assert len(postfach["gesendet"]) == 1
+
+
+def test_ohne_bezug_geht_eine_neue_mail_hinaus(personen, postfach):
+    chef = personen["nord_inhaber"]
+    nummer = fertiger_entwurf(chef, an=["tim@unfold.test"], betreff="Preisliste")
+    assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
+    assert postfach["gesendet"] == [("neu", "Preisliste", ["tim@unfold.test"], "Hallo Herr Brandt,\npasst.\nSalem")]
+
+
+def test_fehler_beim_senden_bleibt_am_entwurf(personen, postfach):
+    chef = personen["nord_inhaber"]
+    ablage.speichere_mails(chef, [mail("m1", faden="f1", vor_tagen=2, offen=True)])
+    nummer = fertiger_entwurf(chef, entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"]))
+    postfach["kaputt"] = True
+    ergebnis = senden.gib_frei(chef, nummer)
+    assert ergebnis["status"] == "fehler" and "503" in ergebnis["fehler"]
+    assert entwuerfe.hole(chef, nummer)["status"] == "fehler" and freigaben.liste(chef, nur_offene=False)[0]["status"] == "fehlgeschlagen"
+    postfach["kaputt"] = False
+    assert senden.gib_frei(chef, nummer)["status"] == "gesendet" and len(postfach["gesendet"]) == 1
+
+
+def test_was_nicht_bereit_ist_geht_nicht_hinaus(personen, postfach):
+    chef = personen["nord_inhaber"]
+    ohne_adresse = fertiger_entwurf(chef, an=[])
+    platzhalter = fertiger_entwurf(chef, text="Die Laufzeit ist [Bitte ergänzen: Monate].")
+    for nummer in (ohne_adresse, platzhalter):
+        with pytest.raises(ValueError):
+            senden.gib_frei(chef, nummer)
+    postfach["zugang"] = None
+    with pytest.raises(LookupError):
+        senden.gib_frei(personen["nord_mitarbeiter"], ohne_adresse)
+    entwuerfe.aendere(chef, ohne_adresse, {"an": ["tim@unfold.test"]})
+    assert senden.gib_frei(chef, ohne_adresse)["status"] == "fehler"                    # nicht verbunden: nichts geht hinaus
+    assert postfach["gesendet"] == []
+
+
+def test_verwerfen_lehnt_die_freigabe_ab(personen, postfach):
+    chef = personen["nord_inhaber"]
+    nummer = fertiger_entwurf(chef)
+    assert not senden.verwirf(personen["nord_mitarbeiter"], nummer)
+    assert senden.verwirf(chef, nummer) and entwuerfe.hole(chef, nummer) is None
+    assert freigaben.liste(chef) == [] and freigaben.liste(chef, nur_offene=False)[0]["status"] == "abgelehnt"
+    assert not senden.verwirf(chef, nummer)
+
+
+def test_lernen_aus_korrektur(personen, monkeypatch):
+    gelernt = []
+    monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append(gespraech[0]["content"]))
+    senden.lerne_aus_korrektur(personen["nord_inhaber"], "Sehr geehrter Herr Brandt", "Hallo Herr Brandt")
+    assert "Dein Entwurf:\nSehr geehrter Herr Brandt" in gelernt[0] and "Meine Fassung:\nHallo Herr Brandt" in gelernt[0]

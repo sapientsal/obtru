@@ -9,7 +9,8 @@ from server.meetings import ablage, sortieren
 _laufend: set[asyncio.Task] = set()
 
 
-async def _sortiere(konto: dict, meeting_id: UUID) -> None:
+async def sortiere_sicher(konto: dict, meeting_id: UUID) -> None:
+    """Sortiert und hält einen Fehler fest, statt ihn weiterzugeben."""
     try:
         await sortieren.sortiere(konto, meeting_id)
     except Exception as fehler:      # Der Fehler wird festgehalten, die Mitschrift bleibt erhalten.
@@ -18,12 +19,17 @@ async def _sortiere(konto: dict, meeting_id: UUID) -> None:
                                 "fehler", None, 0, {"meeting": str(meeting_id), "fehler": str(fehler)[:300]})
 
 
-def starte_sortieren(konto: dict, meeting_id: UUID) -> asyncio.Task:
-    """Startet das Sortieren, ohne darauf zu warten."""
-    aufgabe = asyncio.get_running_loop().create_task(_sortiere(konto, meeting_id))
+def starte(ablauf) -> asyncio.Task:
+    """Lässt etwas im Hintergrund laufen und hält es fest, bis es fertig ist."""
+    aufgabe = asyncio.get_running_loop().create_task(ablauf)
     _laufend.add(aufgabe)
     aufgabe.add_done_callback(_laufend.discard)
     return aufgabe
+
+
+def starte_sortieren(konto: dict, meeting_id: UUID) -> asyncio.Task:
+    """Startet das Sortieren, ohne darauf zu warten."""
+    return starte(sortiere_sicher(konto, meeting_id))
 
 
 def starte_nacherzaehltes(konto: dict, gespraech: list[dict]) -> asyncio.Task | None:
@@ -37,9 +43,6 @@ def starte_nacherzaehltes(konto: dict, gespraech: list[dict]) -> asyncio.Task | 
 
     async def ablauf() -> None:
         meeting_id = await asyncio.to_thread(ablage.lege_an, konto, "nacherzaehlt", mitschrift)
-        await _sortiere(konto, meeting_id)
+        await sortiere_sicher(konto, meeting_id)
 
-    aufgabe = asyncio.get_running_loop().create_task(ablauf())
-    _laufend.add(aufgabe)
-    aufgabe.add_done_callback(_laufend.discard)
-    return aufgabe
+    return starte(ablauf())

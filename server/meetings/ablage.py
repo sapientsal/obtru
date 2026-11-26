@@ -84,6 +84,49 @@ def setze_status(konto: dict, meeting_id: UUID, status: str, nur_von: str | None
             (status, meeting_id, konto["id"], nur_von, nur_von)).fetchone() is not None
 
 
+def setze_mitschrift(konto: dict, meeting_id: UUID, mitschrift: list[dict]) -> bool:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            "UPDATE meetings SET mitschrift = %s, geaendert_am = now() WHERE id = %s AND konto_id = %s RETURNING id",
+            (Jsonb(mitschrift), meeting_id, konto["id"])).fetchone() is not None
+
+
+def beende_aufnahme(konto: dict, meeting_id: UUID, mitschrift: list[dict], dauer_sekunden: int) -> bool:
+    """Das Mithören ist vorbei: Mitschrift und Dauer festhalten, ab jetzt wird sortiert."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            "UPDATE meetings SET mitschrift = %s, dauer_sekunden = %s, status = 'wird_sortiert', geaendert_am = now() "
+            "WHERE id = %s AND konto_id = %s AND status = 'laeuft' RETURNING id",
+            (Jsonb(mitschrift), dauer_sekunden, meeting_id, konto["id"])).fetchone() is not None
+
+
+def benenne_stimme(konto: dict, meeting_id: UUID, stimme: str, name: str = "", person: UUID | None = None) -> bool:
+    """Gibt einer Stimme ("Stimme 2") einen Namen oder ordnet sie einer Person der Firma zu.
+
+    Das ändert die Mitschrift und, solange noch nichts freigegeben ist, die Punkte dieser Stimme.
+    """
+    name = " ".join(name.split())[:80]
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        meeting = verbindung.execute(
+            "SELECT mitschrift, status FROM meetings WHERE id = %s AND konto_id = %s FOR UPDATE", (meeting_id, konto["id"])).fetchone()
+        if meeting is None:
+            return False
+        if person is not None:
+            zeile = verbindung.execute("SELECT name FROM konten WHERE id = %s AND aktiv", (person,)).fetchone()
+            if zeile is None:
+                raise ValueError("Diese Person gibt es in deiner Firma nicht")
+            name = zeile["name"]
+        if not name or not any(z.get("wer") == stimme for z in meeting["mitschrift"]):
+            raise ValueError("Diese Stimme gibt es in der Mitschrift nicht, oder der Name fehlt")
+        neu = [{**z, "wer": name} if z.get("wer") == stimme else z for z in meeting["mitschrift"]]
+        verbindung.execute("UPDATE meetings SET mitschrift = %s, geaendert_am = now() WHERE id = %s", (Jsonb(neu), meeting_id))
+        if meeting["status"] == "bereit":
+            verbindung.execute(
+                "UPDATE meeting_punkte SET fuer_konto_id = %s, fuer_name = %s WHERE meeting_id = %s AND fuer_name = %s",
+                (person, "" if person else name, meeting_id, stimme))
+    return True
+
+
 def _offenes_meeting(verbindung, konto: dict, meeting_id: UUID) -> bool:
     return verbindung.execute(
         "SELECT 1 FROM meetings WHERE id = %s AND konto_id = %s AND status = 'bereit' FOR UPDATE",

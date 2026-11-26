@@ -38,6 +38,11 @@ geprueft = false
 je_minute = 0.0112
 geprueft = false
 
+# Dieselbe Aufnahme nach dem Meeting am Stück ausgewertet, damit die Stimmen sauber getrennt sind.
+[zuhoeren."nova-3-aufnahme"]
+je_minute = 0.0072
+geprueft = false
+
 # Schiedsrichter für Testläufe (nicht im Gespräch).
 [denken."claude-opus-5-5"]
 eingabe = 4.00

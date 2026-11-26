@@ -56,3 +56,12 @@ async def test_ganze_aufnahme_braucht_den_schluessel(monkeypatch):
     monkeypatch.delenv("DEEPGRAM_API_KEY", raising=False)
     with pytest.raises(AnbieterFehler, match="DEEPGRAM_API_KEY"):
         await mitschreiber.schreibe_ganzes(b"\x00\x00")
+
+
+async def test_datei_wird_stueckweise_gelesen(tmp_path, monkeypatch):
+    pfad = tmp_path / "aufnahme.wav"
+    pfad.write_bytes(b"abcdefgh")
+    assert [teil async for teil in mitschreiber._aus_datei(str(pfad), 3)] == [b"abc", b"def", b"gh"]
+    monkeypatch.delenv("DEEPGRAM_API_KEY", raising=False)
+    with pytest.raises(AnbieterFehler, match="DEEPGRAM_API_KEY"):
+        await mitschreiber.schreibe_datei(str(pfad))

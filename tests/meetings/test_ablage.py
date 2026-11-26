@@ -66,3 +66,28 @@ def test_punkte_aendern_und_loeschen_nur_vor_der_freigabe(personen):
     assert not ablage.setze_status(chef, nummer, "freigegeben", nur_von="bereit")
     assert not ablage.aendere_punkt(chef, nummer, zweite, {"text": "Zu spät"}) and not ablage.loesche_punkt(chef, nummer, zweite)
     assert ablage.loesche(chef, nummer) and ablage.hole(chef, nummer) is None and not ablage.loesche(chef, nummer)
+
+
+def test_aufnahme_beenden_und_stimmen_benennen(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    nummer = ablage.lege_an(chef, "vor_ort", [], "laeuft")
+    assert ablage.setze_mitschrift(chef, nummer, [{"wer": "Stimme 1", "text": "Zwischenstand"}])
+    assert not ablage.setze_mitschrift(mitarbeiter, nummer, [])
+    mitschrift = [{"wer": "Stimme 1", "text": "Ich schicke die Liste."}, {"wer": "Stimme 2", "text": "Ich rufe an."}]
+    assert ablage.beende_aufnahme(chef, nummer, mitschrift, 754) and not ablage.beende_aufnahme(chef, nummer, [], 1)
+    meeting = ablage.hole(chef, nummer)
+    assert (meeting["status"], meeting["dauer_sekunden"], meeting["mitschrift"]) == ("wird_sortiert", 754, mitschrift)
+    ablage.setze_ergebnis(chef, nummer, "Jour fixe", [
+        {"art": "aufgabe", "text": "Liste schicken", "fuer_name": "Stimme 1"}, {"art": "aufgabe", "text": "Anrufen", "fuer_name": "Stimme 2"}])
+    assert not ablage.benenne_stimme(mitarbeiter, nummer, "Stimme 1", "Tim")
+    for falsch in ({"stimme": "Stimme 9", "name": "Tim"}, {"stimme": "Stimme 1", "name": " "},
+                   {"stimme": "Stimme 1", "person": personen["sued_inhaber"]["id"]}):
+        with pytest.raises(ValueError):
+            ablage.benenne_stimme(chef, nummer, **falsch)
+    assert ablage.benenne_stimme(chef, nummer, "Stimme 1", "Frau  Petersen")
+    assert ablage.benenne_stimme(chef, nummer, "Stimme 2", person=mitarbeiter["id"])
+    meeting = ablage.hole(chef, nummer)
+    assert [z["wer"] for z in meeting["mitschrift"]] == ["Frau Petersen", "mitarbeiter nord"]
+    erste, zweite = meeting["punkte"]
+    assert (erste["fuer_name"], erste["fuer_konto_id"]) == ("Frau Petersen", None)
+    assert (zweite["fuer_name"], zweite["person"]) == ("", "mitarbeiter nord")

@@ -90,3 +90,14 @@ def test_stimmprobe_nur_in_der_test_umgebung(web, monkeypatch):
     assert web.post("/meetings/stimmprobe", headers=ich).status_code == 403
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     assert web.post("/meetings/stimmprobe", headers=ich).json() == {"anteil_richtig": 0.97}
+
+
+def test_stimme_benennen_und_abgerissenes_meeting_abschliessen(web, personen):
+    ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
+    nummer = ablage.lege_an(chef, "vor_ort", [{"wer": "Stimme 1", "text": "Ich schicke die Liste."}], "laeuft")
+    assert web.post(f"/meetings/{nummer}/stimme", json={"stimme": "Stimme 1", "name": "Tim"}, headers=ich).status_code == 200
+    assert web.post(f"/meetings/{nummer}/stimme", json={"stimme": "Stimme 1", "name": "Tom"}, headers=ich).status_code == 422
+    assert web.get(f"/meetings/{nummer}", headers=ich).json()["mitschrift"][0]["wer"] == "Tim"
+    assert web.post(f"/meetings/{nummer}/abschliessen", headers=ich).json() == {"status": "wird_sortiert"}
+    assert web.gestartet == [nummer]
+    assert web.post(f"/meetings/{nummer}/abschliessen", headers=ich).status_code == 404

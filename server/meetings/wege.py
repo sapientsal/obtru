@@ -3,13 +3,13 @@
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
 from server.aufgaben import tuer as aufgaben
-from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
-from server.meetings import ablage, freigabe, hintergrund, probe, stimmprobe
+from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere
+from server.meetings import ablage, freigabe, hintergrund, mithoeren, probe, stimmprobe
 
 router = APIRouter(prefix="/meetings")
 MAX_TEXT = 20_000
@@ -17,6 +17,12 @@ MAX_TEXT = 20_000
 
 class Nacherzaehlt(BaseModel):
     text: str
+
+
+class Stimme(BaseModel):
+    stimme: str
+    name: str = ""
+    person: UUID | None = None
 
 
 class PunktAenderung(BaseModel):
@@ -97,6 +103,32 @@ async def nochmal(meeting_id: UUID, konto: dict = Depends(aktuelles_konto)) -> d
         raise HTTPException(404, "Dieses Meeting gibt es nicht, oder es muss nicht neu sortiert werden")
     hintergrund.starte_sortieren(konto, meeting_id)
     return {"status": "wird_sortiert"}
+
+
+@router.post("/{meeting_id}/stimme")
+def stimme_benennen(meeting_id: UUID, eingabe: Stimme, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Aus „Stimme 2“ wird ein Name oder eine Person der Firma."""
+    try:
+        if not ablage.benenne_stimme(konto, meeting_id, eingabe.stimme, eingabe.name, eingabe.person):
+            raise HTTPException(404, "Dieses Meeting gibt es nicht")
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    return {"status": "benannt"}
+
+
+@router.post("/{meeting_id}/abschliessen")
+async def abschliessen(meeting_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Für ein Meeting, dessen Verbindung abgerissen ist: mit der gesicherten Mitschrift sortieren."""
+    if not ablage.setze_status(konto, meeting_id, "wird_sortiert", nur_von="laeuft"):
+        raise HTTPException(404, "Dieses Meeting gibt es nicht, oder es läuft nicht mehr")
+    hintergrund.starte_sortieren(konto, meeting_id)
+    return {"status": "wird_sortiert"}
+
+
+@router.websocket("/mithoeren")
+async def mithoeren_verbindung(leitung: WebSocket) -> None:
+    await leitung.accept()
+    await mithoeren.bediene(leitung, konto_aus_schluessel, grenze_erreicht)
 
 
 @router.delete("/{meeting_id}")

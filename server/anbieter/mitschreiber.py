@@ -79,15 +79,30 @@ def deute_ganzes(antwort: dict) -> list[Mitschriftstueck]:
     return _nach_stimmen(auswahl[0].get("words") or [], True)
 
 
+async def _aus_datei(pfad: str, stueck: int = 1 << 20):
+    with open(pfad, "rb") as datei:
+        while teil := datei.read(stueck):
+            yield teil
+
+
 async def schreibe_ganzes(ton: bytes, abtastrate: int = ABTASTRATE_MIKROFON, sprache: str = "de") -> list[Mitschriftstueck]:
     """Schreibt eine fertige Aufnahme am Stück mit. Langsamer als live, trennt die Stimmen aber mit mehr Überblick."""
+    return await _schicke_ganzes(als_wav(ton, abtastrate), sprache)
+
+
+async def schreibe_datei(pfad: str, sprache: str = "de") -> list[Mitschriftstueck]:
+    """Wie schreibe_ganzes, aber aus einer WAV-Datei. Sie wird stückweise hochgeladen, nicht ganz in den Speicher geholt."""
+    return await _schicke_ganzes(_aus_datei(pfad), sprache)
+
+
+async def _schicke_ganzes(inhalt, sprache: str) -> list[Mitschriftstueck]:
     schluessel = os.environ.get("DEEPGRAM_API_KEY", "")
     if not schluessel:
         raise AnbieterFehler("DEEPGRAM_API_KEY fehlt")
     werte = {"model": MODELL, "language": sprache, "diarize": "true", "punctuate": "true", "smart_format": "true"}
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0)) as kunde:
-            antwort = await kunde.post(ADRESSE_GANZ, params=werte, content=als_wav(ton, abtastrate),
+        async with httpx.AsyncClient(timeout=httpx.Timeout(600.0, connect=10.0)) as kunde:
+            antwort = await kunde.post(ADRESSE_GANZ, params=werte, content=inhalt,
                                        headers={"Authorization": f"Token {schluessel}", "Content-Type": "audio/wav"})
     except httpx.HTTPError as fehler:
         raise AnbieterFehler(f"Deepgram nicht erreichbar: {fehler}") from fehler

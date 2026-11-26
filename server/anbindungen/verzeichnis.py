@@ -1,0 +1,29 @@
+"""Welche Adapter es gibt. Ein Adapter hängt etwas von außen an Obtru an.
+
+Ein neuer Adapter bekommt hier einen Eintrag. Erst mit `gebaut = True` lässt
+er sich einschalten. So sieht eine Firma auch, was noch kommt.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Adapter:
+    id: str
+    bereich: str          # wozu er gehört, zum Beispiel "meeting"
+    name: str
+    beschreibung: str
+    standard: bool        # gilt, solange die Firma nichts gewählt hat
+    gebaut: bool = True
+
+
+ADAPTER = (
+    Adapter("meeting_vor_ort", "meeting", "Meeting vor Ort",
+            "Das Handy liegt auf dem Tisch und Obtru schreibt mit.", True),
+    Adapter("meeting_rechner_ton", "meeting", "Online-Meeting über den Ton des Rechners",
+            "Für Teams, Zoom und Meet im Browser: Du teilst den Ton des Meetings, Obtru schreibt mit. "
+            "Geht am Rechner in Chrome oder Edge.", True),
+    Adapter("meeting_teilnehmer", "meeting", "Online-Meeting mit Obtru als Teilnehmer",
+            "Obtru tritt dem Meeting über den Link bei, für alle sichtbar. Braucht einen zusätzlichen Dienst.", False, gebaut=False),
+)
+NACH_ID = {adapter.id: adapter for adapter in ADAPTER}

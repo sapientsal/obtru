@@ -14,6 +14,7 @@ server/              Python, FastAPI
   gedaechtnis/
   aufgaben/          Aufgaben und Zusagen
   meetings/          Mitschrift, Sortierung, Freigabe
+  anbindungen/       welche Adapter eine Firma eingeschaltet hat
   sprache/           Echtzeit-Dienst
   auftraege/         Hintergrundaufträge
   freigaben/

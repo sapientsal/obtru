@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 import anthropic
 import httpx2
 
-from server.anbieter.form import AnbieterFehler
+from server.anbieter.form import AnbieterFehler, schaetze_token
 
 MODELL = "claude-haiku-5-5"
 MAX_AUSGABE = 600
@@ -26,6 +26,21 @@ def kunde() -> anthropic.AsyncAnthropic:
     return _kunde
 
 
+def merke_verbrauch(strom, zaehler: dict) -> None:
+    """Übernimmt die echten Zahlen des Anbieters, auch wenn die Antwort abgebrochen wurde."""
+    try:
+        verbrauch = strom.current_message_snapshot.usage
+    except Exception:
+        return  # noch keine Zahlen da: Es bleibt bei der Schätzung.
+    zaehler.update(
+        geschaetzt=False,
+        eingabe=verbrauch.input_tokens or 0,
+        ausgabe=max(verbrauch.output_tokens or 0, 0),
+        cache_gelesen=getattr(verbrauch, "cache_read_input_tokens", 0) or 0,
+        cache_geschrieben=getattr(verbrauch, "cache_creation_input_tokens", 0) or 0,
+    )
+
+
 class ClaudeDenker:
     name = "claude"
 
@@ -38,7 +53,11 @@ class ClaudeDenker:
         except anthropic.APIError:
             pass
 
-    async def antworte(self, anweisung: str, verlauf: list[dict]) -> AsyncIterator[str]:
+    async def antworte(self, anweisung: str, verlauf: list[dict], zaehler: dict | None = None) -> AsyncIterator[str]:
+        zaehler = {} if zaehler is None else zaehler
+        zaehler.update(modell=self.modell, geschaetzt=True, ausgabe=0,
+                       eingabe=schaetze_token(anweisung + str(verlauf)))
+        strom = None
         try:
             async with kunde().messages.stream(
                 model=self.modell,
@@ -50,6 +69,9 @@ class ClaudeDenker:
                 messages=verlauf,
             ) as strom:
                 async for stueck in strom.text_stream:
+                    zaehler["ausgabe"] += schaetze_token(stueck)
                     yield stueck
         except anthropic.APIError as fehler:
             raise AnbieterFehler(f"Claude: {fehler}") from fehler
+        finally:
+            merke_verbrauch(strom, zaehler)

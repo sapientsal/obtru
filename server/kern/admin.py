@@ -48,7 +48,7 @@ def firmen_uebersicht(heute: date | None = None) -> list[dict]:
             "(SELECT count(*) FROM konten k WHERE k.firma_id = f.id) AS konten, "
             "(SELECT max(p.zeit) FROM protokoll p WHERE p.firma_id = f.id) AS letzte_aktion, "
             "coalesce(v.sprachminuten, 0) AS sprachminuten, coalesce(v.ki_aufrufe, 0) AS ki_aufrufe, "
-            "coalesce(v.kosten_cent, 0) AS kosten_cent "
+            "coalesce(v.kosten_mikro, 0) / 10000.0 AS kosten_cent "
             "FROM firmen f LEFT JOIN verbrauch v ON v.firma_id = f.id AND v.monat = %s ORDER BY f.name",
             (heute.replace(day=1),),
         ).fetchall()

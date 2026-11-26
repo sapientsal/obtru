@@ -99,7 +99,7 @@ async def test_abbruch_vor_dem_ersten_ton_wird_nicht_gemerkt():
     a.denker.dauer = 0
     hold = asyncio.Event()
 
-    async def haenge(anweisung, verlauf):
+    async def haenge(anweisung, verlauf, zaehler=None):
         await hold.wait()
         yield "nie"
 
@@ -148,6 +148,23 @@ async def test_voreilig_wird_verworfen_wenn_der_mensch_weiterspricht():
     assert a.denker.aufrufe[-1][1][-1]["content"] == "Wann ist mein Termin morgen?"
     assert a.gespraech.verlauf[0]["content"] == "Wann ist mein Termin morgen?"
     assert len(a.berichte) == 1
+
+
+async def test_verworfene_vorbereitung_wird_beim_verbrauch_mitgezaehlt():
+    a = Aufbau(voreilig=True)
+    await a.sag(FAST_ENDE, "Wann ist")
+    for _ in range(10):
+        await asyncio.sleep(0)
+    await a.sag(WEITER)
+    await a.sag(ENDE, "Wann ist mein Termin morgen?")
+    await a.warte()
+    bericht = a.berichte[0]
+    assert bericht["verbrauch"]["denken"]["eingabe"] == 1000
+    assert bericht["verbrauch"]["sprechen"]["zeichen"] == len("Guten Morgen.") + len("Heute ist viel los.")
+    assert len(bericht["verworfen"]) == 1 and bericht["verworfen"][0]["denken"]["eingabe"] == 1000
+    await a.sag(ENDE, "Noch eine Frage?")
+    await a.warte()
+    assert a.berichte[1]["verworfen"] == []
 
 
 async def test_voreilig_mit_anderem_endtext_denkt_neu():

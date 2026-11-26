@@ -57,6 +57,13 @@ def test_falsche_eingaben(web):
     assert web.post(f"/admin/firmen/{fehlt}/status", json={"status": "aktiv"}, headers=admin).status_code == 404
 
 
+def test_kostenbericht_nur_fuer_den_admin(web):
+    assert web.get("/admin/kosten").status_code == 401
+    assert web.get("/admin/kosten", headers=firmen_kopf(web, "inhaber@nord.test")).status_code == 401
+    bericht = web.get("/admin/kosten", headers=admin_kopf(web)).json()
+    assert bericht["nutzer"] == [] and len(bericht["preise"]) >= 4
+
+
 def test_admin_abmelden(web):
     admin = admin_kopf(web)
     assert web.post("/admin/abmelden", headers=admin).status_code == 200

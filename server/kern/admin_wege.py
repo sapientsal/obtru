@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.kern import admin
+from server.kern import admin, kostenbericht
 from server.kern.einstellungen import demo_anmeldung
 from server.kern.zugang import schluessel_aus_kopf
 
@@ -42,6 +42,12 @@ def abmelden(schluessel: str = Depends(admin_zugang)) -> dict:
 @router.get("/admin/firmen")
 def firmen(_: str = Depends(admin_zugang)) -> list[dict]:
     return admin.firmen_uebersicht()
+
+
+@router.get("/admin/kosten")
+def kosten(_: str = Depends(admin_zugang)) -> dict:
+    """Kostenrechnung pro Nutzer für den laufenden Monat."""
+    return kostenbericht.bericht()
 
 
 @router.post("/admin/firmen/{firma_id}/status")

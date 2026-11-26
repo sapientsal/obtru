@@ -52,6 +52,8 @@ def deute(nachricht: dict) -> Zuhoerereignis | None:
 
 
 class DeepgramZuhoerer:
+    modell = MODELL
+
     def __init__(self, voreilig: bool = True, schwelle_ende: float | None = None,
                  schwelle_frueh: float | None = None):
         self.voreilig, self.schwelle_ende, self.schwelle_frueh = voreilig, schwelle_ende, schwelle_frueh

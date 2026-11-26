@@ -14,7 +14,8 @@ from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
-    aktuelles_konto, buche_verbrauch, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere,
+    aktuelles_konto, berechne_kosten, buche_verbrauch, demo_anmeldung, grenze_erreicht,
+    konto_aus_schluessel, kosten_zuhoeren, protokolliere,
 )
 from server.sprache import anweisung, lage, pruefung
 from server.sprache.gespraech import Gespraech
@@ -93,13 +94,23 @@ def lage_speichern(eingabe: LageEingabe, konto: dict = Depends(aktuelles_konto))
 def halte_fest(konto: dict, bericht: dict, einstellungen: dict) -> None:
     """Jede Antwort landet mit Text und Zeiten im Protokoll und im Verbrauch."""
     antwortzeit = bericht["schritte"].get("antwortzeit")
+    kosten = berechne_kosten(bericht["verbrauch"], bericht["verworfen"])
     protokolliere(
         konto["firma_id"], "sprache", "antwort", konto["id"],
         ergebnis="fehler" if bericht["fehler"] else "ok",
         dauer_ms=None if antwortzeit is None else int(antwortzeit * 1000),
-        einzelheiten={**bericht, **einstellungen},
+        kosten_mikro=kosten["summe"],
+        einzelheiten={**bericht, **einstellungen, "kosten": kosten},
     )
-    buche_verbrauch(konto["firma_id"], ki_aufrufe=1)
+    buche_verbrauch(konto["firma_id"], ki_aufrufe=1 + len(bericht["verworfen"]), kosten_mikro=kosten["summe"])
+
+
+def halte_gespraech_fest(konto: dict, minuten: float, modell: str) -> None:
+    """Am Ende eines Gesprächs: Sprechzeit und die Kosten des Zuhörens."""
+    zuhoeren = round(kosten_zuhoeren(modell, minuten) or 0)
+    protokolliere(konto["firma_id"], "sprache", "gespraech", konto["id"], kosten_mikro=zuhoeren,
+                  einzelheiten={"minuten": minuten, "kosten": {"zuhoeren": zuhoeren}})
+    buche_verbrauch(konto["firma_id"], sprachminuten=minuten, kosten_mikro=zuhoeren)
 
 
 @router.websocket("/gespraech")
@@ -107,6 +118,8 @@ async def gespraech(leitung: WebSocket) -> None:
     await leitung.accept()
 
     async def melde(meldung: dict) -> None:
+        if meldung.get("art") == "antwort_fertig":
+            meldung = {**meldung, "kosten": berechne_kosten(meldung["verbrauch"], meldung["verworfen"])}
         await leitung.send_text(json.dumps(meldung, ensure_ascii=False))
 
     async def ende(grund: str) -> None:
@@ -169,7 +182,7 @@ async def gespraech(leitung: WebSocket) -> None:
         except (asyncio.CancelledError, Exception):
             pass
         minuten = round((time.monotonic() - beginn) / 60, 2)
-        await asyncio.to_thread(buche_verbrauch, konto["firma_id"], minuten)
+        await asyncio.to_thread(halte_gespraech_fest, konto, minuten, zuhoerer.modell)
         try:
             await leitung.close()
         except RuntimeError:

@@ -34,6 +34,7 @@ class Lauf:
     erster_ton: float | None = None
     text: str = ""
     gemeldet: str = ""
+    verbrauch: dict = field(default_factory=lambda: {"denken": {}, "sprechen": {}})
     vorbereitet: bool = False
 
 
@@ -58,6 +59,8 @@ class Gespraech:
         self.lauf: Lauf | None = None
         self._zuletzt_warm: float | None = None
         self._nebenbei: set[asyncio.Task] = set()
+        # Verbrauch vorbereiteter Antworten, die verworfen wurden. Sie kosten trotzdem.
+        self._verworfen: list[dict] = []
 
     async def ton(self, daten: bytes) -> None:
         """Ton vom Mikrofon."""
@@ -116,6 +119,8 @@ class Gespraech:
             pass
         if unterbrochen:
             await self._schliesse_ab(lauf, abgebrochen=True)
+        elif lauf.verbrauch["denken"] or lauf.verbrauch["sprechen"]:
+            self._verworfen.append(lauf.verbrauch)
 
     def waerme(self) -> None:
         """Hält die Verbindung zum Gesprächskopf offen. Läuft nebenher, blockiert nichts."""
@@ -130,7 +135,7 @@ class Gespraech:
     async def _pumpe(self, lauf: Lauf, verlauf: list[dict], schlange: asyncio.Queue) -> None:
         """Holt die Antwort des Gesprächskopfs. Startet sofort, ohne auf die Stimme zu warten."""
         try:
-            async with aclosing(self.denker.antworte(self.anweisung, verlauf)) as strom:
+            async with aclosing(self.denker.antworte(self.anweisung, verlauf, lauf.verbrauch["denken"])) as strom:
                 async for stueck in strom:
                     if lauf.erstes_wort is None:
                         lauf.erstes_wort = self.uhr()
@@ -159,7 +164,7 @@ class Gespraech:
         self._zuletzt_warm = self.uhr()
         try:
             # aclosing schließt die Verbindungen zu den Anbietern auch beim Abbrechen sofort.
-            async with aclosing(self.sprecher.sprich(self._lies(schlange))) as toene:
+            async with aclosing(self.sprecher.sprich(self._lies(schlange), lauf.verbrauch["sprechen"])) as toene:
                 async for ton in toene:
                     await lauf.freigegeben.wait()
                     if lauf.erster_ton is None:
@@ -196,7 +201,9 @@ class Gespraech:
             "frage": lauf.frage, "antwort": antwort, "abgebrochen": abgebrochen, "fehler": fehler,
             "vorbereitet": lauf.vorbereitet, "schritte": messung.schritte(),
             "kopf": self.denker.name, "stimme": self.sprecher.name,
+            "verbrauch": lauf.verbrauch, "verworfen": self._verworfen,
         }
+        self._verworfen = []
         await self.melde({"art": "antwort_fertig", **bericht})
         if self.bei_antwort:
             await self.bei_antwort(bericht)

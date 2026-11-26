@@ -35,7 +35,7 @@ def test_uebersicht_zeigt_alle_firmen_mit_verbrauch(db):
     a = firmen.lege_firma_an("Alpha", "aktiv", grenze_ki_aufrufe=10)
     firmen.lege_firma_an("Beta", "test", date(2026, 11, 1))
     konten.lege_konto_an(a, "a@alpha.test", "A", "inhaber", "ein-langes-passwort")
-    verbrauch.buche(a, sprachminuten=2.5, ki_aufrufe=9, kosten_cent=120, heute=tag)
+    verbrauch.buche(a, sprachminuten=2.5, ki_aufrufe=9, kosten_mikro=1200000, heute=tag)
     alpha, beta = admin.firmen_uebersicht(tag)
     assert (alpha["name"], alpha["konten"], alpha["module"], alpha["zugang_erlaubt"]) == ("Alpha", 1, [], True)
     assert alpha["verbrauch"]["ki_aufrufe"] == {"wert": 9.0, "grenze": 10, "bewertung": "warnung"}

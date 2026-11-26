@@ -14,6 +14,8 @@ class Uhr:
 
 
 class FalscherZuhoerer:
+    modell = "flux-general-multi"
+
     def __init__(self):
         self.schlange: asyncio.Queue = asyncio.Queue()
         self.ton = []
@@ -39,6 +41,7 @@ class FalscherZuhoerer:
 
 class FalscherDenker:
     name = "probe"
+    modell = "claude-haiku-5-5"
 
     def __init__(self, stuecke=("Guten Morgen. ", "Heute ist viel los."), uhr=None, dauer=0.0, fehler=None):
         self.stuecke, self.uhr, self.dauer, self.fehler = stuecke, uhr, dauer, fehler
@@ -48,8 +51,10 @@ class FalscherDenker:
     async def waerme(self):
         self.gewaermt += 1
 
-    async def antworte(self, anweisung, verlauf):
+    async def antworte(self, anweisung, verlauf, zaehler=None):
         self.aufrufe.append((anweisung, list(verlauf)))
+        if zaehler is not None:
+            zaehler.update(modell=self.modell, eingabe=1000, ausgabe=40, geschaetzt=False)
         if self.fehler:
             raise self.fehler
         for stueck in self.stuecke:
@@ -61,16 +66,20 @@ class FalscherDenker:
 
 class FalscherSprecher:
     name = "probe"
+    modell = "eleven_flash_v2_5"
     abtastrate = 24000
 
     def __init__(self, uhr=None, dauer=0.0, haengt=None):
         self.uhr, self.dauer, self.haengt = uhr, dauer, haengt
         self.saetze = []
 
-    async def sprich(self, stuecke):
+    async def sprich(self, stuecke, zaehler=None):
         from server.anbieter.saetze import in_saetze
 
+        zaehler = {} if zaehler is None else zaehler
+        zaehler.update(modell=self.modell, zeichen=0)
         async for text in in_saetze(stuecke):
+            zaehler["zeichen"] += len(text)
             self.saetze.append(text)
             if self.uhr:
                 self.uhr.zeit += self.dauer

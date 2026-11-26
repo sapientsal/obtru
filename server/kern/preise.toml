@@ -1,0 +1,34 @@
+# Preise der Anbieter in US-Dollar. Daraus rechnet Obtru die Kosten jeder Antwort.
+#
+# Stand: 26.11.2026. Die Werte stammen aus einer Websuche, nicht von den
+# Preisseiten der Anbieter selbst. "geprueft = false" heißt: bitte mit der
+# eigenen Abrechnung beim Anbieter vergleichen und dann auf true setzen.
+
+# Textmodelle: Dollar je 1 Million Token (Wortteile).
+[denken."claude-haiku-5-5"]
+eingabe = 0.10
+ausgabe = 0.50
+cache_gelesen = 0.01
+cache_geschrieben = 0.125
+geprueft = false
+
+[denken."gpt-6-luna"]
+eingabe = 0.10
+ausgabe = 0.50
+cache_gelesen = 0.01
+cache_geschrieben = 0.125
+geprueft = false
+
+# Stimme: Dollar je 1.000 Zeichen.
+[sprechen.eleven_flash_v2_5]
+je_1000_zeichen = 0.04
+geprueft = false
+
+[sprechen.eleven_v4_turbo]
+je_1000_zeichen = 0.04
+geprueft = false
+
+# Zuhören: Dollar je Minute offener Verbindung.
+[zuhoeren."flux-general-multi"]
+je_minute = 0.0078
+geprueft = false

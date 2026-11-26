@@ -27,6 +27,8 @@ class Zuhoerereignis:
 class Zuhoerer(Protocol):
     """Wandelt Sprache laufend in Text um und erkennt, wann jemand fertig ist."""
 
+    modell: str
+
     async def verbinde(self) -> None: ...
     async def sende(self, ton: bytes) -> None: ...
     def ereignisse(self) -> AsyncIterator[Zuhoerereignis]: ...
@@ -38,7 +40,10 @@ class Denker(Protocol):
 
     name: str
 
-    def antworte(self, anweisung: str, verlauf: list[dict]) -> AsyncIterator[str]: ...
+    modell: str
+
+    def antworte(self, anweisung: str, verlauf: list[dict], zaehler: dict | None = None) -> AsyncIterator[str]:
+        """zaehler wird mit dem Verbrauch gefüllt: modell, eingabe, ausgabe, cache_gelesen, ..."""
     async def waerme(self) -> None:
         """Hält die Verbindung zum Anbieter offen, damit die Antwort ohne Aufbau startet."""
 
@@ -47,10 +52,19 @@ class Sprecher(Protocol):
     """Die Stimme. Liefert Ton als rohe 16-Bit-Werte, ein Kanal."""
 
     name: str
+    modell: str
     abtastrate: int
 
-    def sprich(self, stuecke: AsyncIterator[str]) -> AsyncIterator[bytes]:
-        """Nimmt den Text, während er entsteht, und liefert den Ton, während er entsteht."""
+    def sprich(self, stuecke: AsyncIterator[str], zaehler: dict | None = None) -> AsyncIterator[bytes]:
+        """Nimmt den Text, während er entsteht, und liefert den Ton, während er entsteht.
+
+        zaehler wird mit dem Verbrauch gefüllt: modell, zeichen.
+        """
+
+
+def schaetze_token(text: str) -> int:
+    """Grobe Schätzung, wenn der Anbieter keinen Verbrauch gemeldet hat (z. B. nach Abbruch)."""
+    return max(1, round(len(text) / 3.5))
 
 
 class AnbieterFehler(Exception):

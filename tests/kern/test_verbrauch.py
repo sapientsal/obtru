@@ -13,7 +13,7 @@ def test_bewertung():
 def test_buchen_zaehlt_im_monat_zusammen(db):
     firma = firmen.lege_firma_an("Beispiel GmbH", grenze_sprachminuten=10, grenze_ki_aufrufe=100)
     tag = date(2026, 11, 26)
-    verbrauch.buche(firma, sprachminuten=4.5, ki_aufrufe=10, kosten_cent=30, heute=tag)
+    verbrauch.buche(firma, sprachminuten=4.5, ki_aufrufe=10, kosten_mikro=300000, heute=tag)
     verbrauch.buche(firma, sprachminuten=4, heute=tag)
     stand = verbrauch.stand(firma, tag)
     assert stand["sprachminuten"] == {"wert": 8.5, "grenze": 10, "bewertung": "warnung"}

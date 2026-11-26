@@ -89,13 +89,24 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
     anweisung = falsche_anbieter["denker"].aufrufe[0][0]
     assert "Ich warte auf WOBCOM." in anweisung and "Assistent von inhaber nord" in anweisung
 
-    eintrag = web.get("/protokoll", headers={"Authorization": f"Bearer {schluessel}"}).json()[0]
+    eintraege = web.get("/protokoll", headers={"Authorization": f"Bearer {schluessel}"}).json()
+    eintrag = next(e for e in eintraege if e["aktion"] == "antwort")
     assert (eintrag["modul"], eintrag["aktion"]) == ("sprache", "antwort")
     assert eintrag["einzelheiten"]["frage"] == "Worauf warte ich?"
     assert eintrag["einzelheiten"]["voreilig"] is False
     assert eintrag["einzelheiten"]["schwelle_ende"] == 0.6 and eintrag["einzelheiten"]["laufend"] is False
     firma = konten.finde_fuer_anmeldung("inhaber@nord.test")["firma_id"]
-    assert verbrauch.stand(firma)["ki_aufrufe"]["wert"] == 1
+    stand = verbrauch.stand(firma)
+    assert stand["ki_aufrufe"]["wert"] == 1
+    # Denken: 1000 x 0,10 + 40 x 0,50 = 120. Sprechen: 32 Zeichen zu 0,04 $ je 1000 = 1280.
+    assert eintrag["einzelheiten"]["kosten"] == {
+        "denken": 120, "sprechen": 1280, "verworfen": 0, "summe": 1400, "ohne_preis": []}
+    assert eintrag["kosten_mikro"] == 1400
+    assert meldungen[-1]["kosten"]["summe"] == 1400
+    gespraech = [e for e in web.get("/protokoll", headers={"Authorization": f"Bearer {anmelden(web)}"}).json()
+                 if e["aktion"] == "gespraech"]
+    assert len(gespraech) == 1 and "minuten" in gespraech[0]["einzelheiten"]
+    assert stand["kosten_cent"]["wert"] >= 0.14
 
 
 def test_aufgebrauchte_sprechzeit_sperrt_das_gespraech(web, falsche_anbieter, db):

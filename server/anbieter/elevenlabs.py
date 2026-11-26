@@ -135,9 +135,12 @@ class ElevenLabsSatzSprecher:
         except httpx.HTTPError as fehler:
             raise AnbieterFehler(f"ElevenLabs: {fehler}") from fehler
 
-    async def sprich(self, stuecke: AsyncIterator[str]) -> AsyncIterator[bytes]:
+    async def sprich(self, stuecke: AsyncIterator[str], zaehler: dict | None = None) -> AsyncIterator[bytes]:
+        zaehler = {} if zaehler is None else zaehler
+        zaehler.update(modell=self.modell, zeichen=0)
         async with aclosing(in_saetze(stuecke)) as saetze:
             async for satz in saetze:
+                zaehler["zeichen"] += len(satz)
                 async with aclosing(self._satz(satz)) as toene:
                     async for ton in toene:
                         yield ton
@@ -171,7 +174,7 @@ class ElevenLabsSprecher:
         werte = {"model_id": self.modell, "output_format": f"pcm_{ABTASTRATE}", "language_code": "de"}
         return f"{BASIS_LAUFEND}/v1/text-to-speech/{self.stimme}/stream-input?{urlencode(werte)}"
 
-    async def _schreibe(self, leitung, stuecke: AsyncIterator[str]) -> None:
+    async def _schreibe(self, leitung, stuecke: AsyncIterator[str], zaehler: dict) -> None:
         """Schickt den Text weiter. Nach dem ersten Satz wird sofort Ton verlangt."""
         try:
             await leitung.send(json.dumps({"text": " ", "generation_config": {"chunk_length_schedule": ZEICHEN_BIS_TON}}))
@@ -181,6 +184,7 @@ class ElevenLabsSprecher:
                     if not stueck:
                         continue
                     bisher += stueck
+                    zaehler["zeichen"] += len(stueck)
                     sofort = not erster_satz_raus and SATZENDE.search(bisher + " ") is not None
                     erster_satz_raus = erster_satz_raus or sofort
                     await leitung.send(json.dumps({"text": stueck, "flush": True} if sofort else {"text": stueck}))
@@ -191,7 +195,9 @@ class ElevenLabsSprecher:
             await leitung.close()
             raise
 
-    async def sprich(self, stuecke: AsyncIterator[str]) -> AsyncIterator[bytes]:
+    async def sprich(self, stuecke: AsyncIterator[str], zaehler: dict | None = None) -> AsyncIterator[bytes]:
+        zaehler = {} if zaehler is None else zaehler
+        zaehler.update(modell=self.modell, zeichen=0)
         paare = Paarbilder()
         try:
             leitung = await connect(self.adresse(), additional_headers=kopf(), open_timeout=10, max_size=None)
@@ -199,7 +205,7 @@ class ElevenLabsSprecher:
             raise
         except Exception as fehler:
             raise AnbieterFehler(f"ElevenLabs nicht erreichbar: {fehler}") from fehler
-        schreiber = asyncio.create_task(self._schreibe(leitung, stuecke))
+        schreiber = asyncio.create_task(self._schreibe(leitung, stuecke, zaehler))
         try:
             async for roh in leitung:
                 ton, fertig = deute(json.loads(roh))

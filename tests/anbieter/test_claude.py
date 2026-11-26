@@ -4,7 +4,18 @@ from server.anbieter import claude
 from tests.anbieter.hilfe import sammle
 
 
+class Verbrauch:
+    input_tokens, output_tokens = 900, 12
+    cache_read_input_tokens, cache_creation_input_tokens = 300, 0
+
+
 class Strom:
+    @property
+    def current_message_snapshot(self):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(usage=Verbrauch())
+
     @property
     async def text_stream(self):
         for stueck in ("Guten ", "Morgen."):
@@ -33,6 +44,20 @@ async def test_antwort_kommt_stueckweise_ohne_nachdenk_modus(monkeypatch):
     assert kunde.aufruf["system"][0]["text"] == "Sei kurz."
     assert kunde.aufruf["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert kunde.aufruf["messages"] == verlauf
+
+
+async def test_verbrauch_wird_vom_anbieter_uebernommen(monkeypatch):
+    monkeypatch.setattr(claude, "kunde", lambda: Kunde())
+    zaehler = {}
+    await sammle(claude.ClaudeDenker().antworte("Sei kurz.", [{"role": "user", "content": "Hallo"}], zaehler))
+    assert zaehler == {"modell": "claude-haiku-5-5", "geschaetzt": False, "eingabe": 900, "ausgabe": 12,
+                       "cache_gelesen": 300, "cache_geschrieben": 0}
+
+
+def test_ohne_zahlen_des_anbieters_bleibt_die_schaetzung():
+    zaehler = {"geschaetzt": True, "eingabe": 7}
+    claude.merke_verbrauch(None, zaehler)
+    assert zaehler == {"geschaetzt": True, "eingabe": 7}
 
 
 async def test_waermen_haelt_die_verbindung_offen(monkeypatch):

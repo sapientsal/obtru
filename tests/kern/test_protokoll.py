@@ -16,10 +16,10 @@ def leute(db):
 def test_eintrag_wird_festgehalten(leute):
     chef = leute["chef"]
     protokoll.protokolliere(chef["firma_id"], "kern", "probe", chef["id"], dauer_ms=12,
-                            kosten_cent=3, einzelheiten={"was": "Test"})
+                            kosten_mikro=30000, einzelheiten={"was": "Test"})
     eintrag = protokoll.lies(chef)[0]
     assert (eintrag["modul"], eintrag["aktion"], eintrag["ergebnis"]) == ("kern", "probe", "ok")
-    assert eintrag["dauer_ms"] == 12 and eintrag["kosten_cent"] == 3
+    assert eintrag["dauer_ms"] == 12 and eintrag["kosten_mikro"] == 30000
     assert eintrag["einzelheiten"] == {"was": "Test"}
 
 

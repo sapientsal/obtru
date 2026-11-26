@@ -138,7 +138,9 @@ async def test_laufend_schickt_text_stueckweise_und_verlangt_nach_dem_ersten_sat
     monkeypatch.setattr(elevenlabs, "connect", connect)
     monkeypatch.setenv("ELEVENLABS_API_KEY", "geheim")
     sprecher = elevenlabs.ElevenLabsSprecher("v1", "eleven_v4_turbo")
-    ton = await sammle(sprecher.sprich(text("Klar", ". ", "Dein Termin ", "ist um zwei.")))
+    zaehler = {}
+    ton = await sammle(sprecher.sprich(text("Klar", ". ", "Dein Termin ", "ist um zwei."), zaehler))
+    assert zaehler == {"modell": "eleven_v4_turbo", "zeichen": 30}
     assert ton == [b"\x01\x02", b"\x03\x04"]
     assert gesehen["adresse"].startswith("wss://api.elevenlabs.io/v1/text-to-speech/v1/stream-input?")
     assert "model_id=eleven_v4_turbo" in gesehen["adresse"] and "output_format=pcm_24000" in gesehen["adresse"]

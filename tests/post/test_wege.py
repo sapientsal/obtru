@@ -75,7 +75,7 @@ def test_entwuerfe_anstossen_aendern_senden_verwerfen(web, personen, mit_vorlage
     async def zugang(konto):
         return "zu"
 
-    async def antworte(zugang, fremd_id, an, text):
+    async def antworte(zugang, fremd_id, an, text, dateien=None):
         gesendet.append((fremd_id, an, text))
 
     monkeypatch.setattr(anbindungen, "outlook_zugang", zugang)

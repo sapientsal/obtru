@@ -1,5 +1,6 @@
 """Die Adressen für Mails und Termine: Überblick, jetzt abrufen, Probe."""
 
+import asyncio
 import time
 from uuid import UUID
 
@@ -8,12 +9,13 @@ from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
-import asyncio
 
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
-from server.post import abruf, entwerfen, entwuerfe, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge
+from server.post import abruf, dateien, entwerfen, entwuerfe, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge, wege_dateien
+from server.post.wege_dateien import zeige_datei
 
 router = APIRouter(prefix="/post")
+router.include_router(wege_dateien.router)
 PAUSE_SEKUNDEN = 60
 _zuletzt: dict[UUID, float] = {}
 
@@ -25,7 +27,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         return {"verbunden": False}
     return {"verbunden": True, "email": verbindung["email"], "status": verbindung["status"], "fehler": verbindung["fehler"],
             "zuletzt_abgerufen_am": verbindung["zuletzt_abgerufen_am"], "heute": ueberblick.heute(), **ueberblick.fuer(konto),
-            "entwuerfe": [_zeige(entwurf) for entwurf in entwuerfe.liste(konto)],
+            "entwuerfe": [_zeige(entwurf, konto) for entwurf in entwuerfe.liste(konto)],
             "vorgaenge": [_zeige_vorgang(vorgang) for vorgang in vorgaenge.liste(konto)]}
 
 
@@ -60,12 +62,14 @@ def vorgang_beenden(vorgang_id: UUID, konto: dict = Depends(aktuelles_konto)) ->
     return {"status": "beendet"}
 
 
-def _zeige(entwurf: dict) -> dict:
+def _zeige(entwurf: dict, konto: dict) -> dict:
+    angehaengt = dateien.liste(konto, entwurf["id"])
+    hindernis = entwuerfe.bereit_zum_senden(entwurf, angehaengt) if entwurf["status"] != "wird_geschrieben" else ""
     return {**{feld: entwurf[feld] for feld in ("id", "status", "anlass", "an", "an_name", "betreff", "text", "offene_punkte", "fehler")},
             "im_blick": entwurf["im_blick"], "nachfassen": entwurf["vorgang_id"] is not None,
             "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]), "bezug_id": entwurf["bezug_mail_id"],
-            "sendebereit": entwurf["status"] in ("offen", "fehler") and not entwuerfe.bereit_zum_senden(entwurf),
-            "hindernis": entwuerfe.bereit_zum_senden(entwurf) if entwurf["status"] != "wird_geschrieben" else ""}
+            "sendebereit": entwurf["status"] in ("offen", "fehler") and not hindernis, "hindernis": hindernis,
+            "dateien": [zeige_datei(datei) for datei in angehaengt]}
 
 
 class NeuerEntwurf(BaseModel):

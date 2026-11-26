@@ -116,11 +116,11 @@ async def probe_laufen_lassen(konto: dict = Depends(aktuelles_konto)) -> dict:
 
 
 @router.post("/stimmprobe")
-async def stimmprobe_laufen_lassen(konto: dict = Depends(aktuelles_konto)) -> dict:
+async def stimmprobe_laufen_lassen(tempo: float = 1.0, konto: dict = Depends(aktuelles_konto)) -> dict:
     """Misst mit künstlichen Stimmen, wie gut der Mitschreiber Stimmen trennt. Nur in der Test-Umgebung."""
     if not demo_anmeldung():
         raise HTTPException(403, "Die Probe gibt es nur in der Test-Umgebung")
     try:
-        return await stimmprobe.pruefe()
+        return await stimmprobe.pruefe(min(max(tempo, 0.5), 10.0))
     except anbieter.AnbieterFehler as fehler:
         raise HTTPException(502, str(fehler)) from None

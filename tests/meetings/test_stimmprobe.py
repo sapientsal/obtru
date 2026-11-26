@@ -58,12 +58,18 @@ async def test_probe_erzeugt_ton_spielt_ihn_vor_und_wertet_aus(monkeypatch):
     monkeypatch.setattr(anbieter, "stimmen", stimmen)
     monkeypatch.setattr(anbieter, "baue_sprecher", baue_sprecher)
     monkeypatch.setattr(anbieter, "baue_mitschreiber", lambda abtastrate: leitung)
+    async def am_stueck(ton, abtastrate):
+        return [Mitschriftstueck(0, "Guten Morgen zusammen.", True)]
+
+    monkeypatch.setattr(anbieter, "schreibe_aufnahme_mit", am_stueck)
     monkeypatch.setattr(stimmprobe, "STUECK_SEKUNDEN", 0.5)
-    ergebnis = await stimmprobe.pruefe()
+    ergebnis = await stimmprobe.pruefe(tempo=10)
     assert {stimme for stimme, _ in FalscherMitschreiber.gesprochen} == {"a", "b", "c"}
     assert leitung.beendet and leitung.gesendet > 0
-    assert ergebnis["anteil_richtig"] == 1.0 and ergebnis["stimmen_erkannt"] == 3 and ergebnis["personen"] == 3
-    assert len(ergebnis["mitschrift"]) == len(stimmprobe.GESPRAECH) and ergebnis["sekunden_ton"] > 5
+    live = ergebnis["live"]
+    assert live["anteil_richtig"] == 1.0 and live["stimmen_erkannt"] == 3 and live["personen"] == 3
+    assert len(live["mitschrift"]) == len(stimmprobe.GESPRAECH) and ergebnis["sekunden_ton"] > 5
+    assert ergebnis["am_stueck"]["stimmen_erkannt"] == 1 and len(ergebnis["stimmen"]) == 3
 
 
 async def test_probe_braucht_zwei_stimmen(monkeypatch):

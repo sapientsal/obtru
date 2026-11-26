@@ -5,18 +5,22 @@ für eine Antwort. Er schreibt mit und sagt zu jedem Stück, welche Stimme
 gesprochen hat (Stimme 0, 1, 2 …). Namen kennt er nicht.
 """
 
+import io
 import json
 import os
+import wave
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
+import httpx
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
 from server.anbieter.form import ABTASTRATE_MIKROFON, AnbieterFehler
 
 ADRESSE = "wss://api.deepgram.com/v1/listen"
+ADRESSE_GANZ = "https://api.deepgram.com/v1/listen"
 MODELL = "nova-3"
 
 
@@ -33,16 +37,9 @@ def adresse(abtastrate: int = ABTASTRATE_MIKROFON, sprache: str = "de") -> str:
     return f"{ADRESSE}?{urlencode(werte)}"
 
 
-def deute(nachricht: dict) -> list[Mitschriftstueck]:
-    """Übersetzt eine Nachricht von Deepgram in Stücke, je Stimme eines, in der gesprochenen Reihenfolge."""
-    if nachricht.get("type") in ("Error", "FatalError"):
-        raise AnbieterFehler(f"Deepgram: {nachricht.get('description') or nachricht.get('code') or 'Fehler'}")
-    if nachricht.get("type") != "Results":
-        return []
-    auswahl = (nachricht.get("channel") or {}).get("alternatives") or [{}]
-    fertig = bool(nachricht.get("is_final"))
+def _nach_stimmen(woerter: list[dict], fertig: bool) -> list[Mitschriftstueck]:
     stuecke: list[tuple[int, list[str]]] = []
-    for wort in auswahl[0].get("words") or []:
+    for wort in woerter:
         stimme = int(wort.get("speaker") or 0)
         text = wort.get("punctuated_word") or wort.get("word") or ""
         if not text:
@@ -51,7 +48,52 @@ def deute(nachricht: dict) -> list[Mitschriftstueck]:
             stuecke[-1][1].append(text)
         else:
             stuecke.append((stimme, [text]))
-    return [Mitschriftstueck(stimme, " ".join(woerter), fertig) for stimme, woerter in stuecke]
+    return [Mitschriftstueck(stimme, " ".join(teile), fertig) for stimme, teile in stuecke]
+
+
+def deute(nachricht: dict) -> list[Mitschriftstueck]:
+    """Übersetzt eine Nachricht von Deepgram in Stücke, je Stimme eines, in der gesprochenen Reihenfolge."""
+    if nachricht.get("type") in ("Error", "FatalError"):
+        raise AnbieterFehler(f"Deepgram: {nachricht.get('description') or nachricht.get('code') or 'Fehler'}")
+    if nachricht.get("type") != "Results":
+        return []
+    auswahl = (nachricht.get("channel") or {}).get("alternatives") or [{}]
+    return _nach_stimmen(auswahl[0].get("words") or [], bool(nachricht.get("is_final")))
+
+
+def als_wav(ton: bytes, abtastrate: int) -> bytes:
+    """Verpackt rohe 16-Bit-Werte (ein Kanal) als WAV-Datei."""
+    ziel = io.BytesIO()
+    with wave.open(ziel, "wb") as datei:
+        datei.setnchannels(1)
+        datei.setsampwidth(2)
+        datei.setframerate(abtastrate)
+        datei.writeframes(ton)
+    return ziel.getvalue()
+
+
+def deute_ganzes(antwort: dict) -> list[Mitschriftstueck]:
+    """Übersetzt die Antwort auf eine ganze Aufnahme."""
+    kanaele = (antwort.get("results") or {}).get("channels") or [{}]
+    auswahl = kanaele[0].get("alternatives") or [{}]
+    return _nach_stimmen(auswahl[0].get("words") or [], True)
+
+
+async def schreibe_ganzes(ton: bytes, abtastrate: int = ABTASTRATE_MIKROFON, sprache: str = "de") -> list[Mitschriftstueck]:
+    """Schreibt eine fertige Aufnahme am Stück mit. Langsamer als live, trennt die Stimmen aber mit mehr Überblick."""
+    schluessel = os.environ.get("DEEPGRAM_API_KEY", "")
+    if not schluessel:
+        raise AnbieterFehler("DEEPGRAM_API_KEY fehlt")
+    werte = {"model": MODELL, "language": sprache, "diarize": "true", "punctuate": "true", "smart_format": "true"}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0)) as kunde:
+            antwort = await kunde.post(ADRESSE_GANZ, params=werte, content=als_wav(ton, abtastrate),
+                                       headers={"Authorization": f"Token {schluessel}", "Content-Type": "audio/wav"})
+    except httpx.HTTPError as fehler:
+        raise AnbieterFehler(f"Deepgram nicht erreichbar: {fehler}") from fehler
+    if antwort.status_code >= 400:
+        raise AnbieterFehler(f"Deepgram {antwort.status_code}: {antwort.text[:300]}")
+    return deute_ganzes(antwort.json())
 
 
 class DeepgramMitschreiber:

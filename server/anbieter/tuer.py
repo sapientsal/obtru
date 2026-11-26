@@ -9,11 +9,12 @@ from server.anbieter.form import (
     AnbieterFehler, Denker, Sprecher, Zuhoerer, Zuhoerereignis,
 )
 from server.anbieter.mitschreiber import Mitschriftstueck
+from server.anbieter.mitschreiber import schreibe_ganzes as schreibe_aufnahme_mit
 from server.anbieter.schiedsrichter import bewerte as bewerte_antworten
 from server.anbieter.verzeichnis import baue_denker, baue_mitschreiber, baue_sprecher, baue_zuhoerer, uebersicht
 
 __all__ = [
     "ABTASTRATE_MIKROFON", "BEGINN", "ENDE", "FAST_ENDE", "WEITER", "ZWISCHEN",
     "AnbieterFehler", "Denker", "arbeite", "bewerte_antworten", "Sprecher", "Zuhoerer", "Zuhoerereignis",
-    "Mitschriftstueck", "baue_denker", "baue_mitschreiber", "baue_sprecher", "baue_zuhoerer", "stimmen", "stimmen_bibliothek", "stimme_uebernehmen", "uebersicht",
+    "Mitschriftstueck", "baue_denker", "baue_mitschreiber", "baue_sprecher", "baue_zuhoerer", "schreibe_aufnahme_mit", "stimmen", "stimmen_bibliothek", "stimme_uebernehmen", "uebersicht",
 ]

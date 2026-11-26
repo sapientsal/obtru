@@ -42,3 +42,17 @@ async def test_ohne_schluessel_keine_verbindung(monkeypatch):
     await leitung.sende(b"x")          # ohne Verbindung geschieht nichts, auch kein Fehler
     await leitung.beende()
     await leitung.schliesse()
+
+
+def test_ganze_aufnahme_wird_als_wav_verpackt_und_gedeutet():
+    datei = mitschreiber.als_wav(b"\x01\x00" * 8000, 16000)
+    assert datei[:4] == b"RIFF" and datei[8:12] == b"WAVE" and len(datei) == 16000 + 44
+    antwort = {"results": {"channels": [{"alternatives": [{"words": [wort("passt", 1, "Passt."), wort("gut", 0, "Gut.")]}]}]}}
+    assert mitschreiber.deute_ganzes(antwort) == [Mitschriftstueck(1, "Passt.", True), Mitschriftstueck(0, "Gut.", True)]
+    assert mitschreiber.deute_ganzes({}) == []
+
+
+async def test_ganze_aufnahme_braucht_den_schluessel(monkeypatch):
+    monkeypatch.delenv("DEEPGRAM_API_KEY", raising=False)
+    with pytest.raises(AnbieterFehler, match="DEEPGRAM_API_KEY"):
+        await mitschreiber.schreibe_ganzes(b"\x00\x00")

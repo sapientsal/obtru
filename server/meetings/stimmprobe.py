@@ -61,9 +61,14 @@ async def _ton(stimme: str, text: str) -> tuple[bytes, int]:
     return b"".join([teil async for teil in sprecher.sprich(stuecke())]), sprecher.abtastrate
 
 
-async def pruefe() -> dict:
-    """Erzeugt das Gespräch, spielt es dem Mitschreiber vor und wertet aus. Kostet wenige Cent."""
-    auswahl = [stimme["id"] for stimme in await anbieter.stimmen()][:3]
+async def pruefe(tempo: float = 1.0) -> dict:
+    """Erzeugt das Gespräch, spielt es dem Mitschreiber vor und wertet aus. Kostet wenige Cent.
+
+    tempo: 1 heißt so schnell wie gesprochen (wie im echten Meeting), größer heißt schneller vorgespielt.
+    Zum Vergleich wird dieselbe Aufnahme auch am Stück ausgewertet.
+    """
+    alle = await anbieter.stimmen()
+    auswahl = alle[:3]
     if len(auswahl) < 2:
         raise anbieter.AnbieterFehler("Für die Probe braucht das ElevenLabs-Konto mindestens zwei Stimmen")
     erwartet = [(person % len(auswahl), text) for person, text in GESPRAECH]
@@ -71,7 +76,7 @@ async def pruefe() -> dict:
 
     async def einer(person: int, text: str) -> tuple[bytes, int]:
         async with schranke:
-            return await _ton(auswahl[person], text)
+            return await _ton(auswahl[person]["id"], text)
 
     toene = await asyncio.gather(*(einer(person, text) for person, text in erwartet))
     abtastrate = toene[0][1]
@@ -90,13 +95,19 @@ async def pruefe() -> dict:
 
     leser = asyncio.create_task(lies())
     try:
-        for anfang in range(0, len(alles), schritt):       # etwa fünfmal so schnell wie gesprochen
+        for anfang in range(0, len(alles), schritt):
             await mitschreiber.sende(alles[anfang:anfang + schritt])
-            await asyncio.sleep(STUECK_SEKUNDEN / 5)
+            await asyncio.sleep(STUECK_SEKUNDEN / max(tempo, 0.5))
         await mitschreiber.beende()
         await asyncio.wait_for(leser, timeout=30)
     finally:
         leser.cancel()
         await mitschreiber.schliesse()
-    return {**vergleiche(erwartet, erkannt), "sekunden_ton": round(len(alles) / 2 / abtastrate, 1),
-            "mitschrift": [{"stimme": stimme, "text": text} for stimme, text in erkannt]}
+    am_stueck = [(stueck.stimme, stueck.text) for stueck in await anbieter.schreibe_aufnahme_mit(alles, abtastrate)]
+    zeilen = lambda stuecke: [{"stimme": stimme, "text": text} for stimme, text in stuecke]      # noqa: E731
+    return {
+        "sekunden_ton": round(len(alles) / 2 / abtastrate, 1), "tempo": tempo,
+        "stimmen": [{"name": stimme.get("name", ""), "sprache": stimme.get("sprache", "")} for stimme in auswahl],
+        "live": {**vergleiche(erwartet, erkannt), "mitschrift": zeilen(erkannt)},
+        "am_stueck": {**vergleiche(erwartet, am_stueck), "mitschrift": zeilen(am_stueck)},
+    }

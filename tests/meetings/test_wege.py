@@ -81,7 +81,7 @@ def test_nochmal_nach_fehler_und_probe(web, personen, monkeypatch):
 
 
 def test_stimmprobe_nur_in_der_test_umgebung(web, monkeypatch):
-    async def pruefe():
+    async def pruefe(tempo=1.0):
         return {"anteil_richtig": 0.97}
 
     monkeypatch.setattr(stimmprobe, "pruefe", pruefe)

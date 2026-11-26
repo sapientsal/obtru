@@ -76,10 +76,22 @@ def test_text_fuer_das_gespraech_enthaelt_eigenes_und_geltende_regeln(personen):
     ablage.lege_an(mitarbeiter, "ich", "stil", "Schreibt per Du.", "gesagt")
     ablage.lege_an(chef, "ich", "ziele", "Geheimes Ziel des Chefs.", "gesagt")
     regel = ablage.lege_an(chef, "firma", "regel", "Angebote über 5.000 € gibt die Geschäftsführung frei.", "gesagt")
-    ablage.lege_an(chef, "firma", "regel", "Noch nicht beschlossen.", "gesagt")
-    ablage.entscheide(chef, regel, True)
+    ablage.lege_an(chef, "firma", "regel", "Noch nicht beschlossen.", "nebenbei")
+    assert ablage.entscheide(chef, regel, True) is None                 # ausdrücklich Gesagtes der Leitung gilt schon
     text = ablage.als_text(mitarbeiter)
     assert "Über die Person, So schreibst und sprichst du:\n- Schreibt per Du." in text
     assert "Über die Firma, Regeln:\n- Angebote über 5.000 €" in text
     assert "Geheimes Ziel" not in text and "Noch nicht beschlossen" not in text
     assert ablage.als_text(personen["sued_inhaber"]) == ""
+
+
+def test_leitung_ausdruecklich_gilt_sofort_nebenbei_und_mitarbeiter_bleiben_vorschlag(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    for herkunft in ("gesagt", "kennenlernen", "uebernommen", "getippt"):
+        ablage.lege_an(chef, "firma", "regel", f"Regel aus {herkunft}.", herkunft)
+    ablage.lege_an(chef, "firma", "regel", "Nebenbei gehört.", "nebenbei")
+    ablage.lege_an(chef, "firma", "regel", "Im Meeting vorgeschlagen.", "meeting")
+    ablage.lege_an(mitarbeiter, "firma", "regel", "Vom Mitarbeiter gesagt.", "gesagt")
+    stand = ablage.liste(chef)
+    assert len(stand["firma"]) == 4 and all(e["status"] == "gilt" for e in stand["firma"])
+    assert [e["text"] for e in stand["vorschlaege"]] == ["Nebenbei gehört.", "Im Meeting vorgeschlagen.", "Vom Mitarbeiter gesagt."]

@@ -5,6 +5,8 @@ Wer darf was:
 - Firmeneinträge, die gelten, sieht jeder in der Firma. Ändern und löschen darf die Leitung.
 - Einen Vorschlag für die Firma kann jeder machen. Er gilt erst, wenn die Leitung zustimmt.
   Den Vorschlag sehen die Leitung und wer ihn gemacht hat.
+- Was die Leitung ausdrücklich sagt, im Kennenlernen erzählt oder selbst schreibt, gilt für die
+  Firma sofort. Nur was nebenbei herausgehört wurde, bleibt auch bei ihr ein Vorschlag.
 """
 
 from uuid import UUID
@@ -15,6 +17,7 @@ from server.kern.tuer import firmen_verbindung
 SPALTEN = "id, bereich, art, text, begruendung, herkunft, status, konto_id, von_konto_id, erstellt_am, geaendert_am"
 MAX_EINTRAEGE_JE_PERSON = 200
 MAX_ZEICHEN = 600
+GILT_SOFORT_BEI_LEITUNG = ("gesagt", "kennenlernen", "uebernommen", "getippt")
 
 
 def ist_leitung(konto: dict) -> bool:
@@ -42,13 +45,15 @@ def liste(konto: dict) -> dict[str, list[dict]]:
 
 
 def lege_an(konto: dict, bereich: str, art: str, text: str, herkunft: str, begruendung: str = "") -> UUID | None:
-    """Legt einen Eintrag an. Persönliches gilt sofort, Firmenwissen ist zuerst ein Vorschlag."""
+    """Legt einen Eintrag an. Persönliches gilt sofort. Firmenwissen ist zuerst ein Vorschlag,
+    außer die Leitung hat es ausdrücklich gesagt oder selbst geschrieben."""
     text = text.strip()
     if not gueltig(bereich, art) or herkunft not in HERKUNFT:
         raise ValueError(f"Unbekannte Art oder Herkunft: {bereich}/{art}/{herkunft}")
     if not text or len(text) > MAX_ZEICHEN:
         raise ValueError(f"Ein Eintrag braucht 1 bis {MAX_ZEICHEN} Zeichen")
     ich = bereich == "ich"
+    gilt = ich or (ist_leitung(konto) and herkunft in GILT_SOFORT_BEI_LEITUNG)
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         anzahl = verbindung.execute(
             "SELECT count(*) AS n FROM gedaechtnis WHERE konto_id = %s OR von_konto_id = %s",
@@ -59,7 +64,7 @@ def lege_an(konto: dict, bereich: str, art: str, text: str, herkunft: str, begru
             "INSERT INTO gedaechtnis (firma_id, konto_id, von_konto_id, bereich, art, text, begruendung, herkunft, status) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (konto["firma_id"], konto["id"] if ich else None, konto["id"], bereich, art, text,
-             begruendung.strip()[:400], herkunft, "gilt" if ich else "vorschlag"),
+             begruendung.strip()[:400], herkunft, "gilt" if gilt else "vorschlag"),
         ).fetchone()["id"]
 
 

@@ -20,3 +20,10 @@ def test_firmenwissen_aus_meeting_gilt_nur_bei_der_leitung_sofort(personen):
     stand = ablage.liste(chef)
     assert [e["text"] for e in stand["firma"]] == ["Erst die Daten."]
     assert [e["text"] for e in stand["vorschlaege"]] == ["Paten für neue Partner.", "Vom Mitarbeiter."]
+
+
+def test_wartet_text_nur_fuer_die_leitung(personen):
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    ablage.lege_an(mitarbeiter, "firma", "regel", "Neue Partner bekommen einen Paten.", "gesagt")
+    assert tuer.wartet_text(chef) == "- Vorschlag für die Firma: Neue Partner bekommen einen Paten."
+    assert tuer.wartet_text(mitarbeiter) == ""

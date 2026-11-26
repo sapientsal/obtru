@@ -104,3 +104,11 @@ def test_text_fuer_das_gespraech_nennt_nur_eigene_offene(personen):
     assert ablage.als_text(chef) == "- Vertrag pruefen (fällig am 27.11.2026)\n- Zusage: Bei WOBCOM nachfassen"
     assert ablage.als_text(personen["sued_inhaber"]) == ""
     assert isinstance(ablage.heute(), date)
+
+
+def test_wartet_text_nennt_die_vorschlaege(personen):
+    wer = personen["nord_inhaber"]
+    ablage.lege_an(wer, "Schon offen")
+    ablage.lege_an(wer, "Liste fertig machen", herkunft="nebenbei", vorschlag=True)
+    assert ablage.wartet_text(wer) == "- Vorschlag für eine Aufgabe: Liste fertig machen"
+    assert ablage.wartet_text(personen["nord_mitarbeiter"]) == ""

@@ -162,3 +162,8 @@ def als_text(konto: dict, hoechstens: int = 25) -> str:
         frist = f" (fällig am {aufgabe['faellig_am'].strftime('%d.%m.%Y')})" if aufgabe["faellig_am"] else ""
         zeilen.append(f"- {'Zusage: ' if aufgabe['art'] == 'zusage' else ''}{aufgabe['titel']}{frist}")
     return "\n".join(zeilen)
+
+
+def wartet_text(konto: dict) -> str:
+    """Für den Gesprächskopf: Aufgaben-Vorschläge, die auf ein Ja dieses Kontos warten."""
+    return "\n".join(f"- Vorschlag für eine Aufgabe: {a['titel']}" for a in liste(konto) if a["status"] == "vorschlag")

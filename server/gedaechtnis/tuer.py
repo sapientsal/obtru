@@ -6,7 +6,7 @@ from server.gedaechtnis.hintergrund import starte_lernen
 from server.gedaechtnis.kennenlernen import EROEFFNUNG
 from server.gedaechtnis.wege import router
 
-__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "router", "starte_lernen"]
+__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "router", "starte_lernen", "wartet_text"]
 
 
 def kennenlern_auftrag(konto: dict) -> str:
@@ -25,3 +25,10 @@ def halte_fuer_firma_fest(konto: dict, art: str, text: str, herkunft: str, besch
     if beschlossen:
         ablage.entscheide(konto, nummer, True)      # tut nichts, wenn das Konto nicht zur Leitung gehört
     return True
+
+
+def wartet_text(konto: dict) -> str:
+    """Für den Gesprächskopf: Vorschläge für die Firma, über die dieses Konto entscheiden kann."""
+    if not ablage.ist_leitung(konto):
+        return ""
+    return "\n".join(f"- Vorschlag für die Firma: {eintrag['text']}" for eintrag in ablage.liste(konto)["vorschlaege"][:10])

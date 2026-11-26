@@ -216,6 +216,20 @@ def test_nacherzaehlen_geht_nur_in_die_meeting_sortierung(web, falsche_anbieter,
     assert len(erzaehlt) == 1 and anderes == []
 
 
+def test_schnellfrage_zaehlt_wie_eine_gesprochene_frage(web, falsche_anbieter):
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": anmelden(web), "frage": "  Was steht bei   mir an? ", "voreilig": False})
+        meldungen = []
+        while not meldungen or meldungen[-1]["art"] != "antwort_fertig":
+            nachricht = leitung.receive()
+            if nachricht.get("text"):
+                meldungen.append(__import__("json").loads(nachricht["text"]))
+    assert {"art": "gehoert", "text": "Was steht bei mir an?"} in meldungen
+    assert meldungen[-1]["frage"] == "Was steht bei mir an?" and meldungen[-1]["eroeffnung"] is False
+    assert falsche_anbieter["denker"].aufrufe[0][1][-1] == {"role": "user", "content": "Was steht bei mir an?"}
+    assert web.get("/ich", headers=kopf(web)).json()["demo"] in (True, False)
+
+
 def test_alter_freitext_laesst_sich_uebernehmen(web, monkeypatch):
     from server.sprache import lage, wissen
 

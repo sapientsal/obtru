@@ -116,6 +116,12 @@ class Gespraech:
         self.lauf.ende_erkannt = self.lauf.sprechen_endet = jetzt
         self.lauf.freigegeben.set()
 
+    def frage_getippt(self, frage: str) -> None:
+        """Eine Frage, die nicht gesprochen, sondern angetippt wurde. Sie zählt wie eine gesprochene."""
+        self._starte(frage, vorbereitet=False)
+        self.lauf.ende_erkannt = self.lauf.sprechen_endet = self.uhr()
+        self.lauf.freigegeben.set()
+
     def _starte(self, frage: str, vorbereitet: bool) -> None:
         self.lauf = Lauf(frage=frage, vorbereitet=vorbereitet)
         self.lauf.aufgabe = asyncio.create_task(self._antworte(self.lauf))

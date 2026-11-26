@@ -20,7 +20,7 @@ def test_persoenliches_wird_sofort_uebernommen_firmenwissen_als_vorschlag(person
         neu("ich", "stil", "Du schreibst Mails per Du.", herkunft="gesagt"),
         neu("firma", "regel", "Rabatte über 10 % gibt nur der Chef frei."),
     ])
-    assert zaehler == {"neu": 1, "geaendert": 0, "geloescht": 0, "vorschlaege": 1, "uebersprungen": 0}
+    assert zaehler == {"neu": 1, "geaendert": 0, "geloescht": 0, "firma": 1, "uebersprungen": 0}
     stand = ablage.liste(wer)
     assert stand["ich"][0]["herkunft"] == "gesagt" and stand["firma"] == []
     assert stand["vorschlaege"][0]["status"] == "vorschlag"

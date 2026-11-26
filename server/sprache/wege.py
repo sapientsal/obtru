@@ -150,6 +150,10 @@ async def gespraech(leitung: WebSocket) -> None:
     aufgabe = asyncio.create_task(ablauf.laufe())
     await melde({"art": "bereit", "abtastrate_antwort": sprecher.abtastrate,
                  "abtastrate_mikrofon": anbieter.ABTASTRATE_MIKROFON})
+    schnellfrage = " ".join(str(start.get("frage") or "").split())[:200]
+    if schnellfrage and not kennenlernen and not nacherzaehlen:
+        await melde({"art": "gehoert", "text": schnellfrage})
+        ablauf.frage_getippt(schnellfrage)
     if nacherzaehlen:
         ablauf.eroeffne(meetings.NACHERZAEHL_EROEFFNUNG)
     if kennenlernen:

@@ -18,6 +18,8 @@ def test_offene_aufgaben_gehoeren_zum_wissen(personen):
     wer = personen["nord_inhaber"]
     aufgaben.lege_an(wer, "Steuerberater anrufen")
     assert wissen.fuer(wer) == "Offene Aufgaben der Person:\n- Steuerberater anrufen"
+    aufgaben.lege_an(wer, "Liste fertig machen", herkunft="nebenbei", vorschlag=True)
+    assert wissen.fuer(wer).endswith("Wartet auf ein Ja der Person (zu finden unter „Heute“):\n- Vorschlag für eine Aufgabe: Liste fertig machen")
 
 
 def test_alter_freitext_wird_einmal_uebernommen_und_dann_entfernt(personen, monkeypatch):

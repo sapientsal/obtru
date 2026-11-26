@@ -35,6 +35,12 @@ def liste(konto: dict, hoechstens: int = 50) -> list[dict]:
         ).fetchall()
 
 
+def wartet_text(konto: dict) -> str:
+    """Für den Gesprächskopf: Meetings, deren Ergebnis auf die Freigabe dieses Kontos wartet."""
+    return "\n".join(f"- Meeting „{m['titel'] or 'ohne Titel'}“: Ergebnis prüfen und freigeben"
+                     for m in liste(konto) if m["status"] == "bereit")
+
+
 def _punkte(verbindung, meeting_id: UUID) -> list[dict]:
     return verbindung.execute(
         "SELECT p.id, p.art, p.text, p.fuer_konto_id, p.fuer_name, p.faellig_am, k.name AS person FROM meeting_punkte p "

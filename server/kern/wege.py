@@ -64,6 +64,7 @@ def ich(konto: dict = Depends(aktuelles_konto)) -> dict:
         "konto": _oeffentlich(konto),
         "firma": {feld: firma[feld] for feld in ("id", "name", "status", "laeuft_ab_am")},
         "verbrauch": verbrauch.stand(konto["firma_id"]),
+        "demo": demo_anmeldung(),
     }
 
 

@@ -91,3 +91,11 @@ def test_aufnahme_beenden_und_stimmen_benennen(personen):
     erste, zweite = meeting["punkte"]
     assert (erste["fuer_name"], erste["fuer_konto_id"]) == ("Frau Petersen", None)
     assert (zweite["fuer_name"], zweite["person"]) == ("", "mitarbeiter nord")
+
+
+def test_wartet_text_nennt_bereite_meetings(personen):
+    chef = personen["nord_inhaber"]
+    nummer = ablage.lege_an(chef, "vor_ort", [{"wer": "x", "text": "y"}])
+    assert ablage.wartet_text(chef) == ""
+    ablage.setze_ergebnis(chef, nummer, "Jour fixe", [{"art": "aufgabe", "text": "Liste schicken"}])
+    assert ablage.wartet_text(chef) == "- Meeting „Jour fixe“: Ergebnis prüfen und freigeben"

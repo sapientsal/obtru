@@ -146,12 +146,16 @@ class ElevenLabsSatzSprecher:
                         yield ton
 
 
-def deute(nachricht: dict) -> tuple[bytes, bool]:
-    """Übersetzt eine Nachricht der laufenden Verbindung in (Ton, fertig)."""
+def deute(nachricht: dict) -> tuple[bytes, bool, int]:
+    """Übersetzt eine Nachricht der laufenden Verbindung in (Ton, fertig, Zeichen).
+
+    Zeichen: wie viele Buchstaben des Textes in diesem Stück Ton gesprochen werden.
+    """
     if nachricht.get("error") or nachricht.get("code"):
         raise AnbieterFehler(f"ElevenLabs: {nachricht.get('message') or nachricht.get('error')}")
     ton = base64.b64decode(nachricht["audio"]) if nachricht.get("audio") else b""
-    return ton, bool(nachricht.get("isFinal"))
+    zeichen = len((nachricht.get("alignment") or {}).get("chars") or [])
+    return ton, bool(nachricht.get("isFinal")), zeichen
 
 
 class ElevenLabsSprecher:
@@ -171,7 +175,8 @@ class ElevenLabsSprecher:
         self.modell = modell
 
     def adresse(self) -> str:
-        werte = {"model_id": self.modell, "output_format": f"pcm_{ABTASTRATE}", "language_code": "de"}
+        werte = {"model_id": self.modell, "output_format": f"pcm_{ABTASTRATE}", "language_code": "de",
+                 "sync_alignment": "true"}
         return f"{BASIS_LAUFEND}/v1/text-to-speech/{self.stimme}/stream-input?{urlencode(werte)}"
 
     async def _schreibe(self, leitung, stuecke: AsyncIterator[str], zaehler: dict) -> None:
@@ -208,9 +213,11 @@ class ElevenLabsSprecher:
         schreiber = asyncio.create_task(self._schreibe(leitung, stuecke, zaehler))
         try:
             async for roh in leitung:
-                ton, fertig = deute(json.loads(roh))
+                ton, fertig, zeichen = deute(json.loads(roh))
                 ton = paare.nimm(ton)
                 if ton:
+                    # Vor dem Ton melden, bis zu welchem Buchstaben er reicht: Der Text läuft exakt mit.
+                    zaehler["gesprochen"] = zaehler.get("gesprochen", 0) + zeichen
                     yield ton
                 if fertig:
                     break

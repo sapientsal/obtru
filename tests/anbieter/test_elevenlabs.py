@@ -91,8 +91,10 @@ async def test_bibliothek_durchsuchen_und_stimme_uebernehmen(anbieter):
 def test_nachricht_der_laufenden_verbindung():
     import base64
 
-    assert elevenlabs.deute({"audio": base64.b64encode(b"\x01\x02").decode()}) == (b"\x01\x02", False)
-    assert elevenlabs.deute({"audio": None, "isFinal": True}) == (b"", True)
+    assert elevenlabs.deute({"audio": base64.b64encode(b"\x01\x02").decode()}) == (b"\x01\x02", False, 0)
+    assert elevenlabs.deute({"audio": None, "isFinal": True}) == (b"", True, 0)
+    mit_text = {"audio": base64.b64encode(b"\x01\x02").decode(), "alignment": {"chars": list("Klar.")}}
+    assert elevenlabs.deute(mit_text) == (b"\x01\x02", False, 5)
     with pytest.raises(AnbieterFehler, match="Stimme unbekannt"):
         elevenlabs.deute({"error": "voice_not_found", "message": "Stimme unbekannt"})
 
@@ -113,7 +115,8 @@ class Leitung:
         nachricht = json.loads(roh)
         self.gesendet.append(nachricht)
         if nachricht.get("flush"):
-            self.schlange.put_nowait(json.dumps({"audio": base64.b64encode(b"\x01\x02").decode()}))
+            self.schlange.put_nowait(json.dumps({"audio": base64.b64encode(b"\x01\x02").decode(),
+                                                 "alignment": {"chars": list("Klar. ")}}))
         if nachricht["text"] == "":
             self.schlange.put_nowait(json.dumps({"audio": base64.b64encode(b"\x03\x04").decode()}))
             self.schlange.put_nowait(json.dumps({"isFinal": True}))
@@ -140,7 +143,8 @@ async def test_laufend_schickt_text_stueckweise_und_verlangt_nach_dem_ersten_sat
     sprecher = elevenlabs.ElevenLabsSprecher("v1", "eleven_v4_turbo")
     zaehler = {}
     ton = await sammle(sprecher.sprich(text("Klar", ". ", "Dein Termin ", "ist um zwei."), zaehler))
-    assert zaehler == {"modell": "eleven_v4_turbo", "zeichen": 30}
+    assert zaehler == {"modell": "eleven_v4_turbo", "zeichen": 30, "gesprochen": 6}
+    assert "sync_alignment=true" in gesehen["adresse"]
     assert ton == [b"\x01\x02", b"\x03\x04"]
     assert gesehen["adresse"].startswith("wss://api.elevenlabs.io/v1/text-to-speech/v1/stream-input?")
     assert "model_id=eleven_v4_turbo" in gesehen["adresse"] and "output_format=pcm_24000" in gesehen["adresse"]

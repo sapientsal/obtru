@@ -31,6 +31,18 @@ export function lautstaerke(werte: Float32Array): number {
   return Math.sqrt(summe / werte.length);
 }
 
+/** Wie viele Buchstaben zum Zeitpunkt jetzt gesprochen sind, gleichmäßig innerhalb jedes Stücks. */
+export function zeichenZurZeit(abschnitte: { beginn: number; ende: number; von: number; bis: number }[], jetzt: number): number {
+  let zeichen = 0;
+  for (const stueck of abschnitte) {
+    if (jetzt >= stueck.ende) zeichen = stueck.bis;
+    else if (jetzt > stueck.beginn) {
+      return stueck.von + ((stueck.bis - stueck.von) * (jetzt - stueck.beginn)) / (stueck.ende - stueck.beginn);
+    } else break;
+  }
+  return zeichen;
+}
+
 /** Wandelt Kommazahlen von -1 bis 1 in 16-Bit-Werte. */
 export function zu16Bit(werte: Float32Array): Int16Array {
   const ergebnis = new Int16Array(werte.length);
@@ -71,6 +83,8 @@ export class Tonanlage {
   private messwerte = new Float32Array(512);
   private mikrofonPegel = 0;
   private antwortBeginn = 0;
+  /** Je Stück Ton: wann es läuft und bis zu welchem Buchstaben des Textes es reicht. */
+  private abschnitte: { beginn: number; ende: number; von: number; bis: number }[] = [];
   rateAntwort = 24000;
 
   /** Muss direkt im Tippen aufgerufen werden, sonst bleibt der Ton in Safari stumm. */
@@ -113,7 +127,7 @@ export class Tonanlage {
   }
 
   /** Hängt ein Stück Ton lückenlos an das bisher Gespielte an. */
-  spiele(daten: ArrayBuffer): void {
+  spiele(daten: ArrayBuffer, zeichenBis: number | null = null): void {
     const kontext = this.kontext;
     const werte = new Int16Array(daten, 0, Math.floor(daten.byteLength / 2));
     if (!kontext || werte.length === 0) return;
@@ -126,6 +140,10 @@ export class Tonanlage {
     if (this.naechster <= kontext.currentTime) this.antwortBeginn = kontext.currentTime + 0.03;
     this.naechster = Math.max(this.naechster, kontext.currentTime + 0.03);
     quelle.start(this.naechster);
+    if (zeichenBis !== null) {
+      const von = this.abschnitte.length ? this.abschnitte[this.abschnitte.length - 1].bis : 0;
+      this.abschnitte.push({ beginn: this.naechster, ende: this.naechster + puffer.duration, von, bis: Math.max(von, zeichenBis) });
+    }
     this.naechster += puffer.duration;
     this.laufend.add(quelle);
     quelle.onended = () => this.laufend.delete(quelle);
@@ -146,6 +164,18 @@ export class Tonanlage {
     const kontext = this.kontext;
     if (!kontext || this.naechster <= this.antwortBeginn) return 0;
     return Math.max(0, Math.min(1, (kontext.currentTime - this.antwortBeginn) / (this.naechster - this.antwortBeginn)));
+  }
+
+  /** Bis zu welchem Buchstaben die Antwort gerade gesprochen ist. null, wenn der Anbieter das nicht meldet. */
+  gesprocheneZeichen(): number | null {
+    const kontext = this.kontext;
+    if (!kontext || this.abschnitte.length === 0) return null;
+    return zeichenZurZeit(this.abschnitte, kontext.currentTime);
+  }
+
+  /** Eine neue Antwort beginnt: Die Marken der alten gelten nicht mehr. */
+  neueAntwort(): void {
+    this.abschnitte = [];
   }
 
   /** Sofort still, zum Beispiel wenn man dem Assistenten ins Wort fällt. */

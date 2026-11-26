@@ -80,6 +80,7 @@ class FalscherSprecher:
         zaehler.update(modell=self.modell, zeichen=0)
         async for text in in_saetze(stuecke):
             zaehler["zeichen"] += len(text)
+            zaehler["gesprochen"] = zaehler.get("gesprochen", 0) + len(text) + 1
             self.saetze.append(text)
             if self.uhr:
                 self.uhr.zeit += self.dauer

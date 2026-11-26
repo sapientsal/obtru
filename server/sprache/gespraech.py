@@ -170,8 +170,10 @@ class Gespraech:
                     if lauf.erster_ton is None:
                         lauf.erster_ton = self.uhr()
                         await self.melde({"art": "spricht"})
-                    await self.sende_ton(ton)
                     await self._melde_text(lauf)
+                    # Bis zu welchem Buchstaben dieses Stück Ton reicht (falls der Anbieter es weiß).
+                    await self.melde({"art": "ton", "zeichen": lauf.verbrauch["sprechen"].get("gesprochen")})
+                    await self.sende_ton(ton)
             await lauf.freigegeben.wait()
             await self._melde_text(lauf)
         except asyncio.CancelledError:

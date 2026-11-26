@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { lautstaerke, rechneUm, zu16Bit } from "./ton";
+import { lautstaerke, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
 
 test("gleiche Abtastrate bleibt unverändert", () => {
   const werte = new Float32Array([0.1, 0.2]);
@@ -17,6 +17,14 @@ test("von 48.000 auf 16.000 bleibt ein Drittel der Werte", () => {
 test("Lautstärke", () => {
   expect(lautstaerke(new Float32Array([]))).toBe(0);
   expect(lautstaerke(new Float32Array([0.5, -0.5, 0.5, -0.5]))).toBeCloseTo(0.5);
+});
+
+test("gesprochene Buchstaben folgen dem Ton", () => {
+  const stuecke = [{ beginn: 1, ende: 2, von: 0, bis: 10 }, { beginn: 2, ende: 4, von: 10, bis: 30 }];
+  expect(zeichenZurZeit(stuecke, 0.5)).toBe(0);
+  expect(zeichenZurZeit(stuecke, 1.5)).toBe(5);
+  expect(zeichenZurZeit(stuecke, 3)).toBe(20);
+  expect(zeichenZurZeit(stuecke, 9)).toBe(30);
 });
 
 test("16-Bit-Werte mit Begrenzung", () => {

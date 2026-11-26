@@ -16,16 +16,13 @@ from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
     aktuelles_konto, berechne_kosten, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere,
 )
-from server.sprache import anweisung, lage, pruefung, wahl
+from server.gedaechtnis import tuer as gedaechtnis
+from server.sprache import anweisung, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
 
 router = APIRouter(prefix="/sprache")
 MAX_DAUER_SEKUNDEN = 20 * 60
-
-
-class LageEingabe(BaseModel):
-    text: str
 
 
 class StimmeEingabe(BaseModel):
@@ -88,18 +85,10 @@ def wahl_speichern(werte: dict, konto: dict = Depends(aktuelles_konto)) -> dict:
     return wahl.speichere(konto, werte)
 
 
-@router.get("/lage")
-def lage_lesen(konto: dict = Depends(aktuelles_konto)) -> dict:
-    return {"text": lage.lies(konto)}
-
-
-@router.put("/lage")
-def lage_speichern(eingabe: LageEingabe, konto: dict = Depends(aktuelles_konto)) -> dict:
-    try:
-        lage.speichere(konto, eingabe.text)
-    except ValueError as fehler:
-        raise HTTPException(422, str(fehler)) from None
-    return {"status": "gespeichert"}
+@router.post("/lage/uebernehmen")
+async def lage_uebernehmen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Übernimmt den früheren Freitext einmalig ins Gedächtnis."""
+    return {"uebernommen": wissen.uebernimm_lage(konto)}
 
 
 @router.websocket("/gespraech")
@@ -130,7 +119,9 @@ async def gespraech(leitung: WebSocket) -> None:
         "laufend": bool(start.get("laufend", True)),
         "schwelle_ende": start.get("schwelle_ende"),
         "schwelle_frueh": start.get("schwelle_frueh"),
+        "modus": "kennenlernen" if start.get("modus") == "kennenlernen" else "gespraech",
     }
+    kennenlernen = einstellungen["modus"] == "kennenlernen"
     voreilig = einstellungen["voreilig"]
     try:
         denker = anbieter.baue_denker(str(start.get("kopf") or "claude"))
@@ -146,7 +137,8 @@ async def gespraech(leitung: WebSocket) -> None:
 
     ablauf = Gespraech(
         zuhoerer, denker, sprecher,
-        anweisung.baue(konto["name"], await asyncio.to_thread(lage.lies, konto)),
+        anweisung.baue(konto["name"], await asyncio.to_thread(wissen.fuer, konto),
+                       await asyncio.to_thread(gedaechtnis.kennenlern_auftrag, konto) if kennenlernen else ""),
         sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig,
     )
     beginn = time.monotonic()
@@ -154,6 +146,8 @@ async def gespraech(leitung: WebSocket) -> None:
     aufgabe = asyncio.create_task(ablauf.laufe())
     await melde({"art": "bereit", "abtastrate_antwort": sprecher.abtastrate,
                  "abtastrate_mikrofon": anbieter.ABTASTRATE_MIKROFON})
+    if kennenlernen:
+        ablauf.eroeffne(gedaechtnis.EROEFFNUNG)
     try:
         while time.monotonic() - beginn < MAX_DAUER_SEKUNDEN and not aufgabe.done():
             nachricht = await leitung.receive()
@@ -164,6 +158,9 @@ async def gespraech(leitung: WebSocket) -> None:
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
+        # Zuerst das Lernen anstoßen: Der Arbeitskopf sortiert im Hintergrund, was dauerhaft wichtig war.
+        # Das steht vorn, damit es auch dann geschieht, wenn das Aufräumen danach unterbrochen wird.
+        gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
         await zuhoerer.schliesse()
         aufgabe.cancel()
         try:

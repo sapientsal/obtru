@@ -1,0 +1,27 @@
+"""Was der Gesprächskopf über die Person weiß: das Gedächtnis.
+
+Der frühere Freitext („Lage“) wird einmalig ins Gedächtnis übernommen. Bis
+das geschehen ist, zählt er als Wissen mit.
+"""
+
+from server.gedaechtnis import tuer as gedaechtnis
+from server.sprache import lage
+
+
+def fuer(konto: dict) -> str:
+    """Alles, was Obtru in diesem Gespräch über die Person und die Firma weiß."""
+    teile = [gedaechtnis.als_text(konto), lage.lies(konto).strip()]
+    return "\n\n".join(teil for teil in teile if teil)
+
+
+def uebernimm_lage(konto: dict) -> bool:
+    """Gibt den alten Freitext dem Arbeitskopf zum Einsortieren und entfernt ihn danach.
+
+    Muss aus laufender Server-Arbeit heraus aufgerufen werden (startet Hintergrundarbeit).
+    """
+    text = lage.lies(konto).strip()
+    if not text:
+        return False
+    gedaechtnis.starte_lernen(konto, [{"role": "user", "content": text}], "uebernommen")
+    lage.loesche(konto)
+    return True

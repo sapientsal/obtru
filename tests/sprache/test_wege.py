@@ -24,6 +24,15 @@ def kopf(web, email="inhaber@nord.test"):
     return {"Authorization": f"Bearer {anmelden(web, email)}"}
 
 
+def warte_bis(bedingung, sekunden=3.0):
+    """Das Gesprächsende wird auf dem Server nach dem Trennen abgearbeitet."""
+    import time
+
+    ende = time.monotonic() + sekunden
+    while not bedingung() and time.monotonic() < ende:
+        time.sleep(0.02)
+
+
 @pytest.fixture
 def falsche_anbieter(monkeypatch):
     teile = {"zuhoerer": FalscherZuhoerer(), "denker": FalscherDenker(), "sprecher": FalscherSprecher()}
@@ -38,17 +47,13 @@ def falsche_anbieter(monkeypatch):
 
     monkeypatch.setattr(anbieter, "baue_zuhoerer", baue_zuhoerer)
     monkeypatch.setattr(anbieter, "baue_denker", lambda name: teile["denker"])
+
+    async def arbeite(auftrag, daten, form):          # der Arbeitskopf lernt in diesen Tests nichts
+        return form(aenderungen=[]), {"modell": "claude-sonnet-5-5", "eingabe": 1, "ausgabe": 1}
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
     monkeypatch.setattr(anbieter, "baue_sprecher", baue_sprecher)
     return teile
-
-
-def test_lage_speichern_und_lesen(web):
-    ich = kopf(web)
-    assert web.get("/sprache/lage", headers=ich).json() == {"text": ""}
-    assert web.put("/sprache/lage", json={"text": "Ich warte auf den Vertrag."}, headers=ich).status_code == 200
-    assert web.get("/sprache/lage", headers=ich).json() == {"text": "Ich warte auf den Vertrag."}
-    assert web.get("/sprache/lage", headers=kopf(web, "inhaber@sued.test")).json() == {"text": ""}
-    assert web.put("/sprache/lage", json={"text": "x" * 6001}, headers=ich).status_code == 422
 
 
 def test_wahl_wird_gemerkt(web):
@@ -74,9 +79,14 @@ def test_gespraech_ohne_anmeldung_wird_abgewiesen(web, falsche_anbieter):
         assert leitung.receive_json() == {"art": "fehler", "text": "Nicht angemeldet"}
 
 
-def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
+def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter, monkeypatch):
     schluessel = anmelden(web)
-    web.put("/sprache/lage", json={"text": "Ich warte auf WOBCOM."}, headers={"Authorization": f"Bearer {schluessel}"})
+    from server.gedaechtnis import ablage
+    from server.gedaechtnis import tuer as gedaechtnis
+
+    gelernt = []
+    monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append((gespraech, herkunft)))
+    ablage.lege_an(konten.finde_fuer_anmeldung("inhaber@nord.test"), "ich", "person", "Du wartest auf WOBCOM.", "gesagt")
     with web.websocket_connect("/sprache/gespraech") as leitung:
         leitung.send_json({"schluessel": schluessel, "kopf": "claude", "stimme": "s1", "voreilig": False,
                            "laufend": False, "schwelle_ende": 0.6, "schwelle_frueh": 0.35})
@@ -96,7 +106,11 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter):
     assert falsche_anbieter["schwellen"] == (0.6, 0.35)
     assert falsche_anbieter["zuhoerer"].ton == [b"\x00\x10" * 160]
     anweisung = falsche_anbieter["denker"].aufrufe[0][0]
-    assert "Ich warte auf WOBCOM." in anweisung and "Assistent von inhaber nord" in anweisung
+    assert "- Du wartest auf WOBCOM." in anweisung and "Assistent von inhaber nord" in anweisung
+    # Nach dem Gespräch bekommt das Gedächtnis die Mitschrift zum Lernen.
+    warte_bis(lambda: gelernt)
+    assert gelernt == [([{"role": "user", "content": "Worauf warte ich?"},
+                         {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."}], None)]
 
     eintraege = web.get("/protokoll", headers={"Authorization": f"Bearer {schluessel}"}).json()
     eintrag = next(e for e in eintraege if e["aktion"] == "antwort")
@@ -152,3 +166,34 @@ def test_stimmen_bibliothek_und_uebernehmen_nur_in_der_test_umgebung(web, monkey
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     assert web.post("/sprache/stimmen/uebernehmen", json=eingabe, headers=ich).json() == {"id": "neu1"}
     assert web.get("/protokoll", headers=ich).json()[0]["aktion"] == "stimme_uebernommen"
+
+
+def test_kennenlernen_obtru_spricht_zuerst_und_lernt_danach(web, falsche_anbieter, monkeypatch):
+    from server.gedaechtnis import tuer as gedaechtnis
+
+    gelernt = []
+    monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append((gespraech, herkunft)))
+    with web.websocket_connect("/sprache/gespraech") as leitung:
+        leitung.send_json({"schluessel": anmelden(web), "modus": "kennenlernen", "voreilig": False})
+        meldungen = []
+        while not meldungen or meldungen[-1]["art"] != "antwort_fertig":
+            nachricht = leitung.receive()
+            if nachricht.get("text"):
+                meldungen.append(__import__("json").loads(nachricht["text"]))
+    assert meldungen[0]["art"] == "bereit" and meldungen[-1]["eroeffnung"] is True and meldungen[-1]["frage"] == ""
+    anweisung, verlauf = falsche_anbieter["denker"].aufrufe[0]
+    assert "Kennenlern-Gespräch" in anweisung and "- Wer du bist und was deine Firma macht" in anweisung
+    assert verlauf[-1]["content"] == gedaechtnis.EROEFFNUNG
+    # Die Eröffnung selbst ist keine Aussage des Menschen und wird nicht als solche gelernt.
+    warte_bis(lambda: gelernt)
+    assert gelernt == [([{"role": "assistant", "content": "Guten Morgen. Heute ist viel los."}], "kennenlernen")]
+
+
+def test_alter_freitext_laesst_sich_uebernehmen(web, monkeypatch):
+    from server.sprache import lage, wissen
+
+    ich = kopf(web)
+    assert web.post("/sprache/lage/uebernehmen", headers=ich).json() == {"uebernommen": False}
+    monkeypatch.setattr(wissen, "uebernimm_lage", lambda konto: True)
+    assert web.post("/sprache/lage/uebernehmen", headers=ich).json() == {"uebernommen": True}
+    assert lage.lies(konten.finde_fuer_anmeldung("inhaber@nord.test")) == ""

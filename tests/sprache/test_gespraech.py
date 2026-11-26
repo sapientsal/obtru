@@ -192,6 +192,21 @@ async def test_fehler_des_anbieters_wird_gemeldet_statt_zu_schweigen():
     assert a.berichte[0]["fehler"] == "Anbieter nicht erreichbar"
 
 
+async def test_eroeffnung_obtru_spricht_zuerst_und_die_mitschrift_merkt_nur_echte_aussagen():
+    a = Aufbau()
+    a.gespraech.eroeffne("(Beginn)")
+    await a.warte()
+    assert a.ton and a.berichte[0]["eroeffnung"] is True and a.berichte[0]["frage"] == ""
+    await a.sag(ENDE, "Ich bin Salem.")
+    await a.warte()
+    assert [n["content"] for n in a.denker.aufrufe[1][1]][:2] == ["(Beginn)", "Guten Morgen. Heute ist viel los."]
+    assert a.gespraech.mitschrift == [
+        {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."},
+        {"role": "user", "content": "Ich bin Salem."},
+        {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."},
+    ]
+
+
 async def test_leeres_ende_wird_uebergangen():
     a = Aufbau()
     await a.sag(ENDE, "  ")

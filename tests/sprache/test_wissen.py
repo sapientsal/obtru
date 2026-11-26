@@ -1,0 +1,22 @@
+from server.gedaechtnis import ablage
+from server.gedaechtnis import tuer as gedaechtnis
+from server.sprache import lage, wissen
+
+
+def test_wissen_ist_gedaechtnis_plus_alter_freitext(personen):
+    wer = personen["nord_inhaber"]
+    assert wissen.fuer(wer) == ""
+    lage.speichere(wer, "Ich warte auf den Vertrag.")
+    ablage.lege_an(wer, "ich", "stil", "Du schreibst per Du.", "gesagt")
+    text = wissen.fuer(wer)
+    assert "- Du schreibst per Du." in text and text.endswith("Ich warte auf den Vertrag.")
+
+
+def test_alter_freitext_wird_einmal_uebernommen_und_dann_entfernt(personen, monkeypatch):
+    wer, gelernt = personen["nord_inhaber"], []
+    monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append((gespraech, herkunft)))
+    assert wissen.uebernimm_lage(wer) is False
+    lage.speichere(wer, "Ich bin Geschäftsführer.")
+    assert wissen.uebernimm_lage(wer) is True
+    assert gelernt == [([{"role": "user", "content": "Ich bin Geschäftsführer."}], "uebernommen")]
+    assert lage.lies(wer) == "" and wissen.uebernimm_lage(wer) is False

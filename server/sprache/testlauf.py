@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import firmen_verbindung
-from server.sprache import anweisung, lage, testsaetze
+from server.sprache import anweisung, testsaetze, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest, halte_urteil_fest
 from server.sprache.gespraech import Gespraech
 from server.sprache.messung import Messung, auswertung
@@ -100,7 +100,7 @@ async def urteile(konto: dict, lauf_id: UUID, ergebnisse: list[dict]) -> None:
 
 
 async def fuehre_aus(konto: dict, lauf_id: UUID, einstellungen: dict, aufnahmen: list[tuple[dict, bytes]]) -> None:
-    auftrag = anweisung.baue(konto["name"], await asyncio.to_thread(lage.lies, konto))
+    auftrag = anweisung.baue(konto["name"], await asyncio.to_thread(wissen.fuer, konto))
     ergebnisse: list[dict] = []
     status = "fertig"
     gehoert = {"sekunden": 0.0, "modell": ""}

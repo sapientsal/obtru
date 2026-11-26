@@ -18,6 +18,7 @@ from server.sprache.lautstaerke import Sprechuhr
 from server.sprache.messung import Messung
 
 MAX_VERLAUF = 20
+MAX_MITSCHRIFT = 400
 WARM_NACH_SEKUNDEN = 20.0
 
 
@@ -36,6 +37,7 @@ class Lauf:
     gemeldet: str = ""
     verbrauch: dict = field(default_factory=lambda: {"denken": {}, "sprechen": {}})
     vorbereitet: bool = False
+    eroeffnung: bool = False
 
 
 class Gespraech:
@@ -55,6 +57,8 @@ class Gespraech:
         self.anweisung, self.sende_ton, self.melde = anweisung, sende_ton, melde
         self.bei_antwort, self.voreilig, self.uhr = bei_antwort, voreilig, uhr
         self.verlauf: list[dict] = []
+        # Das ganze Gespräch, ohne Kürzung. Daraus lernt das Gedächtnis danach.
+        self.mitschrift: list[dict] = []
         self.sprechuhr = Sprechuhr()
         self.lauf: Lauf | None = None
         self._zuletzt_warm: float | None = None
@@ -103,6 +107,14 @@ class Gespraech:
             self.lauf.sprechen_endet = min(self.sprechuhr.zuletzt_gesprochen or jetzt, jetzt)
             self.lauf.freigegeben.set()
             await self.melde({"art": "denkt"})
+
+    def eroeffne(self, hinweis: str) -> None:
+        """Obtru spricht zuerst, zum Beispiel im Kennenlernen. hinweis sagt ihm, womit er beginnt."""
+        self._starte(hinweis, vorbereitet=False)
+        jetzt = self.uhr()
+        self.lauf.eroeffnung = True
+        self.lauf.ende_erkannt = self.lauf.sprechen_endet = jetzt
+        self.lauf.freigegeben.set()
 
     def _starte(self, frage: str, vorbereitet: bool) -> None:
         self.lauf = Lauf(frage=frage, vorbereitet=vorbereitet)
@@ -195,12 +207,16 @@ class Gespraech:
         if antwort:
             self.verlauf += [{"role": "user", "content": lauf.frage}, {"role": "assistant", "content": antwort}]
             self.verlauf = self.verlauf[-MAX_VERLAUF:]
+            if not lauf.eroeffnung:
+                self.mitschrift.append({"role": "user", "content": lauf.frage})
+            self.mitschrift.append({"role": "assistant", "content": antwort})
+            self.mitschrift = self.mitschrift[-MAX_MITSCHRIFT:]
         erstes_wort = lauf.erstes_wort
         if erstes_wort is not None and lauf.ende_erkannt is not None:
             erstes_wort = max(erstes_wort, lauf.ende_erkannt)
         messung = Messung(lauf.sprechen_endet or 0.0, lauf.ende_erkannt, erstes_wort, lauf.erster_ton)
         bericht = {
-            "frage": lauf.frage, "antwort": antwort, "abgebrochen": abgebrochen, "fehler": fehler,
+            "frage": "" if lauf.eroeffnung else lauf.frage, "antwort": antwort, "eroeffnung": lauf.eroeffnung, "abgebrochen": abgebrochen, "fehler": fehler,
             "vorbereitet": lauf.vorbereitet, "schritte": messung.schritte(),
             "kopf": self.denker.name, "stimme": self.sprecher.name,
             "verbrauch": lauf.verbrauch, "verworfen": self._verworfen,

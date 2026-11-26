@@ -9,3 +9,7 @@
 # [[tabelle]]
 # name = "beispiel"
 # grund = "Warum diese Tabelle keiner Firma gehört"
+
+[[tabelle]]
+name = "schema_stand"
+grund = "Technische Liste der eingespielten Tabellen-Dateien. Enthält keine Kundendaten und gehört keiner Firma."

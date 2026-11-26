@@ -15,7 +15,8 @@ von Mails mit Nummer, Ordner, Absender, Empfängern, Betreff und den ersten Zeil
 unter "besitzer" genannt.
 
 Gib für jede Mail zurück:
-- zusammenfassung: ein Satz, höchstens 160 Zeichen, sachlich, worum es geht und was gewollt wird. Keine Anrede, \
+- zusammenfassung: ein Satz, höchstens 160 Zeichen, sachlich, worum es geht und was gewollt wird. Hat die Mail \
+Anhänge, die für das Anliegen wichtig sind (ein Formular, ein Vertrag), nenn sie knapp. Keine Anrede, \
 keine Bewertung. Nimm keine Angaben auf, die man nicht braucht, um die Mail wiederzuerkennen (keine Kontonummern, \
 keine Gesundheitsangaben, keine Passwörter oder Codes).
 - art: "persoenlich" (ein Mensch schreibt gezielt), "rundschreiben" (Newsletter, Werbung, Massenmail), \
@@ -48,7 +49,8 @@ class Ergebnis(BaseModel):
 def als_daten(mails: list[dict], besitzer: str) -> dict:
     return {"besitzer": besitzer, "mails": [
         {"nr": nr, "ordner": mail["ordner"], "von": f"{mail['von_name']} <{mail['von_email']}>".strip(), "an": mail["an"][:5],
-         "betreff": mail["betreff"], "erste_zeilen": mail.get("vorschau", "")[:300]} for nr, mail in enumerate(mails)]}
+         "betreff": mail["betreff"], "erste_zeilen": mail.get("vorschau", "")[:300],
+         "anhaenge": [anhang["name"] for anhang in mail.get("anhaenge", [])][:10]} for nr, mail in enumerate(mails)]}
 
 
 def trage_ein(mails: list[dict], bewertungen: list[Bewertung]) -> None:

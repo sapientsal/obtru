@@ -4,6 +4,7 @@ Gesendet wird nur, was ein Mensch in Obtru freigegeben hat. Das prüfen die Frei
 nie ein Befehl; darum kümmern sich die Module, die damit arbeiten.
 """
 
+import base64
 import html
 import os
 import time
@@ -18,7 +19,8 @@ GRAPH = "https://graph.microsoft.com/v1.0"
 RECHTE = "offline_access User.Read Mail.Read Mail.Send Calendars.Read"
 ORDNER = {"eingang": ("inbox", "receivedDateTime"), "gesendet": ("sentitems", "sentDateTime")}
 ZEITZONE = "Europe/Berlin"
-MAIL_FELDER = "id,conversationId,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,isRead"
+MAIL_FELDER = "id,conversationId,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,isRead,hasAttachments"
+ANHANG_HOECHSTENS_BYTES = 3 * 1024 * 1024        # mehr geht nicht in einem Zug mit einer Antwort mit
 TERMIN_FELDER = "id,subject,start,end,location,isAllDay,attendees,isOnlineMeeting,isCancelled,organizer"
 
 
@@ -100,19 +102,24 @@ def als_html(text: str) -> str:
     return html.escape(text).replace("\n", "<br>")
 
 
-async def antworte(zugang: str, fremd_id: str, an: list[str], text: str) -> None:
+async def antworte(zugang: str, fremd_id: str, an: list[str], text: str, dateien: list[dict] | None = None) -> None:
     """Antwortet auf eine Mail im selben Verlauf. Die ursprüngliche Mail wird darunter zitiert.
 
     Die Empfänger werden ausdrücklich gesetzt, damit eine Antwort auf eine eigene gesendete Mail
     (Nachfassen) an die damaligen Empfänger geht und nicht an einen selbst.
     """
-    await _schicke(zugang, f"/me/messages/{fremd_id}/reply", {"message": {"toRecipients": _empfaenger(an)}, "comment": als_html(text)})
+    nachricht: dict = {"toRecipients": _empfaenger(an)}
+    if dateien:
+        nachricht["attachments"] = _dateien(dateien)
+    await _schicke(zugang, f"/me/messages/{fremd_id}/reply", {"message": nachricht, "comment": als_html(text)})
 
 
-async def sende_neu(zugang: str, an: list[str], betreff: str, text: str) -> None:
+async def sende_neu(zugang: str, an: list[str], betreff: str, text: str, dateien: list[dict] | None = None) -> None:
     """Sendet eine neue Mail. Sie liegt danach im Ordner „Gesendet“."""
-    await _schicke(zugang, "/me/sendMail", {"saveToSentItems": True, "message": {
-        "subject": betreff, "body": {"contentType": "Text", "content": text}, "toRecipients": _empfaenger(an)}})
+    nachricht = {"subject": betreff, "body": {"contentType": "Text", "content": text}, "toRecipients": _empfaenger(an)}
+    if dateien:
+        nachricht["attachments"] = _dateien(dateien)
+    await _schicke(zugang, "/me/sendMail", {"saveToSentItems": True, "message": nachricht})
 
 
 async def profil(zugang: str) -> dict:
@@ -132,6 +139,7 @@ def deute_mail(roh: dict, ordner: str) -> dict:
         "von_name": von_name, "von_email": von_email, "an": [email for _, email in map(_adresse, roh.get("toRecipients") or []) if email],
         "zeit": roh.get("sentDateTime" if ordner == "gesendet" else "receivedDateTime") or roh.get("receivedDateTime"),
         "vorschau": " ".join((roh.get("bodyPreview") or "").split()), "gelesen": bool(roh.get("isRead", True)),
+        "hat_anhaenge": bool(roh.get("hasAttachments")),
     }
 
 
@@ -152,6 +160,33 @@ async def mail_text(zugang: str, fremd_id: str, hoechstens_zeichen: int = 6000) 
     """Der Text einer Mail, frisch von Microsoft. Wird bei uns nicht gespeichert."""
     daten = await _hole(zugang, f"/me/messages/{fremd_id}", {"$select": "body"}, {"Prefer": 'outlook.body-content-type="text"'})
     return ((daten.get("body") or {}).get("content") or "").strip()[:hoechstens_zeichen]
+
+
+def deute_anhang(roh: dict) -> dict | None:
+    """Nur echte Datei-Anhänge. Eingebettete Bilder (Logos in der Signatur) und angehängte Mails fallen weg."""
+    if roh.get("isInline") or roh.get("@odata.type", "#microsoft.graph.fileAttachment") != "#microsoft.graph.fileAttachment":
+        return None
+    return {"fremd_id": roh["id"], "name": (roh.get("name") or "Anhang").strip()[:200], "typ": (roh.get("contentType") or "").lower(),
+            "groesse": int(roh.get("size") or 0)}
+
+
+async def anhaenge(zugang: str, fremd_id: str) -> list[dict]:
+    """Name, Art und Größe der Anhänge einer Mail, ohne Inhalt."""
+    daten = await _hole(zugang, f"/me/messages/{fremd_id}/attachments", {"$select": "id,name,contentType,size,isInline"})
+    return [anhang for anhang in map(deute_anhang, daten.get("value", [])) if anhang]
+
+
+async def anhang_inhalt(zugang: str, fremd_id: str, anhang_id: str) -> bytes:
+    """Der Inhalt eines Anhangs, frisch von Microsoft. Wird bei uns nicht dauerhaft gespeichert."""
+    daten = await _hole(zugang, f"/me/messages/{fremd_id}/attachments/{anhang_id}")
+    if not daten.get("contentBytes"):
+        raise AnbieterFehler("Microsoft: Dieser Anhang hat keinen lesbaren Inhalt")
+    return base64.b64decode(daten["contentBytes"])
+
+
+def _dateien(anhaenge_: list[dict]) -> list[dict]:
+    return [{"@odata.type": "#microsoft.graph.fileAttachment", "name": a["name"], "contentType": a["typ"],
+             "contentBytes": base64.b64encode(a["daten"]).decode()} for a in anhaenge_]
 
 
 def deute_termin(roh: dict) -> dict:

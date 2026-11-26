@@ -16,6 +16,7 @@ HOECHSTENS_JE_ORDNER = 300
 ORT = ZoneInfo("Europe/Berlin")
 
 _laeuft: set = set()
+_nachgetragen: set = set()       # Konten, bei denen die Anhänge älterer Mails schon nachgetragen sind
 
 
 async def rufe_ab(konto: dict) -> dict | None:
@@ -45,6 +46,8 @@ async def _hole(konto: dict, zugang: str) -> dict:
         gefunden += await anbieter.microsoft.mails(zugang, ordner, seit_text, HOECHSTENS_JE_ORDNER)
     schon_da = await asyncio.to_thread(ablage.bekannte, konto, [mail["fremd_id"] for mail in gefunden])
     neue = [mail for mail in gefunden if mail["fremd_id"] not in schon_da and mail["zeit"]]
+    for mail in neue:                              # nur Name, Art und Größe der Anhänge, nicht der Inhalt
+        mail["anhaenge"] = await anbieter.microsoft.anhaenge(zugang, mail["fremd_id"]) if mail.get("hat_anhaenge") else []
     eigene = (await asyncio.to_thread(anbindungen.verbindungen, konto)).get(ADAPTER, {})
     verbrauch = await bewerten.bewerte(neue, eigene.get("email") or eigene.get("name") or "") if neue else []
     gespeichert = await asyncio.to_thread(ablage.speichere_mails, konto, neue)
@@ -54,12 +57,23 @@ async def _hole(konto: dict, zugang: str) -> dict:
                                                (heute + timedelta(days=TERMINE_VORAUS_TAGE)).strftime("%Y-%m-%dT%H:%M:%S"))
     await asyncio.to_thread(ablage.ersetze_termine, konto, termine)
     await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, len(termine))
+    if konto["id"] not in _nachgetragen:
+        await _trage_anhaenge_nach(konto, zugang)
     try:
         await nachfassen.pruefe(konto)                # neue Antworten erledigen Vorgänge, fällige werden nachgefasst
     except Exception as fehler:
         await asyncio.to_thread(protokolliere, konto["firma_id"], "post", "nachfassen", konto["id"], "fehler", None, 0,
                                 {"fehler": str(fehler)[:300]})
     return {"mails": gespeichert, "termine": len(termine)}
+
+
+async def _trage_anhaenge_nach(konto: dict, zugang: str) -> None:
+    """Einmal je Konto: Mails, die vor dem Erkennen von Anhängen gespeichert wurden, bekommen ihre Anhänge nachgetragen."""
+    seit = (datetime.now(UTC) - timedelta(days=ERSTER_RUECKBLICK_TAGE)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    mit_anhang = [mail["fremd_id"] for mail in await anbieter.microsoft.mails(zugang, "eingang", seit, HOECHSTENS_JE_ORDNER) if mail.get("hat_anhaenge")]
+    for fremd_id in await asyncio.to_thread(ablage.ohne_anhang_angaben, konto, mit_anhang):
+        await asyncio.to_thread(ablage.setze_anhaenge, konto, fremd_id, await anbieter.microsoft.anhaenge(zugang, fremd_id))
+    _nachgetragen.add(konto["id"])
 
 
 def _halte_fest(konto: dict, verbrauch: list[dict], mails: int, termine: int) -> None:

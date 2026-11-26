@@ -8,7 +8,9 @@ def test_daten_enthalten_nur_kopf_und_erste_zeilen():
     daten = bewerten.als_daten([mail("m1", vorschau="x" * 500)], "salem@unfold.test")
     eintrag = daten["mails"][0]
     assert daten["besitzer"] == "salem@unfold.test" and eintrag["nr"] == 0 and eintrag["von"] == "Herr Brandt <brandt@wobcom.test>"
-    assert len(eintrag["erste_zeilen"]) == 300 and "fremd_id" not in eintrag
+    assert len(eintrag["erste_zeilen"]) == 300 and "fremd_id" not in eintrag and eintrag["anhaenge"] == []
+    mit = bewerten.als_daten([mail("m2", anhaenge=[{"name": "Vertrag.pdf"}])], "x")["mails"][0]
+    assert mit["anhaenge"] == ["Vertrag.pdf"]
 
 
 def test_eintragen_ist_vorsichtig():

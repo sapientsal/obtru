@@ -19,7 +19,8 @@ def _termin(termin: dict) -> dict:
 
 def _mail(mail: dict, gegenueber: str) -> dict:
     return {"id": str(mail["id"]), gegenueber: (mail["von_name"] or mail["von_email"]) if gegenueber == "von" else ", ".join(mail["an"][:3]),
-            "betreff": mail["betreff"], "worum": mail["zusammenfassung"], "am": mail["zeit"].astimezone(ORT).date().isoformat()}
+            "betreff": mail["betreff"], "worum": mail["zusammenfassung"], "am": mail["zeit"].astimezone(ORT).date().isoformat(),
+            "anhaenge": [{"name": a["name"], "typ": a["typ"], "groesse": a["groesse"]} for a in mail.get("anhaenge") or []]}
 
 
 def fuer(konto: dict, tage: int = 7) -> dict:

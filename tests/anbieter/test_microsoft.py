@@ -69,3 +69,36 @@ async def test_antworten_und_neu_senden_schicken_das_richtige(monkeypatch):
     assert daten1["message"]["toRecipients"] == [{"emailAddress": {"address": "brandt@wobcom.test"}}]
     assert pfad2 == "/me/sendMail" and daten2["saveToSentItems"] is True
     assert daten2["message"]["subject"] == "Preisliste" and daten2["message"]["body"] == {"contentType": "Text", "content": "Hallo Tim"}
+
+
+def test_anhaenge_werden_gedeutet_und_eingebettetes_faellt_weg():
+    datei = {"@odata.type": "#microsoft.graph.fileAttachment", "id": "a1", "name": " Einwilligung.pdf ", "contentType": "Application/PDF", "size": 57000}
+    assert microsoft.deute_anhang(datei) == {"fremd_id": "a1", "name": "Einwilligung.pdf", "typ": "application/pdf", "groesse": 57000}
+    assert microsoft.deute_anhang({**datei, "isInline": True}) is None
+    assert microsoft.deute_anhang({**datei, "@odata.type": "#microsoft.graph.itemAttachment"}) is None
+    assert microsoft.deute_mail({"id": "m1", "hasAttachments": True}, "eingang")["hat_anhaenge"] is True
+
+
+async def test_anhaenge_holen_und_mitschicken(monkeypatch):
+    import base64
+    gesendet, geholt = [], []
+
+    async def hole(zugang, pfad, werte=None, kopf=None):
+        geholt.append(pfad)
+        if pfad.endswith("/attachments"):
+            return {"value": [{"id": "a1", "name": "x.pdf", "contentType": "application/pdf", "size": 3}, {"id": "a2", "name": "logo.png", "isInline": True}]}
+        return {"contentBytes": base64.b64encode(b"PDF").decode()}
+
+    async def schicke(zugang, pfad, daten):
+        gesendet.append((pfad, daten))
+
+    monkeypatch.setattr(microsoft, "_hole", hole)
+    monkeypatch.setattr(microsoft, "_schicke", schicke)
+    assert [a["name"] for a in await microsoft.anhaenge("zu", "m1")] == ["x.pdf"]
+    assert await microsoft.anhang_inhalt("zu", "m1", "a1") == b"PDF" and geholt[-1] == "/me/messages/m1/attachments/a1"
+    datei = [{"name": "Einwilligung.pdf", "typ": "application/pdf", "daten": b"%PDF"}]
+    await microsoft.antworte("zu", "m1", ["a@b.de"], "Anbei.", datei)
+    await microsoft.sende_neu("zu", ["a@b.de"], "Betreff", "Text", datei)
+    anhang = gesendet[0][1]["message"]["attachments"][0]
+    assert anhang == {"@odata.type": "#microsoft.graph.fileAttachment", "name": "Einwilligung.pdf", "contentType": "application/pdf", "contentBytes": "JVBERg=="}
+    assert gesendet[1][1]["message"]["attachments"][0]["name"] == "Einwilligung.pdf"

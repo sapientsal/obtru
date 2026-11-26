@@ -20,6 +20,22 @@ def bekannte(konto: dict, fremd_ids: list[str]) -> set[str]:
             "SELECT fremd_id FROM post_mails WHERE konto_id = %s AND fremd_id = ANY(%s)", (konto["id"], fremd_ids)).fetchall()}
 
 
+def ohne_anhang_angaben(konto: dict, fremd_ids: list[str]) -> list[str]:
+    """Von diesen gespeicherten Mails die, bei denen noch keine Anhänge eingetragen sind."""
+    if not fremd_ids:
+        return []
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return [zeile["fremd_id"] for zeile in verbindung.execute(
+            "SELECT fremd_id FROM post_mails WHERE konto_id = %s AND fremd_id = ANY(%s) AND anhaenge = '[]'::jsonb",
+            (konto["id"], fremd_ids)).fetchall()]
+
+
+def setze_anhaenge(konto: dict, fremd_id: str, anhaenge: list[dict]) -> None:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE post_mails SET anhaenge = %s WHERE konto_id = %s AND fremd_id = %s",
+                           (Jsonb(anhaenge[:20]), konto["id"], fremd_id))
+
+
 def neueste_zeit(konto: dict) -> datetime | None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute("SELECT max(zeit) AS zeit FROM post_mails WHERE konto_id = %s", (konto["id"],)).fetchone()["zeit"]
@@ -32,12 +48,12 @@ def speichere_mails(konto: dict, mails: list[dict]) -> int:
         for mail in mails:
             neu += verbindung.execute(
                 "INSERT INTO post_mails (firma_id, konto_id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, "
-                "zusammenfassung, art, antwort_offen) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "zusammenfassung, art, antwort_offen, anhaenge) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (konto_id, fremd_id) DO NOTHING RETURNING id",
                 (konto["firma_id"], konto["id"], mail["fremd_id"], mail["ordner"], mail["faden"], mail["betreff"][:300],
                  mail["von_name"][:120], mail["von_email"][:200], Jsonb(mail["an"][:20]), mail["zeit"],
                  mail.get("zusammenfassung", "")[:300], mail.get("art") if mail.get("art") in ARTEN else "unklar",
-                 bool(mail.get("antwort_offen")))).fetchone() is not None
+                 bool(mail.get("antwort_offen")), Jsonb(mail.get("anhaenge", [])[:20]))).fetchone() is not None
         verbindung.execute("DELETE FROM post_mails WHERE konto_id = %s AND zeit < now() - make_interval(days => %s)",
                            (konto["id"], BEHALTE_TAGE))
     return neu
@@ -65,7 +81,7 @@ def termine(konto: dict, von: date, tage: int = 1) -> list[dict]:
 
 
 _OFFEN = (
-    "SELECT m.id, m.faden, m.betreff, m.von_name, m.von_email, m.an, m.zeit, m.zusammenfassung FROM post_mails m "
+    "SELECT m.id, m.faden, m.betreff, m.von_name, m.von_email, m.an, m.zeit, m.zusammenfassung, m.anhaenge FROM post_mails m "
     "WHERE m.konto_id = %(ich)s AND m.ordner = %(ordner)s AND m.antwort_offen AND m.zeit < now() - make_interval(days => %(ab)s) "
     # Erledigt ist es, sobald im selben Faden später etwas in die andere Richtung ging.
     "AND NOT EXISTS (SELECT 1 FROM post_mails a WHERE a.konto_id = m.konto_id AND a.faden = m.faden AND m.faden <> '' "

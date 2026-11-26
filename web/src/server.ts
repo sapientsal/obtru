@@ -65,6 +65,26 @@ export async function frage<T>(pfad: string, optionen: Optionen = {}): Promise<T
   return inhalt as T;
 }
 
+/** Schickt rohe Daten (Ton) an den Server. */
+export async function sendeBytes<T>(pfad: string, daten: ArrayBuffer, schluessel: string): Promise<T> {
+  const antwort = await fetch(`${SERVER_ADRESSE}${pfad}`, {
+    method: "PUT", body: daten,
+    headers: { "Content-Type": "application/octet-stream", Authorization: `Bearer ${schluessel}` },
+  }).catch(() => {
+    throw new ServerFehler(0, "Der Server ist nicht erreichbar");
+  });
+  const inhalt = await antwort.json().catch(() => ({}));
+  if (!antwort.ok) throw new ServerFehler(antwort.status, typeof inhalt?.detail === "string" ? inhalt.detail : "Das hat nicht geklappt");
+  return inhalt as T;
+}
+
+/** Holt rohe Daten (Ton) vom Server. */
+export async function holeBytes(pfad: string, schluessel: string): Promise<ArrayBuffer> {
+  const antwort = await fetch(`${SERVER_ADRESSE}${pfad}`, { headers: { Authorization: `Bearer ${schluessel}` } });
+  if (!antwort.ok) throw new ServerFehler(antwort.status, "Die Aufnahme ließ sich nicht laden");
+  return antwort.arrayBuffer();
+}
+
 /** Fragt das Lebenszeichen des Servers ab. */
 export async function pruefeServer(holen: typeof fetch = fetch): Promise<ServerStatus> {
   try {

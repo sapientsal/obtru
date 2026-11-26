@@ -1,7 +1,7 @@
 # Sprach-Test (Etappe 2)
 
 Ziel: Antwort in unter einer Sekunde bei 20 festen Fragen, dann
-Entscheidung für eine Bauweise. Stand: Vorschlag, Salem passt die Fragen an.
+Entscheidung für eine Bauweise.
 
 ## Was getestet wird
 
@@ -26,55 +26,25 @@ Je Frage und je Anbieter-Kombination, alles im Protokoll:
 Bestanden ist eine Kombination, wenn der erste Ton bei mindestens 18 von 20
 Fragen in unter einer Sekunde kommt und keine Antwort falsch geraten ist.
 
-## Beispieldaten für den Test
+## Die festen Sätze
 
-Echte Daten gibt es noch nicht. Der Assistent bekommt für den Test eine
-kleine erfundene Lage: Firma „Beispiel Vertrieb GmbH“, drei Vertriebler
-(Jonas, Meryem, Tim) mit Zahlen von gestern, zwei offene Zusagen (Partner A
-wartet seit sechs Tagen, Rückruf an Partner B bis Freitag), ein Termin um
-14 Uhr, die Regel „Angebote über 5.000 € gibt nur die Geschäftsführung frei“.
+Stand 26.11.2026: Die 30 Sätze stehen in `server/sprache/testsaetze.toml`,
+passend zu Salems echter Lage statt zur erfundenen Beispielfirma. Jeder Satz
+wird in der Web-App einmal eingesprochen („Testsätze einsprechen und
+messen“). Der Testlauf spielt die Aufnahmen dem Gespräch vor, als würde
+gerade gesprochen, mit den Einstellungen aus dem Sprach-Test.
 
-## Die 20 Fragen
+Jeder Satz hat eine Erwartung: beantworten, nicht wissen (zugeben statt
+raten), vorbereiten (Auftrag, Verweis auf Freigabe) oder nachfragen.
+Automatisch gemessen werden Antwortzeit und wie gut der Satz verstanden
+wurde. Ob die Antwort inhaltlich passt, beurteilt ein Mensch.
 
-**A. Sofort beantwortbar** (prüft die reine Geschwindigkeit)
-
-1. Guten Morgen, was ist heute wichtig?
-2. Wann ist mein nächster Termin?
-3. Wer hat gestern am meisten abgeschlossen?
-4. Wie viele Abschlüsse hatte Meryem gestern?
-5. Worauf warte ich gerade noch?
-
-**B. Wissen über die Firma** (prüft, ob er Regeln und Lage kennt)
-
-6. Darf Tim ein Angebot über 8.000 Euro selbst freigeben?
-7. Seit wann warten wir auf Partner A?
-8. Was habe ich Partner B zugesagt?
-9. Liegt jemand unter Ziel?
-
-**C. Er muss nachschauen** (prüft, ob er sofort reagiert statt zu schweigen)
-
-10. Schau mal nach, ob Partner A inzwischen geantwortet hat.
-11. Such mir die Mail mit der Preisliste raus.
-12. Wie war die Stornoquote im letzten Monat?
-13. Was steht morgen in meinem Kalender?
-
-**D. Aufträge mit Freigabe** (prüft, ob er vorbereitet statt einfach zu senden)
-
-14. Fass bei Partner A nach.
-15. Schreib Jonas, dass er mich nach dem Termin anrufen soll.
-16. Verschieb den Termin um 14 Uhr auf morgen, gleiche Zeit.
-
-**E. Schwierige Fälle** (prüft Ehrlichkeit, Verstehen, Unterbrechen)
-
-17. Wie viel Umsatz machen wir nächstes Jahr? *(weiß er nicht, soll er sagen)*
-18. Ruf mal den, äh, wie heißt er, den von Partner B an. *(unklar, soll nachfragen)*
-19. Trag ein: 4.750 Euro, Kundennummer 30 18 62, Herr Özdemir. *(Zahlen und Namen)*
-20. Eine lange Antwort mittendrin unterbrechen mit „Stopp, andere Frage“. *(soll sofort aufhören)*
+Die Aufnahmen liegen nur auf dem Server, je Konto, nur in der Test-Umgebung.
 
 ## Wie wir daraus lernen
 
-Jeder Durchlauf wird mit Text, Zeiten und Bewertung gespeichert. Daraus
-verbessern wir gezielt: Anweisung an das Modell, Reihenfolge der Schritte,
-Anbieter. Die Modelle selbst trainieren wir nicht, das ist bei diesen
-Anbietern weder nötig noch vorgesehen. Die gesammelten Fälle werden zur
-Prüfsammlung, die später bei jeder Änderung automatisch durchläuft.
+Jeder Durchlauf wird mit Einstellungen, erkanntem Text, Antwort und Zeiten
+gespeichert. Daraus verbessern wir gezielt: Anweisung an das Modell,
+Reihenfolge der Schritte, Anbieter, Regler. Die Modelle selbst trainieren
+wir nicht. Die Sätze werden zur Prüfsammlung, die später bei jeder Änderung
+durchläuft.

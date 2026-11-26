@@ -84,8 +84,11 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter, mon
     from server.gedaechtnis import ablage
     from server.gedaechtnis import tuer as gedaechtnis
 
-    gelernt = []
+    from server.aufgaben import tuer as aufgaben
+
+    gelernt, gesucht = [], []
     monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append((gespraech, herkunft)))
+    monkeypatch.setattr(aufgaben, "starte_erkennen", lambda konto, gespraech: gesucht.append(gespraech))
     ablage.lege_an(konten.finde_fuer_anmeldung("inhaber@nord.test"), "ich", "person", "Du wartest auf WOBCOM.", "gesagt")
     with web.websocket_connect("/sprache/gespraech") as leitung:
         leitung.send_json({"schluessel": schluessel, "kopf": "claude", "stimme": "s1", "voreilig": False,
@@ -111,6 +114,8 @@ def test_ganzes_gespraech_mit_protokoll_und_verbrauch(web, falsche_anbieter, mon
     warte_bis(lambda: gelernt)
     assert gelernt == [([{"role": "user", "content": "Worauf warte ich?"},
                          {"role": "assistant", "content": "Guten Morgen. Heute ist viel los."}], None)]
+    warte_bis(lambda: gesucht)
+    assert gesucht == [gelernt[0][0]]              # dasselbe Gespräch geht auch an die Aufgaben-Suche
 
     eintraege = web.get("/protokoll", headers={"Authorization": f"Bearer {schluessel}"}).json()
     eintrag = next(e for e in eintraege if e["aktion"] == "antwort")

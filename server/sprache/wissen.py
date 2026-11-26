@@ -4,13 +4,15 @@ Der frühere Freitext („Lage“) wird einmalig ins Gedächtnis übernommen. Bi
 das geschehen ist, zählt er als Wissen mit.
 """
 
+from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.sprache import lage
 
 
 def fuer(konto: dict) -> str:
     """Alles, was Obtru in diesem Gespräch über die Person und die Firma weiß."""
-    teile = [gedaechtnis.als_text(konto), lage.lies(konto).strip()]
+    offen = aufgaben.als_text(konto)
+    teile = [gedaechtnis.als_text(konto), lage.lies(konto).strip(), f"Offene Aufgaben der Person:\n{offen}" if offen else ""]
     return "\n\n".join(teil for teil in teile if teil)
 
 

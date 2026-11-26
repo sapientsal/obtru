@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server.app import app
-from server.aufgaben import ablage
+from server.aufgaben import ablage, probe
 
 
 @pytest.fixture
@@ -65,3 +65,16 @@ def test_vorschlag_entscheiden(web, personen):
     weg = ablage.lege_an(personen["nord_inhaber"], "Doch nicht", herkunft="nebenbei", vorschlag=True)
     assert web.post(f"/aufgaben/{weg}/entscheiden", json={"ja": False}, headers=chef).json() == {"status": "verworfen"}
     assert len(web.get("/aufgaben", headers=chef).json()["aufgaben"]) == 1
+
+
+def test_probe_nur_in_der_test_umgebung(web, monkeypatch):
+    async def pruefe_alle():
+        return {"bestanden": 14, "anzahl": 14, "faelle": []}
+
+    monkeypatch.setattr(probe, "pruefe_alle", pruefe_alle)
+    ich = kopf(web, "inhaber@nord.test")
+    monkeypatch.delenv("DEMO_ANMELDUNG", raising=False)
+    assert web.post("/aufgaben/probe", headers=ich).status_code == 403
+    monkeypatch.setenv("DEMO_ANMELDUNG", "1")
+    assert web.post("/aufgaben/probe", headers=ich).json()["bestanden"] == 14
+    assert web.get("/aufgaben", headers=ich).json()["sortiert"] is False

@@ -16,6 +16,7 @@ from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
     aktuelles_konto, berechne_kosten, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere,
 )
+from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.sprache import anweisung, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
@@ -161,6 +162,7 @@ async def gespraech(leitung: WebSocket) -> None:
         # Zuerst das Lernen anstoßen: Der Arbeitskopf sortiert im Hintergrund, was dauerhaft wichtig war.
         # Das steht vorn, damit es auch dann geschieht, wenn das Aufräumen danach unterbrochen wird.
         gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
+        aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
         await zuhoerer.schliesse()
         aufgabe.cancel()
         try:

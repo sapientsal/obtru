@@ -12,6 +12,14 @@ def test_wissen_ist_gedaechtnis_plus_alter_freitext(personen):
     assert "- Du schreibst per Du." in text and text.endswith("Ich warte auf den Vertrag.")
 
 
+def test_offene_aufgaben_gehoeren_zum_wissen(personen):
+    from server.aufgaben import ablage as aufgaben
+
+    wer = personen["nord_inhaber"]
+    aufgaben.lege_an(wer, "Steuerberater anrufen")
+    assert wissen.fuer(wer) == "Offene Aufgaben der Person:\n- Steuerberater anrufen"
+
+
 def test_alter_freitext_wird_einmal_uebernommen_und_dann_entfernt(personen, monkeypatch):
     wer, gelernt = personen["nord_inhaber"], []
     monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append((gespraech, herkunft)))

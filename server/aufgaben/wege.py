@@ -6,8 +6,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.aufgaben import ablage
-from server.kern.tuer import aktuelles_konto, protokolliere
+from server.aufgaben import ablage, hintergrund, probe
+from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
 
 router = APIRouter(prefix="/aufgaben")
 FELDER = ("id", "titel", "art", "status", "herkunft", "faellig_am", "erledigt_am", "erstellt_am")
@@ -50,6 +50,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         "aufgaben": [_zeige(aufgabe, konto) for aufgabe in ablage.liste(konto)],
         "personen": ablage.personen(konto),
         "heute": ablage.heute(),
+        "sortiert": hintergrund.sortiert(konto["id"]),
     }
 
 
@@ -100,3 +101,11 @@ def entscheiden(aufgabe_id: UUID, eingabe: Entscheidung, konto: dict = Depends(a
         raise HTTPException(404, "Diesen Vorschlag gibt es nicht, oder er gehört nicht dir")
     _merke(konto, "vorschlag_angenommen" if eingabe.ja else "vorschlag_abgelehnt", aufgabe_id, titel=vorschlag["titel"][:120])
     return {"status": "offen" if eingabe.ja else "verworfen"}
+
+
+@router.post("/probe")
+async def probe_laufen_lassen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Prüft an Beispielgesprächen, ob das Erkennen richtig sortiert. Nur in der Test-Umgebung."""
+    if not demo_anmeldung():
+        raise HTTPException(403, "Die Probe gibt es nur in der Test-Umgebung")
+    return await probe.pruefe_alle()

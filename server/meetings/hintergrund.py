@@ -7,16 +7,32 @@ from server.kern.tuer import protokolliere
 from server.meetings import ablage, sortieren
 
 _laufend: set[asyncio.Task] = set()
+_schritt: dict[UUID, str] = {}       # woran für ein Meeting gerade gearbeitet wird: "stimmen" oder "sortieren"
+
+
+def schritt(meeting_id: UUID) -> str | None:
+    """Der laufende Arbeitsschritt. None heißt: Für dieses Meeting arbeitet gerade niemand."""
+    return _schritt.get(meeting_id)
+
+
+def setze_schritt(meeting_id: UUID, wert: str | None) -> None:
+    if wert is None:
+        _schritt.pop(meeting_id, None)
+    else:
+        _schritt[meeting_id] = wert
 
 
 async def sortiere_sicher(konto: dict, meeting_id: UUID) -> None:
     """Sortiert und hält einen Fehler fest, statt ihn weiterzugeben."""
+    setze_schritt(meeting_id, "sortieren")
     try:
         await sortieren.sortiere(konto, meeting_id)
     except Exception as fehler:      # Der Fehler wird festgehalten, die Mitschrift bleibt erhalten.
         await asyncio.to_thread(ablage.setze_status, konto, meeting_id, "fehler", "wird_sortiert")
         await asyncio.to_thread(protokolliere, konto["firma_id"], "meetings", "sortiert", konto["id"],
                                 "fehler", None, 0, {"meeting": str(meeting_id), "fehler": str(fehler)[:300]})
+    finally:
+        setze_schritt(meeting_id, None)
 
 
 def starte(ablauf) -> asyncio.Task:
@@ -29,6 +45,7 @@ def starte(ablauf) -> asyncio.Task:
 
 def starte_sortieren(konto: dict, meeting_id: UUID) -> asyncio.Task:
     """Startet das Sortieren, ohne darauf zu warten."""
+    setze_schritt(meeting_id, "sortieren")       # gilt sofort, nicht erst wenn die Hintergrundarbeit anläuft
     return starte(sortiere_sicher(konto, meeting_id))
 
 

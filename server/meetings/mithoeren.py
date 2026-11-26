@@ -80,6 +80,7 @@ def _buche(konto: dict, meeting_id: UUID, minuten: float) -> None:
 
 async def werte_aus(konto: dict, meeting_id: UUID, aufnahme: Aufnahme) -> None:
     """Nach dem Meeting: Aufnahme am Stück auswerten, Ton löschen, dann sortieren."""
+    hintergrund.setze_schritt(meeting_id, "stimmen")
     try:
         stuecke = await anbieter.schreibe_datei_mit(aufnahme.pfad)
         if stuecke:
@@ -92,6 +93,7 @@ async def werte_aus(konto: dict, meeting_id: UUID, aufnahme: Aufnahme) -> None:
     meeting = await asyncio.to_thread(ablage.hole, konto, meeting_id)
     if meeting is not None and not meeting["mitschrift"]:
         await asyncio.to_thread(ablage.setze_ergebnis, konto, meeting_id, "Meeting ohne Sprache", [])
+        hintergrund.setze_schritt(meeting_id, None)
         return
     await hintergrund.sortiere_sicher(konto, meeting_id)
 
@@ -137,6 +139,7 @@ async def hoere_mit(konto: dict, empfange, melde) -> UUID | None:
         else:
             await asyncio.to_thread(ablage.beende_aufnahme, konto, meeting_id, als_mitschrift(fertige), round(aufnahme.sekunden))
             await asyncio.to_thread(_buche, konto, meeting_id, round(aufnahme.sekunden / 60, 2))
+            hintergrund.setze_schritt(meeting_id, "stimmen")
             hintergrund.starte(werte_aus(konto, meeting_id, aufnahme))
         await mitschreiber.beende()
         try:

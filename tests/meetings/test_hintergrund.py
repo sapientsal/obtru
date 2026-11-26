@@ -33,3 +33,21 @@ async def test_fehler_beim_sortieren_behaelt_die_mitschrift(personen, monkeypatc
     assert meeting["status"] == "fehler" and meeting["mitschrift"] == [{"wer": "x", "text": "y"}]
     eintrag = (await asyncio.to_thread(protokoll.lies, wer))[0]
     assert (eintrag["modul"], eintrag["ergebnis"]) == ("meetings", "fehler") and "nicht erreichbar" in eintrag["einzelheiten"]["fehler"]
+
+
+async def test_schritt_zeigt_woran_gearbeitet_wird(personen, monkeypatch):
+    wer, gesehen, weiter = personen["nord_inhaber"], [], asyncio.Event()
+
+    async def sortiere(konto, meeting_id):
+        gesehen.append(hintergrund.schritt(meeting_id))
+        await weiter.wait()
+
+    monkeypatch.setattr(sortieren, "sortiere", sortiere)
+    nummer = await asyncio.to_thread(ablage.lege_an, wer, "vor_ort", [{"wer": "x", "text": "y"}])
+    assert hintergrund.schritt(nummer) is None
+    aufgabe = hintergrund.starte_sortieren(wer, nummer)
+    assert hintergrund.schritt(nummer) == "sortieren"            # sofort, noch bevor die Arbeit anläuft
+    await asyncio.sleep(0.01)
+    weiter.set()
+    await aufgabe
+    assert gesehen == ["sortieren"] and hintergrund.schritt(nummer) is None

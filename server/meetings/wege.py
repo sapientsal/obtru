@@ -46,7 +46,8 @@ def _merke(konto: dict, aktion: str, meeting_id, **mehr) -> None:
 
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
-    return {"meetings": ablage.liste(konto), "personen": aufgaben.personen(konto), "heute": aufgaben.heute()}
+    meetings = [{**meeting, "schritt": hintergrund.schritt(meeting["id"])} for meeting in ablage.liste(konto)]
+    return {"meetings": meetings, "personen": aufgaben.personen(konto), "heute": aufgaben.heute()}
 
 
 @router.get("/{meeting_id}")
@@ -54,7 +55,8 @@ def ansehen(meeting_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
     meeting = ablage.hole(konto, meeting_id)
     if meeting is None:
         raise HTTPException(404, "Dieses Meeting gibt es nicht")
-    return {**meeting, "punkte": [_zeige_punkt(punkt, konto) for punkt in meeting["punkte"]]}
+    return {**meeting, "schritt": hintergrund.schritt(meeting_id),
+            "punkte": [_zeige_punkt(punkt, konto) for punkt in meeting["punkte"]]}
 
 
 @router.post("/nacherzaehlen", status_code=201)
@@ -98,8 +100,9 @@ def freigeben(meeting_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
 
 @router.post("/{meeting_id}/nochmal")
 async def nochmal(meeting_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Nach einem Fehler: die gespeicherte Mitschrift noch einmal sortieren."""
-    if not ablage.setze_status(konto, meeting_id, "wird_sortiert", nur_von="fehler"):
+    """Nach einem Fehler oder einem unterbrochenen Sortieren: die gespeicherte Mitschrift noch einmal sortieren."""
+    unterbrochen = hintergrund.schritt(meeting_id) is None and ablage.setze_status(konto, meeting_id, "wird_sortiert", nur_von="wird_sortiert")
+    if not unterbrochen and not ablage.setze_status(konto, meeting_id, "wird_sortiert", nur_von="fehler"):
         raise HTTPException(404, "Dieses Meeting gibt es nicht, oder es muss nicht neu sortiert werden")
     hintergrund.starte_sortieren(konto, meeting_id)
     return {"status": "wird_sortiert"}

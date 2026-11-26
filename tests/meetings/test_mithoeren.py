@@ -62,6 +62,7 @@ def aufbau(personen, monkeypatch):
 
     async def schreibe_datei_mit(pfad):
         teile["dateien"].append((pfad, os.path.getsize(pfad)))
+        teile["schritte"] = list(hintergrund._schritt.values())
         if teile["am_stueck"] is None:
             raise anbieter.AnbieterFehler("Deepgram 500")
         return teile["am_stueck"]
@@ -103,6 +104,7 @@ async def test_mithoeren_zeigt_live_und_wertet_danach_am_stueck_aus(aufbau, pers
     pfad, groesse = aufbau["dateien"][0]
     assert groesse == 3 * len(TON) + 44 and not os.path.exists(pfad)           # der Ton ist danach gelöscht
     assert aufbau["sortiert"] == [nummer]
+    assert aufbau["schritte"] == ["stimmen"]                                    # währenddessen sichtbar als Arbeitsschritt
     eintrag = next(e for e in await asyncio.to_thread(protokoll.lies, wer) if e["aktion"] == "mitgehoert")
     assert eintrag["einzelheiten"]["minuten"] == 0.05 and eintrag["kosten_mikro"] > 0
 

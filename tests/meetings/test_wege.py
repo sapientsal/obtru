@@ -65,7 +65,8 @@ def test_punkte_aendern_und_freigeben(web, personen):
 def test_nochmal_nach_fehler_und_probe(web, personen, monkeypatch):
     ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
     nummer = ablage.lege_an(chef, "vor_ort", [{"wer": "x", "text": "y"}])
-    assert web.post(f"/meetings/{nummer}/nochmal", headers=ich).status_code == 404
+    ablage.setze_status(chef, nummer, "bereit")
+    assert web.post(f"/meetings/{nummer}/nochmal", headers=ich).status_code == 404        # fertig sortiert: nichts zu wiederholen
     ablage.setze_status(chef, nummer, "fehler")
     assert web.post(f"/meetings/{nummer}/nochmal", headers=ich).json() == {"status": "wird_sortiert"}
     assert web.gestartet == [nummer]
@@ -101,3 +102,16 @@ def test_stimme_benennen_und_abgerissenes_meeting_abschliessen(web, personen):
     assert web.post(f"/meetings/{nummer}/abschliessen", headers=ich).json() == {"status": "wird_sortiert"}
     assert web.gestartet == [nummer]
     assert web.post(f"/meetings/{nummer}/abschliessen", headers=ich).status_code == 404
+
+
+def test_unterbrochenes_sortieren_laesst_sich_neu_starten(web, personen):
+    ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
+    nummer = ablage.lege_an(chef, "nacherzaehlt", [{"wer": "x", "text": "y"}])            # wird_sortiert, aber niemand arbeitet
+    stand = web.get("/meetings", headers=ich).json()["meetings"][0]
+    assert (stand["status"], stand["schritt"]) == ("wird_sortiert", None)
+    hintergrund.setze_schritt(nummer, "stimmen")
+    assert web.get(f"/meetings/{nummer}", headers=ich).json()["schritt"] == "stimmen"
+    assert web.post(f"/meetings/{nummer}/nochmal", headers=ich).status_code == 404        # es wird ja gerade gearbeitet
+    hintergrund.setze_schritt(nummer, None)
+    assert web.post(f"/meetings/{nummer}/nochmal", headers=ich).json() == {"status": "wird_sortiert"}
+    assert web.gestartet == [nummer]

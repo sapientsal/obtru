@@ -42,6 +42,9 @@ export const AKTIONEN: Record<string, string> = {
   meeting_freigegeben: "Meeting freigegeben",
   meeting_geloescht: "Meeting gelöscht",
   mitgehoert: "Meeting mitgehört",
+  mitgedacht: "Mitgedacht",
+  weggeraeumt: "Hinweis weggeräumt",
+  aufgefallen: "Täglicher Lauf",
   eingeschaltet: "Anbindung eingeschaltet",
   ausgeschaltet: "Anbindung ausgeschaltet",
 };

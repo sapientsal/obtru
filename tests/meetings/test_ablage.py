@@ -98,4 +98,5 @@ def test_wartet_text_nennt_bereite_meetings(personen):
     nummer = ablage.lege_an(chef, "vor_ort", [{"wer": "x", "text": "y"}])
     assert ablage.wartet_text(chef) == ""
     ablage.setze_ergebnis(chef, nummer, "Jour fixe", [{"art": "aufgabe", "text": "Liste schicken"}])
-    assert ablage.wartet_text(chef) == "- Meeting „Jour fixe“: Ergebnis prüfen und freigeben"
+    text = ablage.wartet_text(chef)
+    assert text.startswith("- Meeting „Jour fixe“ vom ") and text.endswith(": Ergebnis prüfen und freigeben")

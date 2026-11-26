@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
+import { Aufgefallen } from "./Aufgefallen";
 import type { AufgabenStand } from "./Aufgaben";
 import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
@@ -13,7 +14,7 @@ type Wissen = {
   vorschlaege: { id: string; text: string; von: string | null }[]; darf_entscheiden: boolean; lernt: boolean;
 };
 /** Nur Fragen, die Obtru aus Aufgaben, Gedächtnis und Meetings wirklich beantworten kann. */
-const SCHNELLFRAGEN = ["Was steht bei mir an?", "Wartet etwas auf mich?", "Was ist heute fällig?"];
+const SCHNELLFRAGEN = ["Was steht bei mir an?", "Wartet etwas auf mich?", "Was fällt dir auf?"];
 
 type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
@@ -83,6 +84,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
 
       <Arbeit gaenge={gaenge} />
+      <Aufgefallen schluessel={schluessel} besprechen={sprechen} />
 
       {wartet > 0 && (
         <section className="spalte eng">

@@ -120,3 +120,9 @@ button.schalter[aria-checked="true"] > span { transform: translateX(20px); backg
 .heutefuss .gold { flex-shrink: 0; }
 .leistenkern.arbeitet .ring { animation-duration: 2.5s; }
 .leistenkern.arbeitet .ring circle { stroke: var(--gold); }
+
+/* Was mir aufgefallen ist */
+.kopfzeile.niedrig { min-height: 0; }
+.kopfzeile.niedrig button { min-height: 44px; }
+.karte.hinweiskarte { border-color: #3a3320; background: #14120b; font-size: 14px; line-height: 1.45; }
+.hinweiskarte strong { font-size: 15px; font-weight: 600; color: var(--gold); }

@@ -37,7 +37,7 @@ def liste(konto: dict, hoechstens: int = 50) -> list[dict]:
 
 def wartet_text(konto: dict) -> str:
     """Für den Gesprächskopf: Meetings, deren Ergebnis auf die Freigabe dieses Kontos wartet."""
-    return "\n".join(f"- Meeting „{m['titel'] or 'ohne Titel'}“: Ergebnis prüfen und freigeben"
+    return "\n".join(f"- Meeting „{m['titel'] or 'ohne Titel'}“ vom {m['erstellt_am']:%d.%m.%Y}: Ergebnis prüfen und freigeben"
                      for m in liste(konto) if m["status"] == "bereit")
 
 

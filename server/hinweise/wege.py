@@ -10,7 +10,7 @@ from server.hinweise import ablage, erkennen, probe
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
 
 router = APIRouter(prefix="/hinweise")
-PAUSE_SEKUNDEN = 300
+PAUSE_SEKUNDEN = 60
 _zuletzt: dict[UUID, float] = {}
 
 
@@ -24,7 +24,7 @@ async def pruefen(konto: dict = Depends(aktuelles_konto)) -> dict:
     """Lässt Obtru jetzt neu hinschauen, statt auf den Lauf am nächsten Morgen zu warten."""
     jetzt = time.monotonic()
     if jetzt - _zuletzt.get(konto["id"], -PAUSE_SEKUNDEN) < PAUSE_SEKUNDEN:
-        raise HTTPException(429, "Ich habe gerade erst hingeschaut. Versuch es in ein paar Minuten noch einmal.")
+        raise HTTPException(429, "Ich habe gerade erst hingeschaut. Versuch es in einer Minute noch einmal.")
     if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
         raise HTTPException(402, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
     _zuletzt[konto["id"]] = jetzt

@@ -18,7 +18,7 @@ from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
-VERSION = "0.17.0"
+VERSION = "0.17.1"
 
 
 def erlaubte_herkunft() -> list[str]:

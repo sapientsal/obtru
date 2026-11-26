@@ -1,0 +1,51 @@
+import pytest
+
+from server.anbieter import microsoft
+from server.anbieter.form import AnbieterFehler
+
+
+def test_ohne_app_daten_nicht_eingerichtet(monkeypatch):
+    monkeypatch.delenv("MICROSOFT_CLIENT_ID", raising=False)
+    monkeypatch.delenv("MICROSOFT_CLIENT_SECRET", raising=False)
+    assert microsoft.eingerichtet() is False
+    with pytest.raises(AnbieterFehler, match="MICROSOFT_CLIENT_ID"):
+        microsoft.anmelde_adresse("https://server/rueckweg", "zustand")
+
+
+def test_anmelde_adresse_bittet_nur_um_leserechte(monkeypatch):
+    monkeypatch.setenv("MICROSOFT_CLIENT_ID", "app-123")
+    monkeypatch.setenv("MICROSOFT_CLIENT_SECRET", "geheim")
+    adresse = microsoft.anmelde_adresse("https://obtru-api.unfovia.com/anbindungen/outlook/rueckweg", "abc")
+    assert adresse.startswith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?")
+    assert "client_id=app-123" in adresse and "state=abc" in adresse and "geheim" not in adresse
+    assert "Mail.Read" in adresse and "Calendars.Read" in adresse and "offline_access" in adresse
+    assert "Send" not in adresse and "ReadWrite" not in adresse
+
+
+def test_marken_werden_gedeutet():
+    marken = microsoft.deute_marken({"access_token": "zu", "refresh_token": "er", "expires_in": 3600}, jetzt=1000.0)
+    assert marken == {"zugang": "zu", "erneuerung": "er", "laeuft_ab": 4600.0}
+    with pytest.raises(AnbieterFehler, match="abgelaufen"):
+        microsoft.deute_marken({"error": "invalid_grant", "error_description": "Die Anmeldung ist abgelaufen"})
+
+
+def test_mail_wird_gedeutet():
+    roh = {"id": "m1", "conversationId": "f1", "subject": " Vertrag ", "isRead": False, "receivedDateTime": "2026-11-20T09:00:00Z",
+           "sentDateTime": "2026-11-20T08:59:00Z", "bodyPreview": "Hallo Salem,\r\n\r\nanbei   der Vertrag.",
+           "from": {"emailAddress": {"name": "Herr Brandt", "address": "Brandt@WOBCOM.de"}},
+           "toRecipients": [{"emailAddress": {"address": "salem@unfold.test"}}, {"emailAddress": {}}]}
+    mail = microsoft.deute_mail(roh, "eingang")
+    assert (mail["fremd_id"], mail["faden"], mail["betreff"], mail["von_email"], mail["gelesen"]) == ("m1", "f1", "Vertrag", "brandt@wobcom.de", False)
+    assert mail["an"] == ["salem@unfold.test"] and mail["vorschau"] == "Hallo Salem, anbei der Vertrag." and mail["zeit"].startswith("2026-11-20T09:00")
+    assert microsoft.deute_mail(roh, "gesendet")["zeit"].startswith("2026-11-20T08:59")
+    assert microsoft.deute_mail({"id": "m2"}, "eingang")["von_email"] == ""
+
+
+def test_termin_wird_gedeutet():
+    roh = {"id": "t1", "subject": "Jour fixe", "start": {"dateTime": "2026-11-27T10:00:00.0000000"}, "end": {"dateTime": "2026-11-27T11:00:00.0000000"},
+           "location": {"displayName": " Besprechungsraum "}, "isOnlineMeeting": True,
+           "attendees": [{"emailAddress": {"name": "Jonas Weber", "address": "j@x.de"}}, {"emailAddress": {"address": "tim@x.de"}}]}
+    termin = microsoft.deute_termin(roh)
+    assert (termin["titel"], termin["beginn"], termin["ende"], termin["ort"]) == ("Jour fixe", "2026-11-27T10:00:00", "2026-11-27T11:00:00", "Besprechungsraum")
+    assert termin["teilnehmer"] == ["Jonas Weber", "tim@x.de"] and termin["online"] and not termin["ganztag"] and not termin["abgesagt"]
+    assert microsoft.deute_termin({"id": "t2"})["titel"] == "Ohne Titel"

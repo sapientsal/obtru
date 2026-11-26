@@ -17,7 +17,7 @@ def _gewaehlt(firma_id: UUID) -> dict[str, bool]:
 def stand(firma_id: UUID) -> list[dict]:
     """Alle Adapter mit dem, was für diese Firma gilt."""
     gewaehlt = _gewaehlt(firma_id)
-    return [{"id": a.id, "bereich": a.bereich, "name": a.name, "beschreibung": a.beschreibung, "gebaut": a.gebaut,
+    return [{"id": a.id, "bereich": a.bereich, "name": a.name, "beschreibung": a.beschreibung, "gebaut": a.gebaut, "persoenlich": a.persoenlich,
              "eingeschaltet": a.gebaut and gewaehlt.get(a.id, a.standard)} for a in ADAPTER]
 
 

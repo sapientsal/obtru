@@ -9,6 +9,8 @@ from server.kern.konten import kuerzlich_aktive as kuerzlich_aktive_konten
 from server.kern.kosten import berechne as berechne_kosten
 from server.kern.kosten import kosten_zuhoeren
 from server.kern.protokoll import protokolliere
+from server.kern.tresor import TresorFehler, oeffne, verschliesse
+from server.kern.tresor import bereit as tresor_bereit
 from server.kern.verbrauch import buche as buche_verbrauch
 from server.kern.verbrauch import grenze_erreicht
 from server.kern.wege import router
@@ -16,7 +18,7 @@ from server.kern.zugang import aktuelles_konto, braucht_rolle, konto_aus_schlues
 
 __all__ = [
     "aktuelles_konto", "berechne_kosten", "braucht_rolle", "kosten_zuhoeren", "konto_aus_schluessel", "buche_verbrauch", "firmen_verbindung",
-    "grenze_erreicht", "kuerzlich_aktive_konten", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden",
+    "grenze_erreicht", "kuerzlich_aktive_konten", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden", "TresorFehler", "oeffne", "tresor_bereit", "verschliesse",
 ]
 
 

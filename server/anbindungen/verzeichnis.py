@@ -15,6 +15,7 @@ class Adapter:
     beschreibung: str
     standard: bool        # gilt, solange die Firma nichts gewählt hat
     gebaut: bool = True
+    persoenlich: bool = False   # jede Person verbindet ihr eigenes Konto, die Firma schaltet nur frei
 
 
 ADAPTER = (
@@ -25,5 +26,10 @@ ADAPTER = (
             "Geht am Rechner in Chrome oder Edge.", True),
     Adapter("meeting_teilnehmer", "meeting", "Online-Meeting mit Obtru als Teilnehmer",
             "Obtru tritt dem Meeting über den Link bei, für alle sichtbar. Braucht einen zusätzlichen Dienst.", False, gebaut=False),
+)
+ADAPTER += (
+    Adapter("outlook", "post", "Outlook: Mails und Kalender",
+            "Obtru liest deine Mails und Termine, um mitzudenken. Er schreibt und sendet nichts. "
+            "Jede Person verbindet ihr eigenes Postfach.", True, persoenlich=True),
 )
 NACH_ID = {adapter.id: adapter for adapter in ADAPTER}

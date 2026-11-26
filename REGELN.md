@@ -35,9 +35,17 @@ pruefung/            das Prüfprogramm
    `tuer.py`. Nie direkt in fremde Dateien. Werkzeuge greifen nie in andere
    Werkzeuge.
 3. **Firmenkennung.** Jede Tabelle hat die Spalte `firma_id` und eine
-   Zeilen-Regel in PostgreSQL, die nur die eigene Firma zeigt. Ausnahme nur
-   die Tabelle `firmen` selbst.
-4. **Tests.** Jede Python-Datei unter `server/` hat einen Test unter `tests/`.
+   Zeilen-Regel in PostgreSQL (`ENABLE` und `FORCE ROW LEVEL SECURITY`,
+   `CREATE POLICY` mit `firma_id`), die nur die eigene Firma zeigt. Bei der
+   Tabelle `firmen` ist `id` die Kennung. Tabellen werden nur in
+   `.sql`-Dateien angelegt, nie im Python-Code. Andere Ausnahmen nur mit
+   Begründung in `pruefung/ausnahmen.toml`.
+4. **Tests.** Jede Python-Datei unter `server/` und `pruefung/` hat einen
+   Test: `server/kern/konten.py` → `tests/kern/test_konten.py`.
+
+Das Prüfprogramm starten: `python -m pruefung.lauf`. Es läuft automatisch vor
+jedem Commit (einmalig einschalten: `git config core.hooksPath .githooks`)
+und bei jedem Hochladen auf GitHub. Nie mit `--no-verify` umgehen.
 
 ## Feste Bauweise
 

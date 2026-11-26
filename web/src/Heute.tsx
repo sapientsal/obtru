@@ -6,7 +6,8 @@ import { Aufgefallen } from "./Aufgefallen";
 import type { AufgabenStand } from "./Aufgaben";
 import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
-import { Post } from "./Post";
+import { MailEntwurf } from "./MailEntwurf";
+import { Post, type PostStand } from "./Post";
 import { frage, type Ich } from "./server";
 import { tagesgruss, tageBis, wochentag } from "./texte";
 
@@ -30,10 +31,12 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const [wissen, setWissen] = useState<Wissen | null>(null);
   const [meetings, setMeetings] = useState<MeetingKurz[]>([]);
   const [quellen, setQuellen] = useState<string[]>([]);
+  const [post, setPost] = useState<PostStand | null>(null);
 
   const lade = useCallback(() => {
     frage<AufgabenStand>("/aufgaben", { schluessel }).then(setAufgaben, () => undefined);
     frage<Wissen>("/gedaechtnis", { schluessel }).then(setWissen, () => undefined);
+    frage<PostStand>("/post", { schluessel }).then(setPost, () => undefined);
     frage<{ meetings: MeetingKurz[]; quellen: string[] }>("/meetings", { schluessel }).then((antwort) => {
       setMeetings(antwort.meetings);
       setQuellen(antwort.quellen);
@@ -45,7 +48,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
     lade();
   }, [schluessel, abgemeldet, lade]);
 
-  const gaenge = arbeitsgaenge(meetings, Boolean(wissen?.lernt), Boolean(aufgaben?.sortiert));
+  const entwuerfe = post?.entwuerfe ?? [];
+  const gaenge = arbeitsgaenge(meetings, Boolean(wissen?.lernt), Boolean(aufgaben?.sortiert), entwuerfe);
   const arbeitet = gaenge.length > 0;
   useEffect(() => {
     if (!arbeitet) return;
@@ -90,6 +94,9 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       {wartet > 0 && (
         <section className="spalte eng">
           <h2 className="etikett">BRAUCHT DEIN JA · {wartet}</h2>
+          {entwuerfe.filter((e) => e.status !== "wird_geschrieben").map((e) => (
+            <MailEntwurf key={e.id + e.status + e.text} schluessel={schluessel} entwurf={e} geaendert={() => { lade(); geaendert(); }} />
+          ))}
           <Freigaben schluessel={schluessel} art="offene" geaendert={geaendert} />
           {haengt.map((m) => (
             <button className="karte tipp warm" type="button" key={m.id} onClick={() => zumMeeting(m.id)}>
@@ -119,7 +126,11 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         </section>
       )}
 
-      <Post schluessel={schluessel} />
+      <Post stand={post} entwirf={async (mailId, art, anlass) => {
+        await frage("/post/entwuerfe", { methode: "POST", daten: { mail_id: mailId, art, anlass }, schluessel }).catch(() => undefined);
+        lade();
+        geaendert();
+      }} />
 
       <section className="spalte eng">
         <h2 className="etikett">HEUTE FÄLLIG · {faellig.length}</h2>

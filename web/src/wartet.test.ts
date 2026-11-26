@@ -20,3 +20,8 @@ test("Hintergrundarbeit nach einem Gespräch", () => {
   expect(zaehle({ aufgaben: [], sortiert: true }, leer.wissen, leer.meetings, []).arbeitet).toBe(true);
   expect(zaehle(leer.aufgaben, { ...leer.wissen, lernt: true }, leer.meetings, []).arbeitet).toBe(true);
 });
+
+test("Mail-Entwürfe: geschriebene arbeiten, gescheiterte warten", () => {
+  const post = { entwuerfe: [{ status: "wird_geschrieben" }, { status: "fehler" }, { status: "offen" }] };
+  expect(zaehle(leer.aufgaben, leer.wissen, leer.meetings, [1], post)).toEqual({ wartet: 2, arbeitet: true });
+});

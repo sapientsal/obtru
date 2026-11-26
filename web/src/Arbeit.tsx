@@ -10,8 +10,10 @@ function reihe(texte: string[], laeuft: number): Arbeitsgang["schritte"] {
   return texte.map((text, nr) => ({ text, stand: nr < laeuft ? "fertig" : nr === laeuft ? "laeuft" : "wartet" }));
 }
 
+type EntwurfStand = { status: string; schritt: string | null; an_name: string; antwort: boolean };
+
 /** Woran Obtru gerade arbeitet, mit den echten Schritten in ihrer Reihenfolge. */
-export function arbeitsgaenge(meetings: MeetingStand[], lernt: boolean, suchtAufgaben: boolean): Arbeitsgang[] {
+export function arbeitsgaenge(meetings: MeetingStand[], lernt: boolean, suchtAufgaben: boolean, entwuerfe: EntwurfStand[] = []): Arbeitsgang[] {
   const gaenge: Arbeitsgang[] = [];
   for (const meeting of meetings) {
     if (meeting.status !== "wird_sortiert" || !meeting.schritt) continue;
@@ -19,6 +21,11 @@ export function arbeitsgaenge(meetings: MeetingStand[], lernt: boolean, suchtAuf
     gaenge.push(meeting.art !== "nacherzaehlt"
       ? { titel: "Wertet das Meeting aus", schritte: reihe(["Aufnahme auswerten und Stimmen trennen", "Ton löschen", suchen, "Zur Freigabe bereitlegen"], meeting.schritt === "stimmen" ? 0 : 2) }
       : { titel: "Sortiert das nacherzählte Meeting", schritte: reihe(["Bericht lesen", suchen, "Zur Freigabe bereitlegen"], 1) });
+  }
+  for (const entwurf of entwuerfe) {
+    if (entwurf.status !== "wird_geschrieben") continue;
+    const texte = entwurf.antwort ? ["Mail lesen", "Antwort schreiben", "Zur Freigabe bereitlegen"] : ["Gedächtnis lesen", "Mail schreiben", "Zur Freigabe bereitlegen"];
+    gaenge.push({ titel: `Schreibt eine Mail an ${entwurf.an_name || "…"}`, schritte: reihe(texte, entwurf.schritt === "schreiben" ? 1 : 0) });
   }
   if (lernt || suchtAufgaben) {
     gaenge.push({ titel: "Wertet dein letztes Gespräch aus", schritte: [

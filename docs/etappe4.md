@@ -31,3 +31,13 @@ Scheiben, jede für sich benutzbar.
 - Hinweise urteilen nicht über Personen.
 - Nichts geht nach außen ohne Freigabe (ab Scheibe 3).
 - Vor jeder Scheibe ein kurzer Plan, wie in Etappe 3.
+
+## Stand (26.11.2026)
+
+- Scheibe 1 (Mitdenken): gebaut und live.
+- Scheibe 2 (Outlook lesen): gebaut, wartet auf die Einrichtung bei Microsoft
+  (`docs/outlook.md`). Gegen das echte Microsoft noch nie geprüft.
+- Scheibe 3 (Entwürfe, Freigabe, Senden): gebaut auf dem ungeprüften Lesen,
+  auf Salems Wunsch. Senden ebenfalls noch nie echt geprüft.
+- Scheibe 4 (Nachfassen als längerer Auftrag): offen. Ein einfaches
+  „Nachfassen“ als Entwurf gibt es schon.

@@ -56,7 +56,7 @@ export function Freigaben({ schluessel, geaendert, art }: Eigenschaften) {
 
   return (
     <>
-      {offene.map((freigabe) => (
+      {offene.filter((freigabe) => freigabe.werkzeug !== "mail_senden").map((freigabe) => (
         <div className="karte" key={freigabe.id}>
           <span className="tippkopf"><span className="gold">FREIGABE · GEHT NACH AUSSEN</span></span>
           <span>{freigabe.titel}</span>

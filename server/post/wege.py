@@ -30,7 +30,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
 
 def _zeige(entwurf: dict) -> dict:
     return {**{feld: entwurf[feld] for feld in ("id", "status", "anlass", "an", "an_name", "betreff", "text", "offene_punkte", "fehler")},
-            "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]),
+            "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]), "bezug_id": entwurf["bezug_mail_id"],
             "sendebereit": entwurf["status"] in ("offen", "fehler") and not entwuerfe.bereit_zum_senden(entwurf),
             "hindernis": entwuerfe.bereit_zum_senden(entwurf) if entwurf["status"] != "wird_geschrieben" else ""}
 

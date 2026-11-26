@@ -18,3 +18,11 @@ test("Nacherzähltes, Gespräch und was nicht dazugehört", () => {
   expect(staende(gaenge[1])).toEqual(["laeuft", "fertig"]);
   expect(arbeitsgaenge([], false, false)).toEqual([]);
 });
+
+test("Mail-Entwurf zeigt Lesen und Schreiben", () => {
+  const entwurf = (schritt: string | null, antwort = true) => ({ status: "wird_geschrieben", schritt, an_name: "Herr Brandt", antwort });
+  const lesen = arbeitsgaenge([], false, false, [entwurf("lesen"), { ...entwurf(null), status: "offen" }]);
+  expect(lesen.map((g) => g.titel)).toEqual(["Schreibt eine Mail an Herr Brandt"]);
+  expect(staende(lesen[0])).toEqual(["laeuft", "wartet", "wartet"]);
+  expect(staende(arbeitsgaenge([], false, false, [entwurf("schreiben", false)])[0])).toEqual(["fertig", "laeuft", "wartet"]);
+});

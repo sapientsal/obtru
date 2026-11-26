@@ -1,0 +1,84 @@
+import { useState } from "react";
+
+import { frage } from "./server";
+
+export type Entwurf = {
+  id: string; status: "wird_geschrieben" | "offen" | "fehler"; anlass: string; an: string[]; an_name: string; betreff: string; text: string;
+  offene_punkte: string[]; fehler: string; antwort: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
+};
+type Eigenschaften = { schluessel: string; entwurf: Entwurf; geaendert: () => void };
+
+/** Adressen aus einem Eingabefeld: getrennt durch Komma, Semikolon oder Leerzeichen. */
+export function adressen(eingabe: string): string[] {
+  return eingabe.split(/[\s,;]+/).map((teil) => teil.trim()).filter(Boolean);
+}
+
+/** Ein Mail-Entwurf unter „Braucht dein Ja“: lesen, ändern, senden oder verwerfen. Erst „Senden“ lässt ihn hinaus. */
+export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
+  const [bearbeitet, setBearbeitet] = useState(false);
+  const [text, setText] = useState(entwurf.text);
+  const [an, setAn] = useState(entwurf.an.join(", "));
+  const [betreff, setBetreff] = useState(entwurf.betreff);
+  const [beschaeftigt, setBeschaeftigt] = useState(false);
+  const [meldung, setMeldung] = useState("");
+  const [sicher, setSicher] = useState(false);
+  const basis = `/post/entwuerfe/${entwurf.id}`;
+  const empfaenger = entwurf.an_name || entwurf.an.join(", ") || "noch ohne Empfänger";
+
+  async function tue(pfad: string, daten?: unknown) {
+    setBeschaeftigt(true);
+    setMeldung("");
+    try {
+      await frage(pfad, { methode: "POST", daten, schluessel });
+      geaendert();
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
+    }
+    setBeschaeftigt(false);
+  }
+
+  if (entwurf.status === "wird_geschrieben") {
+    return (
+      <div className="karte mailentwurf">
+        <span className="tippkopf"><span className="gold">MAIL · {entwurf.antwort ? "ANTWORT" : "NEU"} AN {empfaenger.toUpperCase()}</span></span>
+        <span className="leise"><span className="punkt an" /> {entwurf.schritt === "lesen" ? "Ich lese die Mail …" : "Ich schreibe den Entwurf …"}</span>
+      </div>
+    );
+  }
+
+  const aenderungen = bearbeitet ? { text, an: adressen(an), betreff } : {};
+  const ohneAdresse = !entwurf.antwort && adressen(bearbeitet ? an : entwurf.an.join(",")).length === 0;
+  return (
+    <div className={`karte mailentwurf ${entwurf.status === "fehler" ? "fehlerhaft" : ""}`}>
+      <span className="tippkopf">
+        <span className="gold">MAIL · {entwurf.antwort ? "ANTWORT" : "NEU"} AN {empfaenger.toUpperCase()}</span>
+        <span>GEHT NACH AUSSEN</span>
+      </span>
+      {bearbeitet ? (
+        <>
+          <label>An<input value={an} inputMode="email" placeholder="name@firma.de" onChange={(e) => setAn(e.target.value)} /></label>
+          {!entwurf.antwort && <label>Betreff<input value={betreff} onChange={(e) => setBetreff(e.target.value)} /></label>}
+          <textarea value={text} rows={9} maxLength={8000} aria-label="Text der Mail" onChange={(e) => setText(e.target.value)} />
+        </>
+      ) : (
+        <button className="mailtext" type="button" onClick={() => setBearbeitet(true)} aria-label="Entwurf ändern">
+          {entwurf.betreff && <strong>{entwurf.betreff}</strong>}
+          <span>{entwurf.text}</span>
+          <span className="leise">An: {entwurf.an.join(", ") || "– bitte eintragen –"} · Tippen zum Ändern</span>
+        </button>
+      )}
+      {entwurf.offene_punkte.length > 0 && (
+        <span className="leise">Offen: {entwurf.offene_punkte.join(" · ")}</span>
+      )}
+      {entwurf.status === "fehler" && <span className="fehler">{entwurf.fehler}</span>}
+      {!bearbeitet && entwurf.hindernis && <span className="fehler">{entwurf.hindernis}. Tippe den Text an, um ihn zu ändern.</span>}
+      {meldung && <span className="fehler" role="alert">{meldung}</span>}
+      <div className="knopfreihe zwei">
+        <button type="button" className={sicher ? "gefahr" : ""} disabled={beschaeftigt}
+          onClick={() => (sicher ? void tue(`${basis}/verwerfen`) : setSicher(true))}>{sicher ? "Wirklich verwerfen?" : "Verwerfen"}</button>
+        <button className="haupt klein" type="button" disabled={beschaeftigt || (!bearbeitet && !entwurf.sendebereit) || ohneAdresse || (bearbeitet && !text.trim())}
+          onClick={() => void tue(`${basis}/senden`, aenderungen)}>{beschaeftigt ? "Sende …" : entwurf.status === "fehler" ? "Noch einmal senden" : "Senden"}</button>
+      </div>
+    </div>
+  );
+}

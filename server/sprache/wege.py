@@ -17,7 +17,7 @@ from server.kern.tuer import (
     aktuelles_konto, berechne_kosten, buche_verbrauch, demo_anmeldung, grenze_erreicht,
     konto_aus_schluessel, kosten_zuhoeren, protokolliere,
 )
-from server.sprache import anweisung, lage, pruefung
+from server.sprache import anweisung, lage, pruefung, wahl
 from server.sprache.gespraech import Gespraech
 
 router = APIRouter(prefix="/sprache")
@@ -75,6 +75,17 @@ async def anbieter_pruefen(stimme: str | None = None, stimmenmodell: str | None 
                            konto: dict = Depends(aktuelles_konto)) -> dict:
     """Probiert jeden Anbieter einmal kurz aus und misst die Zeit."""
     return await pruefung.pruefe_alle(stimme, stimmenmodell)
+
+
+@router.get("/wahl")
+def wahl_lesen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die gemerkten Einstellungen für das Gespräch."""
+    return wahl.lies(konto)
+
+
+@router.put("/wahl")
+def wahl_speichern(werte: dict, konto: dict = Depends(aktuelles_konto)) -> dict:
+    return wahl.speichere(konto, werte)
 
 
 @router.get("/lage")

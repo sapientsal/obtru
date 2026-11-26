@@ -51,6 +51,15 @@ def test_lage_speichern_und_lesen(web):
     assert web.put("/sprache/lage", json={"text": "x" * 6001}, headers=ich).status_code == 422
 
 
+def test_wahl_wird_gemerkt(web):
+    ich = kopf(web)
+    assert web.get("/sprache/wahl", headers=ich).json() == {}
+    gespeichert = web.put("/sprache/wahl", json={"stimme": "s1", "fremd": 1}, headers=ich).json()
+    assert gespeichert == {"stimme": "s1"}
+    assert web.get("/sprache/wahl", headers=ich).json() == {"stimme": "s1"}
+    assert web.get("/sprache/wahl").status_code == 401
+
+
 def test_anbieter_uebersicht_braucht_anmeldung_und_zeigt_keine_schluessel(web, monkeypatch):
     monkeypatch.setenv("DEEPGRAM_API_KEY", "sehr-geheim")
     assert web.get("/sprache/anbieter").status_code == 401

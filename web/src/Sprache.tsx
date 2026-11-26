@@ -5,7 +5,7 @@ import { Kern } from "./Kern";
 import { merke, type Messpunkt, zeichne } from "./kernwirkung";
 import { type Antwort, Messwerte, schnell, sek } from "./Messwerte";
 import { Schublade } from "./Schublade";
-import { SERVER_ADRESSE } from "./server";
+import { frage, SERVER_ADRESSE } from "./server";
 import { Tonanlage } from "./ton";
 import { tippgefuehl } from "./uebergang";
 import { gesprocheneWoerter, woerterBisZeichen } from "./woerter";
@@ -38,6 +38,20 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   woerterBezug.current = woerter;
 
   useEffect(() => () => beende(), []);
+
+  // Die gemerkte Wahl laden: Stimme und Regler bleiben über Neuladen und Geräte hinweg.
+  useEffect(() => {
+    frage<Partial<Wahl>>("/sprache/wahl", { schluessel }).then(
+      (gemerkt) => setWahl((bisher) => ({ ...bisher, ...gemerkt })), () => undefined);
+  }, [schluessel]);
+
+  function aendereWahl(teil: Partial<Wahl>) {
+    setWahl((bisher) => {
+      const neu = { ...bisher, ...teil };
+      void frage("/sprache/wahl", { methode: "PUT", daten: neu, schluessel }).catch(() => undefined);
+      return neu;
+    });
+  }
 
   // Der Kern folgt der Stimme, der Text läuft mit. Läuft neben React, damit nichts ruckelt.
   useEffect(() => {
@@ -167,7 +181,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       </Schublade>
       <Schublade offen={blatt === "einstellungen"} titel="Einstellungen" schliesse={() => setBlatt("")}>
         <Einstellungen schluessel={schluessel} wahl={wahl} laeuft={laeuft}
-          aendere={(teil) => setWahl((bisher) => ({ ...bisher, ...teil }))} />
+          aendere={aendereWahl} />
       </Schublade>
     </main>
   );

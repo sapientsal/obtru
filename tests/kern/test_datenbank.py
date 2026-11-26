@@ -10,7 +10,7 @@ import pytest
 
 from server.kern.datenbank import firmen_verbindung
 
-TABELLEN_MIT_FIRMA = ("konten", "sitzungen", "verbrauch", "protokoll", "freigaben", "sprach_lage")
+TABELLEN_MIT_FIRMA = ("konten", "sitzungen", "verbrauch", "protokoll", "freigaben", "sprach_lage", "sprach_wahl")
 
 
 def test_jede_firma_sieht_nur_eigene_konten(zwei_firmen):

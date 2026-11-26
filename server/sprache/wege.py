@@ -16,7 +16,7 @@ from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
     aktuelles_konto, buche_verbrauch, grenze_erreicht, konto_aus_schluessel, protokolliere,
 )
-from server.sprache import anweisung, lage
+from server.sprache import anweisung, lage, pruefung
 from server.sprache.gespraech import Gespraech
 
 router = APIRouter(prefix="/sprache")
@@ -38,6 +38,13 @@ async def stimmen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
         return await anbieter.stimmen()
     except anbieter.AnbieterFehler as fehler:
         raise HTTPException(502, str(fehler)) from None
+
+
+@router.post("/pruefung")
+async def anbieter_pruefen(stimme: str | None = None, stimmenmodell: str | None = None,
+                           konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Probiert jeden Anbieter einmal kurz aus und misst die Zeit."""
+    return await pruefung.pruefe_alle(stimme, stimmenmodell)
 
 
 @router.get("/lage")

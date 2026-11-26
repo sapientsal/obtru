@@ -5,10 +5,10 @@ import { Kern } from "./Kern";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
-type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void };
+type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zurSprache: () => void };
 
 /** Vorläufige Startseite: wer angemeldet ist, Freigaben, sichtbare Konten, Protokoll. */
-export function Start({ schluessel, abgemeldet }: Eigenschaften) {
+export function Start({ schluessel, abgemeldet, zurSprache }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [kollegen, setKollegen] = useState<Konto[]>([]);
   const [protokoll, setProtokoll] = useState<Protokolleintrag[]>([]);
@@ -49,6 +49,7 @@ export function Start({ schluessel, abgemeldet }: Eigenschaften) {
       <Kern groesse={132} />
       <h1>Hallo {ich.konto.name}</h1>
       <p className="hinweis">{(ROLLEN[ich.konto.rolle] ?? ich.konto.rolle).toUpperCase()} · {ich.firma.name.toUpperCase()}</p>
+      <button className="haupt breit" type="button" onClick={zurSprache}>Sprach-Test öffnen</button>
       <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} />
       <section className="spalte">
         <h2 className="etikett">DIESE KONTEN DARFST DU SEHEN</h2>

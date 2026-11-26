@@ -113,6 +113,7 @@ button.gefahr { border-color: #6b3a26; color: var(--warn); }
 
 .marke { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--rand); text-transform: uppercase; }
 .marke.gut { color: var(--gruen); }
+.werte + .leise, .kartenkopf .marke { text-transform: none; white-space: nowrap; }
 .marke.schlecht { color: var(--warn); }
 
 .werte { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
@@ -132,3 +133,27 @@ select {
   font: inherit;
   font-size: 14px;
 }
+
+/* Sprach-Test */
+button.breit { align-self: stretch; }
+.kernknopf { border: none; background: transparent; padding: 0; min-height: 0; border-radius: 50%; transition: transform 0.2s ease-out, filter 0.2s; }
+.kernknopf.aus { filter: saturate(0.4) brightness(0.7); }
+.kernknopf.hoert { transform: scale(1.1); filter: brightness(1.25); }
+.kernknopf.denkt .ring-c { animation-duration: 1.2s; }
+.kernknopf.spricht .kern-herz { animation-duration: 0.7s; }
+.gesagt { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 19px; line-height: 1.35; }
+p.leise { margin: 0; line-height: 1.4; }
+textarea {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: vertical;
+}
+label.haken { flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-size: 14px; }
+label.haken input { min-height: 0; width: 22px; height: 22px; accent-color: var(--gold); }
+.karte label select { min-height: 48px; }

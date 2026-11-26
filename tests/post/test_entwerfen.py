@@ -47,7 +47,7 @@ async def test_bitten_aus_dem_gespraech_werden_entwuerfe_ohne_erfundene_adressen
     wartet = (await asyncio.to_thread(ablage.warten_auf_mich, verbunden))[0]["id"]
     er_wartet = (await asyncio.to_thread(ablage.ich_warte_auf, verbunden))[0]["id"]
 
-    async def arbeite(auftrag, daten, form):
+    async def arbeite(auftrag, daten, form, beilagen=None):
         gesehen.update(auftrag=auftrag, daten=daten)
         return Bitten(bitten=[
             Bitte(art="antwort", mail_id=str(wartet), an_name="Brandt", anlass="Laufzeit passt."),
@@ -70,7 +70,7 @@ async def test_bitten_aus_dem_gespraech_werden_entwuerfe_ohne_erfundene_adressen
 
 
 async def test_ohne_postfach_oder_ohne_aussage_kein_aufruf(personen, verbunden, monkeypatch):
-    async def arbeite(auftrag, daten, form):
+    async def arbeite(auftrag, daten, form, beilagen=None):
         raise AssertionError("darf nicht aufgerufen werden")
 
     monkeypatch.setattr(anbieter, "arbeite", arbeite)
@@ -103,7 +103,7 @@ async def test_im_blick_aus_dem_gespraech(verbunden, monkeypatch):
     er_wartet = (await asyncio.to_thread(ablage.ich_warte_auf, verbunden))[0]["id"]
     wartet = (await asyncio.to_thread(ablage.warten_auf_mich, verbunden))[0]["id"]
 
-    async def arbeite(auftrag, daten, form):
+    async def arbeite(auftrag, daten, form, beilagen=None):
         return Bitten(bitten=[
             Bitte(art="im_blick", mail_id=str(er_wartet), an_name="Tim", frist_tage=2),
             Bitte(art="im_blick", mail_id=str(wartet), an_name="Brandt"),                  # eine eingegangene Mail: nicht erlaubt

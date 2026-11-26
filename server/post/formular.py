@@ -187,3 +187,18 @@ def seitenzahl(daten: bytes) -> int:
         return len(PdfReader(io.BytesIO(daten)).pages)
     except Exception:
         return 0
+
+
+def seitengroesse(daten: bytes, seite: int) -> tuple[float, float]:
+    seite_ = PdfReader(io.BytesIO(daten)).pages[seite]
+    return float(seite_.mediabox.width), float(seite_.mediabox.height)
+
+
+def feld_an_stelle(daten: bytes, seite: int, x: float, y: float) -> dict:
+    """Ein Unterschriftsfeld um die Stelle, auf die die Person in der Vorschau getippt hat. x, y von 0 bis 1, von oben links."""
+    breite, hoehe = seitengroesse(daten, seite)
+    mitte_x, mitte_y = min(max(x, 0), 1) * breite, min(max(y, 0), 1) * hoehe
+    feld_breite, feld_hoehe = min(200.0, breite * 0.4), 50.0
+    x0 = min(max(mitte_x - feld_breite / 2, 0), breite - feld_breite)
+    top = min(max(mitte_y - feld_hoehe / 2, 0), hoehe - feld_hoehe)
+    return {"seite": seite, "x0": x0, "x1": x0 + feld_breite, "top": top, "bottom": top + feld_hoehe}

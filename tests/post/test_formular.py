@@ -65,3 +65,12 @@ def test_unlesbares_und_formular_ohne_felder():
 def test_vorschau_ist_ein_bild():
     bild = formular.vorschau(einwilligung(), seite=5)
     assert bild[:8] == b"\x89PNG\r\n\x1a\n" and len(bild) > 5000
+
+
+def test_unterschrift_an_getippter_stelle():
+    daten = einwilligung()
+    assert formular.seitengroesse(daten, 0) == (595, 842)
+    feld = formular.feld_an_stelle(daten, 0, 0.5, 0.5)
+    assert feld == {"seite": 0, "x0": 197.5, "x1": 397.5, "top": 396.0, "bottom": 446.0}
+    rand = formular.feld_an_stelle(daten, 0, 1.4, -1)                     # nie über den Rand hinaus
+    assert rand["x1"] == 595 and rand["top"] == 0

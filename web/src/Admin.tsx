@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { type AdminFirma, frage } from "./server";
-import { datum, euro, mitGrenze, STATUS } from "./texte";
+import { Kosten } from "./Kosten";
+import { datum, dollar, mitGrenze, STATUS } from "./texte";
 
 type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void };
 
@@ -64,7 +65,7 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
                 <dt>KI-Aufrufe (Monat)</dt>
                 <dd className={v.ki_aufrufe.bewertung}>{mitGrenze(v.ki_aufrufe.wert, v.ki_aufrufe.grenze)}</dd>
                 <dt>Kosten (Monat)</dt>
-                <dd className={v.kosten_cent.bewertung}>{mitGrenze(v.kosten_cent.wert, v.kosten_cent.grenze, euro)}</dd>
+                <dd className={v.kosten_cent.bewertung}>{mitGrenze(v.kosten_cent.wert, v.kosten_cent.grenze, dollar)}</dd>
                 <dt>Module</dt><dd>{firma.module.length ? firma.module.join(", ") : "noch keine"}</dd>
               </dl>
               <div className="knopfreihe zwei">
@@ -83,6 +84,7 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
           );
         })}
       </div>
+      <Kosten schluessel={schluessel} />
     </main>
   );
 }

@@ -33,9 +33,16 @@ export function uhrzeit(iso: string): string {
   return new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }
 
-/** 1234 Cent wird zu 12,34 € */
-export function euro(cent: number): string {
-  return `${(cent / 100).toFixed(2).replace(".", ",")} €`;
+/** 1234 Cent wird zu 12,34 $. Die Anbieter rechnen in US-Dollar ab. */
+export function dollar(cent: number): string {
+  return `${(cent / 100).toFixed(2).replace(".", ",")} $`;
+}
+
+/** Kleine Beträge in Millionstel Dollar: unter einem Dollar in Cent, sonst in Dollar. */
+export function betrag(mikro: number | null): string {
+  if (mikro === null) return "–";
+  if (mikro < 1_000_000) return `${(mikro / 10_000).toFixed(mikro < 100_000 ? 2 : 1).replace(".", ",")} ct`;
+  return dollar(mikro / 10_000);
 }
 
 /** Verbrauch mit Grenze, z. B. "9 von 10" oder "9" ohne Grenze. */

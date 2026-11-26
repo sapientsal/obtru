@@ -3,10 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { Kern } from "./Kern";
 import { frage, SERVER_ADRESSE } from "./server";
 import { Stimmen } from "./Stimmen";
+import { betrag } from "./texte";
 import { Tonanlage } from "./ton";
 
 type Schritte = { ende_erkennen: number | null; denken: number | null; stimme: number | null; antwortzeit: number | null };
-type Antwort = { frage: string; antwort: string; abgebrochen: boolean; fehler: string; vorbereitet: boolean; schritte: Schritte; kopf: string };
+type Antwort = {
+  frage: string; antwort: string; abgebrochen: boolean; fehler: string; vorbereitet: boolean;
+  schritte: Schritte; kopf: string; kosten?: { summe: number; verworfen: number; ohne_preis: string[] };
+};
 type Uebersicht = {
   zuhoeren: { bereit: boolean };
   sprechen: { bereit: boolean; modelle: string[] };
@@ -151,6 +155,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
                 <dt>Ende erkannt</dt><dd>{sek(a.schritte.ende_erkennen)}</dd>
                 <dt>Denken ({a.kopf}{a.vorbereitet ? ", vorbereitet" : ""})</dt><dd>{sek(a.schritte.denken)}</dd>
                 <dt>Stimme</dt><dd>{sek(a.schritte.stimme)}</dd>
+                {a.kosten && <><dt>Kosten dieser Antwort</dt><dd>{betrag(a.kosten.summe)}</dd></>}
               </dl>
               {a.abgebrochen && <span className="leise">{a.fehler || "Unterbrochen"}</span>}
             </div>

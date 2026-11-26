@@ -89,3 +89,17 @@ button.beenden { align-self: stretch; min-height: 56px; border: none; border-rad
 @media (prefers-reduced-motion: reduce) { .rot { animation: none; } .pegelbalken span { transition: none; } }
 .seite.mithoeren button.unten { align-self: stretch; width: 100%; }
 .suchzeile input { min-width: 0; }
+
+/* Obtru arbeitet gerade */
+button.arbeit { align-self: stretch; min-height: 0; padding: 12px 14px; border: 1px solid #3a3320; border-radius: 14px; background: #14120b; text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.arbeit .tippkopf .gold { display: flex; align-items: center; gap: 8px; }
+.arbeit .tippkopf .punkt.an { width: 7px; height: 7px; background: var(--gold); }
+.arbeitsgang { display: flex; flex-direction: column; gap: 8px; }
+.schritte { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #2a2412; font-family: var(--mono); font-size: 12px; }
+.schritte > span { display: flex; justify-content: space-between; gap: 10px; color: #c5cbd3; }
+.schritte > span.fertig > span:last-child { color: var(--gruen); }
+.schritte > span.laeuft { color: var(--text); }
+.schritte > span.laeuft > span:last-child { color: var(--gold); animation: blinken 1.2s ease-in-out infinite; }
+.schritte > span.wartet { color: #7c8490; }
+.schritte > span > span:last-child { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .schritte > span.laeuft > span:last-child { animation: none; } }

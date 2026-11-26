@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fristText } from "./Aufgabe";
+import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import type { AufgabenStand } from "./Aufgaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
 import { frage, type Ich } from "./server";
@@ -34,8 +35,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
     lade();
   }, [schluessel, abgemeldet, lade]);
 
-  const sortiertMeeting = meetings.some((m) => m.status === "wird_sortiert");
-  const arbeitet = Boolean(aufgaben?.sortiert || wissen?.lernt || sortiertMeeting);
+  const gaenge = arbeitsgaenge(meetings, Boolean(wissen?.lernt), Boolean(aufgaben?.sortiert));
+  const arbeitet = gaenge.length > 0;
   useEffect(() => {
     if (!arbeitet) return;
     const takt = window.setInterval(lade, 2500);
@@ -51,6 +52,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const vorschlaege = aufgaben.aufgaben.filter((a) => a.status === "vorschlag");
   const regeln = wissen.darf_entscheiden ? wissen.vorschlaege : [];
   const bereit = meetings.filter((m) => m.status === "bereit");
+  const haengt = meetings.filter((m) => m.status === "laeuft" || m.status === "fehler" || (m.status === "wird_sortiert" && !m.schritt));
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const gelernt = [...wissen.ich, ...wissen.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const [, monat, tag] = heute.split("-");
@@ -72,11 +74,17 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       </div>
       <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
 
-      {arbeitet && <p className="lernt" role="status"><span className="punkt an" />{sortiertMeeting ? "Obtru sortiert gerade ein Meeting …" : "Obtru sortiert gerade dein letztes Gespräch …"}</p>}
+      <Arbeit gaenge={gaenge} />
 
-      {bereit.length + vorschlaege.length + regeln.length > 0 && (
+      {haengt.length + bereit.length + vorschlaege.length + regeln.length > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">BRAUCHT DEIN JA · {bereit.length + vorschlaege.length + regeln.length}</h2>
+          <h2 className="etikett">BRAUCHT DEIN JA · {haengt.length + bereit.length + vorschlaege.length + regeln.length}</h2>
+          {haengt.map((m) => (
+            <button className="karte tipp warm" type="button" key={m.id} onClick={() => zumMeeting(m.id)}>
+              <span className="tippkopf"><span className="dringend">MEETING · {m.status === "laeuft" ? "NICHT BEENDET" : "UNTERBROCHEN"}</span></span>
+              <span>{m.titel || "Meeting"}: mit der gespeicherten Mitschrift sortieren</span>
+            </button>
+          ))}
           {bereit.map((m) => (
             <button className="karte tipp warm" type="button" key={m.id} onClick={() => zumMeeting(m.id)}>
               <span className="tippkopf"><span className="gold">AUS DEM MEETING</span><span>{m.punkte === 1 ? "1 PUNKT" : `${m.punkte} PUNKTE`}</span></span>

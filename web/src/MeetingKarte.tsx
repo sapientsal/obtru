@@ -3,7 +3,7 @@ import { useState } from "react";
 import { frage } from "./server";
 import { vorWann } from "./texte";
 
-export type MeetingKurz = { id: string; titel: string; art: string; status: string; erstellt_am: string; punkte: number };
+export type MeetingKurz = { id: string; titel: string; art: string; status: string; schritt: string | null; erstellt_am: string; punkte: number };
 type Eigenschaften = {
   schluessel: string; meetings: MeetingKurz[];
   nacherzaehlen: () => void; oeffne: (id: string) => void; mithoeren: () => void;
@@ -66,7 +66,7 @@ export function MeetingKarte({ schluessel, meetings, nacherzaehlen, oeffne, mith
           {meetings.slice(0, 4).map((m) => (
             <button className="zeile zeilenknopf" type="button" key={m.id} onClick={() => oeffne(m.id)}>
               <span>{m.titel || "Meeting"}</span>
-              <span className={`leise knapp ${m.status === "bereit" ? "gold" : ""}`}>{STATUS[m.status] ?? m.status} · {vorWann(m.erstellt_am)}</span>
+              <span className={`leise knapp ${m.status === "bereit" ? "gold" : ""}`}>{m.status === "wird_sortiert" && !m.schritt ? "unterbrochen" : STATUS[m.status] ?? m.status} · {vorWann(m.erstellt_am)}</span>
             </button>
           ))}
         </div>

@@ -7,7 +7,7 @@ import { frage } from "./server";
 import { Stimme } from "./Stimme";
 
 type Eintrag = {
-  id: string; titel: string; art: string; status: "laeuft" | "wird_sortiert" | "bereit" | "freigegeben" | "fehler";
+  id: string; titel: string; art: string; status: "laeuft" | "wird_sortiert" | "bereit" | "freigegeben" | "fehler"; schritt: string | null;
   mitschrift: { wer: string; text: string }[]; punkte: MeetingPunkt[];
 };
 type Liste = { meetings: { id: string }[]; personen: Person[]; heute: string };
@@ -85,11 +85,22 @@ export function Meeting({ schluessel, id, bekannt = [], zurueck, zuAufgaben }: E
       </main>
     );
   }
+  if (meeting?.status === "wird_sortiert" && !meeting.schritt && rahmen) {
+    return (
+      <main className="seite">{kopf("MEETING · UNTERBROCHEN")}
+        <h1 className="links">Das Sortieren wurde unterbrochen</h1>
+        <p className="leise">Die Mitschrift ist gespeichert. Ich kann sie noch einmal sortieren.</p>
+        {meldung && <p className="fehler" role="alert">{meldung}</p>}
+        <button className="haupt breit" type="button" onClick={() => void sende(`/meetings/${meeting.id}/nochmal`, "POST")}>Noch einmal sortieren</button>
+        <button className="breit gefahr" type="button" onClick={() => void sende(`/meetings/${meeting.id}`, "DELETE").then(zurueck)}>Löschen</button>
+      </main>
+    );
+  }
   if (!meeting || !rahmen || meeting.status === "wird_sortiert") {
     return (
       <main className="seite">{kopf("MEETING · WIRD SORTIERT")}
         <Kern groesse={132} />
-        <p className="hinweis" role="status">OBTRU SORTIERT</p>
+        <p className="hinweis" role="status">{meeting?.schritt === "stimmen" ? "OBTRU TRENNT DIE STIMMEN" : "OBTRU SORTIERT"}</p>
         <p className="leise mitte">{meldung || "Ich lese die Mitschrift und ziehe heraus, was entschieden wurde, wer was erledigt und was zugesagt ist. Nach einem langen Meeting kann das ein paar Minuten dauern. Du kannst die Seite schließen, das Ergebnis wartet dann unter Heute."}</p>
       </main>
     );

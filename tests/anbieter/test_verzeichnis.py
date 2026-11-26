@@ -30,14 +30,20 @@ def test_kopf_ohne_schluessel_oder_unbekannt(monkeypatch):
 
 
 async def test_sprecher_nimmt_gewaehlte_oder_erste_stimme(monkeypatch):
+    abfragen = []
+
     async def stimmen():
+        abfragen.append(1)
         return [{"id": "erste", "name": "A", "sprache": "de"}]
 
     monkeypatch.setattr(elevenlabs, "stimmen", stimmen)
+    monkeypatch.setattr(verzeichnis, "_erste_stimme", None)
     assert (await verzeichnis.baue_sprecher("meine", None)).stimme == "meine"
     assert (await verzeichnis.baue_sprecher("meine", None)).name == "elevenlabs-laufend"
     assert (await verzeichnis.baue_sprecher("meine", None, laufend=False)).name == "elevenlabs-satzweise"
     assert (await verzeichnis.baue_sprecher(None, "eleven_v4_turbo")).stimme == "erste"
+    assert (await verzeichnis.baue_sprecher(None, None)).stimme == "erste"
+    assert len(abfragen) == 1              # nur einmal nachgeschlagen
     monkeypatch.setenv("ELEVENLABS_STIMME", "aus-coolify")
     assert (await verzeichnis.baue_sprecher(None, None)).stimme == "aus-coolify"
 

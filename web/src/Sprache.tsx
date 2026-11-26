@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Kern } from "./Kern";
 import { frage, SERVER_ADRESSE } from "./server";
 import { Stimmen } from "./Stimmen";
-import { Lautsprecher, Mikrofon } from "./ton";
+import { Tonanlage } from "./ton";
 
 type Schritte = { ende_erkennen: number | null; denken: number | null; stimme: number | null; antwortzeit: number | null };
 type Antwort = { frage: string; antwort: string; abgebrochen: boolean; fehler: string; vorbereitet: boolean; schritte: Schritte; kopf: string };
@@ -39,8 +39,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   const [lage, setLage] = useState("");
   const [lageStand, setLageStand] = useState("");
   const leitung = useRef<WebSocket | null>(null);
-  const mikrofon = useRef<Mikrofon | null>(null);
-  const lautsprecher = useRef<Lautsprecher | null>(null);
+  const anlage = useRef(new Tonanlage());
 
   useEffect(() => {
     frage<Uebersicht>("/sprache/anbieter", { schluessel }).then(setUebersicht, () => undefined);
@@ -50,18 +49,19 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   }, [schluessel]);
 
   function beende() {
-    leitung.current?.close();
-    mikrofon.current?.stoppe();
-    lautsprecher.current?.schliesse();
+    const alt = leitung.current;
     leitung.current = null;
-    mikrofon.current = null;
-    lautsprecher.current = null;
+    if (alt) {
+      alt.onclose = null;
+      alt.close();
+    }
+    anlage.current.ruhe();
     setZustand("aus");
   }
 
   function beiMeldung(meldung: { art: string; text?: string; fertig?: boolean; abtastrate_antwort?: number } & Partial<Antwort>) {
     if (meldung.art === "bereit") {
-      lautsprecher.current = new Lautsprecher(meldung.abtastrate_antwort ?? 24000);
+      anlage.current.rateAntwort = meldung.abtastrate_antwort ?? 24000;
       setZustand("bereit");
     } else if (meldung.art === "hoert") {
       setZustand("hoert");
@@ -72,7 +72,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       setGesagt("");
     } else if (meldung.art === "spricht") setZustand("spricht");
     else if (meldung.art === "antwort_text") setGesagt(meldung.text ?? "");
-    else if (meldung.art === "stopp") lautsprecher.current?.stopp();
+    else if (meldung.art === "stopp") anlage.current.stopp();
     else if (meldung.art === "antwort_fertig") {
       setAntworten((bisher) => [meldung as Antwort, ...bisher].slice(0, 30));
       setZustand("bereit");
@@ -82,6 +82,7 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
   async function starte() {
     setFehler("");
     setZustand("verbindet");
+    anlage.current.wecke();
     try {
       const neu = new WebSocket(`${SERVER_ADRESSE.replace(/^http/, "ws")}/sprache/gespraech`);
       neu.binaryType = "arraybuffer";
@@ -92,11 +93,10 @@ export function Sprache({ schluessel, zurueck }: { schluessel: string; zurueck: 
       }));
       neu.onmessage = (ereignis) => {
         if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data));
-        else lautsprecher.current?.spiele(ereignis.data as ArrayBuffer);
+        else anlage.current.spiele(ereignis.data as ArrayBuffer);
       };
       neu.onclose = () => beende();
-      mikrofon.current = new Mikrofon();
-      await mikrofon.current.starte((ton) => {
+      await anlage.current.starteMikrofon((ton) => {
         if (neu.readyState === WebSocket.OPEN) neu.send(ton.buffer as ArrayBuffer);
       });
     } catch (grund) {

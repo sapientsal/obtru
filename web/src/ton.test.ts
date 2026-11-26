@@ -11,7 +11,7 @@ test("von 48.000 auf 16.000 bleibt ein Drittel der Werte", () => {
   const werte = new Float32Array(480).map((_, i) => i / 480);
   const ergebnis = rechneUm(werte, 48000, 16000);
   expect(ergebnis.length).toBe(160);
-  expect(ergebnis[1]).toBeCloseTo(3 / 480);
+  expect(ergebnis[1]).toBeCloseTo(4 / 480); // Mittel aus den Werten 3, 4 und 5
 });
 
 test("16-Bit-Werte mit Begrenzung", () => {

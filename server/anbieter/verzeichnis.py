@@ -40,12 +40,23 @@ def baue_denker(name: str) -> Denker:
     return bauart()
 
 
-async def baue_sprecher(stimme: str | None, modell: str | None, laufend: bool = True) -> Sprecher:
-    stimme = stimme or os.environ.get("ELEVENLABS_STIMME", "").strip()
-    if not stimme:
+_erste_stimme: str | None = None
+
+
+async def erste_stimme() -> str:
+    """Die erste Stimme im Konto. Wird nur einmal nachgeschlagen, das spart bei jedem Start Zeit."""
+    global _erste_stimme
+    if _erste_stimme is None:
         auswahl = await elevenlabs.stimmen()
         if not auswahl:
             raise AnbieterFehler("Im ElevenLabs-Konto ist keine Stimme vorhanden")
-        stimme = auswahl[0]["id"]
+        _erste_stimme = auswahl[0]["id"]
+    return _erste_stimme
+
+
+async def baue_sprecher(stimme: str | None, modell: str | None, laufend: bool = True) -> Sprecher:
+    stimme = stimme or os.environ.get("ELEVENLABS_STIMME", "").strip()
+    if not stimme:
+        stimme = await erste_stimme()
     bauart = elevenlabs.ElevenLabsSprecher if laufend else elevenlabs.ElevenLabsSatzSprecher
     return bauart(stimme, modell or elevenlabs.MODELLE[0])

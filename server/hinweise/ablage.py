@@ -21,7 +21,9 @@ def ersetze(konto: dict, stichtag: date, hinweise: list[dict]) -> int:
             if not titel or not text:
                 continue
             verbindung.execute(
-                "INSERT INTO hinweise (firma_id, konto_id, stichtag, art, titel, text) VALUES (%s, %s, %s, %s, %s, %s)",
+                # clock_timestamp statt now(): Innerhalb eines Vorgangs ist now() gleich, die Reihenfolge wäre sonst zufällig.
+                "INSERT INTO hinweise (firma_id, konto_id, stichtag, art, titel, text, erstellt_am) "
+                "VALUES (%s, %s, %s, %s, %s, %s, clock_timestamp())",
                 (konto["firma_id"], konto["id"], stichtag, hinweis.get("art") if hinweis.get("art") in ARTEN else "sonstiges", titel, text))
             gespeichert += 1
     return gespeichert

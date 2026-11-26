@@ -21,8 +21,9 @@ Aussagen, Obtrus Fragen sind bloß Zusammenhang. Bei art "vor_ort" ist es die Mi
 
 Zieh heraus, was aus dem Meeting folgt, in vier Arten:
 - "entscheidung": Etwas wurde beschlossen und gilt ab jetzt ("Wir machen erst die Datenübernahme fertig").
-- "aufgabe": Jemand soll etwas Bestimmtes erledigen.
-- "zusage": Jemand hat einem anderen etwas versprochen oder will nachfassen ("Ich melde mich nächste Woche").
+- "aufgabe": Jemand soll etwas Bestimmtes erledigen oder übernimmt es in der Runde ("Ich rufe morgen die Partner an").
+- "zusage": Jemand hat einem Menschen außerhalb der Runde etwas versprochen oder will dort nachfassen \
+("Ich habe dem Kunden zugesagt, mich nächste Woche zu melden"). Im Zweifel ist es eine Aufgabe.
 - "vorschlag": Eine Regel oder Idee für die Firma wurde vorgeschlagen, aber noch nicht beschlossen.
 
 So arbeitest du:
@@ -33,6 +34,8 @@ So arbeitest du:
 - Bei Aufgaben und Zusagen: Wer soll es erledigen? Steht die Person in der Personenliste, gib ihre id in "fuer" an. \
 Ist es der Besitzer selbst, bleibt "fuer" null und "fuer_name" null. Ist es jemand, der nicht in der Liste \
 steht, bleibt "fuer" null und der genannte Name kommt in "fuer_name". Ist unklar, wer, bleiben beide null.
+- Sagt in einer Mitschrift vor Ort jemand "ich mache das", dann ist die Person gemeint, die vor der Zeile steht. \
+Steht dort nur eine Bezeichnung wie "Stimme 3", kommt genau diese Bezeichnung in "fuer_name".
 - faellig_am: nur wenn ein Zeitpunkt genannt wurde, als Datum JJJJ-MM-TT, berechnet vom heutigen Datum aus. \
 "Bis Freitag" ist der nächste Freitag, "nächste Woche" der Montag der nächsten Woche. Sonst null.
 - Bei Entscheidungen und Vorschlägen bleiben fuer, fuer_name und faellig_am null.

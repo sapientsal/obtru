@@ -97,3 +97,13 @@ Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
 ## Ideen für später
 
 - Reisen und Unterkünfte aus Buchungsbestätigungen.
+- **Technik-Überblick für Leute mit eigenen Programmen** (Idee vom
+  26.11.2026). Obtru verbindet sich mit Server, Domains und Sicherungen und
+  beantwortet per Sprache: Läuft alles, wann war die letzte Sicherung, läuft
+  eine Domain oder ein Zertifikat ab, wie voll ist der Server. Er meldet sich
+  von selbst, wenn etwas ausfällt oder eine Sicherung fehlt. Erste
+  Anbindungen wären Coolify und Hetzner, weil beide eine Schnittstelle haben.
+  Nur lesen, nichts neu starten oder ändern ohne Freigabe. Eigenes
+  Branchenpaket, nicht Teil des allgemeinen Pakets. Vorab zu klären: Wie
+  groß ist die Zielgruppe, und zahlt sie dafür neben den Überwachungsdiensten,
+  die es schon gibt?

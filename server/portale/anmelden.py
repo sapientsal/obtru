@@ -8,7 +8,7 @@ wieder hinein, bis das Portal die Anmeldung beendet.
 import asyncio
 import re
 
-from server.portale import browser
+from server.portale import browser, live as live_ansicht
 from server.portale.browser import PortalFehler
 
 PASSWORT = "input[type=password]:visible"
@@ -70,8 +70,11 @@ async def _fehler(seite, meldung: str) -> PortalFehler:
     return PortalFehler(f"{meldung} Die Seite zeigt: „{anzeige}“" if anzeige else meldung, await browser.bildschirmfoto(seite))
 
 
-async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str) -> dict:
-    """Loggt sich ein. Gibt die Anmeldung des Browsers, die Seite danach und die Bereiche des Logins zurück."""
+async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: live_ansicht.Live | None = None) -> dict:
+    """Loggt sich ein. Gibt die Anmeldung des Browsers, die Seite danach und die Bereiche des Logins zurück.
+
+    Mit live: Zeigt die Seite eine Mensch-Prüfung oder bleibt der Login hängen, darf die Person selbst tippen.
+    """
     async with browser.oeffne(anmelde_adresse, beim_login=True) as kontext:
         seite = await kontext.new_page()
         await browser.gehe_zu(seite, anmelde_adresse)
@@ -91,7 +94,20 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str) -> dict:
                 raise await _fehler(seite, "Auf dieser Seite finde ich kein Feld für die E-Mail-Adresse.")
             await feld_benutzer.fill(benutzer)
         await feld_passwort.fill(passwort)
-        await _abschicken(seite, feld_passwort)
+        if live is None or not await live_ansicht.pruefung_da(seite):
+            await _abschicken(seite, feld_passwort)
+        haengt = await seite.locator(PASSWORT).count() and not await seite.locator(CODE).count()
+        if live is not None and haengt and (await live_ansicht.pruefung_da(seite) or not await _meldung(seite)):
+            async def ist_drin() -> bool:
+                return not await seite.locator(PASSWORT).count()
+
+            async def schicke_ab() -> None:
+                feld = seite.locator(PASSWORT).first
+                if not await feld.input_value():          # die Seite hat das Feld geleert: noch einmal eintragen
+                    await feld.fill(passwort)
+                await _abschicken(seite, feld)
+
+            await live_ansicht.begleite(seite, live, ist_drin, schicke_ab)
         if await seite.locator(CODE).count():
             raise await _fehler(seite, "Das Portal fragt nach einem Code. Das kann Obtru noch nicht, das kommt als Nächstes.")
         if await seite.locator(PASSWORT).count():

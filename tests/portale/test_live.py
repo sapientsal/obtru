@@ -1,0 +1,70 @@
+import asyncio
+
+import pytest
+
+from server.portale import anmelden, live
+from server.portale.browser import PortalFehler
+
+KAESTCHEN = (110 / live.BREITE, 310 / live.HOEHE)
+
+
+async def person(ansicht, klicks, weiter=True):
+    """Wartet, bis sie gebraucht wird, tippt ins Bild und sagt dann „Anmelden“."""
+    for _ in range(200):
+        if ansicht.zustand == "braucht_dich" and ansicht.bild:
+            break
+        await asyncio.sleep(0.05)
+    assert ansicht.bild[:2] == b"\xff\xd8" and "Mensch" in ansicht.meldung
+    for x, y in klicks:
+        ansicht.klicke(x, y)
+    await asyncio.sleep(1.2)
+    if weiter:
+        ansicht.weiter.set()
+
+
+async def test_mensch_pruefung_klickt_die_person_selbst(portal):
+    portal.mit_pruefung = True
+    with pytest.raises(PortalFehler, match="nicht geklappt"):                  # ohne Live-Ansicht kommt Obtru nicht hinein
+        await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+    ansicht = live.Live()
+    ergebnis, _ = await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig", ansicht),
+                                       person(ansicht, [KAESTCHEN]))
+    assert ergebnis["nach_dem_login"].endswith("/start") and portal.angemeldet_mit[-1] == ("salem@unfold.test", "richtig")
+
+
+async def test_die_person_kann_auch_im_bild_auf_anmelden_tippen(portal):
+    portal.mit_pruefung = True
+    ansicht = live.Live()
+    knopf = (110 / live.BREITE, 410 / live.HOEHE)
+    ergebnis, _ = await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig", ansicht),
+                                       person(ansicht, [KAESTCHEN, knopf], weiter=False))
+    assert ergebnis["nach_dem_login"].endswith("/start")
+
+
+async def test_abbrechen(portal):
+    portal.mit_pruefung = True
+    ansicht = live.Live()
+
+    async def bricht_ab():
+        while ansicht.zustand != "braucht_dich":
+            await asyncio.sleep(0.05)
+        ansicht.abbruch.set()
+
+    with pytest.raises(PortalFehler, match="Abgebrochen"):
+        await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig", ansicht), bricht_ab())
+
+
+async def test_zeit_ist_um_und_klicks_bleiben_im_bild():
+    ansicht = live.Live()
+    ansicht.klicke(1.7, -3)
+    assert ansicht.klicks.get_nowait() == (1.0, 0.0)
+
+    class Seite:
+        async def screenshot(self, **werte):
+            return b"\xff\xd8"
+
+    async def nie():
+        return False
+
+    with pytest.raises(PortalFehler, match="Zeit ist um"):
+        await live.begleite(Seite(), ansicht, nie, nie, dauer=0.3)

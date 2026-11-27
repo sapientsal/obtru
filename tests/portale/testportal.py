@@ -4,6 +4,11 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
+# Das Kästchen liegt fest bei x 100 bis 120, y 300 bis 320 im Fenster (1280 x 900), der Knopf darunter.
+PRUEFUNG = ('<html><body style="margin:0"><form method="post" action="/login"><input type="email" name="email">'
+            '<input type="password" name="passwort"><div class="cf-turnstile" style="position:absolute;left:100px;top:300px">'
+            '<input type="checkbox" name="mensch" style="width:20px;height:20px;margin:0"></div>'
+            '<button type="submit" style="position:absolute;left:100px;top:400px">Anmelden</button></form></body></html>')
 SEITE = "<html><head><title>{titel}</title></head><body><nav>{menue}</nav><h1>{titel}</h1>{inhalt}</body></html>"
 
 
@@ -11,7 +16,8 @@ class Portal:
     def __init__(self):
         self.version = 1
         self.zweistufig = False
-        self.mit_knopf = False          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
+        self.mit_knopf = False
+        self.mit_pruefung = False       # wie Cloudflare: erst ein Mensch-Kästchen anklicken          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
         self.mit_code = False
         self.angemeldet_mit: list[tuple[str, str]] = []
         self.besucht: list[str] = []
@@ -48,6 +54,8 @@ class Portal:
                 pfad = urlsplit(self.path).path
                 portal.besucht.append(pfad)
                 angemeldet = "sitzung=ok" in (self.headers.get("Cookie") or "")
+                if pfad == "/login" and portal.mit_pruefung:
+                    return self._antwort(200, PRUEFUNG)
                 if pfad == "/login" and portal.mit_knopf:
                     return self._antwort(200, '<html><title>Anmelden</title><form method="post" action="/login" onsubmit="return false" id="f">'
                                          '<input type="email" name="email"><input type="password" name="passwort"></form>'
@@ -79,6 +87,8 @@ class Portal:
                 if self.path == "/login" and "passwort" not in werte:          # zweistufig: jetzt das Passwort
                     return self._antwort(200, '<html><form method="post" action="/login"><input type="hidden" name="email" value="'
                                          + werte.get("email", "") + '"><input type="password" name="passwort"></form></html>')
+                if self.path == "/login" and portal.mit_pruefung and werte.get("mensch") != "on":
+                    return self._antwort(200, PRUEFUNG)
                 if self.path == "/login":
                     portal.angemeldet_mit.append((werte.get("email", ""), werte.get("passwort", "")))
                     if werte.get("passwort") != "richtig":

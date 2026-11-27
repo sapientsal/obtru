@@ -8,7 +8,6 @@ from pydantic import BaseModel, SecretStr
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import aktuelles_konto, grenze_erreicht
 from server.portale import ablage, ablauf
-from server.portale.browser import PortalFehler
 
 router = APIRouter(prefix="/portale")
 
@@ -39,16 +38,68 @@ class Anmeldung(BaseModel):
     passwort: SecretStr          # wird nur eingetippt, nie gespeichert und nie protokolliert
 
 
-@router.post("/{portal_id}/anmelden")
+@router.post("/{portal_id}/anmelden", status_code=202)
 async def anmelden(portal_id: str, eingabe: Anmeldung, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Startet das Einloggen. Den Stand und die Live-Ansicht gibt es unter /{portal_id}/anmeldung."""
     portal = _portal(portal_id)
     if not anbindungen.ist_an(konto["firma_id"], portal.adapter):
         raise HTTPException(403, f"{portal.name} ist für eure Firma nicht freigeschaltet")
     try:
-        await ablauf.verbinde(konto, portal, eingabe.adresse, eingabe.benutzer, eingabe.passwort.get_secret_value())
-    except (PortalFehler, ValueError) as fehler:
+        ablauf.starte_anmeldung(konto, portal, eingabe.adresse, eingabe.benutzer, eingabe.passwort.get_secret_value())
+    except ValueError as fehler:
         raise HTTPException(422, str(fehler)) from None
-    return {"status": "verbunden"}
+    return {"status": "laeuft"}
+
+
+def _live(konto: dict, portal_id: str):
+    ansicht = ablauf.live(konto, _portal(portal_id))
+    if ansicht is None:
+        raise HTTPException(404, "Gerade läuft keine Anmeldung")
+    return ansicht
+
+
+@router.get("/{portal_id}/anmeldung")
+def anmeldung(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> dict:
+    ansicht = _live(konto, portal_id)
+    return {"zustand": ansicht.zustand, "meldung": ansicht.meldung, "bild": bool(ansicht.bild)}
+
+
+@router.get("/{portal_id}/anmeldung/bild")
+def anmeldung_bild(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> Response:
+    ansicht = _live(konto, portal_id)
+    if not ansicht.bild or ansicht.zustand != "braucht_dich":
+        raise HTTPException(404, "Gerade gibt es kein Bild")
+    return Response(ansicht.bild, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+class Klick(BaseModel):
+    x: float
+    y: float
+
+
+@router.post("/{portal_id}/anmeldung/klick")
+def anmeldung_klick(portal_id: str, eingabe: Klick, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Person hat im Bild getippt. Nur während sie gebraucht wird."""
+    ansicht = _live(konto, portal_id)
+    if ansicht.zustand != "braucht_dich":
+        raise HTTPException(409, "Gerade wirst du nicht gebraucht")
+    ansicht.klicke(eingabe.x, eingabe.y)
+    return {"status": "geklickt"}
+
+
+@router.post("/{portal_id}/anmeldung/weiter")
+def anmeldung_weiter(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> dict:
+    ansicht = _live(konto, portal_id)
+    if ansicht.zustand != "braucht_dich":
+        raise HTTPException(409, "Gerade wirst du nicht gebraucht")
+    ansicht.weiter.set()
+    return {"status": "weiter"}
+
+
+@router.delete("/{portal_id}/anmeldung")
+def anmeldung_abbrechen(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> dict:
+    _live(konto, portal_id).abbruch.set()
+    return {"status": "abgebrochen"}
 
 
 @router.delete("/{portal_id}")

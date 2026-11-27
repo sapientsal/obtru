@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
 from server.portale import ablage, anmelden, browser, lesen
+from server.portale.live import Live
 from server.portale.browser import PortalFehler
 
 
@@ -33,6 +34,7 @@ PORTALE = {
 }
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()
+_live: dict[tuple, Live] = {}               # das laufende oder letzte Einloggen mit Live-Ansicht, je Person und Portal
 _fehlbilder: dict[tuple, bytes] = {}         # wie die Login-Seite nach einem gescheiterten Versuch aussah, je Person und Portal
 _laufend: set[asyncio.Task] = set()
 
@@ -48,14 +50,43 @@ def pruefe_adresse(adresse: str) -> str:
     return adresse[:500]
 
 
-async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str) -> None:
+def starte_anmeldung(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str) -> Live:
+    """Startet das Einloggen im Hintergrund mit Live-Ansicht. Den Stand zeigt live(konto, portal)."""
+    adresse = pruefe_adresse(adresse)
+    if not benutzer.strip() or not passwort:
+        raise ValueError("E-Mail-Adresse und Passwort fehlen")
+    alt = _live.get((konto["id"], portal.id))
+    if alt is not None:
+        alt.abbruch.set()
+    ansicht = _live[(konto["id"], portal.id)] = Live()
+
+    async def im_hintergrund() -> None:
+        try:
+            await verbinde(konto, portal, adresse, benutzer, passwort, ansicht)
+            ansicht.zustand, ansicht.meldung = "fertig", f"Angemeldet. Frag mich jetzt etwas aus {portal.name}."
+        except (PortalFehler, ValueError) as fehler:
+            ansicht.zustand, ansicht.meldung = "fehler", str(fehler)
+        except Exception:
+            ansicht.zustand, ansicht.meldung = "fehler", f"Beim Anmelden bei {portal.name} ging etwas schief."
+
+    aufgabe = asyncio.get_running_loop().create_task(im_hintergrund())
+    _laufend.add(aufgabe)
+    aufgabe.add_done_callback(_laufend.discard)
+    return ansicht
+
+
+def live(konto: dict, portal: Portal) -> Live | None:
+    return _live.get((konto["id"], portal.id))
+
+
+async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str, ansicht: Live | None = None) -> None:
     """Meldet sich an und merkt sich die Anmeldung. Das Passwort wird danach vergessen."""
     adresse = pruefe_adresse(adresse)
     if not benutzer.strip() or not passwort:
         raise ValueError("E-Mail-Adresse und Passwort fehlen")
     _fehlbilder.pop((konto["id"], portal.id), None)
     try:
-        ergebnis = await anmelden.melde_an(adresse, benutzer.strip(), passwort)
+        ergebnis = await anmelden.melde_an(adresse, benutzer.strip(), passwort, ansicht)
     except PortalFehler as fehler:
         if fehler.bild:
             _fehlbilder[(konto["id"], portal.id)] = fehler.bild

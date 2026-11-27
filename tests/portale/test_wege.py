@@ -1,3 +1,4 @@
+import time
 import uuid
 
 import pytest
@@ -12,7 +13,17 @@ from server.portale import ablage, ablauf
 def web(personen, monkeypatch):
     monkeypatch.setenv("OBTRU_TRESOR_SCHLUESSEL", tresor.neuer_schluessel())
     monkeypatch.setattr(ablauf, "pruefe_adresse", lambda adresse: adresse)
-    return TestClient(app)
+    with TestClient(app) as client:          # hält die Ereignisschleife offen, damit das Einloggen im Hintergrund weiterläuft
+        yield client
+
+
+def warte(web, ich, pfad, bis=("fertig", "fehler")):
+    for _ in range(300):
+        stand = web.get(pfad, headers=ich).json()
+        if stand["zustand"] in bis:
+            return stand
+        time.sleep(0.1)
+    raise AssertionError(stand)
 
 
 def kopf(web, email):
@@ -25,13 +36,29 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
     stand = web.get("/portale", headers=ich).json()
     assert [(p["id"], p["verbunden"], p["freigeschaltet"]) for p in stand["portale"]] == [("accountable", False, True), ("crm", False, True)]
     assert web.post("/portale/gibts/anmelden", json={"adresse": "x", "benutzer": "a", "passwort": "b"}, headers=ich).status_code == 404
-    falsch = web.post("/portale/crm/anmelden", json={"adresse": f"{portal.adresse}/login", "benutzer": "salem@unfold.test", "passwort": "falsch"}, headers=ich)
-    assert falsch.status_code == 422 and "Falsches Passwort" in falsch.json()["detail"]
+    assert web.get("/portale/crm/anmeldung", headers=ich).status_code == 404
+    assert web.post("/portale/crm/anmelden", json={"adresse": f"{portal.adresse}/login", "benutzer": "salem@unfold.test", "passwort": "falsch"},
+                    headers=ich).status_code == 202
+    falsch = warte(web, ich, "/portale/crm/anmeldung")
+    assert falsch["zustand"] == "fehler" and "Falsches Passwort" in falsch["meldung"]
     assert web.get("/portale/crm/fehlbild", headers=ich).content[:2] == b"\xff\xd8"
     assert web.get("/portale/crm/fehlbild", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
     assert web.post("/portale/crm/anmelden", json={"adresse": "x"}, headers=ich).status_code == 422
+    portal.mit_pruefung = True                                                      # mit Mensch-Prüfung wie bei Accountable
     assert web.post("/portale/crm/anmelden", json={"adresse": f"{portal.adresse}/login", "benutzer": "salem@unfold.test", "passwort": "richtig"},
-                    headers=ich).json() == {"status": "verbunden"}
+                    headers=ich).json() == {"status": "laeuft"}
+    stand = warte(web, ich, "/portale/crm/anmeldung", bis=("braucht_dich",))
+    for _ in range(50):
+        if web.get("/portale/crm/anmeldung", headers=ich).json()["bild"]:
+            break
+        time.sleep(0.1)
+    assert "Mensch" in stand["meldung"] and web.get("/portale/crm/anmeldung/bild", headers=ich).content[:2] == b"\xff\xd8"
+    assert web.get("/portale/crm/anmeldung/bild", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
+    assert web.post("/portale/crm/anmeldung/klick", json={"x": 110 / 1280, "y": 310 / 900}, headers=ich).json() == {"status": "geklickt"}
+    time.sleep(1.2)
+    assert web.post("/portale/crm/anmeldung/weiter", headers=ich).json() == {"status": "weiter"}
+    assert warte(web, ich, "/portale/crm/anmeldung")["zustand"] == "fertig"
+    assert web.post("/portale/crm/anmeldung/klick", json={"x": 0, "y": 0}, headers=ich).status_code == 409
     crm = web.get("/portale", headers=ich).json()["portale"][1]
     assert (crm["verbunden"], crm["email"], crm["status"]) == (True, "salem@unfold.test", "verbunden")
 
@@ -47,6 +74,7 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
     assert web.get(f"/portale/anfragen/{uuid.uuid4()}/bild", headers=ich).status_code == 404
     assert web.get("/portale", headers=ich).json()["anfragen"][0]["frage"] == "Verträge gestern?"
 
+    assert web.delete("/portale/crm/anmeldung", headers=ich).json() == {"status": "abgebrochen"}
     assert web.delete("/portale/crm", headers=ich).json() == {"status": "abgemeldet"}
     assert web.delete("/portale/crm", headers=ich).status_code == 404
 

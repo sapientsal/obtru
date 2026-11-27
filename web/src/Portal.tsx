@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { frage } from "./server";
+import { frage, holeAnsicht } from "./server";
 import { vorKurzem } from "./texte";
 
 export type PortalStand = {
@@ -25,6 +25,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   const [sicher, setSicher] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState("");
   const [meldung, setMeldung] = useState("");
+  const [fehlbild, setFehlbild] = useState("");
 
   const lade = useCallback(() => {
     frage<PortaleStand>("/portale", { schluessel }).then((stand) => setPortal(stand.portale.find((p) => p.id === id) ?? null), () => undefined);
@@ -48,8 +49,14 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   const anmelden = (
     <form className="portalanmeldung" onSubmit={(e) => {
       e.preventDefault();
+      setFehlbild("");
       void tue("anmelden", async () => {
-        await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort }, schluessel });
+        try {
+          await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort }, schluessel });
+        } catch (grund) {
+          holeAnsicht(`/portale/${id}/fehlbild`, schluessel).then(setFehlbild, () => undefined);
+          throw grund;
+        }
         setPasswort("");
         setNeu(false);
         return `Angemeldet. Frag mich jetzt etwas aus ${name}, zum Beispiel im Gespräch.`;
@@ -64,7 +71,16 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   );
 
   if (!portal.verbunden || neu) {
-    return <>{anmelden}{meldung && <span className="fehler" role="alert">{meldung}</span>}</>;
+    return (
+      <>
+        {anmelden}
+        {meldung && <span className="fehler" role="alert">{meldung}</span>}
+        {fehlbild && <>
+          <span className="leise">So sah die Seite danach aus:</span>
+          <img className="portalbild" src={fehlbild} alt={`Die Login-Seite von ${name} nach dem Versuch`} />
+        </>}
+      </>
+    );
   }
   return (
     <>

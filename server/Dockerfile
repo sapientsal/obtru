@@ -3,6 +3,9 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY server/requirements.txt server/requirements.txt
 RUN pip install --no-cache-dir -r server/requirements.txt
+# Der Browser für die Portale (Etappe 5): nur die schlanke Variante ohne Fenster, mit ihren Systembibliotheken.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN python -m playwright install --with-deps --only-shell chromium && chmod -R a+rX /ms-playwright
 COPY server server
 RUN useradd --system obtru
 USER obtru

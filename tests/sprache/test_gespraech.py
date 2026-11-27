@@ -236,3 +236,17 @@ async def test_reinreden_stoppt_auch_ton_der_im_browser_noch_laeuft():
     a.meldungen.clear()
     await a.sag(BEGINN)
     assert a.arten() == ["stopp", "hoert"]
+
+
+async def test_melde_dich_spricht_sofort_oder_nach_der_laufenden_antwort():
+    a = Aufbau()
+    a.gespraech.melde_dich("(Antwort aus dem CRM)")                # gerade still: sofort
+    await a.warte()
+    assert len(a.berichte) == 1 and a.berichte[0]["eroeffnung"] is True
+    await a.sag(ENDE, "Und sonst?")
+    a.gespraech.melde_dich("(Antwort aus Accountable)")            # spricht gerade: danach
+    assert a.gespraech.lauf.frage == "Und sonst?"
+    await a.warte()
+    await a.warte()
+    assert [b["eroeffnung"] for b in a.berichte] == [True, False, True]
+    assert [aufruf[1][-1]["content"] for aufruf in a.denker.aufrufe][-1] == "(Antwort aus Accountable)"

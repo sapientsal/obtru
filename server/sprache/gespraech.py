@@ -65,6 +65,7 @@ class Gespraech:
         self._nebenbei: set[asyncio.Task] = set()
         # Verbrauch vorbereiteter Antworten, die verworfen wurden. Sie kosten trotzdem.
         self._verworfen: list[dict] = []
+        self._spaeter: list[str] = []          # was Obtru von sich aus sagen will, sobald er nicht mehr spricht
 
     async def ton(self, daten: bytes) -> None:
         """Ton vom Mikrofon."""
@@ -115,6 +116,13 @@ class Gespraech:
         self.lauf.eroeffnung = True
         self.lauf.ende_erkannt = self.lauf.sprechen_endet = jetzt
         self.lauf.freigegeben.set()
+
+    def melde_dich(self, hinweis: str) -> None:
+        """Obtru spricht von sich aus, zum Beispiel wenn eine Antwort aus einem Portal da ist. Spricht er gerade, danach."""
+        if self.lauf is None:
+            self.eroeffne(hinweis)
+        else:
+            self._spaeter.append(hinweis)
 
     def frage_getippt(self, frage: str) -> None:
         """Eine Frage, die nicht gesprochen, sondern angetippt wurde. Sie zählt wie eine gesprochene."""
@@ -231,3 +239,5 @@ class Gespraech:
         await self.melde({"art": "antwort_fertig", **bericht})
         if self.bei_antwort:
             await self.bei_antwort(bericht)
+        if self._spaeter and self.lauf is None:
+            self.eroeffne(self._spaeter.pop(0))

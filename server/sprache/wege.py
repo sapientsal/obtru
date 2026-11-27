@@ -19,6 +19,7 @@ from server.kern.tuer import (
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
+from server.portale import tuer as portale
 from server.post import tuer as post
 from server.sprache import anweisung, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
@@ -138,6 +139,9 @@ async def gespraech(leitung: WebSocket) -> None:
 
     async def bei_antwort(bericht: dict) -> None:
         await asyncio.to_thread(halte_fest, konto, bericht, einstellungen)
+        if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
+            vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
+            portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 
     ablauf = Gespraech(
         zuhoerer, denker, sprecher,

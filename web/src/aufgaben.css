@@ -197,3 +197,8 @@ button.schlicht.links.leise { color: var(--leise); }
 .portalanmeldung { display: flex; flex-direction: column; gap: 10px; }
 .portalantwort { font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
 .portalbild { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rand); }
+.liveanmeldung { display: flex; flex-direction: column; gap: 10px; }
+.livebild { position: relative; border-radius: 8px; overflow: hidden; background: #fff; border: 2px solid var(--gold); }
+.livebild img { display: block; width: 100%; height: auto; cursor: pointer; }
+.livebild .stelle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid var(--gold); }
+.livebild img { transition: transform 0.2s; }

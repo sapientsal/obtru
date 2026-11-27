@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { LiveAnmeldung } from "./LiveAnmeldung";
 import { frage, holeAnsicht } from "./server";
 import { vorKurzem } from "./texte";
 
@@ -26,6 +27,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   const [beschaeftigt, setBeschaeftigt] = useState("");
   const [meldung, setMeldung] = useState("");
   const [fehlbild, setFehlbild] = useState("");
+  const [laeuft, setLaeuft] = useState(false);
 
   const lade = useCallback(() => {
     frage<PortaleStand>("/portale", { schluessel }).then((stand) => setPortal(stand.portale.find((p) => p.id === id) ?? null), () => undefined);
@@ -44,29 +46,32 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
     lade();
   }
 
+  const fertig = useCallback((ok: boolean, text: string) => {
+    setLaeuft(false);
+    setMeldung(text);
+    if (ok) setNeu(false);
+    else holeAnsicht(`/portale/${id}/fehlbild`, schluessel).then(setFehlbild, () => undefined);
+    lade();
+  }, [id, schluessel, lade]);
+
   if (!portal) return null;
   const name = portal.name;
+  if (laeuft) return <LiveAnmeldung schluessel={schluessel} portalId={id} name={name} fertig={fertig} />;
   const anmelden = (
     <form className="portalanmeldung" onSubmit={(e) => {
       e.preventDefault();
       setFehlbild("");
       void tue("anmelden", async () => {
-        try {
-          await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort }, schluessel });
-        } catch (grund) {
-          holeAnsicht(`/portale/${id}/fehlbild`, schluessel).then(setFehlbild, () => undefined);
-          throw grund;
-        }
-        setPasswort("");
-        setNeu(false);
-        return `Angemeldet. Frag mich jetzt etwas aus ${name}, zum Beispiel im Gespräch.`;
+        await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort }, schluessel });
+        setLaeuft(true);
+        return "";
       }).finally(() => setPasswort(""));
     }}>
       <label>Adresse der Login-Seite<input value={adresse} inputMode="url" placeholder={portal.beispiel} required onChange={(e) => setAdresse(e.target.value)} /></label>
       <label>E-Mail-Adresse<input value={benutzer} type="email" autoComplete="off" required onChange={(e) => setBenutzer(e.target.value)} /></label>
       <label>Passwort<input value={passwort} type="password" autoComplete="new-password" required onChange={(e) => setPasswort(e.target.value)} /></label>
       <span className="leise">Ich tippe dein Passwort einmal bei {name} ein und vergesse es danach. Gespeichert wird nur die Anmeldung, wie bei „angemeldet bleiben“.</span>
-      <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt)}>{beschaeftigt === "anmelden" ? "Melde mich an … (bis zu 30 Sekunden)" : "Anmelden"}</button>
+      <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt)}>{beschaeftigt === "anmelden" ? "Starte …" : "Anmelden"}</button>
     </form>
   );
 

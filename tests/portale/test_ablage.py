@@ -23,7 +23,14 @@ def test_karte_merkt_sich_seiten_und_veraenderungen(personen):
     assert abdruck == ablage.fingerabdruck(["Übersicht", "Statistik"]) != ablage.fingerabdruck(["Übersicht", "Auswertungen"])
     assert not ablage.merke_seite(chef, "crm", "https://crm/statistik", "Statistik", "Verträge pro Tag", abdruck)
     assert not ablage.merke_seite(chef, "crm", "https://crm/statistik", "Statistik", "", abdruck)          # leerer Inhalt überschreibt nicht
-    assert ablage.karte(chef, "crm") == [{"adresse": "https://crm/statistik", "titel": "Statistik", "inhalt": "Verträge pro Tag"}]
+    assert ablage.karte(chef, "crm") == [{"adresse": "https://crm/statistik", "titel": "Statistik", "inhalt": "Verträge pro Tag", "weg": [],
+                                          "wichtig": False}]
+    assert ablage.karte(chef, "crm", nur_wichtige=True) == []
+    ablage.merke_seite(chef, "crm", "https://crm/start#obtru:Gebiete", "Gebiete", "Freie Gebiete", abdruck, ["Gebiete"], True)
+    ablage.merke_seite(chef, "crm", "https://crm/start#obtru:Gebiete", "Gebiete", "", abdruck)                 # ohne weg: bleibt
+    assert ablage.karte(chef, "crm", nur_wichtige=True) == [{"adresse": "https://crm/start#obtru:Gebiete", "titel": "Gebiete",
+                                                             "inhalt": "Freie Gebiete", "weg": ["Gebiete"], "wichtig": True}]
+    ablage.vergiss_seite(chef, "crm", "https://crm/start#obtru:Gebiete")
     assert ablage.merke_seite(chef, "crm", "https://crm/statistik", "Statistik", "Verträge pro Tag", ablage.fingerabdruck(["Neu"]))
     assert ablage.karte(mitarbeiter, "crm") == [] and ablage.karte(chef, "accountable") == []
     ablage.merke_seite(chef, "crm", "https://crm/start", "Start", "", abdruck)

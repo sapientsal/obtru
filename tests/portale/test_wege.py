@@ -79,7 +79,8 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
     assert web.get(f"/portale/anfragen/{nummer}/bild", headers=ich).content == b"\xff\xd8bild"
     assert web.get(f"/portale/anfragen/{nummer}/bild", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
     assert web.get(f"/portale/anfragen/{uuid.uuid4()}/bild", headers=ich).status_code == 404
-    assert web.get("/portale", headers=ich).json()["anfragen"][0]["frage"] == "Verträge gestern?"
+    anfrage = web.get("/portale", headers=ich).json()["anfragen"][0]
+    assert anfrage["frage"] == "Verträge gestern?" and anfrage["bild"] is True
 
     assert web.delete("/portale/crm/anmeldung", headers=ich).json() == {"status": "abgebrochen"}
     assert web.delete("/portale/crm", headers=ich).json() == {"status": "abgemeldet"}

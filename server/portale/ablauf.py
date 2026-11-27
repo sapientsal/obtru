@@ -243,6 +243,8 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
                                 einzelheiten={"portal": portal.id, "seiten": len(beschrieben), "wichtig": len(wichtige)})
     except PortalFehler as fehler:
         stand_.update(zustand="fehler", schritt=str(fehler))
+        if "Anmeldung" in str(fehler):
+            await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, str(fehler))
     except Exception:
         stand_.update(zustand="fehler", schritt=f"Beim Kennenlernen von {portal.name} ging etwas schief.")
 

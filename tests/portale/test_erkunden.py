@@ -13,7 +13,7 @@ async def test_geht_das_menue_durch_auch_knoepfe_ohne_adresse(portal):
     titel = {s["adresse"].replace(portal.adresse, ""): s["titel"] for s in seiten}
     assert titel["/start"] == "Übersicht" and titel["/kunden"] == "Kunden" and titel["/statistik"] == "Statistik"
     gebiete = next(s for s in seiten if s["weg"] == ["Gebiete"])
-    assert "Freie Gebiete: 7" in gebiete["text"] and gebiete["adresse"].endswith("#obtru:Gebiete")
+    assert "Freie Gebiete: 7" in gebiete["text"] and gebiete["adresse"].endswith("#obtru:Gebiete") and gebiete["titel"] == "Übersicht › Gebiete"
     assert "/gefahr" not in portal.besucht and "/abmelden" not in portal.besucht          # nichts Gefährliches angeklickt
     assert not any(p.startswith("/kunden/") for p in portal.besucht)                         # nicht durch jede Kundenseite
     assert len(seiten) <= erkunden.SEITEN_HOECHSTENS and schritte[0].startswith("Erkunde") and zustand["cookies"]

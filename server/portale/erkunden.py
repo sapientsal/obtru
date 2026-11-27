@@ -79,9 +79,10 @@ async def gehe_durch(sitzung: dict, melde) -> tuple[list[dict], dict]:
                 continue
             gesehen.add(adresse)
             inhalte.add(abdruck)
-            seiten.append({"adresse": adresse, "titel": gelesen["titel"], "text": gelesen["text"],
+            titel = " › ".join([gelesen["titel"] or "Seite", *weg])     # Web-Apps ändern beim Klicken oft den Titel nicht
+            seiten.append({"adresse": adresse, "titel": titel[:200], "text": gelesen["text"],
                            "ueberschriften": gelesen["ueberschriften"], "weg": weg})
-            await asyncio.to_thread(melde, f"Erkunde „{gelesen['titel'] or adresse}“ ({len(seiten)} Seiten) …")
+            await asyncio.to_thread(melde, f"Erkunde „{titel}“ ({len(seiten)} Seiten) …")
             if schritt["tiefe"] >= TIEFE_HOECHSTENS:
                 continue
             for verweis in _menuepunkte(gelesen):

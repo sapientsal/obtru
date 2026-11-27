@@ -53,6 +53,10 @@ async def hole_ab(konto: dict) -> dict:
     ergebnis = {}
     try:
         for portal in await asyncio.to_thread(ablauf.verbunden, konto):
+            if not await asyncio.to_thread(ablage.karte, konto, portal.id, True) and ablauf.erkundung(konto, portal) is None:
+                ablauf.starte_erkunden(konto, portal)          # noch nie kennengelernt: das zuerst
+                ergebnis[portal.id] = 0
+                continue
             try:
                 ergebnis[portal.id] = await _hole_portal(konto, portal)
                 await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, "", True)

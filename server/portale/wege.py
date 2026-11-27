@@ -31,7 +31,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
                         "freigeschaltet": anbindungen.ist_an(konto["firma_id"], portal.adapter), "verbunden": verbindung is not None,
                         **({feld: verbindung[feld] for feld in ("email", "status", "fehler", "verbunden_am", "zuletzt_abgerufen_am")} if verbindung else {})})
     ablage.haenge_ab(konto)
-    return {"portale": portale, "anfragen": ablage.anfragen(konto)}
+    return {"portale": portale, "anfragen": [{**anfrage, "bild": ablauf.bild(anfrage["id"]) is not None} for anfrage in ablage.anfragen(konto)]}
 
 
 class Anmeldung(BaseModel):

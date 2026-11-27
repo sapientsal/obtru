@@ -154,3 +154,16 @@ async def test_nach_dem_verbinden_lernt_obtru_das_portal_kennen(personen, portal
     staende = await asyncio.to_thread(ablage.staende, chef, "crm")
     assert any("Freie Gebiete: 7" in s["text"] for s in staende) and "/kunden" not in portal.besucht
     assert any(e["aktion"] == "erkundet" for e in await asyncio.to_thread(protokoll.lies, chef))
+
+
+async def test_kennenlernen_mit_abgelaufener_anmeldung(personen, portal, bereit):
+    chef = personen["nord_inhaber"]
+    await asyncio.to_thread(verbindung.speichere, chef, CRM.adapter, "CRM", "s@u.test",
+                            {"anmelde_adresse": f"{portal.adresse}/login", "adresse": f"{portal.adresse}/start", "zustand": None})
+    ablauf.starte_erkunden(chef, CRM)
+    for _ in range(200):
+        if ablauf.erkundung(chef, CRM)["zustand"] != "laeuft":
+            break
+        await asyncio.sleep(0.1)
+    assert ablauf.erkundung(chef, CRM)["zustand"] == "fehler"
+    assert (await asyncio.to_thread(verbindung.stand, chef))[CRM.adapter]["status"] == "fehler"

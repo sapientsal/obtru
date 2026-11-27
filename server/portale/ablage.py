@@ -77,7 +77,26 @@ def karte(konto: dict, portal: str) -> list[dict]:
                                   "ORDER BY gesehen_am DESC", (konto["id"], portal)).fetchall()
 
 
+def speichere_stand(konto: dict, portal: str, adresse: str, titel: str, text: str) -> None:
+    """Der Text einer Seite, wie Obtru ihn gerade im Hintergrund gelesen hat."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute(
+            "INSERT INTO portal_staende (firma_id, konto_id, portal, adresse, titel, text) VALUES (%s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (konto_id, portal, adresse) DO UPDATE SET titel = EXCLUDED.titel, text = EXCLUDED.text, geholt_am = now()",
+            (konto["firma_id"], konto["id"], portal, adresse[:500], titel[:200], text[:20000]))
+
+
+def staende(konto: dict, portal: str, hoechstens_stunden: float = 3) -> list[dict]:
+    """Die zuletzt geholten Seiten, nicht älter als hoechstens_stunden."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            "SELECT adresse, titel, text, geholt_am FROM portal_staende WHERE konto_id = %s AND portal = %s "
+            "AND geholt_am > now() - make_interval(secs => %s) ORDER BY geholt_am DESC LIMIT 12",
+            (konto["id"], portal, hoechstens_stunden * 3600)).fetchall()
+
+
 def vergiss_alles(konto: dict, portal: str) -> None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("DELETE FROM portal_staende WHERE konto_id = %s AND portal = %s", (konto["id"], portal))
         verbindung.execute("DELETE FROM portal_seiten WHERE konto_id = %s AND portal = %s", (konto["id"], portal))
         verbindung.execute("DELETE FROM portal_anfragen WHERE konto_id = %s AND portal = %s", (konto["id"], portal))

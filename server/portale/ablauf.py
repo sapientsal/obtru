@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.portale import ablage, anmelden, browser, lesen, pin
+from server.portale import ablage, anmelden, browser, lesen, pin, stand
 from server.portale.live import Live
 from server.portale.browser import PortalFehler
 
@@ -148,6 +148,17 @@ async def _beantworte(konto: dict, portal: Portal, anfrage_id: UUID, frage_: str
         ablage.vergiss_seite(konto, portal.id, adresse)
         veraendert.append(adresse)
 
+    staende = await asyncio.to_thread(ablage.staende, konto, portal.id)
+    if staende:                                         # erst im zuletzt abgeholten Stand nachsehen: das geht in Sekunden
+        await asyncio.to_thread(ablage.melde_schritt, konto, anfrage_id, "Schaue im letzten Stand nach …")
+        try:
+            schnell, kosten = await stand.beantworte(staende, frage_, konto["name"], portal.name, heute())
+        except Exception:
+            schnell, kosten = None, None
+        if schnell is not None:
+            await asyncio.to_thread(_schliesse, konto, portal, anfrage_id,
+                                    {"antwort": f"{schnell['antwort']} (Stand {schnell['stand_von']} Uhr)", "quelle": schnell["quelle"]}, [kosten])
+            return await _danach(konto, anfrage_id, danach)
     try:
         ergebnis = await lesen.beantworte(sitzung, frage_, konto["name"], portal.name, await asyncio.to_thread(ablage.karte, konto, portal.id),
                                           heute(), lambda text: ablage.melde_schritt(konto, anfrage_id, text), merke, vergiss)
@@ -164,6 +175,10 @@ async def _beantworte(konto: dict, portal: Portal, anfrage_id: UUID, frage_: str
         hinweis = f" Übrigens: {portal.name} hat sich verändert, ich habe mich angepasst." if veraendert else ""
         await asyncio.to_thread(_schliesse, konto, portal, anfrage_id,
                                 {"antwort": ergebnis["antwort"] + hinweis, "quelle": ergebnis["quelle"]}, ergebnis["verbrauch"])
+    await _danach(konto, anfrage_id, danach)
+
+
+async def _danach(konto: dict, anfrage_id: UUID, danach) -> None:
     if danach is not None:
         erledigt = next((a for a in await asyncio.to_thread(ablage.anfragen, konto) if a["id"] == anfrage_id), None)
         if erledigt:

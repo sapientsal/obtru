@@ -95,3 +95,30 @@ async def test_mit_name_und_pin(personen, portal, bereit, monkeypatch):
     await asyncio.to_thread(verbindung.setze_marken, chef, CRM.adapter, {**gespeichert, "zustand": None})   # das CRM hat abgemeldet
     anfrage = await warte(chef, ablauf.frage(chef, CRM, "Und heute?"))
     assert anfrage["status"] == "fehler" and "neu sehen" in anfrage["fehler"]
+
+
+async def test_erst_aus_dem_stand_dann_live(personen, portal, bereit, monkeypatch):
+    from server.portale.stand import AusDemStand
+
+    chef = personen["nord_inhaber"]
+    zustand = {"cookies": [{"name": "sitzung", "value": "ok", "domain": "localhost", "path": "/"}], "origins": []}
+    await asyncio.to_thread(verbindung.speichere, chef, CRM.adapter, "CRM", "s@u.test",
+                            {"anmelde_adresse": f"{portal.adresse}/login", "adresse": f"{portal.adresse}/start", "zustand": zustand})
+    await asyncio.to_thread(ablage.speichere_stand, chef, "crm", f"{portal.adresse}/statistik", "Statistik", "Verträge gestern: 12")
+    live_kopf = kopf([])
+    gefragt = []
+
+    async def arbeite(auftrag, daten, form, beilagen=None):
+        gefragt.append(form.__name__)
+        if form is AusDemStand:
+            gefunden = "gestern" in daten["frage"]
+            return AusDemStand(gefunden=gefunden, antwort="Gestern 12 Verträge." if gefunden else "", quelle=f"{portal.adresse}/statistik"), {
+                "modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 900, "ausgabe": 20, "cache_gelesen": 0}
+        return await live_kopf(auftrag, daten, form, beilagen)
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    besucht = len(portal.besucht)
+    anfrage = await warte(chef, ablauf.frage(chef, CRM, "Wie viele Verträge gestern?"))
+    assert anfrage["antwort"].startswith("Gestern 12 Verträge. (Stand ") and gefragt == ["AusDemStand"] and len(portal.besucht) == besucht
+    anfrage = await warte(chef, ablauf.frage(chef, CRM, "Und heute?"))                 # steht nicht im Stand: live nachschauen
+    assert gefragt[1:] == ["AusDemStand", "Schritt", "Schritt"] and anfrage["quelle"].endswith("/statistik")

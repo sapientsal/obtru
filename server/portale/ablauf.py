@@ -33,6 +33,7 @@ PORTALE = {
 }
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()
+_fehlbilder: dict[tuple, bytes] = {}         # wie die Login-Seite nach einem gescheiterten Versuch aussah, je Person und Portal
 _laufend: set[asyncio.Task] = set()
 
 
@@ -52,10 +53,19 @@ async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, pas
     adresse = pruefe_adresse(adresse)
     if not benutzer.strip() or not passwort:
         raise ValueError("E-Mail-Adresse und Passwort fehlen")
-    ergebnis = await anmelden.melde_an(adresse, benutzer.strip(), passwort)
-    start = ergebnis["nach_dem_login"] if browser.erlaubt(ergebnis["nach_dem_login"], browser.bereich(adresse)) else adresse
+    _fehlbilder.pop((konto["id"], portal.id), None)
+    try:
+        ergebnis = await anmelden.melde_an(adresse, benutzer.strip(), passwort)
+    except PortalFehler as fehler:
+        if fehler.bild:
+            _fehlbilder[(konto["id"], portal.id)] = fehler.bild
+        await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "anmeldung_gescheitert", konto["id"],
+                                einzelheiten={"portal": portal.id, "meldung": str(fehler)})
+        raise
+    bereiche = set(ergebnis["bereiche"])
+    start = ergebnis["nach_dem_login"] if browser.erlaubt_in(ergebnis["nach_dem_login"], bereiche) else adresse
     await asyncio.to_thread(anbindungen.speichere_verbindung, konto, portal.adapter, portal.name, benutzer.strip(),
-                            {"anmelde_adresse": adresse, "adresse": start, "zustand": ergebnis["zustand"]})
+                            {"anmelde_adresse": adresse, "adresse": start, "zustand": ergebnis["zustand"], "bereiche": sorted(bereiche)})
     await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "angemeldet", konto["id"], einzelheiten={"portal": portal.id})
 
 
@@ -132,3 +142,7 @@ def _schliesse(konto: dict, portal: Portal, anfrage_id: UUID, ergebnis: dict, ve
 
 def bild(anfrage_id: UUID) -> bytes | None:
     return _bilder.get(anfrage_id)
+
+
+def fehlbild(konto: dict, portal: Portal) -> bytes | None:
+    return _fehlbilder.get((konto["id"], portal.id))

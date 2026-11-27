@@ -18,7 +18,11 @@ _plaetze = asyncio.Semaphore(GLEICHZEITIG)
 
 
 class PortalFehler(Exception):
-    """Etwas im Portal ging nicht so, wie es sollte. Die Meldung kann man der Person zeigen."""
+    """Etwas im Portal ging nicht so, wie es sollte. Die Meldung kann man der Person zeigen. bild: wie die Seite aussah."""
+
+    def __init__(self, meldung: str, bild: bytes = b""):
+        super().__init__(meldung)
+        self.bild = bild
 
 
 def bereich(adresse: str) -> str:
@@ -34,12 +38,20 @@ def erlaubt(adresse: str, erlaubter_bereich: str) -> bool:
     return teile.scheme in ("https", "http") and (host == erlaubter_bereich or host.endswith("." + erlaubter_bereich))
 
 
+def erlaubt_in(adresse: str, bereiche: set[str]) -> bool:
+    return any(erlaubt(adresse, erlaubter_bereich) for erlaubter_bereich in bereiche)
+
+
 @asynccontextmanager
-async def oeffne(start: str, zustand: dict | None = None):
-    """Ein frischer Browser mit der gespeicherten Anmeldung (zustand). Seiten außerhalb des Portals werden nicht geöffnet."""
+async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ...] = (), beim_login: bool = False):
+    """Ein frischer Browser mit der gespeicherten Anmeldung (zustand).
+
+    Er öffnet nur Seiten im Bereich des Portals und in den Bereichen, über die der Login lief (weitere). Beim Login
+    folgt er Weiterleitungen über https wie ein normaler Browser und merkt sich deren Bereiche in kontext.bereiche.
+    """
     from playwright.async_api import async_playwright
 
-    erlaubter_bereich = bereich(start)
+    bereiche = {bereich(start), *weitere}
     async with _plaetze, async_playwright() as playwright:
         pfad = os.environ.get("OBTRU_CHROMIUM") or None
         browser = await playwright.chromium.launch(executable_path=pfad, args=["--disable-dev-shm-usage"])
@@ -47,13 +59,16 @@ async def oeffne(start: str, zustand: dict | None = None):
             kontext = await browser.new_context(storage_state=zustand, locale="de-DE", timezone_id="Europe/Berlin",
                                                 viewport={"width": 1280, "height": 900}, accept_downloads=False)
             kontext.set_default_timeout(WARTEN_MS)
+            kontext.bereiche = set(bereiche)
 
             async def wache(route):
                 anfrage = route.request
-                if anfrage.is_navigation_request() and not erlaubt(anfrage.url, erlaubter_bereich):
-                    await route.abort("blockedbyclient")
-                else:
-                    await route.continue_()
+                if anfrage.is_navigation_request() and anfrage.frame.parent_frame is None:
+                    if beim_login and urlsplit(anfrage.url).scheme == "https":
+                        kontext.bereiche.add(bereich(anfrage.url))
+                    elif not erlaubt_in(anfrage.url, bereiche):
+                        return await route.abort("blockedbyclient")
+                await route.continue_()
 
             await kontext.route("**/*", wache)
             yield kontext

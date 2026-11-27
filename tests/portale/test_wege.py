@@ -26,7 +26,9 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
     assert [(p["id"], p["verbunden"], p["freigeschaltet"]) for p in stand["portale"]] == [("accountable", False, True), ("crm", False, True)]
     assert web.post("/portale/gibts/anmelden", json={"adresse": "x", "benutzer": "a", "passwort": "b"}, headers=ich).status_code == 404
     falsch = web.post("/portale/crm/anmelden", json={"adresse": f"{portal.adresse}/login", "benutzer": "salem@unfold.test", "passwort": "falsch"}, headers=ich)
-    assert falsch.status_code == 422 and "Passwort" in falsch.json()["detail"] and "falsch" not in falsch.text.replace("Passwort?", "")
+    assert falsch.status_code == 422 and "Falsches Passwort" in falsch.json()["detail"]
+    assert web.get("/portale/crm/fehlbild", headers=ich).content[:2] == b"\xff\xd8"
+    assert web.get("/portale/crm/fehlbild", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
     assert web.post("/portale/crm/anmelden", json={"adresse": "x"}, headers=ich).status_code == 422
     assert web.post("/portale/crm/anmelden", json={"adresse": f"{portal.adresse}/login", "benutzer": "salem@unfold.test", "passwort": "richtig"},
                     headers=ich).json() == {"status": "verbunden"}

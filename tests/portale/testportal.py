@@ -11,6 +11,7 @@ class Portal:
     def __init__(self):
         self.version = 1
         self.zweistufig = False
+        self.mit_knopf = False          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
         self.mit_code = False
         self.angemeldet_mit: list[tuple[str, str]] = []
         self.besucht: list[str] = []
@@ -47,6 +48,11 @@ class Portal:
                 pfad = urlsplit(self.path).path
                 portal.besucht.append(pfad)
                 angemeldet = "sitzung=ok" in (self.headers.get("Cookie") or "")
+                if pfad == "/login" and portal.mit_knopf:
+                    return self._antwort(200, '<html><title>Anmelden</title><form method="post" action="/login" onsubmit="return false" id="f">'
+                                         '<input type="email" name="email"><input type="password" name="passwort"></form>'
+                                         '<button onclick="document.getElementById(\'f\').onsubmit=null;document.getElementById(\'f\').submit()">'
+                                         'Anmelden</button></html>')
                 if pfad == "/login":
                     felder = '<input type="email" name="email">' if portal.zweistufig else (
                         '<input type="email" name="email"><input type="password" name="passwort">')
@@ -76,7 +82,7 @@ class Portal:
                 if self.path == "/login":
                     portal.angemeldet_mit.append((werte.get("email", ""), werte.get("passwort", "")))
                     if werte.get("passwort") != "richtig":
-                        return self._antwort(200, '<html><form method="post" action="/login"><p>Falsches Passwort</p>'
+                        return self._antwort(200, '<html><form method="post" action="/login"><p role="alert">Falsches Passwort</p>'
                                              '<input type="email" name="email"><input type="password" name="passwort"></form></html>')
                     ziel = "/code" if portal.mit_code else "/start"
                     return self._antwort(302, kopf={"Location": ziel, "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})

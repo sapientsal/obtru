@@ -83,3 +83,12 @@ def bild(anfrage_id: UUID, konto: dict = Depends(aktuelles_konto)) -> Response:
     if not daten:
         raise HTTPException(404, "Dazu gibt es kein Bild (mehr)")
     return Response(daten, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/{portal_id}/fehlbild")
+def fehlbild(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> Response:
+    """Wie die Login-Seite nach dem letzten gescheiterten Versuch aussah. Hilft herauszufinden, woran es lag."""
+    daten = ablauf.fehlbild(konto, _portal(portal_id))
+    if not daten:
+        raise HTTPException(404, "Dazu gibt es kein Bild")
+    return Response(daten, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

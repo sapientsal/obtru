@@ -50,16 +50,16 @@ def _fuer_kopf(gelesen: dict) -> dict:
             "verweise": [{"nr": v["nr"], "text": v["text"], "ziel": v["ziel"]} for v in gelesen["verweise"]]}
 
 
-async def _folge(seite, gelesen: dict, schritt: Schritt, karte: list[dict], start: str) -> str:
+async def _folge(seite, gelesen: dict, schritt: Schritt, karte: list[dict], bereiche: set[str]) -> str:
     """Geht dorthin, wohin der Arbeitskopf will: "ok", "weg" (eine gelernte Seite gibt es nicht mehr) oder "nein"."""
-    if schritt.adresse and any(eintrag["adresse"] == schritt.adresse for eintrag in karte) and browser.erlaubt(schritt.adresse, browser.bereich(start)):
+    if schritt.adresse and any(eintrag["adresse"] == schritt.adresse for eintrag in karte) and browser.erlaubt_in(schritt.adresse, bereiche):
         await browser.gehe_zu(seite, schritt.adresse)
         return "ok" if seite.url.rstrip("/") == schritt.adresse.rstrip("/") else "weg"     # umgeleitet: die Seite ist weg
     verweis = next((v for v in gelesen["verweise"] if v["nr"] == schritt.nr), None)
     if verweis is None:
         return "nein"
     if verweis["ziel"]:
-        if not browser.erlaubt(verweis["ziel"], browser.bereich(start)):
+        if not browser.erlaubt_in(verweis["ziel"], bereiche):
             return "nein"
         await browser.gehe_zu(seite, verweis["ziel"])
     else:                                                    # ein Reiter ohne Adresse: anklicken
@@ -80,7 +80,7 @@ async def beantworte(sitzung: dict, frage: str, name: str, portal_name: str, kar
     start = sitzung["adresse"]
     auftrag = AUFTRAG.format(name=name, portal=portal_name, heute=heute.isoformat())
     verbrauch, bisher = [], []
-    async with browser.oeffne(start, sitzung["zustand"]) as kontext:
+    async with browser.oeffne(start, sitzung["zustand"], tuple(sitzung.get("bereiche", ()))) as kontext:
         seite = await kontext.new_page()
         await asyncio.to_thread(melde, f"Öffne {portal_name} …")
         await browser.gehe_zu(seite, start)
@@ -98,7 +98,7 @@ async def beantworte(sitzung: dict, frage: str, name: str, portal_name: str, kar
                         "zustand": await kontext.storage_state(), "bild": await browser.bildschirmfoto(seite)}
             if schritt.art != "gehe_zu":
                 break
-            ergebnis = await _folge(seite, gelesen, schritt, karte, start)
+            ergebnis = await _folge(seite, gelesen, schritt, karte, kontext.bereiche)
             if ergebnis == "weg":
                 karte = [eintrag for eintrag in karte if eintrag["adresse"] != schritt.adresse]
                 bisher.append({"adresse": schritt.adresse, "titel": "", "inhalt": "Gibt es nicht mehr, leitet woandershin. Neu suchen."})

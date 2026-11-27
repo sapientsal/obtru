@@ -8,6 +8,8 @@ def test_bereich_und_erlaubte_adressen():
     assert browser.erlaubt("https://unfoldsales.de/", "unfoldsales.de")
     assert not browser.erlaubt("https://unfoldsales.de.boese.com/", "unfoldsales.de")
     assert not browser.erlaubt("https://example.org/", "unfoldsales.de")
+    assert browser.erlaubt_in("https://login.accountable.eu/x", {"accountable.de", "accountable.eu"})
+    assert not browser.erlaubt_in("https://boese.com/", {"accountable.de", "accountable.eu"})
     assert not browser.erlaubt("javascript:alert(1)", "unfoldsales.de") and not browser.erlaubt("file:///etc/passwd", "unfoldsales.de")
 
 

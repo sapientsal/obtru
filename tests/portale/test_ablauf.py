@@ -39,6 +39,7 @@ async def test_verbinden_fragen_abmelden(personen, portal, bereit, monkeypatch):
     monkeypatch.setattr(anbieter, "arbeite", kopf([]))
     with pytest.raises(PortalFehler):
         await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "falsch")
+    assert ablauf.fehlbild(chef, CRM)[:2] == b"\xff\xd8" and ablauf.fehlbild(personen["nord_mitarbeiter"], CRM) is None
     assert await asyncio.to_thread(ablauf.verbunden, chef) == []
     with pytest.raises(ValueError, match="fehlen"):
         await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", " ", "x")
@@ -46,6 +47,7 @@ async def test_verbinden_fragen_abmelden(personen, portal, bereit, monkeypatch):
     assert await asyncio.to_thread(ablauf.verbunden, chef) == [CRM]
     gespeichert = await asyncio.to_thread(verbindung.marken, chef, CRM.adapter)
     assert gespeichert["adresse"] == f"{portal.adresse}/start" and "richtig" not in str(gespeichert)
+    assert gespeichert["bereiche"] == ["localhost"] and ablauf.fehlbild(chef, CRM) is None
 
     fertig = []
     nummer = ablauf.frage(chef, CRM, "Wie viele Verträge gestern?", fertig.append)

@@ -9,7 +9,7 @@ async def test_anmelden_merkt_sich_nur_die_anmeldung(portal):
     assert portal.angemeldet_mit == [("salem@unfold.test", "richtig")]
     assert ergebnis["nach_dem_login"] == f"{portal.adresse}/start"
     assert "richtig" not in str(ergebnis)                                       # kein Passwort im Gespeicherten
-    assert [c["name"] for c in ergebnis["zustand"]["cookies"]] == ["sitzung"]
+    assert [c["name"] for c in ergebnis["zustand"]["cookies"]] == ["sitzung"] and ergebnis["bereiche"] == ["localhost"]
     async with browser.oeffne(portal.adresse, ergebnis["zustand"]) as kontext:  # mit der Anmeldung wieder hinein
         seite = await kontext.new_page()
         await browser.gehe_zu(seite, f"{portal.adresse}/statistik")
@@ -27,10 +27,17 @@ async def test_zweistufige_anmeldung(portal):
 
 
 async def test_verstaendliche_fehler(portal):
-    with pytest.raises(PortalFehler, match="Stimmen E-Mail und Passwort"):
+    with pytest.raises(PortalFehler, match="nicht geklappt. Die Seite zeigt: „Falsches Passwort“") as gescheitert:
         await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "falsch")
+    assert gescheitert.value.bild[:2] == b"\xff\xd8"                              # ein Bild davon, wie die Seite aussah
     portal.mit_code = True
     with pytest.raises(PortalFehler, match="Code"):
         await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig")
     with pytest.raises(PortalFehler, match="kein Anmeldefeld"):
         await anmelden.melde_an(f"{portal.adresse}/code", "salem@unfold.test", "richtig")
+
+
+async def test_anmelden_ueber_den_knopf(portal):
+    portal.mit_knopf = True                     # Enter schickt hier nichts ab
+    ergebnis = await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+    assert ergebnis["nach_dem_login"].endswith("/start")

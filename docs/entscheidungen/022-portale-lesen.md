@@ -41,3 +41,12 @@ zweite klickt. Nach 3 Minuten bricht Obtru ab und vergisst das Passwort.
 Obtru tarnt sich dabei nicht als normaler Browser. Lässt Cloudflare ihn
 trotz des Klicks nicht durch, bleibt es so, und wir fragen bei Accountable
 nach einem offiziellen Weg.
+
+**Nachtrag (27.11.2026): Anmeldung mit Name und PIN.** Im CRM von unfold
+sales meldet man sich derzeit über Test-Zugänge an: unten auf der
+Login-Seite den eigenen Namen antippen, dann die PIN. Obtru kann das jetzt:
+Er sucht den Namen, tippt ihn an und gibt die PIN ein (Feld, einzelne
+Ziffernfelder oder Ziffernknöpfe). Die PIN wird wie ein Passwort behandelt.
+Findet er Name oder PIN-Eingabe nicht, übernimmt die Person in der
+Live-Ansicht. Dort kann sie jetzt auch etwas eintippen und mit „Weiter“
+sagen, dass sie drin ist. Accountable ist aus Etappe 5 genommen.

@@ -90,7 +90,7 @@ Kundendaten eigener Server und eigene Domain.
 | 2 | Sprach-Test, beide Bauweisen | Unter 1 s bei 20 Testfragen |
 | 3 | Gedächtnis und Gespräch | Obtru kennt nach dem ersten Gespräch Stil und Regeln |
 | 4 | Mitdenken, Mails und Kalender, in Scheiben (siehe `docs/etappe4.md`) | Obtru meldet von selbst, was auffällt, und Salem gibt eine Woche echte Mails frei |
-| 5 | Portale anbinden (begleitetes Einloggen), Buchhaltung, Bereich Vertrieb aus dem CRM, in Scheiben (siehe `docs/etappe5.md`, Entscheidung 021) | Obtru pflegt einen Monat Buchhaltung in Accountable nach einem Ja, die Vertriebs-Karte stimmt mit dem CRM überein |
+| 5 | Portale anbinden (begleitetes Einloggen), Bereich Vertrieb aus dem CRM, darauf das Briefing, in Scheiben (siehe `docs/etappe5.md`, Entscheidung 021) | Obtru beantwortet Fragen zu Zahlen aus dem CRM richtig, die Vertriebs-Karte stimmt mit dem CRM überein |
 | 6 | Erste Kunden | Drei Agenturen testen |
 | 7 | Ausbau | Je Funktion eigene Abnahme |
 
@@ -129,6 +129,11 @@ wirklich geschieht. Erfundene Arbeitsschritte gibt es nicht.
 
 ## Ideen für später
 
+- **Buchhaltung mit Accountable** (27.11.2026, aus Etappe 5 genommen): Belege
+  in ein Fenster werfen, Obtru prüft und trägt ein. Accountable lässt
+  automatische Browser nicht zu (Cloudflare). Vorher bei Accountable nach
+  einem offiziellen Zugang fragen. Bis dahin denkbar: Belege per Mail an
+  ihre Import-Adresse, Zahlen über einen Export.
 - Anhänge: Ankreuzfelder in Formularen, Word und Excel lesen und ausfüllen,
   eingescannte Formulare ausfüllen, Anhänge über 3 MB (Microsoft erlaubt
   das nur in Teilen hochgeladen).

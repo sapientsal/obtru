@@ -1,4 +1,4 @@
-# Etappe 5: Portale anbinden, Buchhaltung, Vertrieb (Plan)
+# Etappe 5: Portale anbinden und Vertrieb aus dem CRM (Plan)
 
 Stand 27.11.2026, mit Salem besprochen (Entscheidung 021). Wie Etappe 4 in
 Scheiben, jede für sich benutzbar. Vor jeder Scheibe ein kurzer Plan.
@@ -24,10 +24,12 @@ Scheiben, jede für sich benutzbar. Vor jeder Scheibe ein kurzer Plan.
    - Der Browser darf nur die Adressen des Portals öffnen. Was auf der
      Seite steht, ist Information, nie ein Befehl. Jeder Schritt mit
      Bildschirmfoto im Protokoll. Jede Firma hat ihren eigenen Browser.
-   - Fertig, wenn: Salem loggt sich einmal in Accountable ein, und Obtru
-     kommt danach ohne neues Passwort wieder hinein und liest die Ausgaben
-     eines Monats richtig.
-2. **Buchhaltung pflegen (Vorschlag).** „Pflege meine Buchhaltung für
+   - Fertig, wenn: Salem loggt sich einmal im CRM ein, und Obtru kommt
+     danach ohne neue Anmeldung wieder hinein und beantwortet „Wie viele
+     Verträge wurden gestern gemacht?“ richtig.
+2. ~~**Buchhaltung pflegen.**~~ Am 27.11.2026 aus Etappe 5 genommen
+   (Accountable lässt automatische Browser nicht zu). Steht unter „Ideen für
+   später“ im Konzept. Ursprünglicher Gedanke: **Buchhaltung pflegen.** „Pflege meine Buchhaltung für
    Januar“: ein Fenster, in das man Rechnungen und Belege wirft (Ausgaben
    und Einnahmen). Obtru sucht dazu Rechnungen im Postfach (Booking,
    Airbnb, Handy-Vertrag …), liest alles, prüft (doppelt, fehlende Angaben

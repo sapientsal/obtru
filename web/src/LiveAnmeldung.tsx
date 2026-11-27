@@ -16,6 +16,7 @@ export function LiveAnmeldung({ schluessel, portalId, name, fertig }: Eigenschaf
   const [bild, setBild] = useState("");
   const [getippt, setGetippt] = useState<{ x: number; y: number } | null>(null);
   const [lupe, setLupe] = useState<{ x: number; y: number } | null>(null);
+  const [text, setText] = useState("");
   const zuletzt = useRef("");
   const pfad = `/portale/${portalId}/anmeldung`;
 
@@ -63,12 +64,22 @@ export function LiveAnmeldung({ schluessel, portalId, name, fertig }: Eigenschaf
           : <span className="leise">Lade das Bild …</span>}
         {getippt && !lupe && <span className="stelle" style={{ left: `${getippt.x * 100}%`, top: `${getippt.y * 100}%` }} />}
       </div>
-      <span className="leise">{lupe ? "Jetzt genau auf das Kästchen tippen." : "Tippe im Bild auf das Kästchen: Der erste Tipp vergrößert, der zweite klickt. Danach auf „Anmelden“, im Bild oder hier. Nach 3 Minuten breche ich ab."}</span>
+      <span className="leise">{lupe ? "Jetzt genau auf die Stelle tippen." : "Im Bild vergrößert der erste Tipp, der zweite klickt. Mit „Weiter“ geht es weiter, wenn du fertig bist. Nach 3 Minuten breche ich ab."}</span>
       {lupe && <button className="schlicht links" type="button" onClick={() => setLupe(null)}>VERKLEINERN</button>}
+      <form className="entwurfsfrage" onSubmit={(e) => {
+        e.preventDefault();
+        void frage(`${pfad}/text`, { methode: "POST", daten: { text }, schluessel }).catch(() => undefined);
+        setText("");
+      }}>
+        <input value={text} type="password" autoComplete="off" aria-label="Eintippen" placeholder="Eintippen, z. B. deine PIN"
+          onChange={(e) => setText(e.target.value)} />
+        <button type="submit" disabled={!text}>Eintippen</button>
+      </form>
+      <span className="leise">Was du hier eintippst, landet im Feld, das du zuletzt im Bild angetippt hast. Ich halte es nicht fest.</span>
       <div className="knopfreihe zwei">
         <button type="button" onClick={() => void frage(pfad, { methode: "DELETE", schluessel }).catch(() => undefined)}>Abbrechen</button>
         <button className="haupt klein" type="button" onClick={() => void frage(`${pfad}/weiter`, { methode: "POST", schluessel }).catch(() => undefined)}>
-          Anmelden
+          Weiter
         </button>
       </div>
     </div>

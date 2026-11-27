@@ -28,6 +28,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   const [meldung, setMeldung] = useState("");
   const [fehlbild, setFehlbild] = useState("");
   const [laeuft, setLaeuft] = useState(false);
+  const [art, setArt] = useState<"passwort" | "name_pin">(id === "crm" ? "name_pin" : "passwort");
 
   const lade = useCallback(() => {
     frage<PortaleStand>("/portale", { schluessel }).then((stand) => setPortal(stand.portale.find((p) => p.id === id) ?? null), () => undefined);
@@ -62,15 +63,27 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
       e.preventDefault();
       setFehlbild("");
       void tue("anmelden", async () => {
-        await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort }, schluessel });
+        await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort, art }, schluessel });
         setLaeuft(true);
         return "";
       }).finally(() => setPasswort(""));
     }}>
       <label>Adresse der Login-Seite<input value={adresse} inputMode="url" placeholder={portal.beispiel} required onChange={(e) => setAdresse(e.target.value)} /></label>
-      <label>E-Mail-Adresse<input value={benutzer} type="email" autoComplete="off" required onChange={(e) => setBenutzer(e.target.value)} /></label>
-      <label>Passwort<input value={passwort} type="password" autoComplete="new-password" required onChange={(e) => setPasswort(e.target.value)} /></label>
-      <span className="leise">Ich tippe dein Passwort einmal bei {name} ein und vergesse es danach. Gespeichert wird nur die Anmeldung, wie bei „angemeldet bleiben“.</span>
+      <div className="knopfreihe zwei" role="radiogroup" aria-label="Wie meldest du dich an?">
+        {(["passwort", "name_pin"] as const).map((wahl) => (
+          <button key={wahl} type="button" role="radio" aria-checked={art === wahl} className={art === wahl ? "haupt klein" : ""}
+            onClick={() => setArt(wahl)}>{wahl === "passwort" ? "E-Mail und Passwort" : "Name und PIN"}</button>
+        ))}
+      </div>
+      {art === "passwort" ? <>
+        <label>E-Mail-Adresse<input value={benutzer} type="email" autoComplete="off" required onChange={(e) => setBenutzer(e.target.value)} /></label>
+        <label>Passwort<input value={passwort} type="password" autoComplete="new-password" required onChange={(e) => setPasswort(e.target.value)} /></label>
+      </> : <>
+        <label>Dein Name, wie er auf der Login-Seite steht<input value={benutzer} autoComplete="off" required placeholder="Vorname Nachname"
+          onChange={(e) => setBenutzer(e.target.value)} /></label>
+        <label>PIN<input value={passwort} type="password" inputMode="numeric" autoComplete="off" required onChange={(e) => setPasswort(e.target.value)} /></label>
+      </>}
+      <span className="leise">Ich tippe {art === "passwort" ? "dein Passwort" : "deine PIN"} einmal bei {name} ein und vergesse es danach. Gespeichert wird nur die Anmeldung, wie bei „angemeldet bleiben“.</span>
       <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt)}>{beschaeftigt === "anmelden" ? "Starte …" : "Anmelden"}</button>
     </form>
   );
@@ -79,7 +92,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
     return (
       <>
         {anmelden}
-        {meldung && <span className="fehler" role="alert">{meldung}</span>}
+        {meldung && <span className={meldung.startsWith("Abgemeldet") ? "leise" : "fehler"} role="alert">{meldung}</span>}
         {fehlbild && <>
           <span className="leise">So sah die Seite danach aus:</span>
           <img className="portalbild" src={fehlbild} alt={`Die Login-Seite von ${name} nach dem Versuch`} />

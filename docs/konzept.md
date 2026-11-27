@@ -90,7 +90,7 @@ Kundendaten eigener Server und eigene Domain.
 | 2 | Sprach-Test, beide Bauweisen | Unter 1 s bei 20 Testfragen |
 | 3 | Gedächtnis und Gespräch | Obtru kennt nach dem ersten Gespräch Stil und Regeln |
 | 4 | Mitdenken, Mails und Kalender, in Scheiben (siehe `docs/etappe4.md`) | Obtru meldet von selbst, was auffällt, und Salem gibt eine Woche echte Mails frei |
-| 5 | Bereich Vertrieb mit Daten aus dem eigenen CRM, darauf das Briefing (Entscheidung 016) | Die Vertriebs-Karte stimmt mit dem CRM überein, das Briefing stimmt zwei Wochen |
+| 5 | Portale anbinden (begleitetes Einloggen), Buchhaltung, Bereich Vertrieb aus dem CRM, in Scheiben (siehe `docs/etappe5.md`, Entscheidung 021) | Obtru pflegt einen Monat Buchhaltung in Accountable nach einem Ja, die Vertriebs-Karte stimmt mit dem CRM überein |
 | 6 | Erste Kunden | Drei Agenturen testen |
 | 7 | Ausbau | Je Funktion eigene Abnahme |
 

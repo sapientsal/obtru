@@ -1,0 +1,28 @@
+from server.portale import browser
+
+
+def test_bereich_und_erlaubte_adressen():
+    assert browser.bereich("https://app.crm.unfoldsales.de/login") == "unfoldsales.de"
+    assert browser.bereich("http://localhost:8000/x") == "localhost"
+    assert browser.erlaubt("https://crm.unfoldsales.de/statistik", "unfoldsales.de")
+    assert browser.erlaubt("https://unfoldsales.de/", "unfoldsales.de")
+    assert not browser.erlaubt("https://unfoldsales.de.boese.com/", "unfoldsales.de")
+    assert not browser.erlaubt("https://example.org/", "unfoldsales.de")
+    assert not browser.erlaubt("javascript:alert(1)", "unfoldsales.de") and not browser.erlaubt("file:///etc/passwd", "unfoldsales.de")
+
+
+async def test_liest_seite_und_bleibt_im_portal(portal):
+    async with browser.oeffne(portal.adresse, {"cookies": [{"name": "sitzung", "value": "ok", "domain": "localhost", "path": "/"}], "origins": []}) as kontext:
+        seite = await kontext.new_page()
+        await browser.gehe_zu(seite, f"{portal.adresse}/statistik")
+        gelesen = await browser.lies(seite)
+        assert gelesen["titel"] == "Statistik" and "Verträge gestern: 12" in gelesen["text"]
+        assert [v["text"] for v in gelesen["verweise"]] == ["Übersicht", "Kunden", "Statistik", "Abmelden", "Hilfe"]
+        assert gelesen["verweise"][1]["ziel"] == f"{portal.adresse}/kunden" and "Statistik" in gelesen["ueberschriften"]
+        try:
+            await seite.goto("https://example.org/hilfe")
+            hinaus = True
+        except Exception:
+            hinaus = False
+        assert not hinaus and seite.url.startswith(portal.adresse)              # andere Seiten öffnet der Browser nicht
+        assert (await browser.bildschirmfoto(seite))[:2] == b"\xff\xd8"

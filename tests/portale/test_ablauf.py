@@ -1,0 +1,77 @@
+import asyncio
+
+import pytest
+
+from server.anbieter import tuer as anbieter
+from server.anbindungen import verbindung
+from server.kern import protokoll, tresor
+from server.portale import ablage, ablauf
+from server.portale.browser import PortalFehler
+from tests.portale.hilfe import kopf
+
+CRM = ablauf.PORTALE["crm"]
+
+
+@pytest.fixture
+def bereit(monkeypatch):
+    monkeypatch.setenv("OBTRU_TRESOR_SCHLUESSEL", tresor.neuer_schluessel())
+    monkeypatch.setattr(ablauf, "pruefe_adresse", lambda adresse: adresse)          # das Testportal läuft ohne https
+
+
+def test_adresse_der_login_seite():
+    assert ablauf.pruefe_adresse(" https://crm.unfoldsales.de/login ") == "https://crm.unfoldsales.de/login"
+    for falsch in ("crm.unfoldsales.de", "http://crm.unfoldsales.de", "https://localhost/", ""):
+        with pytest.raises(ValueError, match="https://"):
+            ablauf.pruefe_adresse(falsch)
+
+
+async def warte(konto, nummer):
+    for _ in range(200):
+        anfrage = next(a for a in await asyncio.to_thread(ablage.anfragen, konto) if a["id"] == nummer)
+        if anfrage["status"] != "laeuft":
+            return anfrage
+        await asyncio.sleep(0.1)
+    raise AssertionError("Die Frage wurde nicht fertig")
+
+
+async def test_verbinden_fragen_abmelden(personen, portal, bereit, monkeypatch):
+    chef = personen["nord_inhaber"]
+    monkeypatch.setattr(anbieter, "arbeite", kopf([]))
+    with pytest.raises(PortalFehler):
+        await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "falsch")
+    assert await asyncio.to_thread(ablauf.verbunden, chef) == []
+    with pytest.raises(ValueError, match="fehlen"):
+        await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", " ", "x")
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", " salem@unfold.test ", "richtig")
+    assert await asyncio.to_thread(ablauf.verbunden, chef) == [CRM]
+    gespeichert = await asyncio.to_thread(verbindung.marken, chef, CRM.adapter)
+    assert gespeichert["adresse"] == f"{portal.adresse}/start" and "richtig" not in str(gespeichert)
+
+    fertig = []
+    nummer = ablauf.frage(chef, CRM, "Wie viele Verträge gestern?", fertig.append)
+    anfrage = await warte(chef, nummer)
+    await asyncio.sleep(0.05)
+    assert (anfrage["status"], anfrage["antwort"], anfrage["quelle"]) == ("fertig", "Gestern wurden 12 Verträge gemacht.", f"{portal.adresse}/statistik")
+    assert [a["id"] for a in fertig] == [nummer] and ablauf.bild(nummer)[:2] == b"\xff\xd8"
+    assert [k["adresse"] for k in await asyncio.to_thread(ablage.karte, chef, "crm")][0].endswith("/statistik")
+    eintraege = await asyncio.to_thread(protokoll.lies, chef)
+    assert any(e["aktion"] == "gelesen" for e in eintraege) and "richtig" not in str(eintraege)
+
+    portal.version = 2                                                                 # das CRM bekommt ein Update
+    anfrage = await warte(chef, ablauf.frage(chef, CRM, "Verträge gestern?"))
+    assert anfrage["antwort"].startswith("Gestern wurden 12") and "hat sich verändert" in anfrage["antwort"]
+
+    with pytest.raises(LookupError):
+        ablauf.frage(personen["nord_mitarbeiter"], CRM, "x")
+    assert ablauf.melde_ab(chef, CRM) and not ablauf.melde_ab(chef, CRM)
+    assert await asyncio.to_thread(ablage.karte, chef, "crm") == [] and await asyncio.to_thread(ablauf.verbunden, chef) == []
+
+
+async def test_abgelaufene_anmeldung_wird_gemeldet(personen, portal, bereit, monkeypatch):
+    chef = personen["nord_inhaber"]
+    monkeypatch.setattr(anbieter, "arbeite", kopf([]))
+    await asyncio.to_thread(verbindung.speichere, chef, CRM.adapter, "CRM", "salem@unfold.test",
+                            {"anmelde_adresse": f"{portal.adresse}/login", "adresse": f"{portal.adresse}/start", "zustand": None})
+    anfrage = await warte(chef, ablauf.frage(chef, CRM, "Verträge?"))
+    assert anfrage["status"] == "fehler" and "neu sehen" in anfrage["fehler"]
+    assert (await asyncio.to_thread(verbindung.stand, chef))[CRM.adapter]["status"] == "fehler"

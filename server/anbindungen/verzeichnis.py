@@ -32,4 +32,12 @@ ADAPTER += (
             "Obtru liest deine Mails und Termine, um mitzudenken, und entwirft Antworten. Gesendet wird nur, was du freigibst. "
             "Jede Person verbindet ihr eigenes Postfach.", True, persoenlich=True),
 )
+ADAPTER += (
+    Adapter("portal_accountable", "portale", "Accountable: Buchhaltung",
+            "Obtru meldet sich in deinem Namen bei Accountable an und liest dort, zum Beispiel die Ausgaben eines Monats. "
+            "Dein Passwort wird nicht gespeichert, nur die Anmeldung. Jede Person meldet sich selbst an.", True, persoenlich=True),
+    Adapter("portal_crm", "portale", "Euer CRM",
+            "Obtru meldet sich im CRM an und liest dort Zahlen, zum Beispiel wie viele Verträge gestern gemacht wurden. "
+            "Dein Passwort wird nicht gespeichert, nur die Anmeldung. Jede Person meldet sich selbst an.", True, persoenlich=True),
+)
 NACH_ID = {adapter.id: adapter for adapter in ADAPTER}

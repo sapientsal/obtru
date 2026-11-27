@@ -14,6 +14,7 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
 from server.kern import tuer as kern
 from server.meetings import tuer as meetings
+from server.portale import tuer as portale
 from server.post import tuer as post
 from server.sprache import tuer as sprache
 from server.werkzeuge import tuer as werkzeuge
@@ -73,6 +74,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(anbindungen.router)
     app.include_router(hinweise.router)
     app.include_router(post.router)
+    app.include_router(portale.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

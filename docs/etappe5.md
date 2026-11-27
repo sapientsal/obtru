@@ -76,6 +76,13 @@ und sich anpassen. Accountable fragt derzeit nur das Passwort ab.
 7. **Anbindungen.** Accountable und das CRM erscheinen unter Anbindungen
    wie Outlook: verbinden, Stand, abmelden.
 
+## Stand (27.11.2026)
+
+- Scheibe 1: gebaut (Entscheidung 022), gegen ein nachgebautes Portal
+  getestet. Gegen Accountable und das echte CRM noch nie geprüft, weil die
+  Entwicklungsumgebung beide nicht erreicht. Abweichung vom Plan:
+  Bildschirmfotos bleiben nur im Speicher, nicht im Protokoll.
+
 ## Regeln
 
 - Nichts wird in einem Portal gespeichert ohne Ja.

@@ -19,6 +19,7 @@ server/              Python, FastAPI
   auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
   hinweise/          was Obtru von sich aus auffällt
   post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige
+  portale/           Portale ohne Schnittstelle: begleitetes Einloggen und Lesen
   freigaben/
   werkzeuge/
     _vorlage/        Muster für ein neues Werkzeug

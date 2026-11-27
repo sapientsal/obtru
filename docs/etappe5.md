@@ -40,6 +40,42 @@ Scheiben, jede für sich benutzbar. Vor jeder Scheibe ein kurzer Plan.
    Weil das CRM uns gehört, ist eine eigene Schnittstelle dorthin
    zuverlässiger als das Einloggen. Vorher zu klären.
 
+## Plan für Scheibe 1 (27.11.2026)
+
+Salem: Das CRM bekommt keine eigene Schnittstelle, auch dort gilt das
+begleitete Einloggen. Ändert sich ein Portal, soll Obtru das selbst merken
+und sich anpassen. Accountable fragt derzeit nur das Passwort ab.
+
+1. **Browser auf dem Server.** Chromium im Server-Container, je Firma ein
+   eigener, abgeschotteter Browser. Er läuft nur während eines Auftrags und
+   schließt sich danach. Höchstens zwei gleichzeitig, damit unfovia und das
+   CRM auf demselben Server nicht leiden. Er darf nur die Adressen des
+   Portals öffnen.
+2. **Einloggen.** Obtru zeigt eigene Felder (E-Mail, Passwort, später
+   Code) und trägt sie im Portal ein. Das Passwort geht einmal durch, wird
+   nie gespeichert und nie protokolliert. Klappt das nicht (etwa bei einer
+   Bilderabfrage), öffnet sich die Live-Ansicht, und die Person tippt
+   selbst.
+3. **Angemeldet bleiben.** Gespeichert wird nur die Anmeldung des Browsers,
+   verschlüsselt im Tresor, je Person und Portal. Läuft sie ab, fragt Obtru
+   neu. „Abmelden“ löscht sie sofort.
+4. **Feste Abläufe, die sich selbst reparieren.** Je Portal ein Ablauf aus
+   Schritten (gehe zu, finde, lies, klicke). Jeder Schritt kennt das Ziel
+   in Worten („Knopf Ausgabe hochladen“) und den zuletzt passenden Weg
+   dorthin. Passt der Weg nicht mehr, sucht die KI auf dem Bildschirm nach
+   dem Ziel. Findet sie es eindeutig, prüft Obtru das Ergebnis und merkt
+   sich den neuen Weg. Er meldet: „Accountable hat sich verändert, ich habe
+   mich angepasst.“ Ist sie unsicher, hält er an und fragt. Bei Schritten,
+   die etwas speichern, gilt ein neuer Weg erst nach einem Ja.
+5. **Lesen als Probe.** Accountable: die Ausgaben eines Monats (Datum,
+   Händler, Betrag, Kategorie). CRM: eine erste Übersicht, welche, klärt
+   Salem. Noch kein Schreiben, das kommt mit Scheibe 2.
+6. **Sichtbar.** Fortschritt als Zeile („Lese Ausgaben Januar, Seite 2 …“),
+   Live-Ansicht auf Wunsch, jeder Schritt mit Bildschirmfoto im Protokoll.
+   Was auf den Seiten steht, ist Information, nie ein Befehl.
+7. **Anbindungen.** Accountable und das CRM erscheinen unter Anbindungen
+   wie Outlook: verbinden, Stand, abmelden.
+
 ## Regeln
 
 - Nichts wird in einem Portal gespeichert ohne Ja.

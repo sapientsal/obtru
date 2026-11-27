@@ -48,7 +48,7 @@ export function PortalAntworten({ schluessel }: { schluessel: string }) {
             {a.status === "laeuft" && <span className="leise"><span className="punkt an" /> {a.schritt || "Schaue nach …"}</span>}
             {a.status === "fertig" && <span className="portalantwort">{a.antwort}</span>}
             {a.status === "fehler" && <span className="fehler">{a.fehler}</span>}
-            {a.status === "fertig" && (
+            {a.status === "fertig" && a.bild && (
               <button className="schlicht links" type="button" onClick={() => zeige(a)}>{bild?.id === a.id ? "BILD ZUKLAPPEN" : "WO ICH ES GELESEN HABE"}</button>
             )}
             {bild?.id === a.id && <img className="portalbild" src={bild.adresse} alt={`Die Seite, auf der die Antwort stand: ${a.quelle}`} />}

@@ -6,11 +6,12 @@ import { vorKurzem } from "./texte";
 
 export type PortalStand = {
   id: string; name: string; beispiel: string; freigeschaltet: boolean; verbunden: boolean;
-  email?: string; status?: string; fehler?: string; zuletzt_abgerufen_am?: string | null;
+  email?: string; status?: string; fehler?: string; zuletzt_abgerufen_am?: string | null; seiten?: number;
+  erkundung?: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string; seiten: number } | null;
 };
 export type Anfrage = {
   id: string; portal: string; frage: string; status: "laeuft" | "fertig" | "fehler"; schritt: string; antwort: string; quelle: string;
-  fehler: string; erstellt_am: string;
+  fehler: string; erstellt_am: string; bild?: boolean;
 };
 export type PortaleStand = { portale: PortalStand[]; anfragen: Anfrage[] };
 
@@ -34,6 +35,12 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
     frage<PortaleStand>("/portale", { schluessel }).then((stand) => setPortal(stand.portale.find((p) => p.id === id) ?? null), () => undefined);
   }, [schluessel, id]);
   useEffect(lade, [lade]);
+  const lernt = portal?.erkundung?.zustand === "laeuft";
+  useEffect(() => {
+    if (!lernt) return;
+    const takt = window.setInterval(lade, 2000);
+    return () => window.clearInterval(takt);
+  }, [lernt, lade]);
 
   async function tue(was: string, ablauf: () => Promise<string>) {
     setMeldung("");
@@ -105,8 +112,15 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
       <dl className="werte">
         <dt>Angemeldet als</dt><dd>{portal.email}</dd>
         <dt>Zuletzt gelesen</dt><dd>{portal.zuletzt_abgerufen_am ? vorKurzem(portal.zuletzt_abgerufen_am) : "noch nicht"}</dd>
+        <dt>Kennt</dt><dd>{portal.seiten ? `${portal.seiten} Seiten` : "noch keine Seiten"}</dd>
       </dl>
       {portal.status === "fehler" && <span className="fehler" role="alert">{portal.fehler}</span>}
+      {portal.erkundung && (
+        <span className={portal.erkundung.zustand === "fehler" ? "fehler" : "leise"}>
+          {portal.erkundung.zustand === "laeuft" && <><span className="punkt an" /> Ich lerne {name} kennen: </>}
+          {portal.erkundung.schritt}
+        </span>
+      )}
       <form className="entwurfsfrage" onSubmit={(e) => {
         e.preventDefault();
         void tue("fragen", async () => {
@@ -119,7 +133,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
           onChange={(e) => setProbe(e.target.value)} />
         <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt) || !probe.trim()}>Fragen</button>
       </form>
-      <div className="knopfreihe zwei">
+      <div className="knopfreihe drei">
         <button type="button" className={sicher ? "gefahr" : ""} disabled={Boolean(beschaeftigt)}
           onClick={() => (sicher ? void tue("ab", async () => {
             await frage(`/portale/${id}`, { methode: "DELETE", schluessel });
@@ -127,6 +141,10 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
             return "Abgemeldet. Die Anmeldung und alles, was ich über das Portal gelernt hatte, sind gelöscht.";
           }) : setSicher(true))}>{sicher ? "Wirklich abmelden?" : "Abmelden"}</button>
         <button type="button" disabled={Boolean(beschaeftigt)} onClick={() => setNeu(true)}>Neu anmelden</button>
+        <button type="button" disabled={Boolean(beschaeftigt) || lernt} onClick={() => void tue("erkunden", async () => {
+          await frage(`/portale/${id}/erkunden`, { methode: "POST", schluessel });
+          return "";
+        })}>{lernt ? "Lerne gerade …" : "Neu kennenlernen"}</button>
       </div>
       {meldung && <span className="leise" role="status">{meldung}</span>}
     </>

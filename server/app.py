@@ -21,7 +21,7 @@ from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 POST_ALLE_MINUTEN = 15
-VERSION = "0.22.1"
+VERSION = "0.22.2"
 
 
 def erlaubte_herkunft() -> list[str]:

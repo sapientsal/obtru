@@ -31,3 +31,13 @@ Plan freigegeben. Was ich dabei festgelegt habe:
   Heute.
 - **Server:** höchstens zwei Browser gleichzeitig, jeder nur für einen
   Auftrag. Der Container enthält dafür Chromium (ohne Fenster).
+
+**Nachtrag (27.11.2026): Mensch-Prüfung beim Login.** Accountable zeigt beim
+Login eine Cloudflare-Prüfung („Bestätigen Sie, dass Sie ein Mensch sind“).
+Salems Vorschlag: Die Person klickt sie selbst an. Dafür gibt es jetzt die
+Live-Ansicht: Obtru füllt E-Mail und Passwort aus, zeigt die echte Seite als
+Bild, und die Person tippt darin. Der erste Tipp vergrößert (Lupe), der
+zweite klickt. Nach 3 Minuten bricht Obtru ab und vergisst das Passwort.
+Obtru tarnt sich dabei nicht als normaler Browser. Lässt Cloudflare ihn
+trotz des Klicks nicht durch, bleibt es so, und wir fragen bei Accountable
+nach einem offiziellen Weg.

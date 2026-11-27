@@ -82,6 +82,9 @@ und sich anpassen. Accountable fragt derzeit nur das Passwort ab.
   getestet. Gegen Accountable und das echte CRM noch nie geprüft, weil die
   Entwicklungsumgebung beide nicht erreicht. Abweichung vom Plan:
   Bildschirmfotos bleiben nur im Speicher, nicht im Protokoll.
+- Accountable (27.11.2026): Die Cloudflare-Prüfung lehnt den Browser auf dem
+  Server ab, auch wenn Salem sie selbst anklickt. Umgehen bauen wir nicht.
+  Zurückgestellt; später bei Accountable nach einem offiziellen Zugang fragen.
 
 ## Regeln
 

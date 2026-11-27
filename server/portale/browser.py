@@ -14,7 +14,7 @@ from urllib.parse import urljoin, urlsplit
 GLEICHZEITIG = 2
 WARTEN_MS = 20_000
 TEXT_HOECHSTENS = 14_000
-VERWEISE_HOECHSTENS = 120
+VERWEISE_HOECHSTENS = 160
 _plaetze = asyncio.Semaphore(GLEICHZEITIG)
 
 
@@ -96,28 +96,56 @@ async def warte_auf_ruhe(seite) -> None:
 # Menüs: Hier stehen die Punkte, über die man im Portal von Seite zu Seite kommt. Nur dort klickt Obtru auch Knöpfe an.
 MENUE = "nav, [role=navigation], [role=menubar], [role=menu], [role=tablist], aside, header, [class*=sidebar i], [class*=menu i], [class*=nav i]"
 # Was etwas verändern könnte, klickt Obtru beim Lesen nie an, auch nicht im Menü.
-GEFAEHRLICH = re.compile(r"lösch|loesch|entfern|delete|abmeld|ausloggen|logout|log out|sign out|senden|absenden|speicher|save|"
-                         r"bestätig|kündig|storn|bezahl|kaufen|buchen|anlegen|erstellen|hinzufügen|\bneu|\bnew\b|import|upload|hochladen",
+GEFAEHRLICH = re.compile(r"lösch|loesch|entfern|delete|abmeld|ausloggen|logout|log out|sign out|senden|absenden|versend|speicher|save|"
+                         r"bestätig|kündig|storn|bezahl|kaufen|buchen|anlegen|erstellen|hinzufügen|\bneu|\bnew\b|import|upload|hochladen|"
+                         r"freigeb|genehmig|ablehn|archiv|zuweis|abschließ|abschliess|einreich|aktivier|sperr|zurücksetz|reset|"
+                         r"duplizier|kopier|übernehm|annehm|zahlung auslös|überweis",
                          re.IGNORECASE)
 
-_LIES = """(menue) => {
+# Was Obtru auf einer Seite als anklickbar erkennt:
+# - echte Links und Reiter,
+# - Knöpfe in Menüs (nav, aside, Leisten mit „menu“, „nav“ oder „sidebar“ im Namen),
+# - alles, was der Browser mit der Hand als Mauszeiger zeigt. So erkennt er auch Menüs moderner Web-Apps, die das Klicken
+#   unsichtbar per JavaScript anhängen. Linke Leiste und oberer Rand gelten als Menü; drei oder mehr gleichartige
+#   Knöpfe nebeneinander (Heute, Gestern, Woche …) als Reiter.
+_LIES = r"""(menue) => {
   const sichtbar = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const text_von = (el) => (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().replace(/\s+/g, ' ');
+  const zeigt_hand = (el) => el && el.nodeType === 1 && getComputedStyle(el).cursor === 'pointer';
+  document.querySelectorAll('[data-obtru-nr]').forEach((alt) => alt.removeAttribute('data-obtru-nr'));
   const verweise = [], gesehen = new Set();
   const knoepfe = [...document.querySelectorAll(menue)].flatMap((bereich) =>
     [...bereich.querySelectorAll('button, [role=menuitem], [role=button], li[onclick], div[onclick], span[onclick]')]);
-  for (const el of [...document.querySelectorAll('a[href], [role=tab], [role=link]'), ...knoepfe]) {
-    if (gesehen.has(el) || !sichtbar(el) || el.closest('form')) continue;
+  const hand = [...document.querySelectorAll('body *')].slice(0, 5000).filter((el) => zeigt_hand(el) && !zeigt_hand(el.parentElement)
+    && !['INPUT', 'SELECT', 'TEXTAREA', 'LABEL', 'OPTION'].includes(el.tagName));
+  const breite = window.innerWidth;
+  const ist_reiter = (el) => {
+    const eltern = el.parentElement;
+    if (!eltern) return false;
+    const oben = el.getBoundingClientRect().top;                // Reiter stehen nebeneinander, Menüs untereinander
+    const alle = [...eltern.children].filter((k) => zeigt_hand(k) && text_von(k).length > 0 && text_von(k).length <= 20);
+    const in_reihe = alle.filter((k) => Math.abs(k.getBoundingClientRect().top - oben) < 12);
+    return in_reihe.length >= 3 && alle.length <= 8;           // eine Handvoll, keine lange Liste (etwa 30 Kunden)
+  };
+  for (const el of [...document.querySelectorAll('a[href], [role=tab], [role=link]'), ...knoepfe, ...hand]) {
+    if (gesehen.has(el) || !sichtbar(el) || el.closest('form') || el.closest('[data-obtru-nr]')) continue;
     gesehen.add(el);
-    const text = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().replace(/\\s+/g, ' ');
-    if (!text || text.length > 60) continue;
+    const text = text_von(el);
+    if (!text || text.length > 60 || text.includes('\n')) continue;
     el.setAttribute('data-obtru-nr', String(verweise.length));
-    const rolle = el.tagName === 'A' || el.getAttribute('role') === 'link' ? 'link' : el.getAttribute('role') === 'tab' ? 'tab' : 'knopf';
-    verweise.push({ text, href: el.getAttribute('href') || '', rolle, nr: verweise.length, im_menue: !!el.closest(menue) || rolle === 'tab' });
+    const r = el.getBoundingClientRect();
+    const reiter = el.getAttribute('role') === 'tab' || ist_reiter(el);
+    const rolle = el.tagName === 'A' || el.getAttribute('role') === 'link' ? 'link' : reiter ? 'tab' : 'knopf';
+    // Die Lage (linke Leiste, oberer Rand) zählt nur bei Flächen ohne Link: Links im Inhalt (etwa 30 Kunden) sind kein Menü.
+    const ohne_link = el.tagName !== 'A' && !el.getAttribute('href');
+    const im_menue = !!el.closest(menue) || reiter || (ohne_link && (r.right < Math.min(320, breite * 0.25) || r.bottom < 90));
+    verweise.push({ text, href: el.getAttribute('href') || '', rolle, nr: verweise.length, im_menue });
   }
   const ueberschriften = [...document.querySelectorAll('h1, h2, h3, nav a, [role=tab]')].filter(sichtbar)
-    .map((el) => (el.innerText || '').trim().replace(/\\s+/g, ' ')).filter(Boolean).slice(0, 40);
-  return { titel: document.title, text: document.body ? document.body.innerText : '', verweise, ueberschriften };
+    .map((el) => (el.innerText || '').trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 40);
+  const erste = [...document.querySelectorAll('h1, h2')].filter(sichtbar).map(text_von).find((t) => t && t.length <= 80) || '';
+  return { titel: document.title || erste, text: document.body ? document.body.innerText : '', verweise, ueberschriften, erste };
 }"""
 
 
@@ -139,7 +167,7 @@ async def lies(seite) -> dict:
         gesehen.add(schluessel)
         verweise.append({"nr": verweis["nr"], "text": verweis["text"], "ziel": ziel, "rolle": verweis["rolle"], "im_menue": verweis["im_menue"]})
     text = "\n".join(zeile.strip() for zeile in roh["text"].splitlines() if zeile.strip())
-    return {"adresse": seite.url, "titel": roh["titel"][:200], "text": text[:TEXT_HOECHSTENS],
+    return {"adresse": seite.url, "titel": roh["titel"][:200], "ueberschrift": roh["erste"][:200], "text": text[:TEXT_HOECHSTENS],
             "verweise": verweise[:VERWEISE_HOECHSTENS], "ueberschriften": roh["ueberschriften"]}
 
 

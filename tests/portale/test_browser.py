@@ -23,7 +23,7 @@ async def test_liest_seite_und_bleibt_im_portal(portal):
         assert gelesen["titel"] == "Statistik" and "Verträge gestern: 12" in gelesen["text"]
         assert [v["text"] for v in gelesen["verweise"]] == ["Übersicht", "Kunden", "Statistik", "Hilfe", "Gebiete"]    # ohne Abmelden, Löschen …
         gebiete = gelesen["verweise"][-1]
-        assert (gebiete["ziel"], gebiete["rolle"], gebiete["im_menue"]) == ("", "knopf", True)
+        assert (gebiete["ziel"], gebiete["im_menue"]) == ("", True) and gebiete["rolle"] in ("knopf", "tab")
         await browser.klicke(seite, gebiete)
         assert "Freie Gebiete: 7" in await seite.inner_text("body") and seite.url.endswith("/statistik")
         with pytest.raises(browser.PortalFehler, match="nicht an"):
@@ -50,3 +50,19 @@ async def test_gelernte_seite_ueber_ihren_klickweg_oeffnen(portal):
                                        kontext.bereiche)
         with pytest.raises(browser.PortalFehler, match="außerhalb"):
             await browser.oeffne_seite(seite, f"{portal.adresse}/start", {"adresse": "https://example.org/x", "weg": []}, kontext.bereiche)
+
+
+async def test_erkennt_anklickbares_in_webapps(portal):
+    zustand = {"cookies": [{"name": "sitzung", "value": "ok", "domain": "localhost", "path": "/"}], "origins": []}
+    async with browser.oeffne(portal.adresse, zustand) as kontext:
+        seite = await kontext.new_page()
+        await browser.gehe_zu(seite, f"{portal.adresse}/app/umsatz")
+        gelesen = await browser.lies(seite)
+        art = {v["text"]: (v["rolle"], v["im_menue"]) for v in gelesen["verweise"]}
+        assert art["Umsatz"] == ("knopf", True) and art["Gestern"] == ("tab", True) and "Neuer Vertrag" not in art and "Abmelden" not in art
+        assert gelesen["titel"] == "Umsatz" and gelesen["ueberschrift"] == "Umsatz"
+        await browser.klicke(seite, next(v for v in gelesen["verweise"] if v["text"] == "Gestern"))
+        assert "Verträge Gestern: 15" in await seite.inner_text("body")
+        nochmal = await browser.lies(seite)                         # alte Markierungen stören nicht
+        nummern = [v["nr"] for v in nochmal["verweise"]]
+        assert len(nummern) == len(set(nummern)) == await seite.locator("[data-obtru-nr]").count() - 2   # minus die zwei gefährlichen

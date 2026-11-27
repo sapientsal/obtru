@@ -236,7 +236,8 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
         await asyncio.to_thread(_merke_alles, konto, portal, beschrieben)
         await asyncio.to_thread(anbindungen.setze_verbindungs_marken, konto, portal.adapter, {**sitzung, "zustand": zustand})
         wichtige = [s["titel"] or s["adresse"] for s in beschrieben if s["wichtig"]]
-        stand_.update(zustand="fertig", schritt=f"{len(beschrieben)} Seiten kennengelernt, wichtig: {', '.join(wichtige) or 'keine'}.")
+        stand_.update(zustand="fertig", schritt=f"{len(beschrieben)} Seiten kennengelernt, wichtig: {', '.join(wichtige) or 'keine'}.",
+                      gefunden=[s["titel"] for s in beschrieben][:40])
         summe = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"]
         await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=summe)
         await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "erkundet", konto["id"], kosten_mikro=summe,

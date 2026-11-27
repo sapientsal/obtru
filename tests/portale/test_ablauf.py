@@ -167,3 +167,31 @@ async def test_kennenlernen_mit_abgelaufener_anmeldung(personen, portal, bereit)
         await asyncio.sleep(0.1)
     assert ablauf.erkundung(chef, CRM)["zustand"] == "fehler"
     assert (await asyncio.to_thread(verbindung.stand, chef))[CRM.adapter]["status"] == "fehler"
+
+
+async def test_webapp_wie_das_crm_gestern_steht_danach_im_stand(personen, portal, bereit, monkeypatch):
+    from server.portale import abholen
+    from server.portale.erkunden import Erkundet, Seitenbild
+
+    chef = personen["nord_inhaber"]
+    zustand = {"cookies": [{"name": "sitzung", "value": "ok", "domain": "localhost", "path": "/"}], "origins": []}
+    await asyncio.to_thread(verbindung.speichere, chef, CRM.adapter, "CRM", "s@u.test",
+                            {"anmelde_adresse": f"{portal.adresse}/login", "adresse": f"{portal.adresse}/app", "zustand": zustand})
+
+    async def arbeite(auftrag, daten, form, beilagen=None):
+        return Erkundet(seiten=[Seitenbild(nr=s["nr"], inhalt=s["titel"], wichtig=s["titel"].startswith(("Umsatz", "Gebiete")))
+                                for s in daten["seiten"]]), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 1, "ausgabe": 1,
+                                                             "cache_gelesen": 0}
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(abholen, "PAUSE_SEKUNDEN", 0)
+    ablauf.starte_erkunden(chef, CRM)
+    for _ in range(400):
+        if ablauf.erkundung(chef, CRM)["zustand"] != "laeuft":
+            break
+        await asyncio.sleep(0.1)
+    stand_ = ablauf.erkundung(chef, CRM)
+    assert stand_["zustand"] == "fertig" and "Umsatz › Gestern" in stand_["gefunden"]
+    await abholen.hole_ab(chef)
+    staende = await asyncio.to_thread(ablage.staende, chef, "crm")
+    assert any("Verträge Gestern: 15" in s["text"] for s in staende) and any("Freie Gebiete: 7" in s["text"] for s in staende)

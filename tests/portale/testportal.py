@@ -9,6 +9,35 @@ PRUEFUNG = ('<html><body style="margin:0"><form method="post" action="/login"><i
             '<input type="password" name="passwort"><div class="cf-turnstile" style="position:absolute;left:100px;top:300px">'
             '<input type="checkbox" name="mensch" style="width:20px;height:20px;margin:0"></div>'
             '<button type="submit" style="position:absolute;left:100px;top:400px">Anmelden</button></form></body></html>')
+# Eine Web-App wie das CRM von unfold sales: kein Seitentitel, links eine Leiste aus anklickbaren Flächen ohne Links und
+# ohne Menü-Kennzeichnung (das Klicken hängt per JavaScript dran), Umsatz mit Reitern Heute, Gestern, Woche, Monat.
+WEBAPP = r"""<html><head><title></title><style>.k{cursor:pointer;padding:4px}</style></head><body>
+<div style="display:flex"><div style="width:200px" id="leiste"></div><div id="haupt" style="flex:1"></div></div>
+<script>
+const ansichten = {
+  "/app": () => "<h1>Dashboard</h1><p>Heute: 2 Verträge im Team</p>",
+  "/app/vertraege": () => "<h1>Verträge</h1><p>Liste der Verträge</p>",
+  "/app/gebiete": () => "<h1>Gebiete</h1><p>Freie Gebiete: 7</p>",
+  "/app/umsatz": () => "<h1>Umsatz</h1><div id='reiter' style='display:flex'>" + ["Heute", "Gestern", "Woche", "Monat"].map(
+      (r) => "<div class='k' data-r='" + r + "'>" + r + "</div>").join("") + "</div><div id='zahl'>Verträge: 2</div>",
+};
+const zahlen = {Heute: 2, Gestern: 15, Woche: 67, Monat: 260};
+function zeige() {
+  document.getElementById("haupt").innerHTML = (ansichten[location.pathname] || ansichten["/app"])();
+  document.querySelectorAll("[data-r]").forEach((el) => el.addEventListener("click", () => {
+    document.getElementById("zahl").innerText = "Verträge " + el.dataset.r + ": " + zahlen[el.dataset.r]; }));
+}
+const punkte = [["Dashboard", "/app"], ["Verträge", "/app/vertraege"], ["Gebiete", "/app/gebiete"], ["Umsatz", "/app/umsatz"],
+                ["Neuer Vertrag", "/gefahr"], ["Abmelden", "/gefahr"]];
+for (const [name, ziel] of punkte) {
+  const el = document.createElement("div"); el.className = "k"; el.innerText = name;
+  el.addEventListener("click", () => { if (ziel === "/gefahr") { location.href = ziel; } else { history.pushState({}, "", ziel); zeige(); } });
+  document.getElementById("leiste").appendChild(el);
+}
+zeige();
+</script></body></html>"""
+
+
 def pin_seite(art):
     """Unten auf der Seite die Test-Zugänge. Ein Name öffnet die PIN-Eingabe: ein Feld oder Ziffernknöpfe."""
     eingabe = ('<input type="password" name="pin" inputmode="numeric">' if art == "feld" else
@@ -88,6 +117,8 @@ class Portal:
                     return self._antwort(200, '<html><form method="post" action="/code"><input name="code" autocomplete="one-time-code"></form></html>')
                 if not angemeldet:
                     return self._antwort(302, kopf={"Location": "/login"})
+                if pfad == "/app" or pfad.startswith("/app/"):
+                    return self._antwort(200, WEBAPP)
                 if pfad == "/start":
                     return self._seite("Übersicht", "<p>Willkommen zurück.</p>")
                 if pfad == "/kunden":

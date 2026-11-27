@@ -16,9 +16,9 @@ from server.portale import anmelden, browser
 from server.portale.browser import PortalFehler
 from server.portale.lesen import seiten_adresse
 
-SEITEN_HOECHSTENS = 25
+SEITEN_HOECHSTENS = 40
 TIEFE_HOECHSTENS = 2
-DAUER_SEKUNDEN = 240
+DAUER_SEKUNDEN = 360
 AUSZUG = 1500
 
 AUFTRAG = """Du bist Obtru und lernst das Portal „{portal}“ kennen, damit du später Fragen von {name} dazu beantworten \
@@ -79,7 +79,10 @@ async def gehe_durch(sitzung: dict, melde) -> tuple[list[dict], dict]:
                 continue
             gesehen.add(adresse)
             inhalte.add(abdruck)
-            titel = " › ".join([gelesen["titel"] or "Seite", *weg])     # Web-Apps ändern beim Klicken oft den Titel nicht
+            # Web-Apps ändern beim Klicken oft den Titel nicht: dann zählt die Überschrift der Seite, sonst der Menüpunkt.
+            titel = gelesen["ueberschrift"] or gelesen["titel"] or "Seite"
+            if weg and titel != weg[-1]:
+                titel = f"{titel} › {weg[-1]}"                     # etwa „Umsatz › Gestern“
             seiten.append({"adresse": adresse, "titel": titel[:200], "text": gelesen["text"],
                            "ueberschriften": gelesen["ueberschriften"], "weg": weg})
             await asyncio.to_thread(melde, f"Erkunde „{titel}“ ({len(seiten)} Seiten) …")

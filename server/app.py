@@ -21,7 +21,8 @@ from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 POST_ALLE_MINUTEN = 15
-VERSION = "0.23.0"
+VERSION = "0.24.0"
+PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -43,6 +44,7 @@ async def lebenslauf(app: FastAPI):
 def starte_hintergrund() -> None:
     """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
     auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
+    auftraege.registriere_takt("portale", PORTALE_ALLE_MINUTEN, portale.hole_ab)
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_trennen(post.bei_trennen)

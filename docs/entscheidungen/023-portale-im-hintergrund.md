@@ -36,3 +36,15 @@ besteht, und er lernte das Portal nur Frage für Frage. Jetzt:
   acht als wichtig. Das stündliche Abholen liest nur Startseite und wichtige
   Seiten. Hat ein verbundenes Portal noch keine wichtigen Seiten, stößt das
   Abholen das Kennenlernen von selbst an.
+
+**Nachtrag 2 (28.11.2026): Web-Apps ohne Links.** Am echten CRM fand Obtru
+beim Kennenlernen nur eine Seite. Das Menü dort besteht aus Flächen ohne
+Links und ohne Menü-Kennzeichnung, das Klicken hängt unsichtbar per
+JavaScript daran, und die Seiten haben keinen Titel. Jetzt erkennt Obtru
+alles, was der Browser mit der Hand als Mauszeiger zeigt. Flächen ohne Link
+in der linken Leiste und am oberen Rand gelten als Menü. Drei bis acht
+gleichartige Knöpfe in einer Reihe (Heute, Gestern, Woche, Monat) gelten als
+Reiter. Seiten heißen nach ihrer Überschrift („Umsatz › Gestern“).
+Kennenlernen bis 40 Seiten und 6 Minuten. Unter Anbindungen steht, welche
+Seiten gefunden wurden. Mehr Wörter, die Obtru nie anklickt (Freigeben,
+Genehmigen, Ablehnen, Archivieren, Zuweisen, Versenden …).

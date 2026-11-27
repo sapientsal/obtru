@@ -20,3 +20,19 @@ zu gehen.
 Schutzprüfungen wie Cloudflare ihn durchlassen. Salem hat das ausdrücklich
 verlangt. Ich habe es abgelehnt: Es hebelt die Schutzmaßnahme eines fremden
 Dienstes aus und kann Konten von Kunden sperren lassen.
+
+**Nachtrag (27.11.2026): Portale kennenlernen.** Am echten CRM fand Obtru
+die Seite „Gebiete“ nicht, weil das Menü aus Knöpfen ohne eigene Adresse
+besteht, und er lernte das Portal nur Frage für Frage. Jetzt:
+- Direkt nach dem Verbinden (und mit „Neu kennenlernen“ unter Anbindungen)
+  geht Obtru das Menü des Portals einmal ganz durch: bis zu 25 Seiten, zwei
+  Ebenen tief, höchstens vier Minuten. Er folgt nur Menüpunkten und Reitern,
+  nicht jedem Link. Dieselbe Ansicht, über verschiedene Wege erreicht, zählt
+  einmal.
+- Menüpunkte ohne Adresse klickt er an und merkt sich den Klickweg.
+- Knöpfe, die etwas verändern könnten (Löschen, Speichern, Senden, Abmelden,
+  Neu, Anlegen, Bezahlen …), klickt er nie, auch nicht im Menü.
+- Der Arbeitskopf beschreibt jede Seite in einem Satz und markiert höchstens
+  acht als wichtig. Das stündliche Abholen liest nur Startseite und wichtige
+  Seiten. Hat ein verbundenes Portal noch keine wichtigen Seiten, stößt das
+  Abholen das Kennenlernen von selbst an.

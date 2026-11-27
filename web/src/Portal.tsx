@@ -7,7 +7,7 @@ import { vorKurzem } from "./texte";
 export type PortalStand = {
   id: string; name: string; beispiel: string; freigeschaltet: boolean; verbunden: boolean;
   email?: string; status?: string; fehler?: string; zuletzt_abgerufen_am?: string | null; seiten?: number;
-  erkundung?: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string; seiten: number } | null;
+  erkundung?: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string; seiten: number; gefunden?: string[] } | null;
 };
 export type Anfrage = {
   id: string; portal: string; frage: string; status: "laeuft" | "fertig" | "fehler"; schritt: string; antwort: string; quelle: string;
@@ -120,6 +120,12 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
           {portal.erkundung.zustand === "laeuft" && <><span className="punkt an" /> Ich lerne {name} kennen: </>}
           {portal.erkundung.schritt}
         </span>
+      )}
+      {portal.erkundung?.gefunden && portal.erkundung.gefunden.length > 0 && (
+        <details className="leise">
+          <summary>Welche Seiten ich gefunden habe</summary>
+          {portal.erkundung.gefunden.join(" · ")}
+        </details>
       )}
       <form className="entwurfsfrage" onSubmit={(e) => {
         e.preventDefault();

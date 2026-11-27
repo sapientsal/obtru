@@ -34,8 +34,9 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
 
 class Anmeldung(BaseModel):
     adresse: str
-    benutzer: str
-    passwort: SecretStr          # wird nur eingetippt, nie gespeichert und nie protokolliert
+    benutzer: str                # E-Mail-Adresse, oder bei art "name_pin" der Name auf der Login-Seite
+    passwort: SecretStr          # Passwort oder PIN: wird nur eingetippt, nie gespeichert und nie protokolliert
+    art: str = "passwort"
 
 
 @router.post("/{portal_id}/anmelden", status_code=202)
@@ -45,7 +46,7 @@ async def anmelden(portal_id: str, eingabe: Anmeldung, konto: dict = Depends(akt
     if not anbindungen.ist_an(konto["firma_id"], portal.adapter):
         raise HTTPException(403, f"{portal.name} ist für eure Firma nicht freigeschaltet")
     try:
-        ablauf.starte_anmeldung(konto, portal, eingabe.adresse, eingabe.benutzer, eingabe.passwort.get_secret_value())
+        ablauf.starte_anmeldung(konto, portal, eingabe.adresse, eingabe.benutzer, eingabe.passwort.get_secret_value(), eingabe.art)
     except ValueError as fehler:
         raise HTTPException(422, str(fehler)) from None
     return {"status": "laeuft"}
@@ -85,6 +86,20 @@ def anmeldung_klick(portal_id: str, eingabe: Klick, konto: dict = Depends(aktuel
         raise HTTPException(409, "Gerade wirst du nicht gebraucht")
     ansicht.klicke(eingabe.x, eingabe.y)
     return {"status": "geklickt"}
+
+
+class Eingabe(BaseModel):
+    text: SecretStr              # zum Beispiel die PIN: geht nur in den Browser, wird nicht festgehalten
+
+
+@router.post("/{portal_id}/anmeldung/text")
+def anmeldung_text(portal_id: str, eingabe: Eingabe, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Person tippt etwas ein. Es landet dort, wo sie zuletzt im Bild getippt hat."""
+    ansicht = _live(konto, portal_id)
+    if ansicht.zustand != "braucht_dich":
+        raise HTTPException(409, "Gerade wirst du nicht gebraucht")
+    ansicht.tippe(eingabe.text.get_secret_value())
+    return {"status": "getippt"}
 
 
 @router.post("/{portal_id}/anmeldung/weiter")

@@ -29,7 +29,11 @@ class Live:
 
     def klicke(self, x: float, y: float) -> None:
         """x und y von 0 bis 1, gemessen im Bild, von oben links."""
-        self.klicks.put_nowait((min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0)))
+        self.klicks.put_nowait(("klick", min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0)))
+
+    def tippe(self, text: str) -> None:
+        """Text, den die Person eingibt, zum Beispiel eine PIN. Er geht dorthin, wo im Bild zuletzt getippt wurde."""
+        self.klicks.put_nowait(("text", text[:100], 0.0))
 
 
 async def pruefung_da(seite) -> bool:
@@ -40,10 +44,14 @@ async def pruefung_da(seite) -> bool:
         return False
 
 
-async def begleite(seite, live: Live, ist_drin, schicke_ab, dauer: float = DAUER_SEKUNDEN) -> None:
-    """Zeigt der Person die Seite und führt ihre Klicks aus, bis sie drin ist. ist_drin() und schicke_ab() kommen vom Login."""
+async def begleite(seite, live: Live, ist_drin, schicke_ab, dauer: float = DAUER_SEKUNDEN,
+                   meldung: str = "Hier braucht es dich: Bestätige im Bild, dass du ein Mensch bist, und tippe dann auf Anmelden.") -> None:
+    """Zeigt der Person die Seite und führt ihre Klicks und Eingaben aus, bis sie drin ist.
+
+    ist_drin() und schicke_ab() kommen vom Login. Eingetippter Text wird nicht festgehalten.
+    """
     live.zustand = "braucht_dich"
-    live.meldung = "Hier braucht es dich: Bestätige im Bild, dass du ein Mensch bist, und tippe dann auf Anmelden."
+    live.meldung = meldung
     uhr = asyncio.get_running_loop()
     ende = uhr.time() + dauer
     while uhr.time() < ende:
@@ -57,9 +65,12 @@ async def begleite(seite, live: Live, ist_drin, schicke_ab, dauer: float = DAUER
             await schicke_ab()
             continue
         try:
-            x, y = await asyncio.wait_for(live.klicks.get(), 0.6)
+            art, erstes, zweites = await asyncio.wait_for(live.klicks.get(), 0.6)
         except TimeoutError:
             continue
-        await seite.mouse.click(x * BREITE, y * HOEHE)
+        if art == "text":
+            await seite.keyboard.type(erstes, delay=40)
+        else:
+            await seite.mouse.click(erstes * BREITE, zweites * HOEHE)
         await asyncio.sleep(0.4)
     raise PortalFehler("Die Zeit ist um. Versuch es noch einmal.")

@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
-from server.portale import anmelden, browser
+from server.portale import anmelden, browser, pin
 from server.portale.browser import PortalFehler
 
 SEITEN_HOECHSTENS = 6
@@ -84,7 +84,10 @@ async def beantworte(sitzung: dict, frage: str, name: str, portal_name: str, kar
         seite = await kontext.new_page()
         await asyncio.to_thread(melde, f"Öffne {portal_name} …")
         await browser.gehe_zu(seite, start)
-        if not await anmelden.noch_angemeldet(seite):
+        login = sitzung.get("anmelde_adresse", "")
+        pin_abgelaufen = (sitzung.get("art") == "name_pin" and not pin.auf_login_seite_ist_start(start, login)
+                          and pin.auf_login_seite(seite, login))
+        if pin_abgelaufen or not await anmelden.noch_angemeldet(seite):
             raise PortalFehler(f"{portal_name} will dich neu sehen. Melde dich unter Anbindungen noch einmal an.")
         for _ in range(SEITEN_HOECHSTENS):
             gelesen = await browser.lies(seite)

@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.portale import ablage, anmelden, browser, lesen
+from server.portale import ablage, anmelden, browser, lesen, pin
 from server.portale.live import Live
 from server.portale.browser import PortalFehler
 
@@ -50,7 +50,10 @@ def pruefe_adresse(adresse: str) -> str:
     return adresse[:500]
 
 
-def starte_anmeldung(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str) -> Live:
+ARTEN = ("passwort", "name_pin")
+
+
+def starte_anmeldung(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str, art: str = "passwort") -> Live:
     """Startet das Einloggen im Hintergrund mit Live-Ansicht. Den Stand zeigt live(konto, portal)."""
     adresse = pruefe_adresse(adresse)
     if not benutzer.strip() or not passwort:
@@ -62,7 +65,7 @@ def starte_anmeldung(konto: dict, portal: Portal, adresse: str, benutzer: str, p
 
     async def im_hintergrund() -> None:
         try:
-            await verbinde(konto, portal, adresse, benutzer, passwort, ansicht)
+            await verbinde(konto, portal, adresse, benutzer, passwort, ansicht, art)
             ansicht.zustand, ansicht.meldung = "fertig", f"Angemeldet. Frag mich jetzt etwas aus {portal.name}."
         except (PortalFehler, ValueError) as fehler:
             ansicht.zustand, ansicht.meldung = "fehler", str(fehler)
@@ -79,14 +82,21 @@ def live(konto: dict, portal: Portal) -> Live | None:
     return _live.get((konto["id"], portal.id))
 
 
-async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str, ansicht: Live | None = None) -> None:
-    """Meldet sich an und merkt sich die Anmeldung. Das Passwort wird danach vergessen."""
+async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, passwort: str, ansicht: Live | None = None,
+                   art: str = "passwort") -> None:
+    """Meldet sich an und merkt sich die Anmeldung. Passwort oder PIN werden danach vergessen.
+
+    art: "passwort" (E-Mail und Passwort) oder "name_pin" (einen Namen auf der Login-Seite antippen, dann die PIN).
+    """
     adresse = pruefe_adresse(adresse)
+    if art not in ARTEN:
+        raise ValueError("Diese Art der Anmeldung kennt Obtru nicht")
     if not benutzer.strip() or not passwort:
-        raise ValueError("E-Mail-Adresse und Passwort fehlen")
+        raise ValueError("Name und PIN fehlen" if art == "name_pin" else "E-Mail-Adresse und Passwort fehlen")
     _fehlbilder.pop((konto["id"], portal.id), None)
     try:
-        ergebnis = await anmelden.melde_an(adresse, benutzer.strip(), passwort, ansicht)
+        melde_an = pin.melde_an if art == "name_pin" else anmelden.melde_an
+        ergebnis = await melde_an(adresse, benutzer.strip(), passwort, ansicht)
     except PortalFehler as fehler:
         if fehler.bild:
             _fehlbilder[(konto["id"], portal.id)] = fehler.bild
@@ -96,7 +106,8 @@ async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, pas
     bereiche = set(ergebnis["bereiche"])
     start = ergebnis["nach_dem_login"] if browser.erlaubt_in(ergebnis["nach_dem_login"], bereiche) else adresse
     await asyncio.to_thread(anbindungen.speichere_verbindung, konto, portal.adapter, portal.name, benutzer.strip(),
-                            {"anmelde_adresse": adresse, "adresse": start, "zustand": ergebnis["zustand"], "bereiche": sorted(bereiche)})
+                            {"anmelde_adresse": adresse, "adresse": start, "zustand": ergebnis["zustand"], "bereiche": sorted(bereiche),
+                             "art": art})
     await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "angemeldet", konto["id"], einzelheiten={"portal": portal.id})
 
 

@@ -54,11 +54,13 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
         time.sleep(0.1)
     assert "Mensch" in stand["meldung"] and web.get("/portale/crm/anmeldung/bild", headers=ich).content[:2] == b"\xff\xd8"
     assert web.get("/portale/crm/anmeldung/bild", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
+    assert web.post("/portale/crm/anmeldung/text", json={"text": ""}, headers=ich).json() == {"status": "getippt"}
     assert web.post("/portale/crm/anmeldung/klick", json={"x": 110 / 1280, "y": 310 / 900}, headers=ich).json() == {"status": "geklickt"}
     time.sleep(1.2)
     assert web.post("/portale/crm/anmeldung/weiter", headers=ich).json() == {"status": "weiter"}
     assert warte(web, ich, "/portale/crm/anmeldung")["zustand"] == "fertig"
     assert web.post("/portale/crm/anmeldung/klick", json={"x": 0, "y": 0}, headers=ich).status_code == 409
+    assert web.post("/portale/crm/anmeldung/text", json={"text": "1"}, headers=ich).status_code == 409
     crm = web.get("/portale", headers=ich).json()["portale"][1]
     assert (crm["verbunden"], crm["email"], crm["status"]) == (True, "salem@unfold.test", "verbunden")
 

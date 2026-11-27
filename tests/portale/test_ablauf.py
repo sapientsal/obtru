@@ -77,3 +77,21 @@ async def test_abgelaufene_anmeldung_wird_gemeldet(personen, portal, bereit, mon
     anfrage = await warte(chef, ablauf.frage(chef, CRM, "Verträge?"))
     assert anfrage["status"] == "fehler" and "neu sehen" in anfrage["fehler"]
     assert (await asyncio.to_thread(verbindung.stand, chef))[CRM.adapter]["status"] == "fehler"
+
+
+async def test_mit_name_und_pin(personen, portal, bereit, monkeypatch):
+    chef = personen["nord_inhaber"]
+    portal.pin_art = "knoepfe"
+    monkeypatch.setattr(anbieter, "arbeite", kopf([]))
+    with pytest.raises(ValueError, match="Name und PIN"):
+        await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "Salem Rmeihi", "", art="name_pin")
+    with pytest.raises(ValueError, match="Art der Anmeldung"):
+        await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "Salem Rmeihi", "4711", art="fingerabdruck")
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "Salem Rmeihi", "4711", art="name_pin")
+    gespeichert = await asyncio.to_thread(verbindung.marken, chef, CRM.adapter)
+    assert gespeichert["art"] == "name_pin" and "4711" not in str(gespeichert)
+    anfrage = await warte(chef, ablauf.frage(chef, CRM, "Wie viele Verträge gestern?"))
+    assert anfrage["antwort"] == "Gestern wurden 12 Verträge gemacht."
+    await asyncio.to_thread(verbindung.setze_marken, chef, CRM.adapter, {**gespeichert, "zustand": None})   # das CRM hat abgemeldet
+    anfrage = await warte(chef, ablauf.frage(chef, CRM, "Und heute?"))
+    assert anfrage["status"] == "fehler" and "neu sehen" in anfrage["fehler"]

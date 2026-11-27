@@ -9,6 +9,19 @@ PRUEFUNG = ('<html><body style="margin:0"><form method="post" action="/login"><i
             '<input type="password" name="passwort"><div class="cf-turnstile" style="position:absolute;left:100px;top:300px">'
             '<input type="checkbox" name="mensch" style="width:20px;height:20px;margin:0"></div>'
             '<button type="submit" style="position:absolute;left:100px;top:400px">Anmelden</button></form></body></html>')
+def pin_seite(art):
+    """Unten auf der Seite die Test-Zugänge. Ein Name öffnet die PIN-Eingabe: ein Feld oder Ziffernknöpfe."""
+    eingabe = ('<input type="password" name="pin" inputmode="numeric">' if art == "feld" else
+               '<input type="hidden" name="pin" id="pin">' + "".join(
+                   f'<button type="button" onclick="var p=document.getElementById(\'pin\');p.value+=\'{z}\';'
+                   f'if(p.value.length==4)document.getElementById(\'f\').submit()">{z}</button>' for z in "1234567890"))
+    namen = "".join(f'<button type="button" onclick="document.getElementById(\'name\').value=this.innerText;'
+                    f'document.getElementById(\'f\').style.display=\'block\'">{n}</button>' for n in ("Max Muster", "Salem Rmeihi"))
+    return ('<html><title>CRM</title><body><h1>Anmelden</h1><div style="height:2500px">Bitte anmelden</div><h2>Test-Zugänge</h2>'
+            f'{namen}<form id="f" method="post" action="/pin" style="display:none"><input type="hidden" name="name" id="name">{eingabe}</form>'
+            '</body></html>')
+
+
 SEITE = "<html><head><title>{titel}</title></head><body><nav>{menue}</nav><h1>{titel}</h1>{inhalt}</body></html>"
 
 
@@ -17,7 +30,8 @@ class Portal:
         self.version = 1
         self.zweistufig = False
         self.mit_knopf = False
-        self.mit_pruefung = False       # wie Cloudflare: erst ein Mensch-Kästchen anklicken          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
+        self.mit_pruefung = False       # wie Cloudflare: erst ein Mensch-Kästchen anklicken
+        self.pin_art = None             # Test-Zugänge mit Namensliste und PIN: "feld" oder "knoepfe"          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
         self.mit_code = False
         self.angemeldet_mit: list[tuple[str, str]] = []
         self.besucht: list[str] = []
@@ -54,6 +68,8 @@ class Portal:
                 pfad = urlsplit(self.path).path
                 portal.besucht.append(pfad)
                 angemeldet = "sitzung=ok" in (self.headers.get("Cookie") or "")
+                if pfad == "/login" and portal.pin_art:
+                    return self._antwort(200, pin_seite(portal.pin_art))
                 if pfad == "/login" and portal.mit_pruefung:
                     return self._antwort(200, PRUEFUNG)
                 if pfad == "/login" and portal.mit_knopf:
@@ -87,6 +103,11 @@ class Portal:
                 if self.path == "/login" and "passwort" not in werte:          # zweistufig: jetzt das Passwort
                     return self._antwort(200, '<html><form method="post" action="/login"><input type="hidden" name="email" value="'
                                          + werte.get("email", "") + '"><input type="password" name="passwort"></form></html>')
+                if self.path == "/pin":
+                    portal.angemeldet_mit.append((werte.get("name", ""), werte.get("pin", "")))
+                    if (werte.get("name"), werte.get("pin")) != ("Salem Rmeihi", "4711"):
+                        return self._antwort(200, pin_seite(portal.pin_art))
+                    return self._antwort(302, kopf={"Location": "/start", "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})
                 if self.path == "/login" and portal.mit_pruefung and werte.get("mensch") != "on":
                     return self._antwort(200, PRUEFUNG)
                 if self.path == "/login":

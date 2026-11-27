@@ -57,7 +57,9 @@ async def test_abbrechen(portal):
 async def test_zeit_ist_um_und_klicks_bleiben_im_bild():
     ansicht = live.Live()
     ansicht.klicke(1.7, -3)
-    assert ansicht.klicks.get_nowait() == (1.0, 0.0)
+    assert ansicht.klicks.get_nowait() == ("klick", 1.0, 0.0)
+    ansicht.tippe("1234")
+    assert ansicht.klicks.get_nowait() == ("text", "1234", 0.0)
 
     class Seite:
         async def screenshot(self, **werte):

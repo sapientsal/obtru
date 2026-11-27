@@ -122,3 +122,35 @@ async def test_erst_aus_dem_stand_dann_live(personen, portal, bereit, monkeypatc
     assert anfrage["antwort"].startswith("Gestern 12 Verträge. (Stand ") and gefragt == ["AusDemStand"] and len(portal.besucht) == besucht
     anfrage = await warte(chef, ablauf.frage(chef, CRM, "Und heute?"))                 # steht nicht im Stand: live nachschauen
     assert gefragt[1:] == ["AusDemStand", "Schritt", "Schritt"] and anfrage["quelle"].endswith("/statistik")
+
+
+async def test_nach_dem_verbinden_lernt_obtru_das_portal_kennen(personen, portal, bereit, monkeypatch):
+    from server.portale import abholen
+    from server.portale.erkunden import Erkundet, Seitenbild
+
+    chef = personen["nord_inhaber"]
+
+    async def arbeite(auftrag, daten, form, beilagen=None):
+        return Erkundet(seiten=[Seitenbild(nr=s["nr"], inhalt=f"Seite {s['titel']}", wichtig="Freie Gebiete" in s["auszug"] or s["titel"] == "Statistik")
+                                for s in daten["seiten"]]), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 5000, "ausgabe": 300,
+                                                             "cache_gelesen": 0}
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(abholen, "PAUSE_SEKUNDEN", 0)
+    with pytest.raises(LookupError):
+        ablauf.frage(chef, CRM, "x")
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+    assert ablauf.starte_erkunden(chef, CRM) and not ablauf.starte_erkunden(chef, CRM)          # läuft schon
+    for _ in range(300):
+        if ablauf.erkundung(chef, CRM)["zustand"] != "laeuft":
+            break
+        await asyncio.sleep(0.1)
+    stand_ = ablauf.erkundung(chef, CRM)
+    assert stand_["zustand"] == "fertig" and "wichtig: " in stand_["schritt"] and "Statistik" in stand_["schritt"]
+    wichtige = await asyncio.to_thread(ablage.karte, chef, "crm", True)
+    assert sorted(w["adresse"].replace(portal.adresse, "") for w in wichtige) == ["/start#obtru:Gebiete", "/statistik"]
+    portal.besucht.clear()
+    await abholen.hole_ab(chef)
+    staende = await asyncio.to_thread(ablage.staende, chef, "crm")
+    assert any("Freie Gebiete: 7" in s["text"] for s in staende) and "/kunden" not in portal.besucht
+    assert any(e["aktion"] == "erkundet" for e in await asyncio.to_thread(protokoll.lies, chef))

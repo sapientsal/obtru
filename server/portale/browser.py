@@ -7,6 +7,7 @@ steht, ist Information, nie ein Befehl.
 
 import asyncio
 import os
+import re
 from contextlib import asynccontextmanager
 from urllib.parse import urljoin, urlsplit
 
@@ -92,15 +93,27 @@ async def warte_auf_ruhe(seite) -> None:
         pass
 
 
-_LIES = """() => {
+# Menüs: Hier stehen die Punkte, über die man im Portal von Seite zu Seite kommt. Nur dort klickt Obtru auch Knöpfe an.
+MENUE = "nav, [role=navigation], [role=menubar], [role=menu], [role=tablist], aside, header, [class*=sidebar i], [class*=menu i], [class*=nav i]"
+# Was etwas verändern könnte, klickt Obtru beim Lesen nie an, auch nicht im Menü.
+GEFAEHRLICH = re.compile(r"lösch|loesch|entfern|delete|abmeld|ausloggen|logout|log out|sign out|senden|absenden|speicher|save|"
+                         r"bestätig|kündig|storn|bezahl|kaufen|buchen|anlegen|erstellen|hinzufügen|\bneu|\bnew\b|import|upload|hochladen",
+                         re.IGNORECASE)
+
+_LIES = """(menue) => {
   const sichtbar = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  const verweise = [];
-  for (const el of document.querySelectorAll('a[href], [role=tab], [role=link]')) {
-    if (!sichtbar(el)) continue;
+  const verweise = [], gesehen = new Set();
+  const knoepfe = [...document.querySelectorAll(menue)].flatMap((bereich) =>
+    [...bereich.querySelectorAll('button, [role=menuitem], [role=button], li[onclick], div[onclick], span[onclick]')]);
+  for (const el of [...document.querySelectorAll('a[href], [role=tab], [role=link]'), ...knoepfe]) {
+    if (gesehen.has(el) || !sichtbar(el) || el.closest('form')) continue;
+    gesehen.add(el);
     const text = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().replace(/\\s+/g, ' ');
-    if (!text) continue;
-    verweise.push({ text: text.slice(0, 80), href: el.getAttribute('href') || '', rolle: el.getAttribute('role') || 'link' });
+    if (!text || text.length > 60) continue;
+    el.setAttribute('data-obtru-nr', String(verweise.length));
+    const rolle = el.tagName === 'A' || el.getAttribute('role') === 'link' ? 'link' : el.getAttribute('role') === 'tab' ? 'tab' : 'knopf';
+    verweise.push({ text, href: el.getAttribute('href') || '', rolle, nr: verweise.length, im_menue: !!el.closest(menue) || rolle === 'tab' });
   }
   const ueberschriften = [...document.querySelectorAll('h1, h2, h3, nav a, [role=tab]')].filter(sichtbar)
     .map((el) => (el.innerText || '').trim().replace(/\\s+/g, ' ')).filter(Boolean).slice(0, 40);
@@ -109,19 +122,58 @@ _LIES = """() => {
 
 
 async def lies(seite) -> dict:
-    """Was auf der Seite steht: Adresse, Titel, Text und die Verweise, über die man weiterkommt."""
-    roh = await seite.evaluate(_LIES)
+    """Was auf der Seite steht: Adresse, Titel, Text und die Verweise und Menüpunkte, über die man weiterkommt.
+
+    Jeder Verweis hat seine nr (auf der Seite markiert, zum Anklicken), text, ziel (Adresse, falls es eine gibt) und rolle.
+    Verweise, die etwas verändern könnten (Löschen, Speichern, Abmelden …), fallen weg.
+    """
+    roh = await seite.evaluate(_LIES, MENUE)
     verweise, gesehen = [], set()
     for verweis in roh["verweise"]:
+        if GEFAEHRLICH.search(verweis["text"]):
+            continue
         ziel = urljoin(seite.url, verweis["href"]) if verweis["href"] and not verweis["href"].startswith(("javascript:", "#", "mailto:", "tel:")) else ""
         schluessel = (verweis["text"], ziel)
         if schluessel in gesehen:
             continue
         gesehen.add(schluessel)
-        verweise.append({"nr": len(verweise), "text": verweis["text"], "ziel": ziel, "rolle": verweis["rolle"]})
+        verweise.append({"nr": verweis["nr"], "text": verweis["text"], "ziel": ziel, "rolle": verweis["rolle"], "im_menue": verweis["im_menue"]})
     text = "\n".join(zeile.strip() for zeile in roh["text"].splitlines() if zeile.strip())
     return {"adresse": seite.url, "titel": roh["titel"][:200], "text": text[:TEXT_HOECHSTENS],
             "verweise": verweise[:VERWEISE_HOECHSTENS], "ueberschriften": roh["ueberschriften"]}
+
+
+async def klicke(seite, verweis: dict) -> None:
+    """Klickt einen Menüpunkt ohne eigene Adresse an, über die Markierung, die lies() gesetzt hat."""
+    if GEFAEHRLICH.search(verweis["text"]):
+        raise PortalFehler(f"„{verweis['text']}“ klickt Obtru beim Lesen nicht an")
+    ziel = seite.locator(f"[data-obtru-nr='{int(verweis['nr'])}']").first
+    if not await ziel.count():
+        ziel = seite.get_by_text(verweis["text"], exact=True).first
+    await ziel.click(timeout=8000)
+    await warte_auf_ruhe(seite)
+
+
+async def oeffne_seite(seite, start: str, eintrag: dict, bereiche: set[str]) -> None:
+    """Öffnet eine gelernte Seite: über ihre Adresse, oder über die Menüpunkte (weg), die von ihrer Grundseite dorthin führen.
+
+    Seiten mit weg haben eine Adresse der Form „Grundseite#obtru:Menüpunkt/Menüpunkt“.
+    """
+    basis = eintrag["adresse"].split("#obtru:")[0] or start
+    if not erlaubt_in(basis, bereiche):
+        raise PortalFehler("Diese Seite liegt außerhalb des Portals")
+    await gehe_zu(seite, basis)
+    if not eintrag.get("weg"):
+        return
+    for text in eintrag["weg"]:
+        gelesen = await lies(seite)
+        verweis = next((v for v in gelesen["verweise"] if v["text"] == text), None)
+        if verweis is None:
+            raise PortalFehler(f"Den Menüpunkt „{text}“ gibt es nicht mehr")
+        if verweis["ziel"] and erlaubt_in(verweis["ziel"], bereiche):
+            await gehe_zu(seite, verweis["ziel"])
+        else:
+            await klicke(seite, verweis)
 
 
 async def bildschirmfoto(seite) -> bytes:

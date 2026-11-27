@@ -22,7 +22,7 @@ def pin_seite(art):
             '</body></html>')
 
 
-SEITE = "<html><head><title>{titel}</title></head><body><nav>{menue}</nav><h1>{titel}</h1>{inhalt}</body></html>"
+SEITE = "<html><head><title>{titel}</title></head><body><nav>{menue}</nav><main id=\"inhalt\"><h1>{titel}</h1>{inhalt}</main></body></html>"
 
 
 class Portal:
@@ -44,7 +44,10 @@ class Portal:
 
     def menue(self):
         statistik = '<a href="/statistik">Statistik</a>' if self.version == 1 else '<a href="/auswertung/vertraege">Auswertungen</a>'
-        return f'<a href="/start">Übersicht</a> <a href="/kunden">Kunden</a> {statistik} <a href="/abmelden">Abmelden</a> <a href="https://example.org/hilfe">Hilfe</a>'
+        knoepfe = ('<button onclick="document.getElementById(\'inhalt\').innerHTML=\'<h2>Gebiete</h2><p>Freie Gebiete: 7</p>\'">Gebiete</button>'
+                   '<button onclick="location.href=\'/gefahr\'">Neuer Vertrag</button><button onclick="location.href=\'/gefahr\'">Löschen</button>')
+        return (f'<a href="/start">Übersicht</a> <a href="/kunden">Kunden</a> {statistik} <a href="/abmelden">Abmelden</a> '
+                f'<a href="https://example.org/hilfe">Hilfe</a> {knoepfe}')
 
     def _handler(self):
         portal = self
@@ -88,7 +91,7 @@ class Portal:
                 if pfad == "/start":
                     return self._seite("Übersicht", "<p>Willkommen zurück.</p>")
                 if pfad == "/kunden":
-                    return self._seite("Kunden", "<p>412 Kunden</p>")
+                    return self._seite("Kunden", "<p>412 Kunden</p>" + "".join(f'<a href="/kunden/{n}">Kunde {n}</a> ' for n in range(30)))
                 if pfad == "/statistik" and portal.version == 1:
                     return self._seite("Statistik", "<p>Verträge gestern: 12</p><p>Verträge diese Woche: 41</p>")
                 if pfad == "/auswertung/vertraege" and portal.version == 2:

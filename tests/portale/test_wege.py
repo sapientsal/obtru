@@ -13,7 +13,10 @@ from server.portale import ablage, ablauf
 def web(personen, monkeypatch):
     monkeypatch.setenv("OBTRU_TRESOR_SCHLUESSEL", tresor.neuer_schluessel())
     monkeypatch.setattr(ablauf, "pruefe_adresse", lambda adresse: adresse)
-    with TestClient(app) as client:          # hält die Ereignisschleife offen, damit das Einloggen im Hintergrund weiterläuft
+    erkundet = []
+    monkeypatch.setattr(ablauf, "starte_erkunden", lambda konto, portal: erkundet.append(portal.id) or True)   # eigener Test in test_ablauf
+    with TestClient(app) as client:
+        client.erkundet = erkundet          # hält die Ereignisschleife offen, damit das Einloggen im Hintergrund weiterläuft
         yield client
 
 
@@ -58,7 +61,9 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
     assert web.post("/portale/crm/anmeldung/klick", json={"x": 110 / 1280, "y": 310 / 900}, headers=ich).json() == {"status": "geklickt"}
     time.sleep(1.2)
     assert web.post("/portale/crm/anmeldung/weiter", headers=ich).json() == {"status": "weiter"}
-    assert warte(web, ich, "/portale/crm/anmeldung")["zustand"] == "fertig"
+    assert warte(web, ich, "/portale/crm/anmeldung")["zustand"] == "fertig" and web.erkundet == ["crm"]
+    assert web.post("/portale/crm/erkunden", headers=ich).json() == {"status": "laeuft"} and web.erkundet == ["crm", "crm"]
+    assert web.post("/portale/accountable/erkunden", headers=ich).status_code == 409
     assert web.post("/portale/crm/anmeldung/klick", json={"x": 0, "y": 0}, headers=ich).status_code == 409
     assert web.post("/portale/crm/anmeldung/text", json={"text": "1"}, headers=ich).status_code == 409
     crm = web.get("/portale", headers=ich).json()["portale"][1]

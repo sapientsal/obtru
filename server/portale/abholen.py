@@ -1,4 +1,4 @@
-"""Im Hintergrund regelmäßig abholen: Obtru öffnet jedes verbundene Portal und liest die Seiten, die er kennt.
+"""Im Hintergrund regelmäßig abholen: Obtru öffnet jedes verbundene Portal und liest die Startseite und die wichtigen Seiten.
 
 Dafür braucht er keine KI. Er hält dabei die Anmeldung frisch und hat den
 letzten Stand parat, wenn jemand fragt. Er liest nur, er klickt nichts.
@@ -20,13 +20,16 @@ async def _hole_portal(konto: dict, portal: ablauf.Portal) -> int:
     sitzung = await asyncio.to_thread(anbindungen.verbindungs_marken, konto, portal.adapter)
     if sitzung is None:
         return 0
-    karte = await asyncio.to_thread(ablage.karte, konto, portal.id)
-    adressen = list(dict.fromkeys([sitzung["adresse"], *(eintrag["adresse"] for eintrag in karte)]))[:SEITEN_HOECHSTENS]
+    wichtige = await asyncio.to_thread(ablage.karte, konto, portal.id, True)
+    eintraege = [{"adresse": sitzung["adresse"], "weg": []}, *(e for e in wichtige if e["adresse"] != sitzung["adresse"])][:SEITEN_HOECHSTENS]
     gelesen = 0
     async with browser.oeffne(sitzung["adresse"], sitzung["zustand"], tuple(sitzung.get("bereiche", ()))) as kontext:
         seite = await kontext.new_page()
-        for adresse in adressen:
-            await browser.gehe_zu(seite, adresse)
+        for eintrag in eintraege:
+            try:
+                await browser.oeffne_seite(seite, sitzung["adresse"], eintrag, kontext.bereiche)
+            except PortalFehler:
+                continue                               # die Seite gibt es so nicht mehr; beim nächsten Fragen sucht Obtru neu
             login = sitzung.get("anmelde_adresse", "")
             abgemeldet = not await anmelden.noch_angemeldet(seite) or (
                 sitzung.get("art") == "name_pin" and not pin.auf_login_seite_ist_start(sitzung["adresse"], login)
@@ -34,7 +37,7 @@ async def _hole_portal(konto: dict, portal: ablauf.Portal) -> int:
             if abgemeldet:
                 raise PortalFehler(f"{portal.name} will dich neu sehen. Melde dich unter Anbindungen noch einmal an.")
             inhalt = await browser.lies(seite)
-            await asyncio.to_thread(ablage.speichere_stand, konto, portal.id, inhalt["adresse"], inhalt["titel"], inhalt["text"])
+            await asyncio.to_thread(ablage.speichere_stand, konto, portal.id, eintrag["adresse"], inhalt["titel"], inhalt["text"])
             gelesen += 1
             await asyncio.sleep(PAUSE_SEKUNDEN)
         zustand = await kontext.storage_state()

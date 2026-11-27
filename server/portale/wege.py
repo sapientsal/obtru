@@ -25,7 +25,9 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     portale = []
     for portal in ablauf.PORTALE.values():
         verbindung = stand.get(portal.adapter)
-        portale.append({"id": portal.id, "name": portal.name, "beispiel": portal.beispiel,
+        erkundet = ablauf.erkundung(konto, portal)
+        portale.append({"id": portal.id, "name": portal.name, "beispiel": portal.beispiel, "erkundung": erkundet,
+                        "seiten": len(ablage.karte(konto, portal.id)) if verbindung else 0,
                         "freigeschaltet": anbindungen.ist_an(konto["firma_id"], portal.adapter), "verbunden": verbindung is not None,
                         **({feld: verbindung[feld] for feld in ("email", "status", "fehler", "verbunden_am", "zuletzt_abgerufen_am")} if verbindung else {})})
     ablage.haenge_ab(konto)
@@ -115,6 +117,17 @@ def anmeldung_weiter(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> 
 def anmeldung_abbrechen(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> dict:
     _live(konto, portal_id).abbruch.set()
     return {"status": "abgebrochen"}
+
+
+@router.post("/{portal_id}/erkunden", status_code=202)
+async def erkunden(portal_id: str, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Das Portal neu kennenlernen, zum Beispiel nach einem großen Umbau."""
+    portal = _portal(portal_id)
+    if portal not in ablauf.verbunden(konto):
+        raise HTTPException(409, f"{portal.name} ist nicht verbunden")
+    if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
+        raise HTTPException(402, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
+    return {"status": "laeuft" if ablauf.starte_erkunden(konto, portal) else "laeuft_schon"}
 
 
 @router.delete("/{portal_id}")

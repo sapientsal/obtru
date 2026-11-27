@@ -17,7 +17,7 @@ async def test_findet_die_zahl_lernt_den_weg_und_passt_sich_an(portal, monkeypat
     aufrufe, schritte, karte, vergessen = [], [], {}, []
     monkeypatch.setattr(anbieter, "arbeite", kopf(aufrufe))
 
-    def merke(adresse, titel, inhalt, ueberschriften):
+    def merke(adresse, titel, inhalt, ueberschriften, weg=None):
         karte[adresse] = {"adresse": adresse, "titel": titel, "inhalt": inhalt}
 
     angemeldet = await sitzung(portal)

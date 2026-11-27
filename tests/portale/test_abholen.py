@@ -21,8 +21,9 @@ async def test_holt_startseite_und_gelernte_seiten(chef, portal):
     assert await abholen.hole_ab(chef) == {}                                       # nichts verbunden
     await asyncio.to_thread(verbindung.speichere, chef, CRM.adapter, "CRM", "s@u.test",
                             {"anmelde_adresse": f"{portal.adresse}/login", "adresse": f"{portal.adresse}/start", "zustand": ZUSTAND})
-    await asyncio.to_thread(ablage.merke_seite, chef, "crm", f"{portal.adresse}/statistik", "Statistik", "Verträge pro Tag", "x")
-    assert await abholen.hole_ab(chef) == {"crm": 2}
+    await asyncio.to_thread(ablage.merke_seite, chef, "crm", f"{portal.adresse}/statistik", "Statistik", "Verträge pro Tag", "x", None, True)
+    await asyncio.to_thread(ablage.merke_seite, chef, "crm", f"{portal.adresse}/kunden", "Kunden", "Kundenliste", "x", None, False)
+    assert await abholen.hole_ab(chef) == {"crm": 2}                              # Startseite und die wichtige Seite, nicht die Kunden
     staende = await asyncio.to_thread(ablage.staende, chef, "crm")
     assert {s["titel"] for s in staende} == {"Übersicht", "Statistik"} and "Verträge gestern: 12" in str(staende)
     assert portal.besucht.count("/statistik") == 1 and "/abmelden" not in portal.besucht

@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.portale import ablage, anmelden, browser, lesen, pin, stand
+from server.portale import ablage, anmelden, browser, erkunden, lesen, pin, stand
 from server.portale.live import Live
 from server.portale.browser import PortalFehler
 
@@ -34,6 +34,7 @@ PORTALE = {
 }
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()
+_erkundung: dict[tuple, dict] = {}         # läuft gerade ein Erkunden, und wie weit ist es: je Person und Portal
 _live: dict[tuple, Live] = {}               # das laufende oder letzte Einloggen mit Live-Ansicht, je Person und Portal
 _fehlbilder: dict[tuple, bytes] = {}         # wie die Login-Seite nach einem gescheiterten Versuch aussah, je Person und Portal
 _laufend: set[asyncio.Task] = set()
@@ -66,7 +67,8 @@ def starte_anmeldung(konto: dict, portal: Portal, adresse: str, benutzer: str, p
     async def im_hintergrund() -> None:
         try:
             await verbinde(konto, portal, adresse, benutzer, passwort, ansicht, art)
-            ansicht.zustand, ansicht.meldung = "fertig", f"Angemeldet. Frag mich jetzt etwas aus {portal.name}."
+            ansicht.zustand, ansicht.meldung = "fertig", f"Angemeldet. Ich lerne {portal.name} jetzt einmal kennen, das dauert ein paar Minuten."
+            starte_erkunden(konto, portal)
         except (PortalFehler, ValueError) as fehler:
             ansicht.zustand, ansicht.meldung = "fehler", str(fehler)
         except Exception:
@@ -140,8 +142,8 @@ async def _beantworte(konto: dict, portal: Portal, anfrage_id: UUID, frage_: str
     sitzung = await asyncio.to_thread(anbindungen.verbindungs_marken, konto, portal.adapter)
     veraendert: list[str] = []
 
-    def merke(adresse: str, titel: str, inhalt: str, ueberschriften: list[str]) -> None:
-        if ablage.merke_seite(konto, portal.id, adresse, titel, inhalt, ablage.fingerabdruck(ueberschriften)):
+    def merke(adresse: str, titel: str, inhalt: str, ueberschriften: list[str], weg: list[str] | None = None) -> None:
+        if ablage.merke_seite(konto, portal.id, adresse, titel, inhalt, ablage.fingerabdruck(ueberschriften), weg):
             veraendert.append(titel or adresse)
 
     def vergiss(adresse: str) -> None:
@@ -203,3 +205,50 @@ def bild(anfrage_id: UUID) -> bytes | None:
 
 def fehlbild(konto: dict, portal: Portal) -> bytes | None:
     return _fehlbilder.get((konto["id"], portal.id))
+
+
+def starte_erkunden(konto: dict, portal: Portal) -> bool:
+    """Lernt das Portal im Hintergrund kennen. Gibt False zurück, wenn das gerade schon läuft."""
+    schluessel = (konto["id"], portal.id)
+    if _erkundung.get(schluessel, {}).get("zustand") == "laeuft":
+        return False
+    _erkundung[schluessel] = {"zustand": "laeuft", "schritt": "Fange an …", "seiten": 0}
+    aufgabe = asyncio.get_running_loop().create_task(_erkunde(konto, portal, _erkundung[schluessel]))
+    _laufend.add(aufgabe)
+    aufgabe.add_done_callback(_laufend.discard)
+    return True
+
+
+def erkundung(konto: dict, portal: Portal) -> dict | None:
+    return _erkundung.get((konto["id"], portal.id))
+
+
+async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
+    sitzung = await asyncio.to_thread(anbindungen.verbindungs_marken, konto, portal.adapter)
+    try:
+        if sitzung is None:
+            raise PortalFehler(f"{portal.name} ist nicht verbunden")
+        seiten, zustand = await erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text))
+        if not seiten:
+            raise PortalFehler("Ich habe keine Seiten gefunden")
+        stand_.update(schritt=f"Verstehe {len(seiten)} Seiten …", seiten=len(seiten))
+        beschrieben, verbrauch = await erkunden.beschreibe(seiten, portal.name, konto["name"], heute())
+        await asyncio.to_thread(_merke_alles, konto, portal, beschrieben)
+        await asyncio.to_thread(anbindungen.setze_verbindungs_marken, konto, portal.adapter, {**sitzung, "zustand": zustand})
+        wichtige = [s["titel"] or s["adresse"] for s in beschrieben if s["wichtig"]]
+        stand_.update(zustand="fertig", schritt=f"{len(beschrieben)} Seiten kennengelernt, wichtig: {', '.join(wichtige) or 'keine'}.")
+        summe = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"]
+        await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=summe)
+        await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "erkundet", konto["id"], kosten_mikro=summe,
+                                einzelheiten={"portal": portal.id, "seiten": len(beschrieben), "wichtig": len(wichtige)})
+    except PortalFehler as fehler:
+        stand_.update(zustand="fehler", schritt=str(fehler))
+    except Exception:
+        stand_.update(zustand="fehler", schritt=f"Beim Kennenlernen von {portal.name} ging etwas schief.")
+
+
+def _merke_alles(konto: dict, portal: Portal, seiten: list[dict]) -> None:
+    for seite in seiten:
+        ablage.merke_seite(konto, portal.id, seite["adresse"], seite["titel"], seite["inhalt"], ablage.fingerabdruck(seite["ueberschriften"]),
+                           seite["weg"], seite["wichtig"])
+        ablage.speichere_stand(konto, portal.id, seite["adresse"], seite["titel"], seite["text"])

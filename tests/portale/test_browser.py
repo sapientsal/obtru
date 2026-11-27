@@ -1,3 +1,5 @@
+import pytest
+
 from server.portale import browser
 
 
@@ -19,7 +21,13 @@ async def test_liest_seite_und_bleibt_im_portal(portal):
         await browser.gehe_zu(seite, f"{portal.adresse}/statistik")
         gelesen = await browser.lies(seite)
         assert gelesen["titel"] == "Statistik" and "Verträge gestern: 12" in gelesen["text"]
-        assert [v["text"] for v in gelesen["verweise"]] == ["Übersicht", "Kunden", "Statistik", "Abmelden", "Hilfe"]
+        assert [v["text"] for v in gelesen["verweise"]] == ["Übersicht", "Kunden", "Statistik", "Hilfe", "Gebiete"]    # ohne Abmelden, Löschen …
+        gebiete = gelesen["verweise"][-1]
+        assert (gebiete["ziel"], gebiete["rolle"], gebiete["im_menue"]) == ("", "knopf", True)
+        await browser.klicke(seite, gebiete)
+        assert "Freie Gebiete: 7" in await seite.inner_text("body") and seite.url.endswith("/statistik")
+        with pytest.raises(browser.PortalFehler, match="nicht an"):
+            await browser.klicke(seite, {"nr": 99, "text": "Alles löschen"})
         assert gelesen["verweise"][1]["ziel"] == f"{portal.adresse}/kunden" and "Statistik" in gelesen["ueberschriften"]
         try:
             await seite.goto("https://example.org/hilfe")
@@ -28,3 +36,17 @@ async def test_liest_seite_und_bleibt_im_portal(portal):
             hinaus = False
         assert not hinaus and seite.url.startswith(portal.adresse)              # andere Seiten öffnet der Browser nicht
         assert (await browser.bildschirmfoto(seite))[:2] == b"\xff\xd8"
+
+
+async def test_gelernte_seite_ueber_ihren_klickweg_oeffnen(portal):
+    zustand = {"cookies": [{"name": "sitzung", "value": "ok", "domain": "localhost", "path": "/"}], "origins": []}
+    async with browser.oeffne(portal.adresse, zustand) as kontext:
+        seite = await kontext.new_page()
+        await browser.oeffne_seite(seite, f"{portal.adresse}/start", {"adresse": f"{portal.adresse}/start#obtru:Gebiete", "weg": ["Gebiete"]},
+                                   kontext.bereiche)
+        assert "Freie Gebiete: 7" in await seite.inner_text("body")
+        with pytest.raises(browser.PortalFehler, match="gibt es nicht mehr"):
+            await browser.oeffne_seite(seite, f"{portal.adresse}/start", {"adresse": f"{portal.adresse}/start#obtru:Teams", "weg": ["Teams"]},
+                                       kontext.bereiche)
+        with pytest.raises(browser.PortalFehler, match="außerhalb"):
+            await browser.oeffne_seite(seite, f"{portal.adresse}/start", {"adresse": "https://example.org/x", "weg": []}, kontext.bereiche)

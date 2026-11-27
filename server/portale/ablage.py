@@ -3,9 +3,11 @@
 import hashlib
 from uuid import UUID
 
+from psycopg.types.json import Jsonb
+
 from server.kern.tuer import firmen_verbindung
 
-SEITEN_HOECHSTENS = 40
+SEITEN_HOECHSTENS = 60
 
 
 def lege_anfrage_an(konto: dict, portal: str, frage: str) -> UUID:
@@ -45,19 +47,24 @@ def fingerabdruck(ueberschriften: list[str]) -> str:
     return hashlib.sha256("\n".join(ueberschriften).encode()).hexdigest()[:16]
 
 
-def merke_seite(konto: dict, portal: str, adresse: str, titel: str, inhalt: str, abdruck: str) -> bool:
+def merke_seite(konto: dict, portal: str, adresse: str, titel: str, inhalt: str, abdruck: str, weg: list[str] | None = None,
+                wichtig: bool | None = None) -> bool:
     """Hält fest, was auf einer Seite steht. Gibt True zurück, wenn sie sich seit dem letzten Besuch verändert hat."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         alt = verbindung.execute("SELECT fingerabdruck FROM portal_seiten WHERE konto_id = %s AND portal = %s AND adresse = %s",
                                  (konto["id"], portal, adresse)).fetchone()
         veraendert = alt is not None and bool(alt["fingerabdruck"]) and alt["fingerabdruck"] != abdruck
         verbindung.execute(
-            "INSERT INTO portal_seiten (firma_id, konto_id, portal, adresse, titel, inhalt, fingerabdruck) VALUES (%s, %s, %s, %s, %s, %s, %s) "
+            "INSERT INTO portal_seiten (firma_id, konto_id, portal, adresse, titel, inhalt, fingerabdruck, weg, wichtig) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (konto_id, portal, adresse) DO UPDATE SET titel = EXCLUDED.titel, "
             "inhalt = CASE WHEN EXCLUDED.inhalt <> '' THEN EXCLUDED.inhalt ELSE portal_seiten.inhalt END, "
             "fingerabdruck = EXCLUDED.fingerabdruck, gesehen_am = now(), "
+            "weg = CASE WHEN %s THEN EXCLUDED.weg ELSE portal_seiten.weg END, "
+            "wichtig = CASE WHEN %s THEN EXCLUDED.wichtig ELSE portal_seiten.wichtig END, "
             "veraendert_am = CASE WHEN %s THEN now() ELSE portal_seiten.veraendert_am END",
-            (konto["firma_id"], konto["id"], portal, adresse[:500], titel[:200], inhalt[:300], abdruck, veraendert))
+            (konto["firma_id"], konto["id"], portal, adresse[:500], titel[:200], inhalt[:300], abdruck, Jsonb((weg or [])[:6]), bool(wichtig),
+             weg is not None, wichtig is not None, veraendert))
         verbindung.execute(
             "DELETE FROM portal_seiten WHERE konto_id = %s AND portal = %s AND id NOT IN (SELECT id FROM portal_seiten "
             "WHERE konto_id = %s AND portal = %s ORDER BY gesehen_am DESC LIMIT %s)", (konto["id"], portal, konto["id"], portal, SEITEN_HOECHSTENS))
@@ -70,11 +77,12 @@ def vergiss_seite(konto: dict, portal: str, adresse: str) -> None:
         verbindung.execute("DELETE FROM portal_seiten WHERE konto_id = %s AND portal = %s AND adresse = %s", (konto["id"], portal, adresse))
 
 
-def karte(konto: dict, portal: str) -> list[dict]:
-    """Die gelernten Seiten eines Portals: Adresse, Titel und was dort steht."""
+def karte(konto: dict, portal: str, nur_wichtige: bool = False) -> list[dict]:
+    """Die gelernten Seiten eines Portals: Adresse, Titel, was dort steht, der Weg dorthin und ob sie wichtig ist."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute("SELECT adresse, titel, inhalt FROM portal_seiten WHERE konto_id = %s AND portal = %s AND inhalt <> '' "
-                                  "ORDER BY gesehen_am DESC", (konto["id"], portal)).fetchall()
+        return verbindung.execute(
+            "SELECT adresse, titel, inhalt, weg, wichtig FROM portal_seiten WHERE konto_id = %s AND portal = %s AND inhalt <> '' "
+            f"{'AND wichtig ' if nur_wichtige else ''}ORDER BY wichtig DESC, gesehen_am DESC", (konto["id"], portal)).fetchall()
 
 
 def speichere_stand(konto: dict, portal: str, adresse: str, titel: str, text: str) -> None:

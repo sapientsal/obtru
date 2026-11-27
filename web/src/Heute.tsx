@@ -8,6 +8,7 @@ import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
 import { MailEntwurf } from "./MailEntwurf";
 import { Post, type PostStand } from "./Post";
+import { PortalAntworten } from "./PortalAntworten";
 import { Vorgaenge } from "./Vorgaenge";
 import { frage, type Ich } from "./server";
 import { tagesgruss, tageBis, wochentag } from "./texte";
@@ -91,6 +92,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
 
       <Arbeit gaenge={gaenge} />
       <Aufgefallen schluessel={schluessel} besprechen={sprechen} />
+      <PortalAntworten schluessel={schluessel} />
 
       {wartet > 0 && (
         <section className="spalte eng">

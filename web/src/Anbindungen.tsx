@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Portal } from "./Portal";
 import { Postfach, type Verbindung } from "./Postfach";
 import { frage } from "./server";
 
 type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean; persoenlich: boolean };
 type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean; verbindungen: Record<string, Verbindung>; outlook_eingerichtet: boolean };
 
-const BEREICHE: Record<string, string> = { meeting: "MEETINGS", post: "MAILS UND KALENDER" };
+const BEREICHE: Record<string, string> = { meeting: "MEETINGS", post: "MAILS UND KALENDER", portale: "PORTALE (ÜBER DEN BROWSER)" };
 
 /** Was an Obtru angehängt ist. Die Leitung schaltet für die ganze Firma ein und aus. */
 export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel: string; zurueck: () => void; hinweis?: string }) {
@@ -57,6 +58,7 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
               {a.persoenlich && a.eingeschaltet && a.id === "outlook" && (
                 <Postfach schluessel={schluessel} verbindung={stand!.verbindungen.outlook} eingerichtet={stand!.outlook_eingerichtet} geaendert={lade} />
               )}
+              {a.persoenlich && a.eingeschaltet && a.bereich === "portale" && <Portal schluessel={schluessel} adapter={a.id} />}
             </div>
           ))}
         </section>

@@ -192,3 +192,8 @@ ol.liste-schritte li.wartet { color: #7c8490; }
 button.schlicht.links.leise { color: var(--leise); }
 .datei .zeilenkopf { flex-wrap: wrap; row-gap: 6px; }
 .datei .zeilenkopf > span:first-child { flex: 1 1 180px; }
+
+/* Portale */
+.portalanmeldung { display: flex; flex-direction: column; gap: 10px; }
+.portalantwort { font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.portalbild { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rand); }

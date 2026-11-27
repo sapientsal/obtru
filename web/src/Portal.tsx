@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { frage } from "./server";
+import { vorKurzem } from "./texte";
+
+export type PortalStand = {
+  id: string; name: string; beispiel: string; freigeschaltet: boolean; verbunden: boolean;
+  email?: string; status?: string; fehler?: string; zuletzt_abgerufen_am?: string | null;
+};
+export type Anfrage = {
+  id: string; portal: string; frage: string; status: "laeuft" | "fertig" | "fehler"; schritt: string; antwort: string; quelle: string;
+  fehler: string; erstellt_am: string;
+};
+export type PortaleStand = { portale: PortalStand[]; anfragen: Anfrage[] };
+
+/** Ein Portal unter Anbindungen: selbst anmelden, Stand ansehen, eine Probe-Frage stellen, abmelden. */
+export function Portal({ schluessel, adapter }: { schluessel: string; adapter: string }) {
+  const id = adapter.replace(/^portal_/, "");
+  const [portal, setPortal] = useState<PortalStand | null>(null);
+  const [adresse, setAdresse] = useState("");
+  const [benutzer, setBenutzer] = useState("");
+  const [passwort, setPasswort] = useState("");
+  const [probe, setProbe] = useState("");
+  const [neu, setNeu] = useState(false);
+  const [sicher, setSicher] = useState(false);
+  const [beschaeftigt, setBeschaeftigt] = useState("");
+  const [meldung, setMeldung] = useState("");
+
+  const lade = useCallback(() => {
+    frage<PortaleStand>("/portale", { schluessel }).then((stand) => setPortal(stand.portale.find((p) => p.id === id) ?? null), () => undefined);
+  }, [schluessel, id]);
+  useEffect(lade, [lade]);
+
+  async function tue(was: string, ablauf: () => Promise<string>) {
+    setMeldung("");
+    setBeschaeftigt(was);
+    try {
+      setMeldung(await ablauf());
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
+    }
+    setBeschaeftigt("");
+    lade();
+  }
+
+  if (!portal) return null;
+  const name = portal.name;
+  const anmelden = (
+    <form className="portalanmeldung" onSubmit={(e) => {
+      e.preventDefault();
+      void tue("anmelden", async () => {
+        await frage(`/portale/${id}/anmelden`, { methode: "POST", daten: { adresse, benutzer, passwort }, schluessel });
+        setPasswort("");
+        setNeu(false);
+        return `Angemeldet. Frag mich jetzt etwas aus ${name}, zum Beispiel im Gespräch.`;
+      }).finally(() => setPasswort(""));
+    }}>
+      <label>Adresse der Login-Seite<input value={adresse} inputMode="url" placeholder={portal.beispiel} required onChange={(e) => setAdresse(e.target.value)} /></label>
+      <label>E-Mail-Adresse<input value={benutzer} type="email" autoComplete="off" required onChange={(e) => setBenutzer(e.target.value)} /></label>
+      <label>Passwort<input value={passwort} type="password" autoComplete="new-password" required onChange={(e) => setPasswort(e.target.value)} /></label>
+      <span className="leise">Ich tippe dein Passwort einmal bei {name} ein und vergesse es danach. Gespeichert wird nur die Anmeldung, wie bei „angemeldet bleiben“.</span>
+      <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt)}>{beschaeftigt === "anmelden" ? "Melde mich an … (bis zu 30 Sekunden)" : "Anmelden"}</button>
+    </form>
+  );
+
+  if (!portal.verbunden || neu) {
+    return <>{anmelden}{meldung && <span className="fehler" role="alert">{meldung}</span>}</>;
+  }
+  return (
+    <>
+      <dl className="werte">
+        <dt>Angemeldet als</dt><dd>{portal.email}</dd>
+        <dt>Zuletzt gelesen</dt><dd>{portal.zuletzt_abgerufen_am ? vorKurzem(portal.zuletzt_abgerufen_am) : "noch nicht"}</dd>
+      </dl>
+      {portal.status === "fehler" && <span className="fehler" role="alert">{portal.fehler}</span>}
+      <form className="entwurfsfrage" onSubmit={(e) => {
+        e.preventDefault();
+        void tue("fragen", async () => {
+          await frage(`/portale/${id}/fragen`, { methode: "POST", daten: { frage: probe }, schluessel });
+          setProbe("");
+          return "Ich schaue nach. Die Antwort steht gleich unter Heute.";
+        });
+      }}>
+        <input value={probe} maxLength={600} aria-label={`Frage an ${name}`} placeholder={id === "crm" ? "Wie viele Verträge wurden gestern gemacht?" : "Welche Ausgaben hatte ich im Januar?"}
+          onChange={(e) => setProbe(e.target.value)} />
+        <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt) || !probe.trim()}>Fragen</button>
+      </form>
+      <div className="knopfreihe zwei">
+        <button type="button" className={sicher ? "gefahr" : ""} disabled={Boolean(beschaeftigt)}
+          onClick={() => (sicher ? void tue("ab", async () => {
+            await frage(`/portale/${id}`, { methode: "DELETE", schluessel });
+            setSicher(false);
+            return "Abgemeldet. Die Anmeldung und alles, was ich über das Portal gelernt hatte, sind gelöscht.";
+          }) : setSicher(true))}>{sicher ? "Wirklich abmelden?" : "Abmelden"}</button>
+        <button type="button" disabled={Boolean(beschaeftigt)} onClick={() => setNeu(true)}>Neu anmelden</button>
+      </div>
+      {meldung && <span className="leise" role="status">{meldung}</span>}
+    </>
+  );
+}

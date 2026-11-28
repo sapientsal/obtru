@@ -17,7 +17,8 @@ def test_wissen_mit_stand_und_auftraegen(personen):
     text = gespraech.als_text(chef)
     assert "KW 46: 2trde_KW46_Corsa.xlsx, 76 Stück (Opel), passt zu 1 Händlern" in text
     assert "Händler: 2, davon 1 ohne E-Mail-Adresse" in text
-    assert "„Ich hole die Listen und bereite die Mails vor.“" in text and "Senden kannst du nicht" in text
+    assert "„Ich hole die Listen und bereite die Mails vor.“" in text and "Senden kannst du nicht selbst" in text
+    assert "- Opel Zentrum: Opel" in text and "- Ohne Mail: Kia, ohne E-Mail" in text            # die Händler beim Namen
 
 
 def test_auftraege_aus_dem_gespraech(personen, monkeypatch):
@@ -41,7 +42,7 @@ def test_auftraege_aus_dem_gespraech(personen, monkeypatch):
     monkeypatch.setattr(haendler, "lies", lies)
 
     async def ablauf():
-        sprich, oeffne = gesprochen.append, lambda: geoeffnet.append(True)
+        sprich, oeffne = gesprochen.append, geoeffnet.append
         gesagt = ["Schreib die Mails an Händler bitte kürzer", "Hol mir die aktuellen Listen"]
         assert gespraech.aus_gespraech(chef, "Ich hole die Listen und bereite die Mails vor. Einen Moment.", gesagt, sprich, oeffne)
         assert gespraech.aus_gespraech(chef, "Ich lese die Händler neu.", gesagt, sprich, oeffne)
@@ -53,7 +54,7 @@ def test_auftraege_aus_dem_gespraech(personen, monkeypatch):
     asyncio.run(ablauf())
     assert getan[0] == "holen" and getan[1] == ("schreiben", False, ("Schreib die Mails an Händler bitte kürzer", "Hol mir die aktuellen Listen"))
     assert "haendler" in getan and any(g[:2] == ("schreiben", True) for g in getan if isinstance(g, tuple))
-    assert geoeffnet == [True]
+    assert geoeffnet == [{"art": "oeffne", "ziel": "angebote"}]
     assert any("2 neue Listen geholt" in s for s in gesprochen) and any("5 Mails neu geschrieben" in s for s in gesprochen)
 
 
@@ -65,7 +66,7 @@ def test_ohne_gmail_sagt_obtru_warum(personen, monkeypatch):
     gesprochen = []
 
     async def ablauf():
-        gespraech.aus_gespraech(personen["nord_inhaber"], "Ich hole die Listen.", [], gesprochen.append, lambda: None)
+        gespraech.aus_gespraech(personen["nord_inhaber"], "Ich hole die Listen.", [], gesprochen.append, lambda meldung: None)
         await asyncio.sleep(0.1)
 
     asyncio.run(ablauf())

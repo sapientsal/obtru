@@ -66,3 +66,5 @@ button.unten { align-self: center; padding: 0 16px; }
   .blatt, .schleier, .gesagt span { transition: none; }
   .punkt.an { animation: none; }
 }
+.freigabekarte { align-self: stretch; border-color: #3a3320; text-align: left; gap: 12px; }
+.freigabekarte strong { font-size: 15px; font-weight: 600; }

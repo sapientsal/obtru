@@ -28,6 +28,7 @@ from server.sprache.gespraech import Gespraech
 
 router = APIRouter(prefix="/sprache")
 MAX_DAUER_SEKUNDEN = 20 * 60
+_gezeigt: set = set()                 # Meldungen an den Bildschirm, die gerade unterwegs sind
 
 
 class StimmeEingabe(BaseModel):
@@ -138,12 +139,18 @@ async def gespraech(leitung: WebSocket) -> None:
     except anbieter.AnbieterFehler as fehler:
         return await ende(str(fehler))
 
+    def zeige(meldung: dict) -> None:
+        """Schickt etwas an den Bildschirm des Gesprächs, etwa den Knopf „Ja, senden“."""
+        aufgabe = asyncio.get_running_loop().create_task(melde(meldung))
+        _gezeigt.add(aufgabe)
+        aufgabe.add_done_callback(_gezeigt.discard)
+
     async def bei_antwort(bericht: dict) -> None:
         await asyncio.to_thread(halte_fest, konto, bericht, einstellungen)
         if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             if not angebote.aus_gespraech(konto, bericht["antwort"], [*vorher, bericht["frage"]], ablauf.melde_dich,
-                                          lambda: asyncio.get_running_loop().create_task(melde({"art": "oeffne", "ziel": "angebote"}))):
+                                          zeige):
                 portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 
     ablauf = Gespraech(

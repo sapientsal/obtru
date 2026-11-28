@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
-from server.angebote import abholen, ablage, entwerfen, haendler, senden
+from server.angebote import abholen, ablage, anpassen, entwerfen, haendler, senden
 from server.kern.tuer import firmen_verbindung
 
 HOLEN = re.compile(r"^\W*ich hole die (?:aktuellen |neuen )?listen\b", re.IGNORECASE)
@@ -29,7 +29,14 @@ def _stand(konto: dict) -> dict:
         h = verbindung.execute("SELECT count(*) AS alle, count(*) FILTER (WHERE cardinality(emails) = 0) AS ohne_mail "
                                "FROM angebot_haendler WHERE konto_id = %s", (konto["id"],)).fetchone()
     return {"listen": listen, "haendler": h["alle"], "ohne_mail": h["ohne_mail"], "mails": senden.zahl(konto),
-            "einstellungen": ablage.einstellungen(konto)}
+            "einstellungen": ablage.einstellungen(konto), "entwuerfe": senden.liste(konto, ("entwurf", "fehler")),
+            "alle_haendler": ablage.haendler(konto)}
+
+
+def _haendler_zeile(h: dict) -> str:
+    grenzen = [f"bis {h['max_km']:,} km".replace(",", ".") if h["max_km"] else "", f"höchstens {h['max_jahre']} Jahre" if h["max_jahre"] else ""]
+    return (f"- {h['name']}: {', '.join(h['marken']) or 'keine Marken'}" + "".join(f", {g}" for g in grenzen if g)
+            + (f", Ansprechpartner {h['ansprechpartner']}" if h.get("ansprechpartner") else "") + ("" if h["emails"] else ", ohne E-Mail"))
 
 
 def als_text(konto: dict) -> str:
@@ -53,14 +60,24 @@ def als_text(konto: dict) -> str:
         + (f", zuletzt gelesen am {gelesen:%d.%m. um %H:%M}." if gelesen else "."),
         f"Mails an Händler: {mails['entwuerfe']} warten auf das Ja der Person, {mails['gesendet']} sind bisher gesendet"
         + (f", {mails['fehler']} ließen sich nicht senden." if mails["fehler"] else "."),
+        *(["Bereitliegende Entwürfe (Händler, Ansprechpartner, Stück, Betreff):"]
+          + [f"- {m['haendler_name']}{(' (' + m['ansprechpartner'] + ')') if m.get('ansprechpartner') else ''}, {m['stueck']} Stück, "
+             f"„{m['betreff']}“" for m in stand["entwuerfe"][:40]] if stand["entwuerfe"] else []),
+        *(["Die Händler und was sie kaufen:"] + [_haendler_zeile(h) for h in stand["alle_haendler"][:150]] if stand["alle_haendler"] else []),
         "Was du auf Zuruf tun kannst (beginne deine Antwort dann genau mit dem Satz in Anführungszeichen, sag danach nur, "
         "dass es einen Moment dauert, und nenne keine Zahl, das Ergebnis kommt von selbst):",
         "- Listen holen und Mails vorbereiten: „Ich hole die Listen und bereite die Mails vor.“",
         "- Händler neu aus HubSpot lesen: „Ich lese die Händler neu.“ (dauert 10 bis 15 Minuten)",
-        "- Alle Entwürfe neu schreiben, etwa nach einem neuen Wunsch: „Ich schreibe die Mails neu.“",
-        "Senden kannst du nicht. Will die Person die Mails senden oder sehen, beginne genau mit „Ich öffne dir die Mails.“ und "
-        "sag, dass sie dort prüft und auf „Alle freigeben und senden“ tippt. Wünsche zu den Mails (Ton, Länge, Anrede, einzelne "
-        "Händler) merkst du dir; sag kurz, dass sie ab den nächsten Entwürfen gelten.",
+        "- Alle Entwürfe neu schreiben, etwa nach einem neuen allgemeinen Wunsch: „Ich schreibe die Mails neu.“",
+        "- Eine einzelne Mail ändern („Bei Allcars schreib dazu …“): „Ich passe die Mail an {Händler} an.“",
+        "- Einen Händler diesmal weglassen: „Ich lasse {Händler} diesmal weg.“",
+        "- Eine Mail vorlesen: „Ich lese dir die Mail an {Händler} vor.“ (dann nichts weiter sagen, der Text kommt gleich)",
+        "- Die Mails ansehen: „Ich öffne dir die Mails.“",
+        "Für {Händler} nimmst du den Namen aus der Liste der Entwürfe oben. Ist unklar, welcher gemeint ist, frag nach.",
+        "Senden kannst du nicht selbst. Will die Person senden, beginne genau mit „Ich lege dir die Mails zum Senden hin.“ (alle) "
+        "oder „Ich lege dir die Mail an {Händler} zum Senden hin.“ (eine) und sag, dass sie auf dem Bildschirm auf „Ja, senden“ "
+        "tippt. Fragen zu Händlern und Listen beantwortest du aus dem, was hier steht. Wünsche zu den Mails (Ton, Länge, Anrede, "
+        "einzelne Händler) merkst du dir; sag kurz, dass sie ab den nächsten Entwürfen gelten.",
     ])
 
 
@@ -97,10 +114,13 @@ async def _neu_schreiben(konto: dict, sprich: Callable[[str], None], wuensche: l
            "Sag das kurz.")
 
 
-def aus_gespraech(konto: dict, antwort: str, gesagt: list[str], sprich: Callable[[str], None], oeffne: Callable[[], None]) -> bool:
+def aus_gespraech(konto: dict, antwort: str, gesagt: list[str], sprich: Callable[[str], None], zeige: Callable[[dict], None]) -> bool:
     """Startet den Auftrag, den der Gesprächskopf angekündigt hat. gesagt: was die Person im Gespräch gesagt hat
-    (für Wünsche, die noch nicht im Gedächtnis stehen). Muss in laufender Server-Arbeit gerufen werden."""
+    (für Wünsche, die noch nicht im Gedächtnis stehen). zeige(meldung) schickt etwas an den Bildschirm des Gesprächs.
+    Muss in laufender Server-Arbeit gerufen werden."""
     wuensche = [text for text in gesagt[-8:] if text.strip()]
+    if anpassen.aus_gespraech(konto, antwort, wuensche, sprich, zeige):
+        return True
     if HOLEN.match(antwort):
         _starte(konto, _hole_und_schreibe(konto, sprich, wuensche))
     elif HAENDLER.match(antwort):
@@ -108,7 +128,7 @@ def aus_gespraech(konto: dict, antwort: str, gesagt: list[str], sprich: Callable
     elif NEU_SCHREIBEN.match(antwort):
         _starte(konto, _neu_schreiben(konto, sprich, wuensche))
     elif OEFFNEN.match(antwort):
-        oeffne()
+        zeige({"art": "oeffne", "ziel": "angebote"})
     else:
         return False
     return True

@@ -14,7 +14,7 @@ const ZUSTAND: Record<string, string> = {
   aus: "TIPPE ZUM STARTEN", verbindet: "VERBINDE …", bereit: "ICH HÖRE", hoert: "HÖRT ZU",
   denkt: "DENKT NACH", spricht: "SPRICHT",
 };
-type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number } & Partial<Antwort>;
+type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number; mails?: string[] } & Partial<Antwort>;
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
 type Eigenschaften = {
@@ -30,6 +30,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   const [hell, setHell] = useState(0);
   const [fehler, setFehler] = useState("");
   const [mailsZeigen, setMailsZeigen] = useState(false);
+  const [freigabe, setFreigabe] = useState<{ mails: string[]; text: string; stand: "frage" | "sendet" | "fehler"; meldung?: string } | null>(null);
   const [antworten, setAntworten] = useState<Antwort[]>([]);
   const [wahl, setWahl] = useState<Wahl>(STANDARD);
   const [blatt, setBlatt] = useState<"" | "messwerte" | "einstellungen">("");
@@ -117,6 +118,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
       setZustand((jetzt) => (jetzt === "hoert" ? jetzt : "bereit"));
     } else if (meldung.art === "fehler") setFehler(meldung.text ?? "Fehler");
     else if (meldung.art === "oeffne") setMailsZeigen(true);       // Obtru bietet an, die Mails an Händler zu öffnen
+    else if (meldung.art === "freigabe" && meldung.mails?.length) setFreigabe({ mails: meldung.mails, text: meldung.text ?? "Senden?", stand: "frage" });
   }
 
   async function starte() {
@@ -171,6 +173,23 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
           <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        {freigabe && (
+          <div className="karte spalte freigabekarte" role="dialog" aria-label="Mails senden">
+            <strong>{freigabe.stand === "sendet" ? "Geht raus. Ich sende nacheinander aus deinem Gmail, mit Kopie an HubSpot." : freigabe.text}</strong>
+            {freigabe.stand === "fehler" && <span className="fehler">{freigabe.meldung}</span>}
+            {freigabe.stand === "frage" && (
+              <div className="knopfreihe zwei">
+                <button type="button" onClick={() => setFreigabe(null)}>Nein</button>
+                <button className="haupt klein" type="button" onClick={() => {
+                  frage("/angebote/mails/freigeben", { methode: "POST", daten: { mails: freigabe.mails }, schluessel }).then(
+                    () => setFreigabe({ ...freigabe, stand: "sendet" }),
+                    (grund: Error) => setFreigabe({ ...freigabe, stand: "fehler", meldung: grund.message }));
+                }}>Ja, senden</button>
+              </div>
+            )}
+            {freigabe.stand !== "frage" && <button className="schlicht" type="button" onClick={() => setFreigabe(null)}>Schließen</button>}
+          </div>
+        )}
         {mailsZeigen && zuAngeboten && (
           <button className="haupt" type="button" onClick={() => { beende(); zuAngeboten(); }}>Mails an Händler ansehen</button>
         )}

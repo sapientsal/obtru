@@ -30,3 +30,17 @@
 
 Ein Angebote-Agent mit eigenem Tab, dem man bei der Arbeit zuschaut, und
 Pläne aus mehreren Schritten per Sprache.
+
+## Nachtrag (0.41.0): einzelne Mails per Sprache
+
+- Obtru kennt im Gespräch die Händler (Marken, Grenzen, Ansprechpartner) und
+  die bereitliegenden Entwürfe beim Namen und beantwortet Fragen dazu.
+- Neue Aufträge: „Ich passe die Mail an … an.“ (der Schreib-Agent ändert genau
+  diese Mail nach dem Gesagten; sie gilt danach als von Hand geändert), „Ich
+  lasse … diesmal weg.“ (verworfen), „Ich lese dir die Mail an … vor.“
+- Den Händler sucht Obtru auch zu ungefähr gesagten Namen („Allcars“,
+  „Moessbauer“, „Jan Lehner“). Passen zwei gleich gut, fragt er nach, statt zu
+  raten.
+- Senden aus dem Gespräch: „Ich lege dir die Mails zum Senden hin.“ Im
+  Gesprächsbild erscheint „… senden?“ mit „Ja, senden“ und „Nein“. Die Liste
+  der Mails legt das Programm fest, nicht die KI; das Ja ist ein Tipp.

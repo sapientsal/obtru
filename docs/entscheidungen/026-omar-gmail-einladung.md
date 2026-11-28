@@ -1,0 +1,24 @@
+# 026 Händler-Angebote: eigenes Konto per Einladung, Gmail mit App-Passwort
+
+**Entschieden (28.11.2026, Salem):** Die Händler-Angebote sind für Salems
+Partner, der als Vertriebspartner von 2trde arbeitet. Er bekommt die
+Wagenlisten von 2trde, die Händler stehen im HubSpot von 2trde, gesendet wird
+aus seinem Firmen-Gmail bei 2trde.
+
+- **Eigenes Konto per Einladung:** Das Postfach gehört einer fremden Firma.
+  Darum kein Demo-Konto (über die offene Demo-Anmeldung könnte sonst jeder
+  darin lesen und senden), sondern eine eigene Testfirma mit echtem Konto. Der
+  Admin erstellt auf der Admin-Seite eine Einladung; der Link gilt drei Tage
+  und einmal; die Person legt ihr Passwort selbst fest, niemand sonst kennt es.
+  Solche Konten stehen nicht in der Liste der Testkonten.
+- **Gmail mit App-Passwort:** lesen über IMAP, senden über den Gmail-
+  Postausgang. Die Person legt das App-Passwort in ihrem Google-Konto an
+  (dafür musste die Bestätigung in zwei Schritten eingeschaltet werden) und
+  kann es dort jederzeit löschen. Obtru speichert es verschlüsselt, zeigt es
+  nie wieder an und schreibt es nie ins Protokoll. Gelesen wird ohne Mails
+  als gelesen zu markieren. Gesendet wird nur nach Freigabe; zum Prüfen gibt
+  es eine Probe-Mail an die eigene Adresse.
+- **„Mit Google verbinden“** (OAuth) kommt später für alle Kunden; Lesen
+  braucht dafür eine Prüfung durch Google mit jährlicher Sicherheitsbewertung.
+- **2trde sollte zustimmen**, dass ihr Postfach, ihr HubSpot und ihre Listen
+  über Obtru verarbeitet werden.

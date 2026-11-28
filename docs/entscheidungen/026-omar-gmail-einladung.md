@@ -83,3 +83,9 @@ Portal gehört: Die Anmeldung bei Google behält Obtru nicht, sonst läge in
 Obtru ein Schlüssel zu Omars ganzem Google-Konto. Lässt Google den Browser
 nicht zu, bleibt als Ausweg der Export der Ansicht aus HubSpot oder ein
 API-Schlüssel von 2trde.
+
+**Nachtrag (0.34.0).** Die linke Leiste von HubSpot hat nur Symbole, darum
+fand Obtru beim Kennenlernen nur Berichte. Ein Portal kann jetzt Seiten
+mitbringen, die Obtru immer liest; bei HubSpot die Deals- und die
+Kontaktliste. Die Kontonummer (etwa 7986410) liest Obtru aus den Adressen ab.
+Von dort findet es die gespeicherten Ansichten wie „Buynow – Omar“ als Reiter.

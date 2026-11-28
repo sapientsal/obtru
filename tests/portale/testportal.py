@@ -152,6 +152,10 @@ class Portal:
                     return self._seite("Statistik", "<p>Verträge gestern: 12</p><p>Verträge diese Woche: 41</p>")
                 if pfad == "/auswertung/vertraege" and portal.version == 2:
                     return self._seite("Auswertungen", "<table><tr><td>Abschlüsse gestern</td><td>12</td></tr></table>")
+                if pfad == "/firma/123456/start":               # wie HubSpot: die Kontonummer steht in der Adresse
+                    return self._seite("Dashboard", "<p>Berichte</p>")
+                if pfad == "/firma/123456/deals":
+                    return self._seite("Deals", "<p>Buynow - Omar: Autohaus Beispiel kauft Ford</p>")
                 if pfad == "/abmelden":
                     return self._antwort(302, kopf={"Location": "/login", "Set-Cookie": "sitzung=; Max-Age=0"})
                 return self._antwort(302, kopf={"Location": "/start"})

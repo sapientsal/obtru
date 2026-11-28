@@ -32,13 +32,15 @@ class Portal:
     beispiel: str        # eine Beispiel-Adresse für die Login-Seite, nur als Hilfe beim Eintragen
     vorschlag: str = ""  # die Login-Seite, wenn sie für alle gleich ist: schon eingetragen
     start: str = ""      # wo Obtru nach dem Login beginnt, wenn die Seite direkt danach nicht taugt (etwa ein Einmal-Link)
+    vorlagen: tuple[str, ...] = ()   # Seiten, die Obtru beim Kennenlernen immer liest; {nr} ist die Kontonummer
 
 
 PORTALE = {
     "accountable": Portal("accountable", "portal_accountable", "Accountable", "https://…accountable…/login"),
     "crm": Portal("crm", "portal_crm", "CRM", "https://crm.eure-firma.de/login"),
     "hubspot": Portal("hubspot", "portal_hubspot", "HubSpot", "https://app.hubspot.com/login", "https://app.hubspot.com/login",
-                      "https://app.hubspot.com/"),
+                      "https://app.hubspot.com/", ("https://app.hubspot.com/contacts/{nr}/objects/0-3/views/all/list",
+                                                   "https://app.hubspot.com/contacts/{nr}/objects/0-1/views/all/list")),
 }
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()
@@ -261,7 +263,8 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
         if eigene or portal.start:                           # auch für Anmeldungen, die noch eine alte Startseite gespeichert haben
             sitzung = {**sitzung, "adresse": eigene or portal.start}
         try:
-            seiten, zustand = await asyncio.wait_for(erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text)),
+            seiten, zustand = await asyncio.wait_for(erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text),
+                                                                         portal.vorlagen),
                                                      erkunden.DAUER_SEKUNDEN + 120)
         except TimeoutError:
             raise PortalFehler(f"{portal.name} hat zu lange nicht geantwortet. Versuch es mit „Neu kennenlernen“.") from None

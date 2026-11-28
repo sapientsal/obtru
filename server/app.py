@@ -23,7 +23,7 @@ from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 POST_ALLE_MINUTEN = 15
-VERSION = "0.33.2"
+VERSION = "0.34.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 

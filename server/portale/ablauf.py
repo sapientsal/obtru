@@ -6,6 +6,7 @@ danach unter Heute. Das letzte Bildschirmfoto bleibt nur im Speicher.
 """
 
 import asyncio
+import logging
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -13,11 +14,14 @@ from datetime import date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from server.anbieter import tuer as anbieter_tuer
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
 from server.portale import ablage, anmelden, browser, erkunden, lesen, pin, stand
 from server.portale.live import Live
 from server.portale.browser import PortalFehler
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -282,8 +286,14 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
         stand_.update(zustand="fehler", schritt=str(fehler))
         if "Anmeldung" in str(fehler):
             await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, str(fehler))
-    except Exception:
-        stand_.update(zustand="fehler", schritt=f"Beim Kennenlernen von {portal.name} ging etwas schief.")
+    except anbieter_tuer.AnbieterFehler as fehler:
+        stand_.update(zustand="fehler", schritt=f"Die Seiten habe ich gelesen, aber beim Verstehen hakte es: {fehler}. Versuch es gleich noch einmal.")
+    except Exception as fehler:
+        log.exception("Kennenlernen von %s gescheitert", portal.id)
+        bis_dahin = stand_.get("schritt", "")[:200]
+        stand_.update(zustand="fehler", schritt=f"Beim Kennenlernen von {portal.name} ging etwas schief ({type(fehler).__name__}).")
+        await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "erkunden_gescheitert", konto["id"],
+                                einzelheiten={"portal": portal.id, "fehler": type(fehler).__name__, "schritt": bis_dahin})
 
 
 def _merke_alles(konto: dict, portal: Portal, seiten: list[dict]) -> None:

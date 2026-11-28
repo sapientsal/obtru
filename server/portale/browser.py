@@ -168,7 +168,7 @@ async def lies(seite) -> dict:
             continue
         gesehen.add(schluessel)
         verweise.append({"nr": verweis["nr"], "text": verweis["text"], "ziel": ziel, "rolle": verweis["rolle"], "im_menue": verweis["im_menue"]})
-    text = "\n".join(zeile.strip() for zeile in roh["text"].splitlines() if zeile.strip())
+    text = "\n".join(zeile.strip() for zeile in roh["text"].replace("\x00", "").splitlines() if zeile.strip())
     return {"adresse": seite.url, "titel": roh["titel"][:200], "ueberschrift": roh["erste"][:200], "text": text[:TEXT_HOECHSTENS],
             "verweise": verweise[:VERWEISE_HOECHSTENS], "ueberschriften": roh["ueberschriften"]}
 

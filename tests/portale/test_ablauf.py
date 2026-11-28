@@ -234,3 +234,27 @@ async def test_startseite_bleibt_beim_neu_anmelden(personen, portal, bereit):
     ablauf.setze_startseite(chef, CRM, f"{portal.adresse}/konto/7/deals")
     await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "richtig")
     assert ablauf.startseite(chef, CRM) == f"{portal.adresse}/konto/7/deals"
+
+
+async def test_beim_kennenlernen_sagt_obtru_woran_es_hakte(personen, portal, bereit, monkeypatch):
+    from server.portale import erkunden
+
+    chef = personen["nord_inhaber"]
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+
+    async def kaputt(*args):
+        raise KeyError("x")
+
+    async def ueberlastet(*args):
+        raise anbieter.AnbieterFehler("KI überlastet")
+
+    for ersatz, erwartet in ((kaputt, "(KeyError)"), (ueberlastet, "beim Verstehen hakte es: KI überlastet")):
+        monkeypatch.setattr(erkunden, "beschreibe", ersatz)
+        ablauf.starte_erkunden(chef, CRM)
+        for _ in range(300):
+            if ablauf.erkundung(chef, CRM)["zustand"] != "laeuft":
+                break
+            await asyncio.sleep(0.1)
+        assert erwartet in ablauf.erkundung(chef, CRM)["schritt"]
+    eintrag = next(e for e in await asyncio.to_thread(protokoll.lies, chef) if e["aktion"] == "erkunden_gescheitert")
+    assert eintrag["einzelheiten"]["fehler"] == "KeyError" and eintrag["einzelheiten"]["schritt"].startswith("Verstehe")

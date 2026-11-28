@@ -29,3 +29,13 @@ anklickbar. Hinweis an Salem: Solange die Demo-Anmeldung offen ist, kann
 damit jeder, der die Adresse kennt, in ein dort verbundenes Gmail schauen und
 senden. Vor echten Händler-Mails auf ein Konto mit Passwort umstellen (die
 Einladung ist dafür schon gebaut).
+
+**Nachtrag (28.11.2026): Angebotslisten (Schritt 3).** Eigenes Modul
+`angebote`. Die Listen kommen meist als Excel-Anhang von 2trde, manchmal nur
+als Google-Tabelle; dann lädt man sie als Excel hoch. Obtru holt stündlich
+(und mit „Jetzt in Gmail abrufen“) Anhänge (.xlsx, .csv) nur vom eingestellten
+Absender, liest die Liste mit beliebigem Aufbau (Kopfzeile wird gesucht,
+Spalten auf Deutsch und Englisch erkannt, einzelne Fahrzeuge oder Posten mit
+Stückzahl) und fasst sie zusammen. Die Originaldatei bleibt gespeichert, weil
+sie später als Anhang an die Händler geht. Die echten Listen kommen nicht ins
+Repository; die Tests nutzen gleich aufgebaute Listen mit erfundenen Werten.

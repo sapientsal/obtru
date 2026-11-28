@@ -6,47 +6,26 @@ danach unter Heute. Das letzte Bildschirmfoto bleibt nur im Speicher.
 """
 
 import asyncio
-import logging
 from collections import OrderedDict
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from server.anbieter import tuer as anbieter_tuer
+from server.agenten import tuer as agenten
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.portale import ablage, anmelden, browser, erkunden, lesen, pin, stand
+from server.portale import ablage, anmelden, browser, lesen, pin, stand
 from server.portale.live import Live
+from server.portale.kennenlernen import erkundung, fehlbilder as _fehlbilder, starte_erkunden
+from server.portale.verzeichnis import PORTALE, Portal
 from server.portale.browser import PortalFehler
 
-log = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class Portal:
-    id: str
-    adapter: str
-    name: str
-    beispiel: str        # eine Beispiel-Adresse für die Login-Seite, nur als Hilfe beim Eintragen
-    vorschlag: str = ""  # die Login-Seite, wenn sie für alle gleich ist: schon eingetragen
-    start: str = ""      # wo Obtru nach dem Login beginnt, wenn die Seite direkt danach nicht taugt (etwa ein Einmal-Link)
-    vorlagen: tuple[str, ...] = ()   # Seiten, die Obtru beim Kennenlernen immer liest; {nr} ist die Kontonummer
-
-
-PORTALE = {
-    "accountable": Portal("accountable", "portal_accountable", "Accountable", "https://…accountable…/login"),
-    "crm": Portal("crm", "portal_crm", "CRM", "https://crm.eure-firma.de/login"),
-    "hubspot": Portal("hubspot", "portal_hubspot", "HubSpot", "https://app.hubspot.com/login", "https://app.hubspot.com/login",
-                      "https://app.hubspot.com/", ("https://app.hubspot.com/contacts/{nr}/objects/0-3/views/all/list",
-                                                   "https://app.hubspot.com/contacts/{nr}/objects/0-1/views/all/list")),
-}
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()
-_erkundung: dict[tuple, dict] = {}         # läuft gerade ein Erkunden, und wie weit ist es: je Person und Portal
 _live: dict[tuple, Live] = {}               # das laufende oder letzte Einloggen mit Live-Ansicht, je Person und Portal
-_fehlbilder: dict[tuple, bytes] = {}         # wie die Login-Seite nach einem gescheiterten Versuch aussah, je Person und Portal
 _laufend: set[asyncio.Task] = set()
 
 
@@ -145,10 +124,22 @@ def frage(konto: dict, portal: Portal, frage_: str, danach: Callable[[dict], Non
     if anbindungen.verbindungs_marken(konto, portal.adapter) is None:
         raise LookupError(f"{portal.name} ist nicht verbunden")
     anfrage_id = ablage.lege_anfrage_an(konto, portal.id, frage_)
-    aufgabe = asyncio.get_running_loop().create_task(_beantworte(konto, portal, anfrage_id, frage_, danach))
+    aufgabe = asyncio.get_running_loop().create_task(_als_agent(konto, portal, anfrage_id, frage_, danach))
     _laufend.add(aufgabe)
     aufgabe.add_done_callback(_laufend.discard)
     return anfrage_id
+
+
+async def _als_agent(konto: dict, portal: Portal, anfrage_id: UUID, frage_: str, danach) -> None:
+    """Die Frage, sichtbar als Lauf des Browser-Agenten."""
+    async with agenten.lauf(konto, "browser", f"{portal.name}: „{frage_[:120]}“") as lauf:
+        lauf.schritt("Schaue nach …")
+        await _beantworte(konto, portal, anfrage_id, frage_, danach)
+        anfrage = next((a for a in await asyncio.to_thread(ablage.anfragen, konto) if a["id"] == anfrage_id), None)
+        if anfrage and anfrage["status"] == "fehler":
+            lauf.fehler = anfrage.get("fehler") or "Nicht beantwortet"
+        else:
+            lauf.ergebnis = "Beantwortet, die Antwort steht unter Heute."
 
 
 async def _beantworte(konto: dict, portal: Portal, anfrage_id: UUID, frage_: str, danach) -> None:
@@ -236,71 +227,3 @@ def setze_startseite(konto: dict, portal: Portal, adresse: str) -> None:
 def startseite(konto: dict, portal: Portal) -> str:
     sitzung = anbindungen.verbindungs_marken(konto, portal.adapter)
     return (sitzung or {}).get("startseite", "")
-
-
-def starte_erkunden(konto: dict, portal: Portal) -> bool:
-    """Lernt das Portal im Hintergrund kennen. Gibt False zurück, wenn das gerade schon läuft."""
-    schluessel = (konto["id"], portal.id)
-    if _erkundung.get(schluessel, {}).get("zustand") == "laeuft":
-        return False
-    _erkundung[schluessel] = {"zustand": "laeuft", "schritt": "Fange an …", "seiten": 0}
-    aufgabe = asyncio.get_running_loop().create_task(_erkunde(konto, portal, _erkundung[schluessel]))
-    _laufend.add(aufgabe)
-    aufgabe.add_done_callback(_laufend.discard)
-    return True
-
-
-def erkundung(konto: dict, portal: Portal) -> dict | None:
-    return _erkundung.get((konto["id"], portal.id))
-
-
-async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
-    sitzung = await asyncio.to_thread(anbindungen.verbindungs_marken, konto, portal.adapter)
-    try:
-        if sitzung is None:
-            raise PortalFehler(f"{portal.name} ist nicht verbunden")
-        eigene = sitzung.get("startseite", "")
-        if eigene or portal.start:                           # auch für Anmeldungen, die noch eine alte Startseite gespeichert haben
-            sitzung = {**sitzung, "adresse": eigene or portal.start}
-        try:
-            seiten, zustand = await asyncio.wait_for(erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text),
-                                                                         portal.vorlagen),
-                                                     erkunden.DAUER_SEKUNDEN + 120)
-        except TimeoutError:
-            raise PortalFehler(f"{portal.name} hat zu lange nicht geantwortet. Versuch es mit „Neu kennenlernen“.") from None
-        if not seiten:
-            raise PortalFehler("Ich habe keine Seiten gefunden")
-        stand_.update(schritt=f"Verstehe {len(seiten)} Seiten …", seiten=len(seiten))
-        beschrieben, verbrauch = await erkunden.beschreibe(seiten, portal.name, konto["name"], heute())
-        if eigene:
-            beschrieben[0]["wichtig"] = True                 # die selbst gewählte Startseite liest Obtru immer mit
-        await asyncio.to_thread(_merke_alles, konto, portal, beschrieben)
-        await asyncio.to_thread(anbindungen.setze_verbindungs_marken, konto, portal.adapter, {**sitzung, "zustand": zustand})
-        wichtige = [s["titel"] or s["adresse"] for s in beschrieben if s["wichtig"]]
-        stand_.update(zustand="fertig", schritt=f"{len(beschrieben)} Seiten kennengelernt, wichtig: {', '.join(wichtige) or 'keine'}.",
-                      gefunden=[s["titel"] for s in beschrieben][:40])
-        summe = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"]
-        await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=summe)
-        await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "erkundet", konto["id"], kosten_mikro=summe,
-                                einzelheiten={"portal": portal.id, "seiten": len(beschrieben), "wichtig": len(wichtige)})
-    except PortalFehler as fehler:
-        if fehler.bild:
-            _fehlbilder[(konto["id"], portal.id)] = fehler.bild
-        stand_.update(zustand="fehler", schritt=str(fehler))
-        if "Anmeldung" in str(fehler):
-            await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, str(fehler))
-    except anbieter_tuer.AnbieterFehler as fehler:
-        stand_.update(zustand="fehler", schritt=f"Die Seiten habe ich gelesen, aber beim Verstehen hakte es: {fehler}. Versuch es gleich noch einmal.")
-    except Exception as fehler:
-        log.exception("Kennenlernen von %s gescheitert", portal.id)
-        bis_dahin = stand_.get("schritt", "")[:200]
-        stand_.update(zustand="fehler", schritt=f"Beim Kennenlernen von {portal.name} ging etwas schief ({type(fehler).__name__}).")
-        await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "erkunden_gescheitert", konto["id"],
-                                einzelheiten={"portal": portal.id, "fehler": type(fehler).__name__, "schritt": bis_dahin})
-
-
-def _merke_alles(konto: dict, portal: Portal, seiten: list[dict]) -> None:
-    for seite in seiten:
-        ablage.merke_seite(konto, portal.id, seite["adresse"], seite["titel"], seite["inhalt"], ablage.fingerabdruck(seite["ueberschriften"]),
-                           seite["weg"], seite["wichtig"])
-        ablage.speichere_stand(konto, portal.id, seite["adresse"], seite["titel"], seite["text"])

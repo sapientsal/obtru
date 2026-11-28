@@ -15,6 +15,7 @@ import asyncio
 import email.utils
 from uuid import UUID
 
+from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.angebote import ablage
@@ -111,33 +112,45 @@ async def sende_freigegebene(konto: dict) -> dict:
     if konto["id"] in _sendet:
         return {"status": "laeuft_schon"}
     _sendet.add(konto["id"])
-    gesendet = fehler = 0
     try:
-        zugang = await asyncio.to_thread(anbindungen.gmail_zugang, konto)
-        einstellung = await asyncio.to_thread(ablage.einstellungen, konto)
-        bcc = [einstellung["crm_bcc"]] if einstellung["crm_bcc"] else []
-        while (mail := await asyncio.to_thread(_naechste, konto)) is not None:
-            if zugang is None or konto.get("demo_konto"):
-                await asyncio.to_thread(_ergebnis, konto, mail, fehler="Gmail ist nicht verbunden oder ein Test-Zugang")
-                fehler += 1
-                continue
-            try:
-                dateien = []
-                for nummer in mail["listen"]:
-                    gefunden = await asyncio.to_thread(ablage.hole, konto, nummer)
-                    if gefunden:
-                        dateien.append({"name": gefunden["name"], "typ": gefunden["typ"], "daten": bytes(gefunden["daten"])})
-                absender = email.utils.formataddr((konto["name"], zugang[0]))
-                nachricht = anbieter.gmail.baue_mail(absender, [mail["an"]], mail["betreff"], mail["text"], dateien)
-                kennung = await asyncio.to_thread(anbieter.gmail.sende, zugang[0], zugang[1], nachricht, bcc)
-                await asyncio.to_thread(_ergebnis, konto, mail, kennung)
-                await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "mail_gesendet", konto["id"],
-                                        einzelheiten={"mail": str(mail["id"]), "anhaenge": len(dateien), "bcc": bool(bcc)})
-                gesendet += 1
-            except anbieter.AnbieterFehler as grund:
-                await asyncio.to_thread(_ergebnis, konto, mail, fehler=str(grund))
-                fehler += 1
-            await asyncio.sleep(PAUSE_SEKUNDEN)
+        async with agenten.lauf(konto, "post", "Mails an Händler senden") as lauf:
+            ergebnis = await _sende_alle(konto, lauf)
+            lauf.ergebnis = f"{ergebnis['gesendet']} gesendet" + (f", {ergebnis['fehler']} nicht" if ergebnis["fehler"] else "") + "."
+            lauf.vergessen = not ergebnis["gesendet"] and not ergebnis["fehler"]
+            if ergebnis["fehler"] and not ergebnis["gesendet"]:
+                lauf.fehler = f"Keine Mail ging raus, {ergebnis['fehler']} Fehler. Der Grund steht an der Mail."
     finally:
         _sendet.discard(konto["id"])
+    return ergebnis
+
+
+async def _sende_alle(konto: dict, lauf) -> dict:
+    gesendet = fehler = 0
+    gesamt = (await asyncio.to_thread(zahl, konto))["wird_gesendet"]
+    zugang = await asyncio.to_thread(anbindungen.gmail_zugang, konto)
+    einstellung = await asyncio.to_thread(ablage.einstellungen, konto)
+    bcc = [einstellung["crm_bcc"]] if einstellung["crm_bcc"] else []
+    while (mail := await asyncio.to_thread(_naechste, konto)) is not None:
+        lauf.schritt(f"Sende an {mail['haendler_name']} ({gesendet + fehler + 1} von {max(gesamt, gesendet + fehler + 1)})")
+        if zugang is None or konto.get("demo_konto"):
+            await asyncio.to_thread(_ergebnis, konto, mail, fehler="Gmail ist nicht verbunden oder ein Test-Zugang")
+            fehler += 1
+            continue
+        try:
+            dateien = []
+            for nummer in mail["listen"]:
+                gefunden = await asyncio.to_thread(ablage.hole, konto, nummer)
+                if gefunden:
+                    dateien.append({"name": gefunden["name"], "typ": gefunden["typ"], "daten": bytes(gefunden["daten"])})
+            absender = email.utils.formataddr((konto["name"], zugang[0]))
+            nachricht = anbieter.gmail.baue_mail(absender, [mail["an"]], mail["betreff"], mail["text"], dateien)
+            kennung = await asyncio.to_thread(anbieter.gmail.sende, zugang[0], zugang[1], nachricht, bcc)
+            await asyncio.to_thread(_ergebnis, konto, mail, kennung)
+            await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "mail_gesendet", konto["id"],
+                                    einzelheiten={"mail": str(mail["id"]), "anhaenge": len(dateien), "bcc": bool(bcc)})
+            gesendet += 1
+        except anbieter.AnbieterFehler as grund:
+            await asyncio.to_thread(_ergebnis, konto, mail, fehler=str(grund))
+            fehler += 1
+        await asyncio.sleep(PAUSE_SEKUNDEN)
     return {"status": "fertig", "gesendet": gesendet, "fehler": fehler}

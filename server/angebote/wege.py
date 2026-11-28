@@ -42,7 +42,7 @@ async def hochladen(name: str, request: Request, konto: dict = Depends(aktuelles
 @router.post("/abrufen")
 async def abrufen(konto: dict = Depends(aktuelles_konto)) -> dict:
     """Jetzt in Gmail nach neuen Listen schauen, statt auf den nächsten Lauf zu warten."""
-    ergebnis = await abholen.hole_ab(konto)
+    ergebnis = await abholen.hole_ab(konto, sichtbar=True)
     if ergebnis["status"] == "kein_gmail":
         raise HTTPException(409, "Gmail ist nicht verbunden. Das geht unter Anbindungen.")
     if ergebnis["status"] == "kein_absender":

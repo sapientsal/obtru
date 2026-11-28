@@ -24,7 +24,7 @@ def test_auftraege_aus_dem_gespraech(personen, monkeypatch):
     chef = personen["nord_inhaber"]
     getan, gesprochen, geoeffnet = [], [], []
 
-    async def hole_ab(konto):
+    async def hole_ab(konto, sichtbar=False):
         getan.append("holen")
         return {"status": "abgerufen", "neu": 2, "mails": 2}
 
@@ -58,7 +58,7 @@ def test_auftraege_aus_dem_gespraech(personen, monkeypatch):
 
 
 def test_ohne_gmail_sagt_obtru_warum(personen, monkeypatch):
-    async def hole_ab(konto):
+    async def hole_ab(konto, sichtbar=False):
         return {"status": "kein_gmail"}
 
     monkeypatch.setattr(abholen, "hole_ab", hole_ab)

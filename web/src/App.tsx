@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import { Admin } from "./Admin";
+import { Agenten } from "./Agenten";
 import { Anmeldung } from "./Anmeldung";
 import { Aufgaben } from "./Aufgaben";
 import { Gedaechtnis } from "./Gedaechtnis";
@@ -89,7 +90,9 @@ export function App() {
           zuAngeboten={() => oeffne("angebote")} />}
         {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={() => sprechen()} />}
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={() => sprechen()} />}
-        {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} zuAnbindungen={() => oeffne("anbindungen")} zuAngeboten={() => oeffne("angebote")} />}
+        {reiter === "agenten" && <Agenten schluessel={schluessel} />}
+        {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} zuAnbindungen={() => oeffne("anbindungen")}
+          zuAngeboten={() => oeffne("angebote")} zumGedaechtnis={() => zeige("gedaechtnis")} />}
         <Leiste reiter={reiter} waehle={zeige} sprechen={() => sprechen()} zahl={{ heute: lage.wartet }} arbeitet={lage.arbeitet} />
       </>
     );

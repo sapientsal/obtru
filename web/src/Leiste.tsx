@@ -1,13 +1,15 @@
-export type Reiter = "heute" | "aufgaben" | "gedaechtnis" | "mehr";
+export type Reiter = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr";
 
 type Eigenschaften = { reiter: Reiter; waehle: (reiter: Reiter) => void; sprechen: () => void; zahl?: Partial<Record<Reiter, number>>; arbeitet?: boolean };
 
-const FELDER: [Reiter, string][] = [["heute", "Heute"], ["aufgaben", "Aufgaben"], ["gedaechtnis", "Gedächtnis"], ["mehr", "Mehr"]];
+// Das Gedächtnis ist unter „Mehr“ zu finden; in der Leiste steht, was man oft braucht.
+const FELDER: [Reiter, string][] = [["heute", "Heute"], ["aufgaben", "Aufgaben"], ["agenten", "Agenten"], ["mehr", "Mehr"]];
 
 /** Die untere Leiste: vier Seiten und in der Mitte der Kern zum Sprechen. */
 export function Leiste({ reiter, waehle, sprechen, zahl = {}, arbeitet = false }: Eigenschaften) {
   const feld = ([id, name]: [Reiter, string]) => (
-    <button key={id} type="button" aria-current={reiter === id ? "page" : undefined} onClick={() => waehle(id)}>
+    <button key={id} type="button" aria-current={reiter === id || (id === "mehr" && reiter === "gedaechtnis") ? "page" : undefined}
+      onClick={() => waehle(id)}>
       {name}
       {(zahl[id] ?? 0) > 0 && <span className="zahl" aria-label={`${zahl[id]} warten auf dich`}>{zahl[id]}</span>}
     </button>

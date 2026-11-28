@@ -71,7 +71,7 @@ def _starte(konto: dict, arbeit) -> None:
 
 
 async def _hole_und_schreibe(konto: dict, sprich: Callable[[str], None], wuensche: list[str]) -> None:
-    ergebnis = await abholen.hole_ab(konto)
+    ergebnis = await abholen.hole_ab(konto, sichtbar=True)
     if ergebnis["status"] in ("kein_gmail", "kein_absender", "fehler"):
         grund = {"kein_gmail": "Gmail ist nicht verbunden", "kein_absender": "es ist kein Absender für die Listen eingetragen"}
         sprich(f"Die Listen konnte ich nicht holen: {grund.get(ergebnis['status'], ergebnis.get('fehler', ''))}. Sag das kurz.")

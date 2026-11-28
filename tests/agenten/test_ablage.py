@@ -1,0 +1,31 @@
+from server.agenten import ablage
+from server.kern.tuer import firmen_verbindung
+
+
+def test_beginnen_schritte_beenden_und_nur_eigene(personen):
+    chef, kollege = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    nummer = ablage.beginne(chef, "browser", "Händler aus HubSpot lesen")
+    ablage.schritt(chef, nummer, "Öffne Zeile 3 von 101", 3, 101)
+    lauf = ablage.laeufe(chef)[0]
+    assert (lauf["status"], lauf["schritt"], lauf["fortschritt"], lauf["gesamt"]) == ("laeuft", "Öffne Zeile 3 von 101", 3, 101)
+    assert ablage.laeufe(kollege) == []
+    ablage.beende(chef, nummer, "101 Händler gelesen")
+    lauf = ablage.laeufe(chef)[0]
+    assert (lauf["status"], lauf["ergebnis"], lauf["schritt"]) == ("fertig", "101 Händler gelesen", "") and lauf["beendet_am"]
+
+
+def test_fehler_vergessen_und_aufraeumen(personen):
+    chef = personen["nord_inhaber"]
+    leer = ablage.beginne(chef, "post", "Listen aus Gmail holen")
+    ablage.beende(chef, leer, "Keine neuen Listen", vergessen=True)
+    assert ablage.laeufe(chef) == []                                       # nichts bewirkt: bleibt nicht stehen
+    kaputt = ablage.beginne(chef, "post", "Mails senden")
+    ablage.beende(chef, kaputt, fehler="Gmail nicht erreichbar", vergessen=True)
+    assert ablage.laeufe(chef)[0]["status"] == "fehler"                    # Fehler bleiben immer sichtbar
+    alt = ablage.beginne(chef, "schreib", "Mails schreiben")
+    haengt = ablage.beginne(chef, "browser", "HubSpot kennenlernen")
+    with firmen_verbindung(chef["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE agent_laeufe SET begonnen_am = now() - interval '40 days' WHERE id = %s", (alt,))
+        verbindung.execute("UPDATE agent_laeufe SET geaendert_am = now() - interval '2 hours' WHERE id = %s", (haengt,))
+    laeufe = {l["id"]: l for l in ablage.laeufe(chef)}
+    assert alt not in laeufe and laeufe[haengt]["status"] == "fehler" and "Unterbrochen" in laeufe[haengt]["fehler"]

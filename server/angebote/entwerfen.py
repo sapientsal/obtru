@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from pydantic import BaseModel
 
+from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.angebote import ablage
 from server.gedaechtnis import tuer as gedaechtnis
@@ -172,36 +173,40 @@ async def erstelle(konto: dict, neu_schreiben: bool = False, wuensche_jetzt: lis
     unterschrift = (await asyncio.to_thread(ablage.einstellungen, konto))["unterschrift"] or konto["name"]
     wuensche = {"gedaechtnis": (await asyncio.to_thread(gedaechtnis.als_text, konto))[:4000],
                 "aus_dem_gespraech": [text[:500] for text in (wuensche_jetzt or [])][-8:]}
-    stand_ = _stand[konto["id"]] = {"zustand": "laeuft", "schritt": f"Schreibe {len(neu)} Entwürfe …"}
-    listen: dict = {}
-    fertig, verbrauche = 0, []
-    sperre = asyncio.Semaphore(GLEICHZEITIG)
+    titel = "Mails an Händler neu schreiben" if neu_schreiben else f"Mails an {len(neu)} Händler schreiben"
+    async with agenten.lauf(konto, "schreib", titel) as lauf:
+        stand_ = _stand[konto["id"]] = {"zustand": "laeuft", "schritt": f"Schreibe {len(neu)} Entwürfe …"}
+        listen: dict = {}
+        fertig, verbrauche = 0, []
+        sperre = asyncio.Semaphore(GLEICHZEITIG)
 
-    async def ein_haendler(zuordnungen: list[dict]) -> None:
-        nonlocal fertig
-        for z in zuordnungen:
-            if z["liste_id"] not in listen:
-                listen[z["liste_id"]] = await asyncio.to_thread(ablage.hole, konto, z["liste_id"])
-        teile = [{**listen[z["liste_id"]], "zeilen": z["zeilen"]} for z in zuordnungen if listen[z["liste_id"]]]
-        daten = {**fakten(zuordnungen[0], teile), "wuensche": wuensche}
-        async with sperre:
-            mail, verbrauch = await schreibe(daten, konto["name"], unterschrift) if mit_ki else (vorlage(daten, unterschrift), None)
-        if verbrauch:
-            verbrauche.append(verbrauch)
-        stueck = sum(teil["stueck"] for teil in daten["listen"])
-        await asyncio.to_thread(_speichere, konto, zuordnungen, mail, stueck, {z["mail_id"] for z in zuordnungen if z["mail_id"]})
-        fertig += 1
-        stand_.update(schritt=f"{fertig} von {len(neu)} Entwürfen geschrieben …")
+        async def ein_haendler(zuordnungen: list[dict]) -> None:
+            nonlocal fertig
+            for z in zuordnungen:
+                if z["liste_id"] not in listen:
+                    listen[z["liste_id"]] = await asyncio.to_thread(ablage.hole, konto, z["liste_id"])
+            teile = [{**listen[z["liste_id"]], "zeilen": z["zeilen"]} for z in zuordnungen if listen[z["liste_id"]]]
+            daten = {**fakten(zuordnungen[0], teile), "wuensche": wuensche}
+            async with sperre:
+                mail, verbrauch = await schreibe(daten, konto["name"], unterschrift) if mit_ki else (vorlage(daten, unterschrift), None)
+            if verbrauch:
+                verbrauche.append(verbrauch)
+            stueck = sum(teil["stueck"] for teil in daten["listen"])
+            await asyncio.to_thread(_speichere, konto, zuordnungen, mail, stueck, {z["mail_id"] for z in zuordnungen if z["mail_id"]})
+            fertig += 1
+            stand_.update(schritt=f"{fertig} von {len(neu)} Entwürfen geschrieben …")
+            lauf.schritt(f"Mail {fertig} von {len(neu)} geschrieben: {zuordnungen[0]['name']}", fertig, len(neu))
 
-    try:
-        await asyncio.gather(*(ein_haendler(z) for z in neu.values()))
-    except Exception:
-        stand_.update(zustand="fehler", schritt=f"Beim Schreiben ging etwas schief, {fertig} Entwürfe sind fertig.")
-        raise
-    if verbrauche:
-        summe = sum(berechne_kosten({"denken": v, "sprechen": {}})["summe"] for v in verbrauche)
-        await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=len(verbrauche), kosten_mikro=summe)
-    await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "entwuerfe_geschrieben", konto["id"],
-                            einzelheiten={"entwuerfe": fertig, "mit_ki": len(verbrauche)})
-    stand_.update(zustand="fertig", schritt=f"{fertig} Entwürfe geschrieben. Sie warten auf dein Ja.")
-    return {"status": "geschrieben", "entwuerfe": fertig}
+        try:
+            await asyncio.gather(*(ein_haendler(z) for z in neu.values()))
+        except Exception:
+            stand_.update(zustand="fehler", schritt=f"Beim Schreiben ging etwas schief, {fertig} Entwürfe sind fertig.")
+            raise
+        if verbrauche:
+            summe = sum(berechne_kosten({"denken": v, "sprechen": {}})["summe"] for v in verbrauche)
+            await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=len(verbrauche), kosten_mikro=summe)
+        await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "entwuerfe_geschrieben", konto["id"],
+                                einzelheiten={"entwuerfe": fertig, "mit_ki": len(verbrauche)})
+        stand_.update(zustand="fertig", schritt=f"{fertig} Entwürfe geschrieben. Sie warten auf dein Ja.")
+        lauf.ergebnis = f"{fertig} Entwürfe {'neu ' if neu_schreiben else ''}geschrieben" + ("" if verbrauche else " (mit der Vorlage, ohne KI)") + "."
+        return {"status": "geschrieben", "entwuerfe": fertig}

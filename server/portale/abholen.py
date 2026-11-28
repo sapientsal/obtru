@@ -6,6 +6,7 @@ letzten Stand parat, wenn jemand fragt. Er liest nur, er klickt nichts.
 
 import asyncio
 
+from server.agenten import tuer as agenten
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import protokolliere
 from server.portale import ablage, ablauf, anmelden, browser, pin
@@ -57,14 +58,18 @@ async def hole_ab(konto: dict) -> dict:
                 ablauf.starte_erkunden(konto, portal)          # noch nie kennengelernt: das zuerst
                 ergebnis[portal.id] = 0
                 continue
-            try:
-                ergebnis[portal.id] = await _hole_portal(konto, portal)
-                await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, "", True)
-            except PortalFehler as fehler:
-                ergebnis[portal.id] = 0
-                await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, str(fehler))
-            except Exception:
-                ergebnis[portal.id] = 0
+            async with agenten.lauf(konto, "browser", f"{portal.name} lesen (stündlich)") as lauf:
+                try:
+                    ergebnis[portal.id] = await _hole_portal(konto, portal)
+                    await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, "", True)
+                    lauf.ergebnis, lauf.vergessen = f"{ergebnis[portal.id]} Seiten gelesen.", True   # Routine: nur Fehler bleiben stehen
+                except PortalFehler as fehler:
+                    ergebnis[portal.id] = 0
+                    lauf.fehler = str(fehler)
+                    await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, str(fehler))
+                except Exception as fehler:
+                    ergebnis[portal.id] = 0
+                    lauf.fehler = f"Beim Lesen ging etwas schief ({type(fehler).__name__})"
             await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "abgeholt", konto["id"],
                                     einzelheiten={"portal": portal.id, "seiten": ergebnis[portal.id]})
     finally:

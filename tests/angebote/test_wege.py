@@ -29,7 +29,7 @@ def test_hochladen_ansehen_herunterladen_loeschen(personen, monkeypatch):
     assert web.put("/angebote/einstellungen", json={"listen_von": "zwei wörter"}, headers=ich).status_code == 422
     assert web.put("/angebote/einstellungen", json={"listen_von": " Lieferant.TEST "}, headers=ich).json()["listen_von"] == "lieferant.test"
 
-    async def hole_ab(konto):
+    async def hole_ab(konto, sichtbar=False):
         return {"status": "abgerufen", "neu": 1, "mails": 3}
 
     monkeypatch.setattr(abholen, "hole_ab", hole_ab)

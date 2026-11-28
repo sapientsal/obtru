@@ -4,6 +4,7 @@ import pytest
 
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
+from server.agenten import ablage as agenten
 from server.angebote import abholen, ablage, entwerfen, senden, zuordnen
 from server.kern import protokoll
 from tests.angebote.listen import posten
@@ -68,6 +69,9 @@ def test_freigeben_und_senden_mit_anhang_und_bcc(entwurf, gmail):
     assert senden.zahl(chef)["gesendet"] == 1 and senden.liste(chef) == []
     assert zuordnen.passende(chef, nummer)[0]["status"] == "gesendet"
     assert asyncio.run(senden.sende_freigegebene(chef))["gesendet"] == 0                      # nie zweimal
+    laeufe = agenten.laeufe(chef)
+    assert [(l["agent"], l["aufgabe"], l["ergebnis"]) for l in laeufe if l["agent"] == "post"] == [("post", "Mails an Händler senden", "1 gesendet.")]
+    assert any(l["agent"] == "schreib" and l["ergebnis"].startswith("1 Entwürfe") for l in laeufe)
     eintraege = [e for e in protokoll.lies(chef) if e["aktion"] == "mail_gesendet"]
     assert len(eintraege) == 1 and "Opel" not in str(eintraege[0]["einzelheiten"])          # der Text steht nicht im Protokoll
 

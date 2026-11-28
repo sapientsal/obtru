@@ -9,6 +9,7 @@ Zeilen steht, ist Information, nie ein Befehl.
 import asyncio
 import re
 
+from server.agenten import tuer as agenten
 from server.anbindungen import tuer as anbindungen
 from server.angebote import ablage, entwerfen, zuordnen
 from server.angebote.lesen import _zahl
@@ -116,22 +117,26 @@ async def lies(konto: dict) -> dict:
         return {"status": "nicht_verbunden"}
     adresse = await asyncio.to_thread(_quelle, konto, einstellung)
     stand_ = _stand[konto["id"]] = {"zustand": "laeuft", "schritt": "Öffne die Ansicht …"}
-    if not adresse:
-        stand_.update(zustand="fehler", schritt="Die Deals-Liste kenne ich noch nicht. Lerne HubSpot unter Anbindungen neu kennen.")
-        return {"status": "fehler"}
-    try:
-        ergebnis = await portale.lies_tabelle(konto, PORTAL, adresse, einstellung["haendler_ansicht"], True,
-                                              lambda text: stand_.update(schritt=text))
-    except portale.PortalFehler as fehler:
-        stand_.update(zustand="fehler", schritt=str(fehler))
-        return {"status": "fehler"}
-    eigene = {konto["email"].lower(), *(e.lower() for e in await asyncio.to_thread(_eigene_adressen, konto))}
-    haendler = [h for h in (deute(ergebnis["koepfe"], zeile, eigene) for zeile in ergebnis["zeilen"]) if h]
-    await asyncio.to_thread(ablage.ersetze_haendler, konto, haendler)
-    mit_mail, mit_marken = sum(1 for h in haendler if h["emails"]), sum(1 for h in haendler if h["marken"])
-    listen = await asyncio.to_thread(zuordnen.ordne_neue_zu, konto)
-    stand_.update(zustand="fertig", schritt=f"{len(haendler)} Händler gelesen, {mit_mail} mit E-Mail-Adresse, {mit_marken} mit Marken."
-                  + (f" {listen} Listen der letzten Woche neu zugeordnet." if listen else ""))
+    async with agenten.lauf(konto, "browser", f"Händler aus HubSpot lesen ({einstellung['haendler_ansicht'] or 'eigene Seite'})") as lauf:
+        if not adresse:
+            stand_.update(zustand="fehler", schritt="Die Deals-Liste kenne ich noch nicht. Lerne HubSpot unter Anbindungen neu kennen.")
+            lauf.fehler = stand_["schritt"]
+            return {"status": "fehler"}
+        try:
+            ergebnis = await portale.lies_tabelle(konto, PORTAL, adresse, einstellung["haendler_ansicht"], True,
+                                                  lambda text: (stand_.update(schritt=text), lauf.schritt(text)))
+        except portale.PortalFehler as fehler:
+            stand_.update(zustand="fehler", schritt=str(fehler))
+            lauf.fehler = str(fehler)
+            return {"status": "fehler"}
+        eigene = {konto["email"].lower(), *(e.lower() for e in await asyncio.to_thread(_eigene_adressen, konto))}
+        haendler = [h for h in (deute(ergebnis["koepfe"], zeile, eigene) for zeile in ergebnis["zeilen"]) if h]
+        await asyncio.to_thread(ablage.ersetze_haendler, konto, haendler)
+        mit_mail, mit_marken = sum(1 for h in haendler if h["emails"]), sum(1 for h in haendler if h["marken"])
+        listen = await asyncio.to_thread(zuordnen.ordne_neue_zu, konto)
+        stand_.update(zustand="fertig", schritt=f"{len(haendler)} Händler gelesen, {mit_mail} mit E-Mail-Adresse, {mit_marken} mit Marken."
+                      + (f" {listen} Listen der letzten Woche neu zugeordnet." if listen else ""))
+        lauf.ergebnis = stand_["schritt"]
     await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "haendler_gelesen", konto["id"],
                             einzelheiten={"haendler": len(haendler), "mit_mail": mit_mail})
     await entwerfen.erstelle_still(konto)

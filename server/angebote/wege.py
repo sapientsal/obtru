@@ -1,6 +1,7 @@
 """Die Adressen der Angebotslisten: ansehen, hochladen, aus Gmail abrufen, einstellen, löschen."""
 
 import asyncio
+import re
 from urllib.parse import quote
 from uuid import UUID
 
@@ -8,10 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, abholen
+from server.angebote import ablage, abholen, haendler
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/angebote")
+_laufend: set = set()
+EMAIL = re.compile(r"^[\w.+-]+@[\w-]+(\.[\w-]+)+$")
 
 
 @router.get("")
@@ -59,6 +62,46 @@ def einstellen(eingabe: Einstellungen, konto: dict = Depends(aktuelles_konto)) -
     ablage.setze_einstellungen(konto, von)
     protokolliere(konto["firma_id"], "angebote", "einstellungen", konto["id"], einzelheiten={"listen_von": von})
     return ablage.einstellungen(konto)
+
+
+@router.get("/haendler")
+def haendler_uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
+    return {"haendler": ablage.haendler(konto), "stand": haendler.stand(konto), "einstellungen": ablage.einstellungen(konto)}
+
+
+class Haendlerquelle(BaseModel):
+    haendler_ansicht: str = ""
+    haendler_adresse: str = ""
+    crm_bcc: str = ""
+
+
+@router.put("/haendler/einstellungen")
+def haendler_einstellen(eingabe: Haendlerquelle, konto: dict = Depends(aktuelles_konto)) -> dict:
+    ansicht, adresse, bcc = eingabe.haendler_ansicht.strip(), eingabe.haendler_adresse.strip(), eingabe.crm_bcc.strip().lower()
+    if len(ansicht) > 120:
+        raise HTTPException(422, "Der Name der Ansicht ist zu lang")
+    if adresse and (not adresse.startswith("https://") or len(adresse) > 1000):
+        raise HTTPException(422, "Die Adresse der Seite beginnt mit https://")
+    if bcc and not EMAIL.match(bcc):
+        raise HTTPException(422, "Die BCC-Adresse sieht nicht wie eine E-Mail-Adresse aus, etwa 1234567@bcc.hubspot.com")
+    ablage.setze_einstellungen(konto, haendler_ansicht=ansicht, haendler_adresse=adresse, crm_bcc=bcc)
+    protokolliere(konto["firma_id"], "angebote", "haendler_einstellungen", konto["id"],
+                  einzelheiten={"ansicht": ansicht, "eigene_adresse": bool(adresse), "bcc": bool(bcc)})
+    return ablage.einstellungen(konto)
+
+
+@router.post("/haendler/lesen", status_code=202)
+async def haendler_lesen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Händler jetzt neu lesen. Das dauert einige Minuten; den Fortschritt zeigt GET /angebote/haendler."""
+    einstellung = ablage.einstellungen(konto)
+    if not einstellung["haendler_ansicht"] and not einstellung["haendler_adresse"]:
+        raise HTTPException(409, "Trag erst ein, in welcher Ansicht die Händler stehen")
+    if (haendler.stand(konto) or {}).get("zustand") == "laeuft":
+        return {"status": "laeuft_schon"}
+    aufgabe = asyncio.get_running_loop().create_task(haendler.lies(konto))
+    _laufend.add(aufgabe)
+    aufgabe.add_done_callback(_laufend.discard)
+    return {"status": "laeuft"}
 
 
 def _liste(konto: dict, listen_id: UUID) -> dict:

@@ -11,7 +11,7 @@ def test_listen_je_person_und_einstellungen(personen):
     assert [(l["name"], l["groesse"], l["mail_betreff"], l["zusammenfassung"]) for l in liste] == [("KW45.xlsx", 2, "Liste KW45", {"stueck": 1})]
     assert ablage.liste(mitarbeiter) == [] and ablage.hole(mitarbeiter, nummer) is None
     assert bytes(ablage.hole(chef, nummer)["daten"]) == b"PK" and ablage.hole(chef, nummer)["fahrzeuge"][0]["modell"] == "A 250 e"
-    assert ablage.einstellungen(chef) == {"listen_von": "", "zuletzt_abgerufen_am": None}
+    assert ablage.einstellungen(chef) == ablage.EINSTELLUNGEN
     ablage.setze_einstellungen(chef, "lieferant.test")
     ablage.setze_einstellungen(chef, None, abgerufen=True)
     stand = ablage.einstellungen(chef)

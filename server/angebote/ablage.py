@@ -46,18 +46,47 @@ def loesche(konto: dict, listen_id: UUID) -> bool:
                                   (listen_id, konto["id"])).fetchone() is not None
 
 
+EINSTELLUNGEN = {"listen_von": "", "zuletzt_abgerufen_am": None, "haendler_adresse": "", "haendler_ansicht": "",
+                 "haendler_gelesen_am": None, "crm_bcc": ""}
+
+
 def einstellungen(konto: dict) -> dict:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        zeile = verbindung.execute("SELECT listen_von, zuletzt_abgerufen_am FROM angebot_einstellungen WHERE konto_id = %s",
+        zeile = verbindung.execute(f"SELECT {', '.join(EINSTELLUNGEN)} FROM angebot_einstellungen WHERE konto_id = %s",
                                    (konto["id"],)).fetchone()
-    return zeile or {"listen_von": "", "zuletzt_abgerufen_am": None}
+    return zeile or dict(EINSTELLUNGEN)
 
 
-def setze_einstellungen(konto: dict, listen_von: str | None = None, abgerufen: bool = False) -> None:
+def setze_einstellungen(konto: dict, listen_von: str | None = None, abgerufen: bool = False, **weitere: str) -> None:
+    """listen_von und die weiteren Textfelder (haendler_adresse, haendler_ansicht, crm_bcc): None lässt sie, wie sie sind."""
+    felder = {"listen_von": listen_von, **{k: v for k, v in weitere.items() if k in EINSTELLUNGEN and k != "listen_von"}}
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        verbindung.execute(
-            "INSERT INTO angebot_einstellungen (konto_id, firma_id, listen_von, zuletzt_abgerufen_am) "
-            "VALUES (%s, %s, COALESCE(%s, ''), CASE WHEN %s THEN now() END) ON CONFLICT (konto_id) DO UPDATE SET "
-            "listen_von = COALESCE(%s, angebot_einstellungen.listen_von), "
-            "zuletzt_abgerufen_am = CASE WHEN %s THEN now() ELSE angebot_einstellungen.zuletzt_abgerufen_am END",
-            (konto["id"], konto["firma_id"], listen_von, abgerufen, listen_von, abgerufen))
+        verbindung.execute("INSERT INTO angebot_einstellungen (konto_id, firma_id) VALUES (%s, %s) ON CONFLICT (konto_id) DO NOTHING",
+                           (konto["id"], konto["firma_id"]))
+        for feld, wert in felder.items():
+            if wert is not None:
+                verbindung.execute(f"UPDATE angebot_einstellungen SET {feld} = %s WHERE konto_id = %s", (wert, konto["id"]))
+        if abgerufen:
+            verbindung.execute("UPDATE angebot_einstellungen SET zuletzt_abgerufen_am = now() WHERE konto_id = %s", (konto["id"],))
+
+
+def ersetze_haendler(konto: dict, haendler: list[dict]) -> None:
+    """Der neue Stand der Händler. Wer nicht mehr in der Ansicht steht, fällt weg."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        for h in haendler:
+            verbindung.execute(
+                "INSERT INTO angebot_haendler (firma_id, konto_id, schluessel, name, marken, max_km, max_jahre, emails, felder) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (konto_id, schluessel) DO UPDATE SET name = EXCLUDED.name, "
+                "marken = EXCLUDED.marken, max_km = EXCLUDED.max_km, max_jahre = EXCLUDED.max_jahre, emails = EXCLUDED.emails, "
+                "felder = EXCLUDED.felder, gelesen_am = now()",
+                (konto["firma_id"], konto["id"], h["schluessel"][:1000], h["name"], h["marken"], h["max_km"], h["max_jahre"],
+                 h["emails"], Jsonb(h["felder"])))
+        verbindung.execute("DELETE FROM angebot_haendler WHERE konto_id = %s AND NOT (schluessel = ANY(%s))",
+                           (konto["id"], [h["schluessel"][:1000] for h in haendler]))
+        verbindung.execute("UPDATE angebot_einstellungen SET haendler_gelesen_am = now() WHERE konto_id = %s", (konto["id"],))
+
+
+def haendler(konto: dict) -> list[dict]:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute("SELECT id, name, marken, max_km, max_jahre, emails, felder, gelesen_am FROM angebot_haendler "
+                                  "WHERE konto_id = %s ORDER BY name", (konto["id"],)).fetchall()

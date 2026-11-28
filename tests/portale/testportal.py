@@ -61,6 +61,30 @@ WAHL = ('<html><body><div id="keks" style="position:fixed;inset:0;background:#ff
         '<div id="pw" style="display:none"><input type="password" name="passwort"><button type="submit">Anmelden</button></div>'
         '</form></body></html>')
 
+# Wie die Deals in HubSpot: Reiter für gespeicherte Ansichten, eine Tabelle über drei Seiten (3 Zeilen je Seite), unten
+# „Zurück“, Seitenzahlen und „Weiter“. Das Blättern läuft per JavaScript, die Adresse bleibt gleich.
+HAENDLER = [("Autocenter König & Partner", "Volvo, Hyundai, Ford", "--", "--"), ("Günter Schorn GmbH", "Ford", "50.000", "3"),
+            ("Autohaus Schläfer GmbH", "Hyundai", "50000", "3"), ("Auto Freydank GmbH", "Hyundai, Mazda", "70000", "--"),
+            ("Autohaus Ausber GmbH", "Kia, Nissan", "80000", "--"), ("TCB Automobile GmbH", "Toyota, Lexus", "--", "4"),
+            ("W. + K. Automobil Handel", "Peugeot, Opel", "60000", "3")]
+DEALS = r"""<html><head><title>Deals</title></head><body><h1>Deals</h1>
+<div role="tablist"><a role="tab" href="?ansicht=alle">Alle Deals</a><button role="tab" id="buy">Buynow - Omar</button></div>
+<div id="tabelle"><p>Bitte eine Ansicht wählen</p></div>
+<script>
+const haendler = HAENDLER;
+let seite = 1;
+function zeige() {
+  const zeilen = haendler.slice((seite - 1) * 3, seite * 3).map((h, i) => "<tr><td><input type=checkbox></td><td><a href='/firma/123456/deal/"
+    + ((seite - 1) * 3 + i) + "'>" + h[0] + "</a></td><td>" + h[1] + "</td><td>" + h[2] + "</td><td>" + h[3] + "</td></tr>").join("");
+  const zahlen = [1, 2, 3].map((n) => "<button onclick='seite=" + n + ";zeige()'>" + n + "</button>").join("");
+  document.getElementById("tabelle").innerHTML = "<table><thead><tr><th></th><th>Deal-Name</th><th>BuyNow Meta Filter - Make</th>"
+    + "<th>BuyNow Meta Filter - Max KM</th><th>BuyNow Meta Filter - Max Years</th></tr></thead><tbody>" + zeilen + "</tbody></table>"
+    + "<button onclick='seite--;zeige()'" + (seite == 1 ? " disabled" : "") + ">Zurück</button>" + zahlen
+    + "<button onclick='seite++;zeige()'" + (seite == 3 ? " disabled" : "") + ">Weiter</button>";
+}
+document.getElementById("buy").addEventListener("click", () => { seite = 1; zeige(); });
+</script></body></html>"""
+
 SEITE = "<html><head><title>{titel}</title></head><body><nav>{menue}</nav><main id=\"inhalt\"><h1>{titel}</h1>{inhalt}</main></body></html>"
 
 
@@ -155,7 +179,12 @@ class Portal:
                 if pfad == "/firma/123456/start":               # wie HubSpot: die Kontonummer steht in der Adresse
                     return self._seite("Dashboard", "<p>Berichte</p>")
                 if pfad == "/firma/123456/deals":
-                    return self._seite("Deals", "<p>Buynow - Omar: Autohaus Beispiel kauft Ford</p>")
+                    import json
+                    return self._antwort(200, DEALS.replace("HAENDLER", json.dumps(HAENDLER)))
+                if pfad.startswith("/firma/123456/deal/"):
+                    nr = int(pfad.rsplit("/", 1)[1])
+                    return self._seite(HAENDLER[nr][0], f"<p>Deal-Inhaber: Omar Sadek omar@2trde.test</p><h2>Kontakte (1)</h2>"
+                                                        f"<p>Herr Händler{nr} · haendler{nr}@autohaus{nr}.test</p>")
                 if pfad == "/abmelden":
                     return self._antwort(302, kopf={"Location": "/login", "Set-Cookie": "sitzung=; Max-Age=0"})
                 return self._antwort(302, kopf={"Location": "/start"})

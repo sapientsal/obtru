@@ -1,9 +1,12 @@
 """Die Tür der Portale."""
 
 from server.portale.abholen import hole_ab
-from server.portale.ablage import staende as letzter_stand
+from server.portale.ablage import karte as bekannte_seiten, staende as letzter_stand
 from server.portale.ablauf import PORTALE, frage, verbunden
+from server.portale.browser import PortalFehler
 from server.portale.gespraech import als_text, aus_gespraech
+from server.portale.tabelle import lies_tabelle
 from server.portale.wege import router
 
-__all__ = ["PORTALE", "als_text", "aus_gespraech", "frage", "hole_ab", "letzter_stand", "router", "verbunden"]
+__all__ = ["PORTALE", "PortalFehler", "als_text", "aus_gespraech", "bekannte_seiten", "frage", "hole_ab", "letzter_stand", "lies_tabelle",
+           "router", "verbunden"]

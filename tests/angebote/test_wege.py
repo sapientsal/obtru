@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from server.app import app
-from server.angebote import abholen
+from server.angebote import abholen, ablage
 from tests.angebote.listen import posten
 
 
@@ -13,7 +13,7 @@ def kopf(web, email):
 def test_hochladen_ansehen_herunterladen_loeschen(personen, monkeypatch):
     web = TestClient(app)
     ich, fremd = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
-    assert web.get("/angebote", headers=ich).json() == {"listen": [], "einstellungen": {"listen_von": "", "zuletzt_abgerufen_am": None},
+    assert web.get("/angebote", headers=ich).json() == {"listen": [], "einstellungen": ablage.EINSTELLUNGEN,
                                                        "gmail": False}
     assert web.put("/angebote?name=bild.png", content=b"x", headers=ich).status_code == 422
     nummer = web.put("/angebote?name=KW46 Corsa.xlsx", content=posten(), headers=ich).json()["id"]
@@ -36,3 +36,16 @@ def test_hochladen_ansehen_herunterladen_loeschen(personen, monkeypatch):
     assert web.post("/angebote/abrufen", headers=ich).json() == {"status": "abgerufen", "neu": 1, "mails": 3}
     assert web.delete(f"/angebote/{nummer}", headers=fremd).status_code == 404
     assert web.delete(f"/angebote/{nummer}", headers=ich).json() == {"status": "geloescht"}
+
+
+def test_haendler_einstellen_und_lesen_starten(personen):
+    web = TestClient(app)
+    ich = kopf(web, "inhaber@nord.test")
+    assert web.get("/angebote/haendler", headers=ich).json()["haendler"] == []
+    assert web.post("/angebote/haendler/lesen", headers=ich).status_code == 409                # noch nichts eingestellt
+    assert web.put("/angebote/haendler/einstellungen", json={"crm_bcc": "kein mail"}, headers=ich).status_code == 422
+    assert web.put("/angebote/haendler/einstellungen", json={"haendler_adresse": "http://x.de"}, headers=ich).status_code == 422
+    stand = web.put("/angebote/haendler/einstellungen", json={"haendler_ansicht": " Buynow - Omar ", "crm_bcc": "7986410@BCC.hubspot.com"},
+                    headers=ich).json()
+    assert (stand["haendler_ansicht"], stand["crm_bcc"]) == ("Buynow - Omar", "7986410@bcc.hubspot.com")
+    assert web.get("/angebote", headers=ich).json()["einstellungen"]["listen_von"] == ""     # das andere bleibt, wie es war

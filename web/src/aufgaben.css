@@ -202,3 +202,9 @@ button.schlicht.links.leise { color: var(--leise); }
 .livebild img { display: block; width: 100%; height: auto; cursor: pointer; }
 .livebild .stelle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid var(--gold); }
 .livebild img { transition: transform 0.2s; }
+
+/* Angebotslisten */
+.tabelle { overflow-x: auto; }
+.tabelle table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabelle th, .tabelle td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rand); white-space: nowrap; }
+.tabelle th { color: var(--leise); font-weight: 500; }

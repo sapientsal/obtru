@@ -8,6 +8,7 @@ import { Heute } from "./Heute";
 import { Leiste, type Reiter } from "./Leiste";
 import { Meeting } from "./Meeting";
 import { Anbindungen } from "./Anbindungen";
+import { Angebote } from "./Angebote";
 import { Mithoeren, type Quelle } from "./Mithoeren";
 import { Mehr } from "./Mehr";
 import { liesSchluessel, merkeSchluessel } from "./merker";
@@ -17,7 +18,7 @@ import { uebergang } from "./uebergang";
 import { useLage } from "./wartet";
 
 /** Was über den Reitern liegt: ein Gespräch oder die Testsätze. */
-type Vorn = null | "sprache" | { frage: string } | "kennenlernen" | "saetze" | "nacherzaehlen" | "anbindungen" | { mithoeren: Quelle } | { meeting: string | null };
+type Vorn = null | "sprache" | { frage: string } | "kennenlernen" | "saetze" | "nacherzaehlen" | "anbindungen" | "angebote" | { mithoeren: Quelle } | { meeting: string | null };
 
 const RUECKKEHR: Record<string, string> = {
   verbunden: "Dein Postfach ist verbunden. Ich lese jetzt die Mails der letzten 14 Tage. Das dauert ein, zwei Minuten.",
@@ -71,6 +72,7 @@ export function App() {
     if (vorn === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
     // Nach dem Nacherzählen geht es direkt zum Ergebnis, das gerade sortiert wird.
     if (vorn === "nacherzaehlen") return <Sprache schluessel={schluessel} modus="nacherzaehlen" zurueck={() => oeffne({ meeting: null })} />;
+    if (vorn === "angebote") return <Angebote schluessel={schluessel} zurueck={() => oeffne(null)} />;
     if (vorn === "anbindungen") return <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} hinweis={rueckkehr} />;
     if (vorn !== null && typeof vorn === "object" && "mithoeren" in vorn) {
       return <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;
@@ -86,7 +88,7 @@ export function App() {
           nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); oeffne("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={(quelle) => oeffne({ mithoeren: quelle })} />}
         {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={() => sprechen()} />}
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={() => sprechen()} />}
-        {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} zuAnbindungen={() => oeffne("anbindungen")} />}
+        {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} zuAnbindungen={() => oeffne("anbindungen")} zuAngeboten={() => oeffne("angebote")} />}
         <Leiste reiter={reiter} waehle={zeige} sprechen={() => sprechen()} zahl={{ heute: lage.wartet }} arbeitet={lage.arbeitet} />
       </>
     );

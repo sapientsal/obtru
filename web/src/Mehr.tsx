@@ -6,10 +6,12 @@ import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { fasseZusammen } from "./protokoll";
 import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
-type Eigenschaften = { schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void };
+type Eigenschaften = {
+  schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void; zuAngeboten: () => void;
+};
 
 /** Alles, was nicht jeden Tag gebraucht wird: Konto, Testwerkzeuge, Freigaben, Protokoll. */
-export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen }: Eigenschaften) {
+export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeboten }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [kollegen, setKollegen] = useState<Konto[]>([]);
   const [protokoll, setProtokoll] = useState<Protokolleintrag[]>([]);
@@ -53,6 +55,7 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen }: Eigen
         <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
       </div>
       <button className="breit" type="button" onClick={zuAnbindungen}>Anbindungen</button>
+      <button className="breit" type="button" onClick={zuAngeboten}>Angebotslisten</button>
       {ich.demo && (
         <section className="spalte eng">
           <h2 className="etikett">NUR IM DEMO-MODUS · ENTWICKLERWERKZEUGE</h2>

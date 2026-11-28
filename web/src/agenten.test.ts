@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { dauer, prozent } from "./Agenten";
+import { dauer, lageText, prozent } from "./Agenten";
 
 test("Dauer eines Laufs", () => {
   expect(dauer("2026-11-28T10:00:00Z", "2026-11-28T10:00:12Z")).toBe("12 s");
@@ -13,4 +13,13 @@ test("Fortschritt in Prozent", () => {
   expect(prozent({ fortschritt: 25, gesamt: 101 })).toBe(25);
   expect(prozent({ fortschritt: null, gesamt: null })).toBeNull();
   expect(prozent({ fortschritt: 3, gesamt: 0 })).toBeNull();
+});
+
+test("Lagezeile auf Heute", () => {
+  const lauf = { id: "1", agent: "browser", aufgabe: "Händler lesen", status: "laeuft" as const, schritt: "Öffne Zeile 37 von 101 …", fortschritt: 37,
+    gesamt: 101, ergebnis: "", fehler: "", begonnen_am: "", beendet_am: null };
+  const ruhig = { id: "post", name: "Post-Agent", beschreibung: "", laeuft: [], zuletzt: [] };
+  expect(lageText([ruhig])).toBe("Agenten bereit");
+  expect(lageText([ruhig, { ...ruhig, id: "browser", name: "Browser-Agent", laeuft: [lauf] }])).toBe("Browser-Agent: Öffne Zeile 37 von 101 …");
+  expect(lageText([{ ...ruhig, laeuft: [lauf] }, { ...ruhig, name: "Schreib-Agent", laeuft: [lauf] }])).toBe("Post-Agent: Öffne Zeile 37 von 101 … · und 1 mehr");
 });

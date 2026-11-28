@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AngebotMails } from "./AngebotMails";
-import { HaendlerAusDemCrm } from "./Haendler";
+import { HaendlerEinstellungen, HaendlerListe } from "./Haendler";
 import { frage, holeAnsicht, sendeRoh } from "./server";
 import { vorKurzem } from "./texte";
 
@@ -33,8 +33,23 @@ export function passendeText(zahl: number): string {
   return zahl === 0 ? "Passt zu keinem Händler (oder die Händler sind noch nicht gelesen)." : zahl === 1 ? "Passt zu 1 Händler." : `Passt zu ${zahl} Händlern.`;
 }
 
-/** Angebotslisten: aus Gmail abrufen, hochladen, ansehen. */
+type Teil = "mails" | "haendler" | "listen";
+const MERKER = "obtru.angebote.teil";
+
+function liesTeil(): Teil {
+  try {
+    const wert = localStorage.getItem(MERKER);
+    return wert === "haendler" || wert === "listen" ? wert : "mails";
+  } catch {
+    return "mails";
+  }
+}
+
+/** Händler-Angebote: Mails an Händler, die Händler aus HubSpot, die Listen. Einstellungen hinter dem Zahnrad. */
 export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
+  const [teil, setTeil] = useState<Teil>(liesTeil);
+  const [einstellen, setEinstellen] = useState(false);
+  const [zahlen, setZahlen] = useState<{ mails: number; haendler: number }>({ mails: 0, haendler: 0 });
   const [stand, setStand] = useState<Stand | null>(null);
   const [von, setVon] = useState("");
   const [meldung, setMeldung] = useState("");
@@ -48,6 +63,20 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
     frage<Stand>("/angebote", { schluessel }).then((neu) => { setStand(neu); setVon((alt) => alt || neu.einstellungen.listen_von); }, () => undefined);
   }, [schluessel]);
   useEffect(lade, [lade]);
+  useEffect(() => {
+    frage<{ entwuerfe: number }>("/angebote/mails/zahl", { schluessel }).then((z) => setZahlen((alt) => ({ ...alt, mails: z.entwuerfe })), () => undefined);
+    frage<{ haendler: unknown[] }>("/angebote/haendler", { schluessel }).then((h) => setZahlen((alt) => ({ ...alt, haendler: h.haendler.length })), () => undefined);
+  }, [schluessel, teil]);
+
+  function waehle(neu: Teil) {
+    setTeil(neu);
+    setEinstellen(false);
+    try {
+      localStorage.setItem(MERKER, neu);
+    } catch {
+      /* ohne Speicher beginnt die Seite das nächste Mal bei den Mails */
+    }
+  }
 
   async function tue(arbeit: () => Promise<string>) {
     setBeschaeftigt(true);
@@ -89,18 +118,40 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
         <span className="etikett">ANGEBOTE</span>
         <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
       </div>
-      <h1 className="links">Angebotslisten</h1>
-      <p className="leise breit">Listen, die per Mail kommen, hole ich aus deinem Gmail. Listen, die nur als Google-Tabelle kommen, lädst du als Excel hoch.</p>
+      <div className="seitenkopf">
+        <h1 className="links">Händler-Angebote</h1>
+        <button className={`zahnrad${einstellen ? " an" : ""}`} type="button" aria-label="Einstellungen" aria-pressed={einstellen}
+          onClick={() => setEinstellen(!einstellen)}>⚙</button>
+      </div>
+      <div className="reiterleiste" role="tablist">
+        {([["mails", "Mails", zahlen.mails], ["haendler", "Händler", zahlen.haendler], ["listen", "Listen", stand?.listen.length ?? 0]] as const)
+          .map(([id, name, anzahl]) => (
+            <button key={id} type="button" role="tab" aria-selected={teil === id && !einstellen} onClick={() => waehle(id)}>
+              {name}{anzahl > 0 && <span className="anzahl">{anzahl}</span>}
+            </button>
+          ))}
+      </div>
+      {einstellen && (
+        <section className="karte spalte">
+          <h2 className="etikett">EINSTELLUNGEN</h2>
+          <form className="spalte eng" onSubmit={(e) => {
+            e.preventDefault();
+            void tue(async () => { await frage("/angebote/einstellungen", { methode: "PUT", daten: { listen_von: von }, schluessel }); return "Gespeichert."; });
+          }}>
+            <label>Listen kommen per Mail von<input value={von} placeholder="zum Beispiel lieferant.de" onChange={(e) => setVon(e.target.value)} /></label>
+            <button type="submit" disabled={beschaeftigt || !von.trim()}>Speichern</button>
+          </form>
+          {stand && !stand.gmail && <span className="leise">Gmail ist noch nicht verbunden. Das geht unter Mehr → Anbindungen.</span>}
+          <HaendlerEinstellungen schluessel={schluessel} />
+          {meldung && <span className={fehler ? "fehler" : "leise"} role="status">{meldung}</span>}
+        </section>
+      )}
+      {!einstellen && teil === "mails" && <AngebotMails schluessel={schluessel} />}
+      {!einstellen && teil === "haendler" && <HaendlerListe schluessel={schluessel} zuEinstellungen={() => setEinstellen(true)} />}
+      {!einstellen && teil === "listen" && (<>
       <section className="karte spalte">
-        <form className="entwurfsfrage" onSubmit={(e) => {
-          e.preventDefault();
-          void tue(async () => { await frage("/angebote/einstellungen", { methode: "PUT", daten: { listen_von: von }, schluessel }); return "Gespeichert."; });
-        }}>
-          <label>Listen kommen per Mail von<input value={von} placeholder="zum Beispiel lieferant.de" onChange={(e) => setVon(e.target.value)} /></label>
-          <button type="submit" disabled={beschaeftigt || !von.trim()}>Speichern</button>
-        </form>
-        {stand && !stand.gmail && <span className="leise">Gmail ist noch nicht verbunden. Das geht unter Mehr → Anbindungen.</span>}
-        {stand?.einstellungen.zuletzt_abgerufen_am && <span className="leise">Zuletzt in Gmail nachgeschaut: {vorKurzem(stand.einstellungen.zuletzt_abgerufen_am)}</span>}
+        <span className="leise">Listen, die per Mail kommen, hole ich jede Stunde aus deinem Gmail. Listen, die nur als Google-Tabelle kommen,
+          lädst du als Excel hoch.{stand?.einstellungen.zuletzt_abgerufen_am ? ` Zuletzt nachgeschaut: ${vorKurzem(stand.einstellungen.zuletzt_abgerufen_am)}.` : ""}</span>
         <div className="knopfreihe zwei">
           <button type="button" disabled={beschaeftigt || !stand?.gmail} onClick={() => void tue(async () => {
             const antwort = await frage<{ neu: number; mails: number }>("/angebote/abrufen", { methode: "POST", schluessel });
@@ -118,10 +169,7 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
         }} />
         {meldung && <span className={fehler ? "fehler" : "leise"} role="status">{meldung}</span>}
       </section>
-      <AngebotMails schluessel={schluessel} />
-      <HaendlerAusDemCrm schluessel={schluessel} />
       <section className="spalte">
-        <h2 className="etikett">LISTEN · {stand?.listen.length ?? 0}</h2>
         {stand?.listen.length === 0 && <p className="leer">Noch keine Listen.</p>}
         {stand?.listen.map((liste) => (
           <article className="karte spalte" key={liste.id}>
@@ -168,6 +216,7 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
           </article>
         ))}
       </section>
+      </>)}
     </main>
   );
 }

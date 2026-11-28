@@ -87,7 +87,7 @@ export function App() {
         {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen} wartet={lage.wartet} geaendert={lage.neu}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")}
           nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); oeffne("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={(quelle) => oeffne({ mithoeren: quelle })}
-          zuAngeboten={() => oeffne("angebote")} />}
+          zuAngeboten={() => oeffne("angebote")} zuAgenten={() => zeige("agenten")} />}
         {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={() => sprechen()} />}
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => oeffne("kennenlernen")} sprechen={() => sprechen()} />}
         {reiter === "agenten" && <Agenten schluessel={schluessel} />}

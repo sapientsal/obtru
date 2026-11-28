@@ -254,3 +254,23 @@ button.mailzeilenkopf { min-height: 60px; padding: 8px 0; border: none; border-r
 .agentverlauf .was strong { font-weight: 600; color: var(--text); }
 .agentverlauf .was span { color: #c5cbd3; }
 .agentverlauf li.fehlerhaft .was span { color: var(--warn); }
+
+/* Händler-Angebote: Kopf mit Zahnrad und Reitern */
+.seitenkopf { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+button.zahnrad { min-height: 44px; width: 44px; padding: 0; border-radius: 12px; font-size: 20px; color: var(--leise); background: none; }
+button.zahnrad.an { color: var(--gold); border-color: #3a3320; }
+.reiterleiste { align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--flaeche);
+  border: 1px solid var(--rand); }
+.reiterleiste button { min-height: 40px; border: none; border-radius: 10px; background: none; color: var(--leise); font-size: 14px; display: flex;
+  align-items: center; justify-content: center; gap: 6px; }
+.reiterleiste button[aria-selected="true"] { background: #1f242c; color: var(--text); font-weight: 600; }
+.reiterleiste .anzahl { font-size: 11px; font-weight: 600; color: #1a1300; background: var(--gold); border-radius: 999px; padding: 1px 7px; }
+.mailzeilenkopf.statisch { display: flex; padding: 10px 0; }
+
+/* Heute: eine Zeile zu den Agenten */
+.lagezeile { display: flex; flex-wrap: wrap; gap: 8px; }
+button.lage { min-height: 40px; padding: 6px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px;
+  text-align: left; max-width: 100%; }
+button.lage span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.lage.gold { border-color: #3a3320; color: var(--gold); }
+.seitenkopf h1 { margin: 0; flex: 1; text-align: left; }

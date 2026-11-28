@@ -79,3 +79,36 @@ export function Agenten({ schluessel }: { schluessel: string }) {
     </main>
   );
 }
+
+/** Was die Lagezeile über die Agenten sagt: wer gerade woran arbeitet, sonst dass alle bereit sind. */
+export function lageText(agenten: Agent[]): string {
+  const laufend = agenten.flatMap((a) => a.laeuft.map((l) => ({ name: a.name, lauf: l })));
+  if (!laufend.length) return "Agenten bereit";
+  const erster = laufend[0];
+  return `${erster.name}: ${erster.lauf.schritt || erster.lauf.aufgabe}${laufend.length > 1 ? ` · und ${laufend.length - 1} mehr` : ""}`;
+}
+
+/** Oben auf „Heute“: was die Agenten gerade tun und ob Mails an Händler auf das Ja warten. */
+export function AgentenZeile({ schluessel, zuAgenten, zuAngeboten }: { schluessel: string; zuAgenten: () => void; zuAngeboten: () => void }) {
+  const [stand, setStand] = useState<Stand | null>(null);
+  const [mails, setMails] = useState(0);
+  const lade = useCallback(() => {
+    frage<Stand>("/agenten", { schluessel }).then(setStand, () => undefined);
+    frage<{ entwuerfe: number }>("/angebote/mails/zahl", { schluessel }).then((z) => setMails(z.entwuerfe), () => undefined);
+  }, [schluessel]);
+  useEffect(lade, [lade]);
+  useEffect(() => {
+    const uhr = window.setInterval(lade, stand?.arbeitet ? 3000 : 30000);
+    return () => window.clearInterval(uhr);
+  }, [stand?.arbeitet, lade]);
+  if (!stand) return null;
+  return (
+    <div className="lagezeile">
+      <button className="lage" type="button" onClick={zuAgenten}>
+        <span className={`punkt ${stand.arbeitet ? "an" : ""}`} /><span>{lageText(stand.agenten)}</span>
+      </button>
+      {mails > 0 && <button className="lage gold" type="button" onClick={zuAngeboten}>
+        <span>{mails === 1 ? "1 Mail an Händler bereit" : `${mails} Mails an Händler bereit`}</span></button>}
+    </div>
+  );
+}

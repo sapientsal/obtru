@@ -59,7 +59,6 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
     <section className="karte spalte angebotmails">
       <div className="mailskopf">
         <div>
-          <h2>Mails an Händler</h2>
           <span className="leise">{bereit.length === 0 ? "Gerade wartet keine Mail auf dein Ja." :
             `${bereit.length} bereit · zusammen ${stueck.toLocaleString("de-DE")} Fahrzeuge`}{stand.zahl.gesendet > 0 ? ` · ${stand.zahl.gesendet} gesendet` : ""}</span>
         </div>
@@ -148,23 +147,6 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
         <button className="schlicht links" type="button" disabled={arbeitet} onClick={() => schreiben(false)}>Für neue Listen schreiben</button>
         {bereit.length > 0 && <button className="schlicht links" type="button" disabled={arbeitet} onClick={() => schreiben(true)}>Alle neu schreiben</button>}
       </div>
-    </section>
-  );
-}
-
-/** Unter Heute: Liegen Mails an Händler bereit, steht hier ein Hinweis, der zu den Angebotslisten führt. */
-export function AngebotHinweis({ schluessel, oeffnen }: { schluessel: string; oeffnen: () => void }) {
-  const [zahl, setZahl] = useState<MailZahl | null>(null);
-  useEffect(() => { frage<MailZahl>("/angebote/mails/zahl", { schluessel }).then(setZahl, () => undefined); }, [schluessel]);
-  if (!zahl || zahl.entwuerfe + zahl.fehler === 0) return null;
-  return (
-    <section className="spalte eng">
-      <h2 className="etikett">HÄNDLER-ANGEBOTE</h2>
-      <button className="karte tipp warm" type="button" onClick={oeffnen}>
-        <span className="tippkopf"><span className="gold">MAILS AN HÄNDLER</span><span>{zahl.entwuerfe} BEREIT</span></span>
-        <span>{zahl.entwuerfe === 1 ? "1 Mail mit passenden Fahrzeugen wartet" : `${zahl.entwuerfe} Mails mit passenden Fahrzeugen warten`} auf dein Ja
-          {zahl.fehler ? `, ${zahl.fehler} ließen sich nicht senden` : ""}.</span>
-      </button>
     </section>
   );
 }

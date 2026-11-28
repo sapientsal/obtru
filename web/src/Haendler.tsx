@@ -9,20 +9,10 @@ type Haendler = {
 type Einstellungen = { haendler_ansicht: string; haendler_adresse: string; crm_bcc: string; unterschrift: string; haendler_gelesen_am: string | null };
 type Stand = { haendler: Haendler[]; stand: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string } | null; einstellungen: Einstellungen };
 
-/** Wer was kauft: die Händler aus einer Ansicht im CRM, etwa „Buynow - Omar“ in den Deals von HubSpot. */
-export function HaendlerAusDemCrm({ schluessel }: { schluessel: string }) {
+/** Lädt die Händler und den Stand des Lesens; solange gelesen wird, alle drei Sekunden neu. */
+function useHaendler(schluessel: string) {
   const [stand, setStand] = useState<Stand | null>(null);
-  const [eingabe, setEingabe] = useState<Pick<Einstellungen, "haendler_ansicht" | "haendler_adresse" | "crm_bcc" | "unterschrift"> | null>(null);
-  const [meldung, setMeldung] = useState("");
-  const [offen, setOffen] = useState(false);
-
-  const lade = useCallback(() => {
-    frage<Stand>("/angebote/haendler", { schluessel }).then((neu) => {
-      setStand(neu);
-      setEingabe((alt) => alt ?? { haendler_ansicht: neu.einstellungen.haendler_ansicht, haendler_adresse: neu.einstellungen.haendler_adresse,
-        crm_bcc: neu.einstellungen.crm_bcc, unterschrift: neu.einstellungen.unterschrift });
-    }, () => undefined);
-  }, [schluessel]);
+  const lade = useCallback(() => { frage<Stand>("/angebote/haendler", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
   useEffect(lade, [lade]);
   const laeuft = stand?.stand?.zustand === "laeuft";
   useEffect(() => {
@@ -30,72 +20,89 @@ export function HaendlerAusDemCrm({ schluessel }: { schluessel: string }) {
     const uhr = window.setInterval(lade, 3000);
     return () => window.clearInterval(uhr);
   }, [laeuft, lade]);
+  return { stand, lade, laeuft };
+}
 
-  async function tue(arbeit: () => Promise<string>) {
-    setMeldung("");
-    try {
-      setMeldung(await arbeit());
-    } catch (grund) {
-      setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
-    }
-    lade();
-  }
+/** Was ein Händler kauft, in einer Zeile: „Opel, Peugeot · bis 50.000 km · höchstens 3 Jahre“. */
+export function suchprofil(h: Pick<Haendler, "marken" | "max_km" | "max_jahre">): string {
+  return [h.marken.join(", ") || "keine Marken", h.max_km ? `bis ${h.max_km.toLocaleString("de-DE")} km` : "",
+    h.max_jahre ? `höchstens ${h.max_jahre} Jahre` : ""].filter(Boolean).join(" · ");
+}
 
-  if (!stand || !eingabe) return null;
+/** Die Händler aus HubSpot: wer was kauft und wie man ihn erreicht. */
+export function HaendlerListe({ schluessel, zuEinstellungen }: { schluessel: string; zuEinstellungen: () => void }) {
+  const { stand, lade, laeuft } = useHaendler(schluessel);
+  const [meldung, setMeldung] = useState("");
+  const [suche, setSuche] = useState("");
+  if (!stand) return null;
+  const eingestellt = Boolean(stand.einstellungen.haendler_ansicht || stand.einstellungen.haendler_adresse);
   const mitMail = stand.haendler.filter((h) => h.emails.length > 0).length;
+  const gefiltert = stand.haendler.filter((h) => !suche.trim() || `${h.name} ${h.ansprechpartner} ${h.marken.join(" ")}`.toLowerCase()
+    .includes(suche.trim().toLowerCase()));
   return (
     <section className="karte spalte">
-      <h2 className="etikett">HÄNDLER AUS HUBSPOT · {stand.haendler.length}</h2>
-      <span className="leise">Ich lese die Ansicht in den Deals, über alle Seiten, und öffne jeden Deal für die E-Mail-Adresse. Das dauert einige
-        Minuten und passiert jeden Morgen von selbst. In HubSpot ändere ich dabei nichts.</span>
-      <form className="spalte eng" onSubmit={(e) => {
-        e.preventDefault();
-        void tue(async () => {
-          await frage("/angebote/haendler/einstellungen", { methode: "PUT", daten: eingabe, schluessel });
-          return "Gespeichert.";
-        });
-      }}>
-        <label>Name der Ansicht in den Deals<input value={eingabe.haendler_ansicht} placeholder="zum Beispiel Buynow - Omar"
-          onChange={(e) => setEingabe({ ...eingabe, haendler_ansicht: e.target.value })} /></label>
-        <label>BCC-Adresse von HubSpot<input value={eingabe.crm_bcc} inputMode="email" placeholder="zum Beispiel 1234567@bcc.hubspot.com"
-          onChange={(e) => setEingabe({ ...eingabe, crm_bcc: e.target.value })} /></label>
-        <label>Deine Unterschrift unter den Mails<textarea rows={3} value={eingabe.unterschrift}
-          placeholder={"zum Beispiel\nOmar Sadek\n2trde · Tel. 0170 …"} onChange={(e) => setEingabe({ ...eingabe, unterschrift: e.target.value })} /></label>
-        <details className="leise">
-          <summary>Findet Obtru die Deals nicht? Adresse selbst eintragen</summary>
-          <input value={eingabe.haendler_adresse} inputMode="url" placeholder="https://app.hubspot.com/contacts/…"
-            aria-label="Adresse der Deals-Seite" onChange={(e) => setEingabe({ ...eingabe, haendler_adresse: e.target.value })} />
-        </details>
-        <div className="knopfreihe zwei">
-          <button type="submit">Speichern</button>
-          <button className="haupt klein" type="button" disabled={laeuft || (!stand.einstellungen.haendler_ansicht && !stand.einstellungen.haendler_adresse)}
-            onClick={() => void tue(async () => {
-              await frage("/angebote/haendler/lesen", { methode: "POST", schluessel });
-              return "";
-            })}>{laeuft ? "Lese gerade …" : "Händler jetzt lesen"}</button>
-        </div>
-      </form>
+      <span className="leise">{stand.haendler.length} Händler · {mitMail} mit E-Mail-Adresse
+        {stand.einstellungen.haendler_gelesen_am ? ` · gelesen ${vorKurzem(stand.einstellungen.haendler_gelesen_am)}` : ""}</span>
+      {!eingestellt && <button className="schlicht links" type="button" onClick={zuEinstellungen}>Erst eintragen, in welcher Ansicht die Händler stehen</button>}
+      <button className="haupt breit" type="button" disabled={laeuft || !eingestellt} onClick={() => {
+        setMeldung("");
+        frage("/angebote/haendler/lesen", { methode: "POST", schluessel }).then(lade, (grund: Error) => setMeldung(grund.message));
+      }}>{laeuft ? "Lese gerade …" : "Händler jetzt neu lesen"}</button>
       {stand.stand && <span className={stand.stand.zustand === "fehler" ? "fehler" : "leise"} role="status">
         {laeuft && <span className="punkt an" />} {stand.stand.schritt}</span>}
-      {meldung && <span className="leise" role="status">{meldung}</span>}
+      {meldung && <span className="fehler" role="alert">{meldung}</span>}
       {stand.haendler.length > 0 && (
         <>
-          <span className="leise">{mitMail} von {stand.haendler.length} mit E-Mail-Adresse
-            {stand.einstellungen.haendler_gelesen_am ? ` · gelesen ${vorKurzem(stand.einstellungen.haendler_gelesen_am)}` : ""}</span>
-          <button className="schlicht links" type="button" onClick={() => setOffen(!offen)}>{offen ? "ZUKLAPPEN" : "HÄNDLER ANSEHEN"}</button>
-          {offen && (
-            <div className="tabelle">
-              <table>
-                <thead><tr><th>Händler</th><th>Marken</th><th>max. km</th><th>max. Jahre</th><th>Ansprechpartner</th></tr></thead>
-                <tbody>{stand.haendler.map((h) => (
-                  <tr key={h.id}><td>{h.name}</td><td>{h.marken.join(", ") || "alle"}</td><td>{h.max_km?.toLocaleString("de-DE") ?? "–"}</td>
-                    <td>{h.max_jahre ?? "–"}</td><td>{h.emails[0] ? (h.ansprechpartner || h.emails[0]) : "E-Mail fehlt"}</td></tr>
-                ))}</tbody>
-              </table>
-            </div>
-          )}
+          <input value={suche} aria-label="Händler suchen" placeholder="Suchen: Name, Ansprechpartner oder Marke" onChange={(e) => setSuche(e.target.value)} />
+          <div className="mailliste">
+            {gefiltert.map((h) => (
+              <div className="mailzeile" key={h.id}>
+                <div className="mailzeilenkopf statisch">
+                  <span className="mailwer">
+                    <strong>{h.name}</strong>
+                    <span className="leise">{suchprofil(h)}</span>
+                    <span className="leise">{h.emails[0] ? `${h.ansprechpartner ? `${h.ansprechpartner} · ` : ""}${h.emails[0]}` : "Keine E-Mail-Adresse im Deal"}</span>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
         </>
       )}
     </section>
+  );
+}
+
+/** Einmal einstellen: welche Ansicht in HubSpot, die BCC-Adresse und die Unterschrift. */
+export function HaendlerEinstellungen({ schluessel }: { schluessel: string }) {
+  const { stand } = useHaendler(schluessel);
+  const [eingabe, setEingabe] = useState<Pick<Einstellungen, "haendler_ansicht" | "haendler_adresse" | "crm_bcc" | "unterschrift"> | null>(null);
+  const [meldung, setMeldung] = useState("");
+  useEffect(() => {
+    if (stand && !eingabe) setEingabe({ haendler_ansicht: stand.einstellungen.haendler_ansicht, haendler_adresse: stand.einstellungen.haendler_adresse,
+      crm_bcc: stand.einstellungen.crm_bcc, unterschrift: stand.einstellungen.unterschrift });
+  }, [stand, eingabe]);
+  if (!eingabe) return null;
+  return (
+    <form className="spalte eng" onSubmit={(e) => {
+      e.preventDefault();
+      setMeldung("");
+      frage("/angebote/haendler/einstellungen", { methode: "PUT", daten: eingabe, schluessel }).then(() => setMeldung("Gespeichert."),
+        (grund: Error) => setMeldung(grund.message));
+    }}>
+      <label>Ansicht in den HubSpot-Deals, in der die Händler stehen<input value={eingabe.haendler_ansicht} placeholder="zum Beispiel Buynow - Omar"
+        onChange={(e) => setEingabe({ ...eingabe, haendler_ansicht: e.target.value })} /></label>
+      <label>BCC-Adresse von HubSpot<input value={eingabe.crm_bcc} inputMode="email" placeholder="zum Beispiel 1234567@bcc.hubspot.com"
+        onChange={(e) => setEingabe({ ...eingabe, crm_bcc: e.target.value })} /></label>
+      <label>Deine Unterschrift unter den Mails<textarea rows={3} value={eingabe.unterschrift}
+        placeholder={"zum Beispiel\nOmar Sadek\n2trde · Tel. 0170 …"} onChange={(e) => setEingabe({ ...eingabe, unterschrift: e.target.value })} /></label>
+      <details className="leise">
+        <summary>Findet Obtru die Deals nicht? Adresse selbst eintragen</summary>
+        <input value={eingabe.haendler_adresse} inputMode="url" placeholder="https://app.hubspot.com/contacts/…"
+          aria-label="Adresse der Deals-Seite" onChange={(e) => setEingabe({ ...eingabe, haendler_adresse: e.target.value })} />
+      </details>
+      <button type="submit">Speichern</button>
+      {meldung && <span className="leise" role="status">{meldung}</span>}
+    </form>
   );
 }

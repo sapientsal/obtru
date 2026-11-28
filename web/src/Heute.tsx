@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { AngebotHinweis } from "./AngebotMails";
+import { AgentenZeile } from "./Agenten";
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
@@ -25,12 +25,12 @@ type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
   zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: (frage?: string) => void; wartet: number; geaendert: () => void;
   nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void; mithoeren: (quelle: "vor_ort" | "rechner") => void;
-  zuAngeboten: () => void;
+  zuAngeboten: () => void; zuAgenten: () => void;
 };
 
 /** Heute: was auf ein Ja wartet und was fällig ist. */
 export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting, mithoeren, wartet, geaendert,
-  zuAngeboten }: Eigenschaften) {
+  zuAngeboten, zuAgenten }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [aufgaben, setAufgaben] = useState<AufgabenStand | null>(null);
   const [wissen, setWissen] = useState<Wissen | null>(null);
@@ -92,10 +92,10 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         <span className="etikett">{ich.firma.name.toUpperCase()}</span>
       </div>
       <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
+      <AgentenZeile schluessel={schluessel} zuAgenten={zuAgenten} zuAngeboten={zuAngeboten} />
 
       <Arbeit gaenge={gaenge} />
       <Aufgefallen schluessel={schluessel} besprechen={sprechen} />
-      <AngebotHinweis schluessel={schluessel} oeffnen={zuAngeboten} />
       <PortalAntworten schluessel={schluessel} />
 
       {wartet > 0 && (

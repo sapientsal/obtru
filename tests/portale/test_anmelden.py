@@ -54,3 +54,11 @@ async def test_ohne_passwort_weg_eine_klare_meldung(portal):
     portal.zweistufig = portal.ohne_passwort = True
     with pytest.raises(PortalFehler, match="kein Feld für das Passwort"):
         await anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig")
+
+
+def test_die_anmeldung_bei_google_behaelt_obtru_nicht():
+    zustand = {"cookies": [{"domain": ".hubspot.com", "name": "a"}, {"domain": "accounts.google.com", "name": "b"}],
+               "origins": [{"origin": "https://app.hubspot.com"}, {"origin": "https://accounts.google.com"}]}
+    eigenes = anmelden._nur_eigenes(zustand, {"hubspot.com"})
+    assert [c["name"] for c in eigenes["cookies"]] == ["a"] and eigenes["origins"] == [{"origin": "https://app.hubspot.com"}]
+    assert anmelden._pfadkern("https://app.hubspot.com/contacts/7986410/objects/0-3/views/1/list") == "/contacts/7986410"

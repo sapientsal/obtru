@@ -73,3 +73,13 @@ der Kontoauswahl und klickt dort bewusst nichts an. Stattdessen kann man in
 der Portal-Karte eine eigene Startseite eintragen, etwa die Deal-Ansicht
 „buyown Omar“. Sie muss zur Domain des Portals gehören, gilt immer als
 wichtig und wird damit stündlich gelesen.
+
+**Nachtrag (0.33.0).** Das 2trde-Konto in HubSpot verlangt zusätzlich eine
+Anmeldung beim Identitätsanbieter von 2trde (vermutlich Google). Ist eine
+Startseite eingetragen, öffnet Obtru sie direkt nach dem HubSpot-Login; wird
+es dabei weitergeleitet, macht die Person diese Anmeldung in der Live-Ansicht
+selbst. Obtru tarnt sich dabei nicht. Gespeichert wird danach nur, was zum
+Portal gehört: Die Anmeldung bei Google behält Obtru nicht, sonst läge in
+Obtru ein Schlüssel zu Omars ganzem Google-Konto. Lässt Google den Browser
+nicht zu, bleibt als Ausweg der Export der Ansicht aus HubSpot oder ein
+API-Schlüssel von 2trde.

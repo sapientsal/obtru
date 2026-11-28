@@ -100,9 +100,12 @@ async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, pas
     if not benutzer.strip() or not passwort:
         raise ValueError("Name und PIN fehlen" if art == "name_pin" else "E-Mail-Adresse und Passwort fehlen")
     _fehlbilder.pop((konto["id"], portal.id), None)
+    ziel = ((await asyncio.to_thread(anbindungen.verbindungs_marken, konto, portal.adapter)) or {}).get("startseite", "")
     try:
-        melde_an = pin.melde_an if art == "name_pin" else anmelden.melde_an
-        ergebnis = await melde_an(adresse, benutzer.strip(), passwort, ansicht)
+        if art == "name_pin":
+            ergebnis = await pin.melde_an(adresse, benutzer.strip(), passwort, ansicht)
+        else:
+            ergebnis = await anmelden.melde_an(adresse, benutzer.strip(), passwort, ansicht, ziel)
     except PortalFehler as fehler:
         if fehler.bild:
             _fehlbilder[(konto["id"], portal.id)] = fehler.bild
@@ -113,7 +116,7 @@ async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, pas
     start = portal.start or (ergebnis["nach_dem_login"] if browser.erlaubt_in(ergebnis["nach_dem_login"], bereiche) else adresse)
     await asyncio.to_thread(anbindungen.speichere_verbindung, konto, portal.adapter, portal.name, benutzer.strip(),
                             {"anmelde_adresse": adresse, "adresse": start, "zustand": ergebnis["zustand"], "bereiche": sorted(bereiche),
-                             "art": art})
+                             "art": art, "startseite": ziel})
     await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "angemeldet", konto["id"], einzelheiten={"portal": portal.id})
 
 

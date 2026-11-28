@@ -73,6 +73,7 @@ class Portal:
         self.pin_art = None             # Test-Zugänge mit Namensliste und PIN: "feld" oder "knoepfe"          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
         self.mit_code = False
         self.mit_wahl = False           # wie HubSpot: Cookie-Hinweis, dann „Mit Passwort anmelden“ wählen
+        self.mit_sso = False            # wie das 2trde-Konto in HubSpot: zusätzlich beim Identitätsanbieter anmelden
         self.mit_link = False           # wie HubSpot bei neuem Gerät: Anmeldelink per Mail
         self.ohne_passwort = False      # kein Passwort-Weg zu finden: nur „Link per Mail“
         self.angemeldet_mit: list[tuple[str, str]] = []
@@ -134,6 +135,13 @@ class Portal:
                     return self._antwort(200, '<html><form method="post" action="/code"><input name="code" autocomplete="one-time-code"></form></html>')
                 if not angemeldet:
                     return self._antwort(302, kopf={"Location": "/login"})
+                if pfad == "/idp":
+                    return self._antwort(200, '<html><title>Identitätsanbieter</title><form method="post" action="/idp">'
+                                         '<input name="wer" autofocus><button>Weiter</button></form></html>')
+                if pfad.startswith("/konto/7/"):
+                    if portal.mit_sso and "sso=ok" not in (self.headers.get("Cookie") or ""):
+                        return self._antwort(302, kopf={"Location": "/idp"})
+                    return self._seite("Deals", "<p>Ansicht buyown Omar: Autohaus Beispiel, kauft Kombis</p>")
                 if pfad == "/app" or pfad.startswith("/app/"):
                     return self._antwort(200, WEBAPP)
                 if pfad == "/start":
@@ -158,6 +166,9 @@ class Portal:
                 if self.path == "/login" and "passwort" not in werte:          # zweistufig: jetzt das Passwort
                     return self._antwort(200, '<html><form method="post" action="/login"><input type="hidden" name="email" value="'
                                          + werte.get("email", "") + '"><input type="password" name="passwort"></form></html>')
+                if self.path == "/idp":
+                    portal.angemeldet_mit.append(("idp", werte.get("wer", "")))
+                    return self._antwort(302, kopf={"Location": "/konto/7/deals", "Set-Cookie": "sso=ok; Path=/"})
                 if self.path == "/pin":
                     portal.angemeldet_mit.append((werte.get("name", ""), werte.get("pin", "")))
                     if (werte.get("name"), werte.get("pin")) != ("Salem Rmeihi", "4711"):

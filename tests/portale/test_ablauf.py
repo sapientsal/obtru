@@ -226,3 +226,11 @@ async def test_eigene_startseite_wird_gelesen_und_ist_wichtig(personen, portal, 
         await asyncio.sleep(0.1)
     wichtige = await asyncio.to_thread(ablage.karte, chef, "crm", True)
     assert [w["adresse"].replace(portal.adresse, "") for w in wichtige] == ["/kunden"]
+
+
+async def test_startseite_bleibt_beim_neu_anmelden(personen, portal, bereit):
+    chef = personen["nord_inhaber"]
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+    ablauf.setze_startseite(chef, CRM, f"{portal.adresse}/konto/7/deals")
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+    assert ablauf.startseite(chef, CRM) == f"{portal.adresse}/konto/7/deals"

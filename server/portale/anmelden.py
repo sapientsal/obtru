@@ -119,7 +119,49 @@ async def _fehler(seite, meldung: str) -> PortalFehler:
     return PortalFehler(f"{meldung} Die Seite zeigt: „{anzeige}“" if anzeige else meldung, await browser.bildschirmfoto(seite))
 
 
-async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: live_ansicht.Live | None = None) -> dict:
+def _pfadkern(adresse: str) -> str:
+    """Die ersten zwei Teile des Pfads, bei HubSpot etwa „/contacts/7986410“: Daran erkennt Obtru das richtige Konto."""
+    return "/" + "/".join([teil for teil in urlsplit(adresse).path.split("/") if teil][:2])
+
+
+async def _am_ziel(seite, ziel: str) -> bool:
+    return (browser.bereich(seite.url) == browser.bereich(ziel) and urlsplit(seite.url).path.startswith(_pfadkern(ziel))
+            and not await seite.locator(PASSWORT).count())
+
+
+def _nur_eigenes(zustand: dict, bereiche: set[str]) -> dict:
+    """Die Anmeldung beim Identitätsanbieter (etwa Google) behält Obtru nicht: nur, was zum Portal gehört."""
+    return {"cookies": [c for c in zustand.get("cookies", []) if browser.bereich("https://" + c["domain"].lstrip(".")) in bereiche],
+            "origins": [o for o in zustand.get("origins", []) if browser.erlaubt_in(o["origin"], bereiche)]}
+
+
+async def _zum_ziel(kontext, seite, live: live_ansicht.Live | None, ziel: str) -> dict:
+    """Öffnet nach dem Login die eigene Startseite. Will das Konto dort noch eine Anmeldung, etwa bei Google, macht die
+    Person sie im Bild. Gibt das Ergebnis des Logins zurück."""
+    bereiche = set(kontext.bereiche)
+    if ziel and live is not None:
+        try:
+            await browser.gehe_zu(seite, ziel)
+            if not await _am_ziel(seite, ziel):
+                async def ist_drin() -> bool:
+                    return await _am_ziel(seite, ziel)
+
+                async def schicke_ab() -> None:
+                    knopf = await _knopf(seite)
+                    if knopf is not None:
+                        await knopf.click(timeout=5000)
+                        await browser.warte_auf_ruhe(seite)
+
+                await live_ansicht.begleite(seite, live, ist_drin, schicke_ab, meldung=(
+                    "Dieses Konto will noch eine Anmeldung, etwa bei Google. Tipp im Bild ins Feld, gib unten ein und tippe "
+                    "auf „Weiter“. Einen Code aus deiner App gibst du genauso ein."))
+        except PortalFehler:
+            pass                                         # die Anmeldung beim Portal selbst gilt trotzdem
+    return {"zustand": _nur_eigenes(await kontext.storage_state(), bereiche), "nach_dem_login": seite.url,
+            "bereiche": sorted(bereiche)}
+
+
+async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: live_ansicht.Live | None = None, ziel: str = "") -> dict:
     """Loggt sich ein. Gibt die Anmeldung des Browsers, die Seite danach und die Bereiche des Logins zurück.
 
     Mit live: Zeigt die Seite eine Mensch-Prüfung oder bleibt der Login hängen, darf die Person selbst tippen.
@@ -146,7 +188,7 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: liv
                                            "und dann auf „Weiter“.")
                 if await seite.locator(CODE).count():
                     await _code_abfragen(seite, live)
-                return {"zustand": await kontext.storage_state(), "nach_dem_login": seite.url, "bereiche": sorted(kontext.bereiche)}
+                return await _zum_ziel(kontext, seite, live, ziel)
         else:
             feld_benutzer = await _erstes(seite, BENUTZER)
             if feld_benutzer is None:
@@ -175,7 +217,7 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: liv
             raise await _fehler(seite, "Das Portal fragt nach einem Bestätigungscode. Den gibst du in der Live-Ansicht ein.")
         if await seite.locator(PASSWORT).count():
             raise await _fehler(seite, "Die Anmeldung hat nicht geklappt.")
-        return {"zustand": await kontext.storage_state(), "nach_dem_login": seite.url, "bereiche": sorted(kontext.bereiche)}
+        return await _zum_ziel(kontext, seite, live, ziel)
 
 
 async def _code_abfragen(seite, live: live_ansicht.Live) -> None:

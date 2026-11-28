@@ -139,3 +139,26 @@ def test_link_oder_text():
     ansicht.tippe("https://app.hubspot.com/x?y=1")
     ansicht.tippe("1234")
     assert ansicht.klicks.get_nowait()[0] == "adresse" and ansicht.klicks.get_nowait()[0] == "text"
+
+
+async def test_konto_mit_eigener_anmeldung_beim_identitaetsanbieter(portal):
+    portal.mit_sso = True
+    ansicht = live.Live()
+
+    async def person():
+        while not (ansicht.zustand == "braucht_dich" and ansicht.bild):
+            await asyncio.sleep(0.05)
+        assert "noch eine Anmeldung" in ansicht.meldung
+        ansicht.tippe("omar")
+        await asyncio.sleep(0.8)
+        ansicht.weiter.set()
+
+    ergebnis, _ = await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig", ansicht,
+                                                         f"{portal.adresse}/konto/7/deals"), person())
+    assert ergebnis["nach_dem_login"].endswith("/konto/7/deals") and ("idp", "omar") in portal.angemeldet_mit
+
+
+async def test_ohne_live_ansicht_bleibt_es_beim_login_des_portals(portal):
+    portal.mit_sso = True
+    ergebnis = await anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig", None, f"{portal.adresse}/konto/7/deals")
+    assert ergebnis["nach_dem_login"].endswith("/start")

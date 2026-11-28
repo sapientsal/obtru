@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Gmail } from "./Gmail";
 import { Portal } from "./Portal";
 import { Postfach, type Verbindung } from "./Postfach";
 import { frage } from "./server";
@@ -59,6 +60,9 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
                 <Postfach schluessel={schluessel} verbindung={stand!.verbindungen.outlook} eingerichtet={stand!.outlook_eingerichtet} geaendert={lade} />
               )}
               {a.persoenlich && a.eingeschaltet && a.bereich === "portale" && <Portal schluessel={schluessel} adapter={a.id} />}
+              {a.persoenlich && a.eingeschaltet && a.id === "gmail" && (
+                <Gmail schluessel={schluessel} verbindung={stand!.verbindungen.gmail} geaendert={lade} />
+              )}
             </div>
           ))}
         </section>

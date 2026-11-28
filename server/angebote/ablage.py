@@ -48,7 +48,7 @@ def loesche(konto: dict, listen_id: UUID) -> bool:
 
 
 EINSTELLUNGEN = {"listen_von": "", "zuletzt_abgerufen_am": None, "haendler_adresse": "", "haendler_ansicht": "",
-                 "haendler_gelesen_am": None, "crm_bcc": ""}
+                 "haendler_gelesen_am": None, "crm_bcc": "", "unterschrift": ""}
 
 
 def einstellungen(konto: dict) -> dict:
@@ -76,12 +76,12 @@ def ersetze_haendler(konto: dict, haendler: list[dict]) -> None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         for h in haendler:
             verbindung.execute(
-                "INSERT INTO angebot_haendler (firma_id, konto_id, schluessel, name, marken, max_km, max_jahre, emails, felder) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (konto_id, schluessel) DO UPDATE SET name = EXCLUDED.name, "
+                "INSERT INTO angebot_haendler (firma_id, konto_id, schluessel, name, marken, max_km, max_jahre, emails, ansprechpartner, felder) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (konto_id, schluessel) DO UPDATE SET name = EXCLUDED.name, "
                 "marken = EXCLUDED.marken, max_km = EXCLUDED.max_km, max_jahre = EXCLUDED.max_jahre, emails = EXCLUDED.emails, "
-                "felder = EXCLUDED.felder, gelesen_am = now()",
+                "ansprechpartner = EXCLUDED.ansprechpartner, felder = EXCLUDED.felder, gelesen_am = now()",
                 (konto["firma_id"], konto["id"], h["schluessel"][:1000], h["name"], h["marken"], h["max_km"], h["max_jahre"],
-                 h["emails"], Jsonb(h["felder"])))
+                 h["emails"], h.get("ansprechpartner", "")[:200], Jsonb(h["felder"])))
         verbindung.execute("DELETE FROM angebot_haendler WHERE konto_id = %s AND NOT (schluessel = ANY(%s))",
                            (konto["id"], [h["schluessel"][:1000] for h in haendler]))
         verbindung.execute("UPDATE angebot_einstellungen SET haendler_gelesen_am = now() WHERE konto_id = %s", (konto["id"],))
@@ -89,5 +89,5 @@ def ersetze_haendler(konto: dict, haendler: list[dict]) -> None:
 
 def haendler(konto: dict) -> list[dict]:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute("SELECT id, name, marken, max_km, max_jahre, emails, felder, gelesen_am FROM angebot_haendler "
+        return verbindung.execute("SELECT id, name, marken, max_km, max_jahre, emails, ansprechpartner, felder, gelesen_am FROM angebot_haendler "
                                   "WHERE konto_id = %s ORDER BY name", (konto["id"],)).fetchall()

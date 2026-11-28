@@ -3,14 +3,16 @@ import { useCallback, useEffect, useState } from "react";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
 
-type Haendler = { id: string; name: string; marken: string[]; max_km: number | null; max_jahre: number | null; emails: string[]; gelesen_am: string };
-type Einstellungen = { haendler_ansicht: string; haendler_adresse: string; crm_bcc: string; haendler_gelesen_am: string | null };
+type Haendler = {
+  id: string; name: string; marken: string[]; max_km: number | null; max_jahre: number | null; emails: string[]; ansprechpartner: string; gelesen_am: string;
+};
+type Einstellungen = { haendler_ansicht: string; haendler_adresse: string; crm_bcc: string; unterschrift: string; haendler_gelesen_am: string | null };
 type Stand = { haendler: Haendler[]; stand: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string } | null; einstellungen: Einstellungen };
 
 /** Wer was kauft: die Händler aus einer Ansicht im CRM, etwa „Buynow - Omar“ in den Deals von HubSpot. */
 export function HaendlerAusDemCrm({ schluessel }: { schluessel: string }) {
   const [stand, setStand] = useState<Stand | null>(null);
-  const [eingabe, setEingabe] = useState<Pick<Einstellungen, "haendler_ansicht" | "haendler_adresse" | "crm_bcc"> | null>(null);
+  const [eingabe, setEingabe] = useState<Pick<Einstellungen, "haendler_ansicht" | "haendler_adresse" | "crm_bcc" | "unterschrift"> | null>(null);
   const [meldung, setMeldung] = useState("");
   const [offen, setOffen] = useState(false);
 
@@ -18,7 +20,7 @@ export function HaendlerAusDemCrm({ schluessel }: { schluessel: string }) {
     frage<Stand>("/angebote/haendler", { schluessel }).then((neu) => {
       setStand(neu);
       setEingabe((alt) => alt ?? { haendler_ansicht: neu.einstellungen.haendler_ansicht, haendler_adresse: neu.einstellungen.haendler_adresse,
-        crm_bcc: neu.einstellungen.crm_bcc });
+        crm_bcc: neu.einstellungen.crm_bcc, unterschrift: neu.einstellungen.unterschrift });
     }, () => undefined);
   }, [schluessel]);
   useEffect(lade, [lade]);
@@ -57,6 +59,8 @@ export function HaendlerAusDemCrm({ schluessel }: { schluessel: string }) {
           onChange={(e) => setEingabe({ ...eingabe, haendler_ansicht: e.target.value })} /></label>
         <label>BCC-Adresse von HubSpot<input value={eingabe.crm_bcc} inputMode="email" placeholder="zum Beispiel 1234567@bcc.hubspot.com"
           onChange={(e) => setEingabe({ ...eingabe, crm_bcc: e.target.value })} /></label>
+        <label>Deine Unterschrift unter den Mails<textarea rows={3} value={eingabe.unterschrift}
+          placeholder={"zum Beispiel\nOmar Sadek\n2trde · Tel. 0170 …"} onChange={(e) => setEingabe({ ...eingabe, unterschrift: e.target.value })} /></label>
         <details className="leise">
           <summary>Findet Obtru die Deals nicht? Adresse selbst eintragen</summary>
           <input value={eingabe.haendler_adresse} inputMode="url" placeholder="https://app.hubspot.com/contacts/…"
@@ -82,10 +86,10 @@ export function HaendlerAusDemCrm({ schluessel }: { schluessel: string }) {
           {offen && (
             <div className="tabelle">
               <table>
-                <thead><tr><th>Händler</th><th>Marken</th><th>max. km</th><th>max. Jahre</th><th>E-Mail</th></tr></thead>
+                <thead><tr><th>Händler</th><th>Marken</th><th>max. km</th><th>max. Jahre</th><th>Ansprechpartner</th></tr></thead>
                 <tbody>{stand.haendler.map((h) => (
                   <tr key={h.id}><td>{h.name}</td><td>{h.marken.join(", ") || "alle"}</td><td>{h.max_km?.toLocaleString("de-DE") ?? "–"}</td>
-                    <td>{h.max_jahre ?? "–"}</td><td>{h.emails[0] ?? "fehlt"}</td></tr>
+                    <td>{h.max_jahre ?? "–"}</td><td>{h.emails[0] ? (h.ansprechpartner || h.emails[0]) : "E-Mail fehlt"}</td></tr>
                 ))}</tbody>
               </table>
             </div>

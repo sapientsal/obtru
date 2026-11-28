@@ -48,6 +48,35 @@ def emails_aus(text: str, eigene: set[str]) -> list[str]:
     return gefunden[:5]
 
 
+ALLGEMEIN = re.compile(r"^(info|verkauf|vertrieb|sales|office|kontakt|contact|mail|service|einkauf|ankauf|purchase|buying|"
+                       r"disposition|dispo|buchhaltung|team|handel|autohaus|gebrauchtwagen|gw|zentrale|empfang|hallo|post)\d*$")
+UMLAUTE = (("ae", "(?:ae|ä)"), ("oe", "(?:oe|ö)"), ("ue", "(?:ue|ü)"), ("ss", "(?:ss|ß)"))
+
+
+def _muster(teil: str) -> str:
+    muster = re.escape(teil)
+    for aus, zu in UMLAUTE:
+        muster = muster.replace(aus, zu)
+    return muster
+
+
+def ansprechpartner(email: str, text: str) -> str:
+    """Der Name zur Adresse, etwa „Jan Lehner“ zu jan.lehner@…: wie er auf der Seite des Deals steht, sonst aus der Adresse.
+    Leer bei allgemeinen Adressen wie verkauf@… und wenn die Adresse keinen Namen erkennen lässt."""
+    teile = [t for t in re.split(r"[._-]", email.split("@")[0].lower()) if t]
+    if len(teile) < 2 or any(not t.isalpha() for t in teile[:2]) or ALLGEMEIN.match(teile[0]):
+        return ""
+    vor, nach = teile[0], teile[-1]
+    vorname = _muster(vor) + (r"[\wäöüß-]*" if len(vor) == 1 else "")        # „f.amengen“: der Vorname beginnt mit F
+    treffer = re.search(rf"\b({vorname})\s+({_muster(nach)})\b", text or "", re.IGNORECASE)
+    if treffer and treffer.group(1)[:1].isupper():
+        name = f"{treffer.group(1)} {treffer.group(2)}"
+        return name.title() if name.isupper() else name
+    if len(vor) == 1 or len(nach) < 2:
+        return ""
+    return f"{vor.capitalize()} {nach.capitalize()}"
+
+
 def deute(koepfe: list[str], zeile: dict, eigene: set[str]) -> dict | None:
     """Aus einer Zeile der Ansicht einen Händler. None, wenn die Zeile keinen Namen hat."""
     zellen = zeile["zellen"]
@@ -63,7 +92,8 @@ def deute(koepfe: list[str], zeile: dict, eigene: set[str]) -> dict | None:
     km, jahre = _zahl(wert("max_km")), _zahl(wert("max_jahre"))
     return {"schluessel": zeile["link"] or name, "name": name[:300], "marken": marken,
             "max_km": int(km) if km else None, "max_jahre": int(jahre) if jahre else None,
-            "emails": emails_aus(zeile.get("details", ""), eigene),
+            "emails": (emails := emails_aus(zeile.get("details", ""), eigene)),
+            "ansprechpartner": ansprechpartner(emails[0], zeile.get("details", "")) if emails else "",
             "felder": {kopf: zellen[nr] for nr, kopf in enumerate(koepfe) if kopf and nr < len(zellen)}}
 
 

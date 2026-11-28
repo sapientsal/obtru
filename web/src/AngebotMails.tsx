@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { frage } from "./server";
 
 export type AngebotMail = {
-  id: string; haendler_name: string; an: string; betreff: string; text: string; stueck: number; status: string; fehler: string; anhaenge: string[];
+  id: string; haendler_name: string; ansprechpartner: string; an: string; betreff: string; text: string; stueck: number; status: string; fehler: string; anhaenge: string[];
 };
 export type MailZahl = { entwuerfe: number; wird_gesendet: number; fehler: number; gesendet: number };
 type Stand = { mails: AngebotMail[]; zahl: MailZahl; schreibt: { zustand: string; schritt: string } | null };
@@ -43,69 +43,95 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
 
   if (!stand) return null;
   const bereit = stand.mails.filter((m) => m.status === "entwurf" || m.status === "fehler");
+  const stueck = bereit.reduce((summe, m) => summe + m.stueck, 0);
+  const schreiben = (neu: boolean) => void tue(async () => {
+    await frage(`/angebote/mails/schreiben${neu ? "?neu=true" : ""}`, { methode: "POST", schluessel });
+    return "";
+  });
+
   return (
-    <section className="karte spalte">
-      <h2 className="etikett">MAILS AN HÄNDLER · {bereit.length} WARTEN AUF DEIN JA</h2>
-      <span className="leise">Für jede neue Liste schreibe ich jedem passenden Händler eine Mail, mit den Listen im Anhang. Raus geht
-        erst etwas, wenn du freigibst: aus deinem Gmail, mit Kopie an HubSpot.</span>
-      {stand.schreibt && <span className={stand.schreibt.zustand === "fehler" ? "fehler" : "leise"}>
-        {stand.schreibt.zustand === "laeuft" && <span className="punkt an" />} {stand.schreibt.schritt}</span>}
+    <section className="karte spalte angebotmails">
+      <div className="mailskopf">
+        <div>
+          <h2>Mails an Händler</h2>
+          <span className="leise">{bereit.length === 0 ? "Gerade wartet keine Mail auf dein Ja." :
+            `${bereit.length} bereit · zusammen ${stueck.toLocaleString("de-DE")} Fahrzeuge`}{stand.zahl.gesendet > 0 ? ` · ${stand.zahl.gesendet} gesendet` : ""}</span>
+        </div>
+      </div>
+      {stand.schreibt?.zustand === "laeuft" && <span className="leise"><span className="punkt an" /> {stand.schreibt.schritt}</span>}
+      {stand.schreibt?.zustand === "fehler" && <span className="fehler">{stand.schreibt.schritt}</span>}
       {stand.zahl.wird_gesendet > 0 && <span className="leise"><span className="punkt an" /> Sende gerade, noch {stand.zahl.wird_gesendet} …</span>}
-      {stand.zahl.gesendet > 0 && <span className="leise">Bisher gesendet: {stand.zahl.gesendet}</span>}
-      {bereit.map((m) => (
-        <article className="spalte eng" key={m.id}>
-          <button className="zeilenkopf schlicht links" type="button" onClick={() => { setOffen(offen === m.id ? null : m.id); setBearbeitet(null); }}>
-            <span><strong>{m.haendler_name}</strong> <span className="leise">· {m.stueck} Stück · {m.an}</span></span>
-          </button>
-          {m.status === "fehler" && <span className="fehler">Nicht gesendet: {m.fehler}</span>}
-          {offen === m.id && (bearbeitet ? (
-            <form className="spalte eng" onSubmit={(e) => {
-              e.preventDefault();
-              void tue(async () => {
-                await frage(`/angebote/mails/${m.id}`, { methode: "PUT", daten: bearbeitet, schluessel });
-                setBearbeitet(null);
-                return "Gespeichert.";
-              });
-            }}>
-              <input value={bearbeitet.betreff} aria-label="Betreff" onChange={(e) => setBearbeitet({ ...bearbeitet, betreff: e.target.value })} />
-              <textarea rows={12} value={bearbeitet.text} aria-label="Text" onChange={(e) => setBearbeitet({ ...bearbeitet, text: e.target.value })} />
-              <div className="knopfreihe zwei">
-                <button type="button" onClick={() => setBearbeitet(null)}>Abbrechen</button>
-                <button className="haupt klein" type="submit">Speichern</button>
-              </div>
-            </form>
-          ) : (
-            <>
-              <strong>{m.betreff}</strong>
-              <span className="vorschau" style={{ whiteSpace: "pre-wrap" }}>{m.text}</span>
-              <span className="leise">Anhang: {m.anhaenge.join(", ") || "keiner"}</span>
-              <span className="knopfzeile">
-                <button className="schlicht links" type="button" onClick={() => setBearbeitet({ betreff: m.betreff, text: m.text })}>ÄNDERN</button>
-                <button className="schlicht links leise" type="button" onClick={() => void tue(async () => {
-                  await frage(`/angebote/mails/${m.id}/verwerfen`, { methode: "POST", schluessel });
-                  return `Die Mail an ${m.haendler_name} geht nicht raus.`;
-                })}>VERWERFEN</button>
-              </span>
-            </>
-          ))}
-        </article>
-      ))}
       {bereit.length > 0 && (
-        <button className={sicher ? "gefahr breit" : "haupt breit"} type="button" disabled={arbeitet} onClick={() => {
-          if (!sicher) return setSicher(true);
-          setSicher(false);
-          void tue(async () => {
-            const antwort = await frage<{ freigegeben: number }>("/angebote/mails/freigeben", { methode: "POST", daten: { mails: bereit.map((m) => m.id) }, schluessel });
-            return `${antwort.freigegeben} freigegeben. Ich sende sie jetzt nacheinander.`;
-          });
-        }}>{freigabeText(bereit.length, sicher)}</button>
+        <div className="spalte eng">
+          <button className={sicher ? "gefahr breit" : "haupt breit"} type="button" disabled={arbeitet} onClick={() => {
+            if (!sicher) return setSicher(true);
+            setSicher(false);
+            void tue(async () => {
+              const antwort = await frage<{ freigegeben: number }>("/angebote/mails/freigeben",
+                { methode: "POST", daten: { mails: bereit.map((m) => m.id) }, schluessel });
+              return `${antwort.freigegeben} freigegeben. Ich sende sie jetzt nacheinander aus deinem Gmail, mit Kopie an HubSpot.`;
+            });
+          }}>{freigabeText(bereit.length, sicher)}</button>
+          {sicher && <button className="schlicht" type="button" onClick={() => setSicher(false)}>Doch nicht</button>}
+        </div>
       )}
-      {sicher && <button className="schlicht" type="button" onClick={() => setSicher(false)}>DOCH NICHT</button>}
-      <button className="schlicht links" type="button" disabled={arbeitet} onClick={() => void tue(async () => {
-        await frage("/angebote/mails/schreiben", { methode: "POST", schluessel });
-        return "";
-      })}>ENTWÜRFE FÜR NEUE LISTEN SCHREIBEN</button>
       {meldung && <span className="leise" role="status">{meldung}</span>}
+      <div className="mailliste">
+        {bereit.map((m) => {
+          const auf = offen === m.id;
+          return (
+            <div className={`mailzeile${auf ? " auf" : ""}${m.status === "fehler" ? " fehlerhaft" : ""}`} key={m.id}>
+              <button className="mailzeilenkopf" type="button" aria-expanded={auf}
+                onClick={() => { setOffen(auf ? null : m.id); setBearbeitet(null); }}>
+                <span className="mailwer">
+                  <strong>{m.haendler_name}</strong>
+                  <span className="leise">{m.ansprechpartner ? `${m.ansprechpartner} · ` : ""}{m.an}</span>
+                </span>
+                <span className="stueck">{m.stueck} Stück</span>
+              </button>
+              {m.status === "fehler" && <span className="fehler">Nicht gesendet: {m.fehler}</span>}
+              {auf && (bearbeitet ? (
+                <form className="spalte eng" onSubmit={(e) => {
+                  e.preventDefault();
+                  void tue(async () => {
+                    await frage(`/angebote/mails/${m.id}`, { methode: "PUT", daten: bearbeitet, schluessel });
+                    setBearbeitet(null);
+                    return "Gespeichert. Diesen Entwurf schreibe ich nicht mehr von selbst neu.";
+                  });
+                }}>
+                  <label>Betreff<input value={bearbeitet.betreff} onChange={(e) => setBearbeitet({ ...bearbeitet, betreff: e.target.value })} /></label>
+                  <label>Text<textarea rows={14} value={bearbeitet.text} onChange={(e) => setBearbeitet({ ...bearbeitet, text: e.target.value })} /></label>
+                  <div className="knopfreihe zwei">
+                    <button type="button" onClick={() => setBearbeitet(null)}>Abbrechen</button>
+                    <button className="haupt klein" type="submit">Speichern</button>
+                  </div>
+                </form>
+              ) : (
+                <div className="mailansicht">
+                  <dl>
+                    <dt>An</dt><dd>{m.ansprechpartner ? `${m.ansprechpartner} <${m.an}>` : m.an}</dd>
+                    <dt>Betreff</dt><dd><strong>{m.betreff}</strong></dd>
+                  </dl>
+                  <div className="mailkoerper">{m.text}</div>
+                  <div className="anhaenge">{m.anhaenge.map((name) => <span className="anhang" key={name}>{name}</span>)}</div>
+                  <div className="knopfreihe zwei">
+                    <button type="button" onClick={() => void tue(async () => {
+                      await frage(`/angebote/mails/${m.id}/verwerfen`, { methode: "POST", schluessel });
+                      setOffen(null);
+                      return `Die Mail an ${m.haendler_name} geht nicht raus.`;
+                    })}>Verwerfen</button>
+                    <button type="button" onClick={() => setBearbeitet({ betreff: m.betreff, text: m.text })}>Ändern</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      <div className="knopfzeile">
+        <button className="schlicht links" type="button" disabled={arbeitet} onClick={() => schreiben(false)}>Für neue Listen schreiben</button>
+        {bereit.length > 0 && <button className="schlicht links" type="button" disabled={arbeitet} onClick={() => schreiben(true)}>Alle neu schreiben</button>}
+      </div>
     </section>
   );
 }

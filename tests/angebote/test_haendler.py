@@ -58,3 +58,13 @@ async def test_liest_die_haendler_aus_der_ansicht(personen, portal, monkeypatch)
     finally:
         HAENDLER[:] = gekuerzt
     assert len(await asyncio.to_thread(ablage.haendler, chef)) == 4
+
+
+def test_ansprechpartner_aus_adresse_und_deal():
+    assert haendler.ansprechpartner("jan.lehner@allcars-eu.de", "Kontakte (1) Jan Lehner") == "Jan Lehner"
+    assert haendler.ansprechpartner("michael.koehler@auto-koehler.de", "Michael Köhler · Einkauf") == "Michael Köhler"
+    assert haendler.ansprechpartner("f.amengen@stiglmayr.de", "Florian Amengen") == "Florian Amengen"
+    assert haendler.ansprechpartner("amir.mowahed@jochem.de", "AMIR MOWAHED") == "Amir Mowahed"
+    assert haendler.ansprechpartner("norayr.panosyan@rk-autowelt.de", "") == "Norayr Panosyan"
+    for ohne in ("verkauf@wk-kamen.de", "f.amengen@stiglmayr.de", "info2@x.de", "kontakt@x.de", "mueller@x.de"):
+        assert haendler.ansprechpartner(ohne, "nichts") == ""

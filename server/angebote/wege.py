@@ -75,6 +75,7 @@ class Haendlerquelle(BaseModel):
     haendler_ansicht: str = ""
     haendler_adresse: str = ""
     crm_bcc: str = ""
+    unterschrift: str | None = None
 
 
 @router.put("/haendler/einstellungen")
@@ -86,7 +87,10 @@ def haendler_einstellen(eingabe: Haendlerquelle, konto: dict = Depends(aktuelles
         raise HTTPException(422, "Die Adresse der Seite beginnt mit https://")
     if bcc and not EMAIL.match(bcc):
         raise HTTPException(422, "Die BCC-Adresse sieht nicht wie eine E-Mail-Adresse aus, etwa 1234567@bcc.hubspot.com")
-    ablage.setze_einstellungen(konto, haendler_ansicht=ansicht, haendler_adresse=adresse, crm_bcc=bcc)
+    if eingabe.unterschrift is not None and len(eingabe.unterschrift) > 500:
+        raise HTTPException(422, "Die Unterschrift ist zu lang")
+    unterschrift = eingabe.unterschrift.strip() if eingabe.unterschrift is not None else None
+    ablage.setze_einstellungen(konto, haendler_ansicht=ansicht, haendler_adresse=adresse, crm_bcc=bcc, unterschrift=unterschrift)
     protokolliere(konto["firma_id"], "angebote", "haendler_einstellungen", konto["id"],
                   einzelheiten={"ansicht": ansicht, "eigene_adresse": bool(adresse), "bcc": bool(bcc)})
     return ablage.einstellungen(konto)

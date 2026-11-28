@@ -42,3 +42,15 @@ nachvollziehbar.
 
 - Antworten mit „Abmelden“ erkennt Obtru noch nicht von selbst. Bis dahin
   trägt Omar den Händler in HubSpot aus der Ansicht aus.
+
+## Nachtrag (0.38.0): persönlicher, ohne Abmelde-Satz
+
+- Kein Abmelde-Satz mehr unter den Mails (Salem: gehört nicht hinein).
+- Anrede mit Namen: Beim Händler-Lesen erkennt Obtru den Ansprechpartner aus
+  der E-Mail-Adresse (jan.lehner@… → Jan Lehner) und prüft ihn am Namen auf
+  der Seite des Deals, damit Umlaute stimmen (michael.koehler@… → Michael
+  Köhler). Bei allgemeinen Adressen (verkauf@, info@ …) bleibt es bei „Guten
+  Tag,“. Herr oder Frau rät Obtru nicht: „Hallo Jan Lehner,“.
+- Eigene Unterschrift je Person (statt des Kontonamens).
+- „Alle neu schreiben“ schreibt jeden Entwurf neu, außer den von Hand
+  geänderten (`bearbeitet`).

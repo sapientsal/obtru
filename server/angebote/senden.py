@@ -21,7 +21,8 @@ from server.angebote import ablage
 from server.kern.tuer import firmen_verbindung, protokolliere
 
 PAUSE_SEKUNDEN = 2.0                 # in ruhigem Tempo, damit Gmail es nicht für Massenpost hält
-SPALTEN = ("id, haendler_name, an, betreff, text, listen, stueck, status, fehler, erstellt_am, freigegeben_am, gesendet_am")
+SPALTEN = ("id, haendler_name, ansprechpartner, an, betreff, text, listen, stueck, status, fehler, bearbeitet, erstellt_am, "
+           "freigegeben_am, gesendet_am")
 _sendet: set = set()
 
 
@@ -53,7 +54,7 @@ def aendere(konto: dict, mail_id: UUID, betreff: str, text: str) -> bool:
     if not betreff.strip() or not text.strip():
         raise ValueError("Betreff und Text dürfen nicht leer sein")
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute("UPDATE angebot_mails SET betreff = %s, text = %s WHERE id = %s AND konto_id = %s "
+        return verbindung.execute("UPDATE angebot_mails SET betreff = %s, text = %s, bearbeitet = true WHERE id = %s AND konto_id = %s "
                                   "AND status IN ('entwurf', 'fehler') RETURNING id",
                                   (betreff.strip()[:300], text.strip()[:20000], mail_id, konto["id"])).fetchone() is not None
 

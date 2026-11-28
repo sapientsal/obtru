@@ -31,9 +31,10 @@ def zahl(konto: dict = Depends(aktuelles_konto)) -> dict:
 
 
 @router.post("/schreiben", status_code=202)
-async def schreiben(konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Entwürfe für alle Händler mit neuen passenden Listen schreiben lassen."""
-    _im_hintergrund(entwerfen.erstelle(konto))
+async def schreiben(neu: bool = False, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Entwürfe für alle Händler mit neuen passenden Listen schreiben lassen. neu: auch die übrigen Entwürfe neu schreiben,
+    außer den von Hand geänderten."""
+    _im_hintergrund(entwerfen.erstelle(konto, neu))
     return {"status": "laeuft"}
 
 

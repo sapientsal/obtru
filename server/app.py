@@ -24,7 +24,7 @@ from server.werkzeuge import tuer as werkzeuge
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.39.0"
+VERSION = "0.39.1"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 

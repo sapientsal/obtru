@@ -14,12 +14,18 @@ export function freigabeText(anzahl: number, sicher: boolean): string {
   return sicher ? `Wirklich ${mails} an Händler senden?` : `Alle ${anzahl} freigeben und senden`;
 }
 
+/** Der Knopf an einer einzelnen Mail: erst „Nur diese senden“, beim zweiten Tipp die Rückfrage. */
+export function einzelSendenText(haendler: string, sicher: boolean): string {
+  return sicher ? `Wirklich an ${haendler} senden?` : "Nur diese Mail senden";
+}
+
 /** Die Mails an Händler: als Stapel prüfen, einzeln ändern oder verwerfen, dann mit einem Ja senden. */
 export function AngebotMails({ schluessel }: { schluessel: string }) {
   const [stand, setStand] = useState<Stand | null>(null);
   const [offen, setOffen] = useState<string | null>(null);
   const [bearbeitet, setBearbeitet] = useState<{ betreff: string; text: string } | null>(null);
   const [sicher, setSicher] = useState(false);
+  const [einzelnSicher, setEinzelnSicher] = useState<string | null>(null);
   const [meldung, setMeldung] = useState("");
 
   const lade = useCallback(() => { frage<Stand>("/angebote/mails", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
@@ -82,7 +88,7 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
           return (
             <div className={`mailzeile${auf ? " auf" : ""}${m.status === "fehler" ? " fehlerhaft" : ""}`} key={m.id}>
               <button className="mailzeilenkopf" type="button" aria-expanded={auf}
-                onClick={() => { setOffen(auf ? null : m.id); setBearbeitet(null); }}>
+                onClick={() => { setOffen(auf ? null : m.id); setBearbeitet(null); setEinzelnSicher(null); }}>
                 <span className="mailwer">
                   <strong>{m.haendler_name}</strong>
                   <span className="leise">{m.ansprechpartner ? `${m.ansprechpartner} · ` : ""}{m.an}</span>
@@ -122,6 +128,16 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
                     })}>Verwerfen</button>
                     <button type="button" onClick={() => setBearbeitet({ betreff: m.betreff, text: m.text })}>Ändern</button>
                   </div>
+                  <button className={einzelnSicher === m.id ? "gefahr breit" : "haupt breit"} type="button" disabled={arbeitet} onClick={() => {
+                    if (einzelnSicher !== m.id) return setEinzelnSicher(m.id);
+                    setEinzelnSicher(null);
+                    void tue(async () => {
+                      await frage("/angebote/mails/freigeben", { methode: "POST", daten: { mails: [m.id] }, schluessel });
+                      setOffen(null);
+                      return `Die Mail an ${m.haendler_name} geht jetzt raus.`;
+                    });
+                  }}>{einzelSendenText(m.haendler_name, einzelnSicher === m.id)}</button>
+                  {einzelnSicher === m.id && <button className="schlicht" type="button" onClick={() => setEinzelnSicher(null)}>Doch nicht</button>}
                 </div>
               ))}
             </div>

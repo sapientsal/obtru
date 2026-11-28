@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { AngebotHinweis } from "./AngebotMails";
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
@@ -24,10 +25,12 @@ type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void;
   zuAufgaben: () => void; zumGedaechtnis: () => void; sprechen: (frage?: string) => void; wartet: number; geaendert: () => void;
   nacherzaehlen: (bekannt: string[]) => void; zumMeeting: (id: string) => void; mithoeren: (quelle: "vor_ort" | "rechner") => void;
+  zuAngeboten: () => void;
 };
 
 /** Heute: was auf ein Ja wartet und was fällig ist. */
-export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting, mithoeren, wartet, geaendert }: Eigenschaften) {
+export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, sprechen, nacherzaehlen, zumMeeting, mithoeren, wartet, geaendert,
+  zuAngeboten }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [aufgaben, setAufgaben] = useState<AufgabenStand | null>(null);
   const [wissen, setWissen] = useState<Wissen | null>(null);
@@ -92,6 +95,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
 
       <Arbeit gaenge={gaenge} />
       <Aufgefallen schluessel={schluessel} besprechen={sprechen} />
+      <AngebotHinweis schluessel={schluessel} oeffnen={zuAngeboten} />
       <PortalAntworten schluessel={schluessel} />
 
       {wartet > 0 && (

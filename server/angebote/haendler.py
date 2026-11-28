@@ -10,7 +10,7 @@ import asyncio
 import re
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, zuordnen
+from server.angebote import ablage, entwerfen, zuordnen
 from server.angebote.lesen import _zahl
 from server.kern.tuer import protokolliere
 from server.portale import tuer as portale
@@ -104,6 +104,7 @@ async def lies(konto: dict) -> dict:
                   + (f" {listen} Listen der letzten Woche neu zugeordnet." if listen else ""))
     await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "haendler_gelesen", konto["id"],
                             einzelheiten={"haendler": len(haendler), "mit_mail": mit_mail})
+    await entwerfen.erstelle_still(konto)
     return {"status": "gelesen", "haendler": len(haendler)}
 
 

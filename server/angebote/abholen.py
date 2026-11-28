@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, lesen, zuordnen
+from server.angebote import ablage, entwerfen, lesen, zuordnen
 from server.kern.tuer import protokolliere
 
 ENDUNGEN = (".xlsx", ".xls", ".csv")
@@ -74,6 +74,8 @@ async def hole_ab(konto: dict) -> dict:
                 if await asyncio.to_thread(nimm_auf, konto, anhang["name"], daten, "gmail", kennung, mail["betreff"], mail["zeit"]):
                     neu += 1
         await asyncio.to_thread(ablage.setze_einstellungen, konto, None, True)
+        if neu:
+            await entwerfen.erstelle_still(konto)          # neue Listen: gleich die Entwürfe an die passenden Händler
         await asyncio.to_thread(anbindungen.melde_verbindung, konto, "gmail", "", True)
         return {"status": "abgerufen", "neu": neu, "mails": len(mails)}
     finally:

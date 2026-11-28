@@ -9,10 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, abholen, haendler, zuordnen
+from server.angebote import ablage, abholen, entwerfen, haendler, wege_mails, zuordnen
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/angebote")
+router.include_router(wege_mails.router)          # vor „/{listen_id}“, sonst hielte FastAPI „mails“ für eine Listen-Nummer
 _laufend: set = set()
 EMAIL = re.compile(r"^[\w.+-]+@[\w-]+(\.[\w-]+)+$")
 
@@ -34,6 +35,7 @@ async def hochladen(name: str, request: Request, konto: dict = Depends(aktuelles
         raise HTTPException(422, str(fehler)) from None
     if nummer is None:
         raise HTTPException(409, "Diese Datei ist schon hochgeladen")
+    wege_mails._im_hintergrund(entwerfen.erstelle_still(konto))     # passende Händler bekommen gleich ihren Entwurf
     return {"id": nummer}
 
 

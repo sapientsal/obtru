@@ -252,3 +252,4 @@ Entscheidung 025.
   darf, wo es im Code liegt. Die Entscheidungsnotizen sagen nur, warum etwas
   so wurde, und veralten. Das Prüfprogramm könnte je Server-Modul eine Seite
   verlangen. Salem: später, nicht jetzt.
+- Händler-Angebote: Antworten mit „Abmelden“ selbst erkennen und den Händler künftig auslassen (28.11.2026).

@@ -1,0 +1,85 @@
+import asyncio
+
+import pytest
+
+from server.anbieter import tuer as anbieter
+from server.anbindungen import tuer as anbindungen
+from server.angebote import abholen, ablage, entwerfen, senden, zuordnen
+from server.kern import protokoll
+from tests.angebote.listen import posten
+
+
+@pytest.fixture
+def entwurf(personen, monkeypatch):
+    chef = personen["nord_inhaber"]
+    monkeypatch.setattr(senden, "PAUSE_SEKUNDEN", 0)
+    ablage.ersetze_haendler(chef, [{"schluessel": "h/1", "name": "Opel Zentrum", "marken": ["Opel"], "max_km": None, "max_jahre": None,
+                                    "emails": ["o@zentrum.test"], "felder": {}}])
+    ablage.setze_einstellungen(chef, crm_bcc="7986410@bcc.hubspot.com")
+    nummer = abholen.nimm_auf(chef, "KW46 Corsa.xlsx", posten(), "hochgeladen")
+    asyncio.run(entwerfen.erstelle(chef))
+    return chef, nummer
+
+
+@pytest.fixture
+def gmail(monkeypatch):
+    gesendet = []
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "app-passwort"))
+
+    def sende(adresse, passwort, nachricht, bcc=None):
+        gesendet.append((nachricht, bcc))
+        return f"<{len(gesendet)}@2trde.test>"
+
+    monkeypatch.setattr(anbieter.gmail, "sende", sende)
+    return gesendet
+
+
+def test_aendern_und_verwerfen(entwurf):
+    chef, nummer = entwurf
+    mail = senden.liste(chef)[0]
+    with pytest.raises(ValueError):
+        senden.aendere(chef, mail["id"], " ", "x")
+    assert senden.aendere(chef, mail["id"], "Neuer Betreff", "Neuer Text")
+    assert senden.liste(chef)[0]["betreff"] == "Neuer Betreff"
+    assert senden.verwirf(chef, mail["id"]) and senden.liste(chef) == [] and not senden.verwirf(chef, mail["id"])
+    assert zuordnen.passende(chef, nummer)[0]["status"] == "verworfen"
+    assert asyncio.run(entwerfen.erstelle(chef))["status"] == "nichts_neu"              # Verworfenes kommt nicht wieder
+
+
+def test_ohne_ja_ohne_gmail_und_mit_test_zugang_geht_nichts(entwurf, monkeypatch):
+    chef, _ = entwurf
+    mail = senden.liste(chef)[0]
+    with pytest.raises(senden.NichtErlaubt, match="Gmail"):
+        senden.freigeben(chef, [mail["id"]])
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "pw"))
+    with pytest.raises(senden.NichtErlaubt, match="Test-Zugang"):
+        senden.freigeben({**chef, "demo_konto": True}, [mail["id"]])
+    assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 0, "fehler": 0}   # nichts freigegeben
+
+
+def test_freigeben_und_senden_mit_anhang_und_bcc(entwurf, gmail):
+    chef, nummer = entwurf
+    mail = senden.liste(chef)[0]
+    assert senden.freigeben(chef, [mail["id"]]) == 1 and senden.freigeben(chef, [mail["id"]]) == 0
+    assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 1, "fehler": 0}
+    nachricht, bcc = gmail[0]
+    assert nachricht["To"] == "o@zentrum.test" and "omar@2trde.test" in nachricht["From"] and bcc == ["7986410@bcc.hubspot.com"]
+    assert [t.get_filename() for t in nachricht.walk() if t.get_filename()] == ["KW46 Corsa.xlsx"]
+    assert senden.zahl(chef)["gesendet"] == 1 and senden.liste(chef) == []
+    assert zuordnen.passende(chef, nummer)[0]["status"] == "gesendet"
+    assert asyncio.run(senden.sende_freigegebene(chef))["gesendet"] == 0                      # nie zweimal
+    eintraege = [e for e in protokoll.lies(chef) if e["aktion"] == "mail_gesendet"]
+    assert len(eintraege) == 1 and "Opel" not in str(eintraege[0]["einzelheiten"])          # der Text steht nicht im Protokoll
+
+
+def test_fehler_beim_senden_bleibt_sichtbar(entwurf, gmail, monkeypatch):
+    chef, _ = entwurf
+
+    def kaputt(*args, **kwargs):
+        raise anbieter.AnbieterFehler("Gmail: Senden hat nicht geklappt")
+
+    monkeypatch.setattr(anbieter.gmail, "sende", kaputt)
+    senden.freigeben(chef, [senden.liste(chef)[0]["id"]])
+    assert asyncio.run(senden.sende_freigegebene(chef))["fehler"] == 1
+    mail = senden.liste(chef)[0]
+    assert (mail["status"], mail["fehler"]) == ("fehler", "Gmail: Senden hat nicht geklappt")

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AngebotMails } from "./AngebotMails";
 import { HaendlerAusDemCrm } from "./Haendler";
 import { frage, holeAnsicht, sendeRoh } from "./server";
 import { vorKurzem } from "./texte";
@@ -117,6 +118,7 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
         }} />
         {meldung && <span className={fehler ? "fehler" : "leise"} role="status">{meldung}</span>}
       </section>
+      <AngebotMails schluessel={schluessel} />
       <HaendlerAusDemCrm schluessel={schluessel} />
       <section className="spalte">
         <h2 className="etikett">LISTEN · {stand?.listen.length ?? 0}</h2>

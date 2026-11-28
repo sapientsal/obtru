@@ -39,3 +39,11 @@ Spalten auf Deutsch und Englisch erkannt, einzelne Fahrzeuge oder Posten mit
 Stückzahl) und fasst sie zusammen. Die Originaldatei bleibt gespeichert, weil
 sie später als Anhang an die Händler geht. Die echten Listen kommen nicht ins
 Repository; die Tests nutzen gleich aufgebaute Listen mit erfundenen Werten.
+
+**Nachtrag (28.11.2026): HubSpot als Portal (Schritt 4a).** Anmeldung mit
+E-Mail und Passwort über das begleitete Einloggen, die Login-Seite ist schon
+eingetragen. Fragt ein Portal nach einem Bestätigungscode, gibt die Person ihn
+in der Live-Ansicht ein (bisher brach Obtru dort ab). Die Liste der Knöpfe,
+die Obtru beim Lesen nie anklickt, hat englische Wörter dazubekommen (Create,
+Send, Merge, Assign, Archive, Edit, Export, Import …), weil HubSpot oft
+englisch ist. Später soll ein API-Schlüssel von 2trde den Browser ersetzen.

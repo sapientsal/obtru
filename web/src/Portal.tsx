@@ -5,7 +5,7 @@ import { frage, holeAnsicht } from "./server";
 import { vorKurzem } from "./texte";
 
 export type PortalStand = {
-  id: string; name: string; beispiel: string; freigeschaltet: boolean; verbunden: boolean;
+  id: string; name: string; beispiel: string; vorschlag?: string; freigeschaltet: boolean; verbunden: boolean;
   email?: string; status?: string; fehler?: string; zuletzt_abgerufen_am?: string | null; seiten?: number;
   erkundung?: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string; seiten: number; gefunden?: string[] } | null;
 };
@@ -32,7 +32,11 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   const [art, setArt] = useState<"passwort" | "name_pin">(id === "crm" ? "name_pin" : "passwort");
 
   const lade = useCallback(() => {
-    frage<PortaleStand>("/portale", { schluessel }).then((stand) => setPortal(stand.portale.find((p) => p.id === id) ?? null), () => undefined);
+    frage<PortaleStand>("/portale", { schluessel }).then((stand) => {
+      const gefunden = stand.portale.find((p) => p.id === id) ?? null;
+      setPortal(gefunden);
+      if (gefunden?.vorschlag) setAdresse((alt) => alt || gefunden.vorschlag!);
+    }, () => undefined);
   }, [schluessel, id]);
   useEffect(lade, [lade]);
   const lernt = portal?.erkundung?.zustand === "laeuft";

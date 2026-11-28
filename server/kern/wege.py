@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.kern import admin_wege, demo, konten, protokoll, sitzungen, verbrauch
+from server.kern import admin_wege, demo, einladungen, konten, protokoll, sitzungen, verbrauch
 from server.kern.bremse import anmelde_bremse
 from server.kern.einstellungen import demo_anmeldung
 from server.kern.passwort import hash_passwort, pruefe_passwort
@@ -48,6 +48,24 @@ def anmelden(eingabe: Anmeldung) -> dict:
         raise HTTPException(401, "E-Mail oder Passwort stimmt nicht")
     anmelde_bremse.erfolg(wer)
     return _melde_an(konto, "passwort")
+
+
+class Einloesen(BaseModel):
+    schluessel: str
+    passwort: str
+
+
+@router.post("/einladung")
+def einladung_einloesen(eingabe: Einloesen) -> dict:
+    """Mit dem Einladungslink das eigene Passwort festlegen. Danach ist man angemeldet."""
+    try:
+        konto = einladungen.loese_ein(eingabe.schluessel, eingabe.passwort)
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    except LookupError as fehler:
+        raise HTTPException(410, str(fehler)) from None
+    protokoll.protokolliere(konto["firma_id"], "kern", "einladung_eingeloest", konto["id"])
+    return _melde_an(konto, "einladung")
 
 
 @router.post("/abmelden")

@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.kern import admin, kostenbericht
+from server.kern import admin, einladungen, kostenbericht
 from server.kern.einstellungen import demo_anmeldung
 from server.kern.zugang import schluessel_aus_kopf
 
@@ -59,3 +59,19 @@ def status_setzen(firma_id: UUID, eingabe: StatusEingabe, _: str = Depends(admin
     if not gefunden:
         raise HTTPException(404, "Diese Firma gibt es nicht")
     return {"status": eingabe.status}
+
+
+class Einladung(BaseModel):
+    firma: str
+    name: str
+    email: str
+
+
+@router.post("/admin/einladungen", status_code=201)
+def einladen(eingabe: Einladung, _: str = Depends(admin_zugang)) -> dict:
+    """Legt eine Testfirma mit echtem Konto an. Den Link schickt der Admin der Person; sie legt damit ihr Passwort fest."""
+    try:
+        ergebnis = einladungen.lade_ein(eingabe.firma, eingabe.name, eingabe.email)
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    return {"schluessel": ergebnis["schluessel"], "gueltig_tage": einladungen.GUELTIG_TAGE}

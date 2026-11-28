@@ -67,3 +67,9 @@ Postfach holen dürfen.
 direkt danach nicht als Startpunkt. Bei HubSpot beginnt Obtru deshalb immer
 auf app.hubspot.com. Das Kennenlernen hat jetzt eine feste Zeitgrenze, und
 bleibt es hängen, zeigt Obtru ein Bild davon, wo.
+
+**Nachtrag (0.32.0).** Hat jemand mehrere HubSpot-Konten, landet Obtru auf
+der Kontoauswahl und klickt dort bewusst nichts an. Stattdessen kann man in
+der Portal-Karte eine eigene Startseite eintragen, etwa die Deal-Ansicht
+„buyown Omar“. Sie muss zur Domain des Portals gehören, gilt immer als
+wichtig und wird damit stündlich gelesen.

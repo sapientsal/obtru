@@ -89,3 +89,9 @@ def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
 
 def test_fragen_ohne_verbindung(web):
     assert web.post("/portale/accountable/fragen", json={"frage": "Ausgaben Januar?"}, headers=kopf(web, "inhaber@nord.test")).status_code == 409
+
+
+def test_startseite_nur_wenn_verbunden_und_im_portal(web):
+    ich = kopf(web, "inhaber@nord.test")
+    assert web.put("/portale/hubspot/startseite", json={"adresse": "https://app.hubspot.com/x"}, headers=ich).status_code == 409
+    assert web.put("/portale/gibtsnicht/startseite", json={"adresse": ""}, headers=ich).status_code == 404

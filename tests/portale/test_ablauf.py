@@ -200,3 +200,29 @@ async def test_webapp_wie_das_crm_gestern_steht_danach_im_stand(personen, portal
     await abholen.hole_ab(chef)
     staende = await asyncio.to_thread(ablage.staende, chef, "crm")
     assert any("Verträge Gestern: 15" in s["text"] for s in staende) and any("Freie Gebiete: 7" in s["text"] for s in staende)
+
+
+async def test_eigene_startseite_wird_gelesen_und_ist_wichtig(personen, portal, bereit, monkeypatch):
+    from server.portale.erkunden import Erkundet, Seitenbild
+
+    chef = personen["nord_inhaber"]
+
+    async def arbeite(auftrag, daten, form, beilagen=None):
+        return Erkundet(seiten=[Seitenbild(nr=s["nr"], inhalt="x") for s in daten["seiten"]]), {
+            "modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 10, "ausgabe": 10, "cache_gelesen": 0}
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    with pytest.raises(LookupError):
+        ablauf.setze_startseite(chef, CRM, f"{portal.adresse}/kunden")
+    await ablauf.verbinde(chef, CRM, f"{portal.adresse}/login", "salem@unfold.test", "richtig")
+    with pytest.raises(ValueError, match="gehören"):
+        ablauf.setze_startseite(chef, CRM, "https://example.org/fremd")
+    ablauf.setze_startseite(chef, CRM, f" {portal.adresse}/kunden ")
+    assert ablauf.startseite(chef, CRM) == f"{portal.adresse}/kunden"
+    ablauf.starte_erkunden(chef, CRM)
+    for _ in range(300):
+        if ablauf.erkundung(chef, CRM)["zustand"] != "laeuft":
+            break
+        await asyncio.sleep(0.1)
+    wichtige = await asyncio.to_thread(ablage.karte, chef, "crm", True)
+    assert [w["adresse"].replace(portal.adresse, "") for w in wichtige] == ["/kunden"]

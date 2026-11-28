@@ -211,6 +211,24 @@ def fehlbild(konto: dict, portal: Portal) -> bytes | None:
     return _fehlbilder.get((konto["id"], portal.id))
 
 
+def setze_startseite(konto: dict, portal: Portal, adresse: str) -> None:
+    """Die Person sagt, wo Obtru anfangen soll, etwa bei einer bestimmten Deal-Ansicht. Die Seite gilt dann als wichtig."""
+    sitzung = anbindungen.verbindungs_marken(konto, portal.adapter)
+    if sitzung is None:
+        raise LookupError(f"{portal.name} ist nicht verbunden")
+    adresse = adresse.strip()[:1000]
+    bereiche = {*sitzung.get("bereiche", ()), browser.bereich(sitzung["adresse"])}
+    if adresse and not browser.erlaubt_in(adresse, bereiche):
+        raise ValueError(f"Die Adresse muss zu {portal.name} gehören, etwa {portal.start or sitzung['adresse']}")
+    anbindungen.setze_verbindungs_marken(konto, portal.adapter, {**sitzung, "startseite": adresse})
+    protokolliere(konto["firma_id"], "portale", "startseite", konto["id"], einzelheiten={"portal": portal.id})
+
+
+def startseite(konto: dict, portal: Portal) -> str:
+    sitzung = anbindungen.verbindungs_marken(konto, portal.adapter)
+    return (sitzung or {}).get("startseite", "")
+
+
 def starte_erkunden(konto: dict, portal: Portal) -> bool:
     """Lernt das Portal im Hintergrund kennen. Gibt False zurück, wenn das gerade schon läuft."""
     schluessel = (konto["id"], portal.id)
@@ -232,8 +250,9 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
     try:
         if sitzung is None:
             raise PortalFehler(f"{portal.name} ist nicht verbunden")
-        if portal.start:                                     # auch für Anmeldungen, die noch eine alte Startseite gespeichert haben
-            sitzung = {**sitzung, "adresse": portal.start}
+        eigene = sitzung.get("startseite", "")
+        if eigene or portal.start:                           # auch für Anmeldungen, die noch eine alte Startseite gespeichert haben
+            sitzung = {**sitzung, "adresse": eigene or portal.start}
         try:
             seiten, zustand = await asyncio.wait_for(erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text)),
                                                      erkunden.DAUER_SEKUNDEN + 120)
@@ -243,6 +262,8 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
             raise PortalFehler("Ich habe keine Seiten gefunden")
         stand_.update(schritt=f"Verstehe {len(seiten)} Seiten …", seiten=len(seiten))
         beschrieben, verbrauch = await erkunden.beschreibe(seiten, portal.name, konto["name"], heute())
+        if eigene:
+            beschrieben[0]["wichtig"] = True                 # die selbst gewählte Startseite liest Obtru immer mit
         await asyncio.to_thread(_merke_alles, konto, portal, beschrieben)
         await asyncio.to_thread(anbindungen.setze_verbindungs_marken, konto, portal.adapter, {**sitzung, "zustand": zustand})
         wichtige = [s["titel"] or s["adresse"] for s in beschrieben if s["wichtig"]]

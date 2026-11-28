@@ -5,7 +5,7 @@ import { frage, holeAnsicht } from "./server";
 import { vorKurzem } from "./texte";
 
 export type PortalStand = {
-  id: string; name: string; beispiel: string; vorschlag?: string; freigeschaltet: boolean; verbunden: boolean;
+  id: string; name: string; beispiel: string; vorschlag?: string; startseite?: string; freigeschaltet: boolean; verbunden: boolean;
   email?: string; status?: string; fehler?: string; zuletzt_abgerufen_am?: string | null; seiten?: number;
   erkundung?: { zustand: "laeuft" | "fertig" | "fehler"; schritt: string; seiten: number; gefunden?: string[] } | null;
 };
@@ -28,6 +28,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
   const [beschaeftigt, setBeschaeftigt] = useState("");
   const [meldung, setMeldung] = useState("");
   const [fehlbild, setFehlbild] = useState("");
+  const [start, setStart] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [art, setArt] = useState<"passwort" | "name_pin">(id === "crm" ? "name_pin" : "passwort");
 
@@ -149,6 +150,23 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
           onChange={(e) => setProbe(e.target.value)} />
         <button className="haupt klein" type="submit" disabled={Boolean(beschaeftigt) || !probe.trim()}>Fragen</button>
       </form>
+      <details className="spalte eng" open={!portal.seiten || portal.seiten < 3 || undefined}>
+        <summary className="leise">Wo soll ich anfangen?{portal.startseite ? " · eigene Startseite" : ""}</summary>
+        <span className="leise">Öffne die Seite, die ich lesen soll, in {name} (etwa eine Deal-Ansicht), kopier die Adresse oben aus dem Browser
+          und füg sie hier ein. Diese Seite lese ich dann immer mit.</span>
+        <form className="entwurfsfrage" onSubmit={(e) => {
+          e.preventDefault();
+          void tue("start", async () => {
+            await frage(`/portale/${id}/startseite`, { methode: "PUT", daten: { adresse: start ?? "" }, schluessel });
+            setStart(null);
+            return start ? "Gemerkt. Ich lerne " + name + " jetzt von dort aus kennen." : "Ich fange wieder auf der üblichen Startseite an.";
+          });
+        }}>
+          <input value={start ?? portal.startseite ?? ""} inputMode="url" aria-label="Startseite" placeholder="https://…"
+            onChange={(e) => setStart(e.target.value)} />
+          <button className="klein" type="submit" disabled={Boolean(beschaeftigt) || lernt || start === null}>Hier anfangen</button>
+        </form>
+      </details>
       <div className="knopfreihe drei">
         <button type="button" className={sicher ? "gefahr" : ""} disabled={Boolean(beschaeftigt)}
           onClick={() => (sicher ? void tue("ab", async () => {

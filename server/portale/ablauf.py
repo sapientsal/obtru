@@ -26,11 +26,13 @@ class Portal:
     adapter: str
     name: str
     beispiel: str        # eine Beispiel-Adresse für die Login-Seite, nur als Hilfe beim Eintragen
+    vorschlag: str = ""  # die Login-Seite, wenn sie für alle gleich ist: schon eingetragen
 
 
 PORTALE = {
     "accountable": Portal("accountable", "portal_accountable", "Accountable", "https://…accountable…/login"),
     "crm": Portal("crm", "portal_crm", "CRM", "https://crm.eure-firma.de/login"),
+    "hubspot": Portal("hubspot", "portal_hubspot", "HubSpot", "https://app.hubspot.com/login", "https://app.hubspot.com/login"),
 }
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()

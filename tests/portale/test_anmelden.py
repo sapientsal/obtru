@@ -31,7 +31,7 @@ async def test_verstaendliche_fehler(portal):
         await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "falsch")
     assert gescheitert.value.bild[:2] == b"\xff\xd8"                              # ein Bild davon, wie die Seite aussah
     portal.mit_code = True
-    with pytest.raises(PortalFehler, match="Code"):
+    with pytest.raises(PortalFehler, match="Bestätigungscode"):
         await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig")
     with pytest.raises(PortalFehler, match="kein Anmeldefeld"):
         await anmelden.melde_an(f"{portal.adresse}/code", "salem@unfold.test", "richtig")

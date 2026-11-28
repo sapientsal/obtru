@@ -99,7 +99,9 @@ MENUE = "nav, [role=navigation], [role=menubar], [role=menu], [role=tablist], as
 GEFAEHRLICH = re.compile(r"lösch|loesch|entfern|delete|abmeld|ausloggen|logout|log out|sign out|senden|absenden|versend|speicher|save|"
                          r"bestätig|kündig|storn|bezahl|kaufen|buchen|anlegen|erstellen|hinzufügen|\bneu|\bnew\b|import|upload|hochladen|"
                          r"freigeb|genehmig|ablehn|archiv|zuweis|abschließ|abschliess|einreich|aktivier|sperr|zurücksetz|reset|"
-                         r"duplizier|kopier|übernehm|annehm|zahlung auslös|überweis",
+                         r"duplizier|kopier|übernehm|annehm|zahlung auslös|überweis|zusammenführ|bearbeit|"
+                         r"create|send\b|submit|merge|assign|archive|remove|cancel|approve|publish|enroll|edit\b|clone|import|export|"
+                         r"add\b|book\b|pay\b|purchase|unsubscribe|abmelden vom",
                          re.IGNORECASE)
 
 # Was Obtru auf einer Seite als anklickbar erkennt:

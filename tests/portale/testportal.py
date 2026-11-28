@@ -149,8 +149,14 @@ class Portal:
                     if werte.get("passwort") != "richtig":
                         return self._antwort(200, '<html><form method="post" action="/login"><p role="alert">Falsches Passwort</p>'
                                              '<input type="email" name="email"><input type="password" name="passwort"></form></html>')
-                    ziel = "/code" if portal.mit_code else "/start"
-                    return self._antwort(302, kopf={"Location": ziel, "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})
+                    if portal.mit_code:                     # erst nach dem richtigen Code angemeldet
+                        return self._antwort(302, kopf={"Location": "/code"})
+                    return self._antwort(302, kopf={"Location": "/start", "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})
+                if self.path == "/code":
+                    if werte.get("code") != "123456":
+                        return self._antwort(200, '<html><form method="post" action="/code"><p role="alert">Falscher Code</p>'
+                                             '<input name="code" autocomplete="one-time-code"></form></html>')
+                    return self._antwort(302, kopf={"Location": "/start", "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})
                 return self._antwort(404)
 
         return Handler

@@ -108,11 +108,27 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: liv
                 await _abschicken(seite, feld)
 
             await live_ansicht.begleite(seite, live, ist_drin, schicke_ab)
+        if await seite.locator(CODE).count() and live is not None:
+            await _code_abfragen(seite, live)
         if await seite.locator(CODE).count():
-            raise await _fehler(seite, "Das Portal fragt nach einem Code. Das kann Obtru noch nicht, das kommt als Nächstes.")
+            raise await _fehler(seite, "Das Portal fragt nach einem Bestätigungscode. Den gibst du in der Live-Ansicht ein.")
         if await seite.locator(PASSWORT).count():
             raise await _fehler(seite, "Die Anmeldung hat nicht geklappt.")
         return {"zustand": await kontext.storage_state(), "nach_dem_login": seite.url, "bereiche": sorted(kontext.bereiche)}
+
+
+async def _code_abfragen(seite, live: live_ansicht.Live) -> None:
+    """Das Portal will einen Bestätigungscode (per Mail, SMS oder App). Den tippt die Person selbst ein."""
+    await seite.locator(CODE).first.focus()                 # damit das Eingetippte im Code-Feld landet
+
+    async def ist_drin() -> bool:
+        return not await seite.locator(CODE).count() and not await seite.locator(PASSWORT).count()
+
+    async def schicke_ab() -> None:
+        await _abschicken(seite, seite.locator(CODE).first)
+
+    await live_ansicht.begleite(seite, live, ist_drin, schicke_ab,
+                                meldung="Das Portal fragt nach einem Bestätigungscode. Gib ihn unten ein und tippe auf „Weiter“.")
 
 
 async def noch_angemeldet(seite) -> bool:

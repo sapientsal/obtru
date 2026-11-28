@@ -42,6 +42,10 @@ ADAPTER += (
     Adapter("portal_accountable", "portale", "Accountable: Buchhaltung",
             "Obtru liest deine Buchhaltung bei Accountable. Kommt später: Accountable lässt automatische Browser derzeit nicht zu.",
             False, gebaut=False, persoenlich=True),
+    Adapter("portal_hubspot", "portale", "HubSpot",
+            "Obtru meldet sich mit deinem HubSpot-Zugang an und liest dort, zum Beispiel deine Deals und Kontakte. Dein Passwort wird "
+            "nicht gespeichert, nur die Anmeldung. Einen Bestätigungscode gibst du selbst ein. Später geht es auch über einen API-Schlüssel.",
+            True, persoenlich=True),
     Adapter("portal_crm", "portale", "Euer CRM",
             "Obtru meldet sich im CRM an und liest dort Zahlen, zum Beispiel wie viele Verträge gestern gemacht wurden. "
             "Dein Passwort wird nicht gespeichert, nur die Anmeldung. Jede Person meldet sich selbst an.", True, persoenlich=True),

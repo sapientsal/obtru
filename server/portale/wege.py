@@ -26,7 +26,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     for portal in ablauf.PORTALE.values():
         verbindung = stand.get(portal.adapter)
         erkundet = ablauf.erkundung(konto, portal)
-        portale.append({"id": portal.id, "name": portal.name, "beispiel": portal.beispiel, "erkundung": erkundet,
+        portale.append({"id": portal.id, "name": portal.name, "beispiel": portal.beispiel, "vorschlag": portal.vorschlag, "erkundung": erkundet,
                         "seiten": len(ablage.karte(konto, portal.id)) if verbindung else 0,
                         "freigeschaltet": anbindungen.ist_an(konto["firma_id"], portal.adapter), "verbunden": verbindung is not None,
                         **({feld: verbindung[feld] for feld in ("email", "status", "fehler", "verbunden_am", "zuletzt_abgerufen_am")} if verbindung else {})})

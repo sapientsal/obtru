@@ -37,7 +37,7 @@ def kopf(web, email):
 def test_anmelden_fragen_abmelden(web, personen, portal, monkeypatch):
     ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
     stand = web.get("/portale", headers=ich).json()
-    assert [(p["id"], p["verbunden"], p["freigeschaltet"]) for p in stand["portale"]] == [("accountable", False, False), ("crm", False, True)]
+    assert [(p["id"], p["verbunden"], p["freigeschaltet"]) for p in stand["portale"]] == [("accountable", False, False), ("crm", False, True), ("hubspot", False, True)]
     assert web.post("/portale/gibts/anmelden", json={"adresse": "x", "benutzer": "a", "passwort": "b"}, headers=ich).status_code == 404
     assert web.get("/portale/crm/anmeldung", headers=ich).status_code == 404
     assert web.post("/portale/crm/anmelden", json={"adresse": f"{portal.adresse}/login", "benutzer": "salem@unfold.test", "passwort": "falsch"},

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from server.portale import ablauf
 
 MUSTER = re.compile(r"^\W*schaue? ich (?:im|in|bei) (?P<name>[\w .-]{2,40}?) nach\b", re.IGNORECASE)
-NAMEN = {"crm": ("crm",), "accountable": ("accountable", "buchhaltung")}
+NAMEN = {"crm": ("crm",), "accountable": ("accountable", "buchhaltung"), "hubspot": ("hubspot",)}
 
 
 def als_text(konto: dict) -> str:

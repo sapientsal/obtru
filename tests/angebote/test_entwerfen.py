@@ -59,7 +59,8 @@ async def test_ein_entwurf_je_haendler_mit_allen_listen(personen, ki):
     chef = personen["nord_inhaber"]
     await asyncio.to_thread(_haendler, chef)
     await asyncio.to_thread(abholen.nimm_auf, chef, "KW46 Corsa.xlsx", posten(), "hochgeladen")
-    assert await entwerfen.erstelle(chef) == {"status": "geschrieben", "entwuerfe": 1}           # „Ohne Mail“ bekommt keinen
+    assert await entwerfen.erstelle(chef, wuensche_jetzt=["Schreib kürzer"]) == {"status": "geschrieben", "entwuerfe": 1}   # „Ohne Mail“ nicht
+    assert ki[0]["wuensche"]["aus_dem_gespraech"] == ["Schreib kürzer"] and "gedaechtnis" in ki[0]["wuensche"]
     mails = await asyncio.to_thread(senden.liste, chef)
     assert [(m["an"], m["betreff"], m["stueck"], m["anhaenge"]) for m in mails] == [("g@schorn.test", "Für Günter Schorn GmbH", 76,
                                                                                     ["KW46 Corsa.xlsx"])]

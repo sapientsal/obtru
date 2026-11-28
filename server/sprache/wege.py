@@ -16,6 +16,7 @@ from server.anbieter import tuer as anbieter
 from server.kern.tuer import (
     aktuelles_konto, berechne_kosten, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere,
 )
+from server.angebote import tuer as angebote
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
@@ -141,7 +142,9 @@ async def gespraech(leitung: WebSocket) -> None:
         await asyncio.to_thread(halte_fest, konto, bericht, einstellungen)
         if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
-            portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
+            if not angebote.aus_gespraech(konto, bericht["antwort"], [*vorher, bericht["frage"]], ablauf.melde_dich,
+                                          lambda: asyncio.get_running_loop().create_task(melde({"art": "oeffne", "ziel": "angebote"}))):
+                portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 
     ablauf = Gespraech(
         zuhoerer, denker, sprecher,

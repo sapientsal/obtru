@@ -64,10 +64,10 @@ export function App() {
   if (schluessel) {
     const sprechen = (frage?: string) => oeffne(frage ? { frage } : "sprache");
     if (vorn !== null && typeof vorn === "object" && "frage" in vorn) {
-      return <Sprache schluessel={schluessel} ersteFrage={vorn.frage} zurueck={() => oeffne(null)} />;
+      return <Sprache schluessel={schluessel} ersteFrage={vorn.frage} zurueck={() => oeffne(null)} zuAngeboten={() => oeffne("angebote")} />;
     }
     if (vorn === "saetze") return <Testsaetze schluessel={schluessel} zurueck={() => oeffne(null)} />;
-    if (vorn === "sprache") return <Sprache schluessel={schluessel} zurueck={() => oeffne(null)} />;
+    if (vorn === "sprache") return <Sprache schluessel={schluessel} zurueck={() => oeffne(null)} zuAngeboten={() => oeffne("angebote")} />;
     // Das Kennenlernen führt zurück ins Gedächtnis, wo das Gelernte erscheint.
     if (vorn === "kennenlernen") return <Sprache schluessel={schluessel} modus="kennenlernen" zurueck={() => zeige("gedaechtnis")} />;
     // Nach dem Nacherzählen geht es direkt zum Ergebnis, das gerade sortiert wird.

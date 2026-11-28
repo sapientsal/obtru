@@ -17,15 +17,19 @@ const ZUSTAND: Record<string, string> = {
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number } & Partial<Antwort>;
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
-type Eigenschaften = { schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string };
+type Eigenschaften = {
+  schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string;
+  zuAngeboten?: () => void;
+};
 
-export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage }: Eigenschaften) {
+export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten }: Eigenschaften) {
   const frageOffen = useRef(ersteFrage);
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
   const [gesagt, setGesagt] = useState("");
   const [hell, setHell] = useState(0);
   const [fehler, setFehler] = useState("");
+  const [mailsZeigen, setMailsZeigen] = useState(false);
   const [antworten, setAntworten] = useState<Antwort[]>([]);
   const [wahl, setWahl] = useState<Wahl>(STANDARD);
   const [blatt, setBlatt] = useState<"" | "messwerte" | "einstellungen">("");
@@ -112,6 +116,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage }
       setAntworten((bisher) => [meldung as Antwort, ...bisher].slice(0, 30));
       setZustand((jetzt) => (jetzt === "hoert" ? jetzt : "bereit"));
     } else if (meldung.art === "fehler") setFehler(meldung.text ?? "Fehler");
+    else if (meldung.art === "oeffne") setMailsZeigen(true);       // Obtru bietet an, die Mails an Händler zu öffnen
   }
 
   async function starte() {
@@ -166,6 +171,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage }
           <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        {mailsZeigen && zuAngeboten && (
+          <button className="haupt" type="button" onClick={() => { beende(); zuAngeboten(); }}>Mails an Händler ansehen</button>
+        )}
         {ersteFrage && !laeuft && !gesagt && (
           <p className="leise mitte">Deine Frage: „{ersteFrage}“<br />Tippe auf den Kern, dann antworte ich.</p>
         )}

@@ -232,6 +232,8 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
     try:
         if sitzung is None:
             raise PortalFehler(f"{portal.name} ist nicht verbunden")
+        if portal.start:                                     # auch für Anmeldungen, die noch eine alte Startseite gespeichert haben
+            sitzung = {**sitzung, "adresse": portal.start}
         try:
             seiten, zustand = await asyncio.wait_for(erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text)),
                                                      erkunden.DAUER_SEKUNDEN + 120)

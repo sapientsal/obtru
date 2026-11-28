@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from server.anbindungen import tuer as anbindungen
+from server.angebote import tuer as angebote
 from server.aufgaben import tuer as aufgaben
 from server.auftraege import tuer as auftraege
 from server.freigaben import tuer as freigaben
@@ -47,6 +48,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
     auftraege.registriere_takt("portale", PORTALE_ALLE_MINUTEN, portale.hole_ab)
     auftraege.registriere_takt("vertrieb", PORTALE_ALLE_MINUTEN, vertrieb.erfasse)
+    auftraege.registriere_takt("angebote", PORTALE_ALLE_MINUTEN, angebote.hole_ab)
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_trennen(post.bei_trennen)
@@ -80,6 +82,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(post.router)
     app.include_router(portale.router)
     app.include_router(vertrieb.router)
+    app.include_router(angebote.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

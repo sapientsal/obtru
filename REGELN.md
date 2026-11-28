@@ -21,6 +21,7 @@ server/              Python, FastAPI
   post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige
   portale/           Portale ohne Schnittstelle: begleitetes Einloggen und Lesen
   vertrieb/          Bereich Vertrieb: Kennzahlen aus dem CRM, Vertriebs-Karte, Briefing
+  angebote/          Angebotslisten eines Lieferanten: einlesen, zusammenfassen, später an Händler
   freigaben/
   werkzeuge/
     _vorlage/        Muster für ein neues Werkzeug

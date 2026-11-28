@@ -16,4 +16,4 @@ def test_start_legt_demo_konten_nur_in_der_test_umgebung_an(db, monkeypatch):
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     tuer.starte()
     with system_verbindung() as verbindung:
-        assert verbindung.execute("SELECT count(*) AS n FROM konten").fetchone()["n"] == 9
+        assert verbindung.execute("SELECT count(*) AS n FROM konten").fetchone()["n"] == 12

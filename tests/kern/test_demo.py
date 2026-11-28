@@ -8,7 +8,7 @@ def test_demo_firmen_werden_einmal_angelegt(db):
     demo.richte_ein()
     demo.richte_ein()
     liste = demo.demo_konten()
-    assert len(liste) == 9
+    assert len(liste) == 3 * len(demo.DEMO_FIRMEN)
     assert {zeile["firma"] for zeile in liste} == {name for name, *_ in demo.DEMO_FIRMEN}
     assert [zeile["rolle"] for zeile in liste[:3]] == ["inhaber", "fuehrungskraft", "mitarbeiter"]
 

@@ -75,7 +75,7 @@ def test_demo_anmeldung_ist_ausgeschaltet_wenn_nicht_gewuenscht(web):
 def test_demo_anmeldung_in_der_test_umgebung(web, monkeypatch):
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     demo.richte_ein()
-    assert len(web.get("/demo/konten").json()) == 9
+    assert len(web.get("/demo/konten").json()) == 12
     antwort = web.post("/demo/anmelden", json={"email": "inhaber@nord.obtru.test"})
     assert antwort.json()["konto"]["rolle"] == "inhaber"
     assert web.post("/demo/anmelden", json={"email": "inhaber@nord.test"}).status_code == 404

@@ -22,3 +22,10 @@ aus seinem Firmen-Gmail bei 2trde.
   braucht dafür eine Prüfung durch Google mit jährlicher Sicherheitsbewertung.
 - **2trde sollte zustimmen**, dass ihr Postfach, ihr HubSpot und ihre Listen
   über Obtru verarbeitet werden.
+
+**Nachtrag (28.11.2026):** Auf Salems Wunsch zuerst ohne Passwort: eine
+Testfirma „Testfirma Autohandel“ mit Testzugängen wie die anderen, direkt
+anklickbar. Hinweis an Salem: Solange die Demo-Anmeldung offen ist, kann
+damit jeder, der die Adresse kennt, in ein dort verbundenes Gmail schauen und
+senden. Vor echten Händler-Mails auf ein Konto mit Passwort umstellen (die
+Einladung ist dafür schon gebaut).

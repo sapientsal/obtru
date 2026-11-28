@@ -11,6 +11,7 @@ DEMO_FIRMEN = (
     ("Testfirma Nord", "nord", "aktiv", None),
     ("Testfirma Süd", "sued", "test", 14),
     ("Testfirma Abgelaufen", "abgelaufen", "demo", -1),
+    ("Testfirma Autohandel", "autohandel", "aktiv", None),      # Händler-Angebote (Entscheidung 026), vorerst ohne Passwort
 )
 PERSONEN = (("inhaber", "Inhaber"), ("fuehrungskraft", "Führungskraft"), ("mitarbeiter", "Mitarbeiter"))
 

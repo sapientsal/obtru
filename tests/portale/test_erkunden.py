@@ -42,3 +42,8 @@ async def test_webapp_ohne_links_und_ohne_titel(portal):
     gestern = next(s for s in seiten if s["titel"] == "Umsatz › Gestern")
     assert "Verträge Gestern: 15" in gestern["text"] and gestern["weg"] == ["Gestern"] and gestern["adresse"].endswith("/app/umsatz#obtru:Gestern")
     assert "/gefahr" not in portal.besucht
+
+
+def test_hilfe_und_aehnliches_laesst_obtru_aus():
+    gelesen = {"verweise": [{"text": t, "ziel": "", "im_menue": True} for t in ("Deals", "Hilfe", "Help Center", "Feedback geben", "Berichte")]}
+    assert [v["text"] for v in erkunden._menuepunkte(gelesen)] == ["Deals", "Berichte"]

@@ -66,3 +66,16 @@ async def test_erkennt_anklickbares_in_webapps(portal):
         nochmal = await browser.lies(seite)                         # alte Markierungen stören nicht
         nummern = [v["nr"] for v in nochmal["verweise"]]
         assert len(nummern) == len(set(nummern)) == await seite.locator("[data-obtru-nr]").count() - 2   # minus die zwei gefährlichen
+
+
+async def test_ein_menuepunkt_der_nicht_reagiert_wird_ausgelassen(portal):
+    from server.portale import browser
+    from server.portale.browser import PortalFehler
+
+    async with browser.oeffne(portal.adresse) as kontext:
+        seite = await kontext.new_page()
+        await seite.set_content('<nav><button>Statistik</button></nav>')
+        verweis = next(v for v in (await browser.lies(seite))["verweise"] if v["text"] == "Statistik")
+        await seite.evaluate("document.querySelector('nav').style.display = 'none'")      # etwa von einem Fenster verdeckt
+        with pytest.raises(PortalFehler, match="nicht anklicken"):
+            await browser.klicke(seite, verweis)

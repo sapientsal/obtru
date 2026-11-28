@@ -7,6 +7,7 @@ und markiert die, auf denen die wichtigen Zahlen stehen.
 """
 
 import asyncio
+import re
 from datetime import date
 
 from pydantic import BaseModel
@@ -20,6 +21,8 @@ SEITEN_HOECHSTENS = 40
 TIEFE_HOECHSTENS = 2
 DAUER_SEKUNDEN = 360
 AUSZUG = 1500
+# Hilfe und Ähnliches öffnet oft ein Fenster über allem, und Geschäftszahlen stehen dort nie.
+AUSLASSEN = re.compile(r"^\s*(hilfe|help|support|feedback|community|academy|marketplace|tutorials?|was ist neu|what's new)\b", re.IGNORECASE)
 
 AUFTRAG = """Du bist Obtru und lernst das Portal „{portal}“ kennen, damit du später Fragen von {name} dazu beantworten \
 kannst. Du bekommst die Seiten, die du darin gefunden hast: nr, Titel, Adresse, der Weg über das Menü und ein Auszug \
@@ -48,7 +51,8 @@ class Erkundet(BaseModel):
 def _menuepunkte(gelesen: dict) -> list[dict]:
     """Nur Menüpunkte und Reiter. Hat die Seite kein erkennbares Menü, die ersten Links."""
     im_menue = [v for v in gelesen["verweise"] if v["im_menue"]]
-    return im_menue or [v for v in gelesen["verweise"] if v["ziel"]][:15]
+    auswahl = im_menue or [v for v in gelesen["verweise"] if v["ziel"]][:15]
+    return [v for v in auswahl if not AUSLASSEN.search(v["text"])]
 
 
 async def gehe_durch(sitzung: dict, melde) -> tuple[list[dict], dict]:
@@ -70,9 +74,9 @@ async def gehe_durch(sitzung: dict, melde) -> tuple[list[dict], dict]:
             try:
                 await browser.oeffne_seite(seite, start, {"adresse": seiten_adresse(schritt["basis"], schritt["weg"]),
                                                           "weg": schritt["weg"]}, kontext.bereiche)
+                gelesen = await browser.lies(seite)
             except PortalFehler:
                 continue
-            gelesen = await browser.lies(seite)
             umgeleitet = seite.url.split("#")[0] != schritt["basis"].split("#")[0]
             weg = [] if umgeleitet else schritt["weg"]
             adresse = seiten_adresse(seite.url, weg)

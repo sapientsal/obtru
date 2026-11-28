@@ -180,7 +180,10 @@ async def klicke(seite, verweis: dict) -> None:
     ziel = seite.locator(f"[data-obtru-nr='{int(verweis['nr'])}']").first
     if not await ziel.count():
         ziel = seite.get_by_text(verweis["text"], exact=True).first
-    await ziel.click(timeout=8000)
+    try:
+        await ziel.click(timeout=8000)
+    except Exception as fehler:                  # verdeckt, nicht mehr da oder reagiert nicht: diese Seite auslassen
+        raise PortalFehler(f"Den Menüpunkt „{verweis['text']}“ konnte ich nicht anklicken") from fehler
     await warte_auf_ruhe(seite)
 
 

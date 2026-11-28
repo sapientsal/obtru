@@ -16,7 +16,7 @@ async def test_geht_das_menue_durch_auch_knoepfe_ohne_adresse(portal):
     assert "Freie Gebiete: 7" in gebiete["text"] and gebiete["adresse"].endswith("#obtru:Gebiete") and gebiete["titel"] == "Gebiete"
     assert "/gefahr" not in portal.besucht and "/abmelden" not in portal.besucht          # nichts Gefährliches angeklickt
     assert not any(p.startswith("/kunden/") for p in portal.besucht)                         # nicht durch jede Kundenseite
-    assert len(seiten) <= erkunden.SEITEN_HOECHSTENS and schritte[0].startswith("Erkunde") and zustand["cookies"]
+    assert len(seiten) <= erkunden.SEITEN_HOECHSTENS and schritte[0] == "Öffne die Startseite …" and schritte[1].startswith("Erkunde") and zustand["cookies"]
 
 
 async def test_beschreibt_jede_seite_und_markiert_die_wichtigen(monkeypatch):

@@ -27,12 +27,14 @@ class Portal:
     name: str
     beispiel: str        # eine Beispiel-Adresse für die Login-Seite, nur als Hilfe beim Eintragen
     vorschlag: str = ""  # die Login-Seite, wenn sie für alle gleich ist: schon eingetragen
+    start: str = ""      # wo Obtru nach dem Login beginnt, wenn die Seite direkt danach nicht taugt (etwa ein Einmal-Link)
 
 
 PORTALE = {
     "accountable": Portal("accountable", "portal_accountable", "Accountable", "https://…accountable…/login"),
     "crm": Portal("crm", "portal_crm", "CRM", "https://crm.eure-firma.de/login"),
-    "hubspot": Portal("hubspot", "portal_hubspot", "HubSpot", "https://app.hubspot.com/login", "https://app.hubspot.com/login"),
+    "hubspot": Portal("hubspot", "portal_hubspot", "HubSpot", "https://app.hubspot.com/login", "https://app.hubspot.com/login",
+                      "https://app.hubspot.com/"),
 }
 BILDER_HOECHSTENS = 20
 _bilder: OrderedDict[UUID, bytes] = OrderedDict()
@@ -108,7 +110,7 @@ async def verbinde(konto: dict, portal: Portal, adresse: str, benutzer: str, pas
                                 einzelheiten={"portal": portal.id, "meldung": str(fehler)})
         raise
     bereiche = set(ergebnis["bereiche"])
-    start = ergebnis["nach_dem_login"] if browser.erlaubt_in(ergebnis["nach_dem_login"], bereiche) else adresse
+    start = portal.start or (ergebnis["nach_dem_login"] if browser.erlaubt_in(ergebnis["nach_dem_login"], bereiche) else adresse)
     await asyncio.to_thread(anbindungen.speichere_verbindung, konto, portal.adapter, portal.name, benutzer.strip(),
                             {"anmelde_adresse": adresse, "adresse": start, "zustand": ergebnis["zustand"], "bereiche": sorted(bereiche),
                              "art": art})
@@ -230,7 +232,11 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
     try:
         if sitzung is None:
             raise PortalFehler(f"{portal.name} ist nicht verbunden")
-        seiten, zustand = await erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text))
+        try:
+            seiten, zustand = await asyncio.wait_for(erkunden.gehe_durch(sitzung, lambda text: stand_.update(schritt=text)),
+                                                     erkunden.DAUER_SEKUNDEN + 120)
+        except TimeoutError:
+            raise PortalFehler(f"{portal.name} hat zu lange nicht geantwortet. Versuch es mit „Neu kennenlernen“.") from None
         if not seiten:
             raise PortalFehler("Ich habe keine Seiten gefunden")
         stand_.update(schritt=f"Verstehe {len(seiten)} Seiten …", seiten=len(seiten))
@@ -245,6 +251,8 @@ async def _erkunde(konto: dict, portal: Portal, stand_: dict) -> None:
         await asyncio.to_thread(protokolliere, konto["firma_id"], "portale", "erkundet", konto["id"], kosten_mikro=summe,
                                 einzelheiten={"portal": portal.id, "seiten": len(beschrieben), "wichtig": len(wichtige)})
     except PortalFehler as fehler:
+        if fehler.bild:
+            _fehlbilder[(konto["id"], portal.id)] = fehler.bild
         stand_.update(zustand="fehler", schritt=str(fehler))
         if "Anmeldung" in str(fehler):
             await asyncio.to_thread(anbindungen.melde_verbindung, konto, portal.adapter, str(fehler))

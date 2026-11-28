@@ -167,6 +167,11 @@ async def test_kennenlernen_mit_abgelaufener_anmeldung(personen, portal, bereit)
         await asyncio.sleep(0.1)
     assert ablauf.erkundung(chef, CRM)["zustand"] == "fehler"
     assert (await asyncio.to_thread(verbindung.stand, chef))[CRM.adapter]["status"] == "fehler"
+    assert ablauf.fehlbild(chef, CRM)[:2] == b"\xff\xd8"                  # das Bild zeigt, wo Obtru hängen blieb
+
+
+def test_hubspot_beginnt_immer_auf_der_startseite():
+    assert ablauf.PORTALE["hubspot"].start == "https://app.hubspot.com/" and ablauf.PORTALE["crm"].start == ""
 
 
 async def test_webapp_wie_das_crm_gestern_steht_danach_im_stand(personen, portal, bereit, monkeypatch):

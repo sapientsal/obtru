@@ -60,9 +60,11 @@ async def gehe_durch(sitzung: dict, melde) -> tuple[list[dict], dict]:
     offen = [{"basis": start, "weg": [], "tiefe": 0}]
     async with browser.oeffne(start, sitzung["zustand"], tuple(sitzung.get("bereiche", ()))) as kontext:
         seite = await kontext.new_page()
+        await asyncio.to_thread(melde, "Öffne die Startseite …")
         await browser.gehe_zu(seite, start)
         if not await anmelden.noch_angemeldet(seite):
-            raise PortalFehler("Die Anmeldung gilt nicht mehr. Melde dich unter Anbindungen noch einmal an.")
+            raise PortalFehler("Die Anmeldung gilt nicht mehr. Melde dich unter Anbindungen noch einmal an.",
+                               await browser.bildschirmfoto(seite))
         while offen and len(seiten) < SEITEN_HOECHSTENS and uhr.time() < ende:
             schritt = offen.pop(0)
             try:
@@ -99,6 +101,8 @@ async def gehe_durch(sitzung: dict, melde) -> tuple[list[dict], dict]:
                 if schluessel not in geplant and schluessel not in gesehen:
                     geplant.add(schluessel)
                     offen.append(naechster)
+        if not seiten:
+            raise PortalFehler("Ich habe keine Seiten gefunden. So sah es aus:", await browser.bildschirmfoto(seite))
         zustand = await kontext.storage_state()
     return seiten, zustand
 

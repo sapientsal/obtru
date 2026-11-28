@@ -62,3 +62,8 @@ werden, nicht auf dem Handy. Die Person kopiert ihn in das Eintipp-Feld der
 Live-Ansicht. Obtru öffnet ihn nur, wenn er zur Domain des Portals gehört,
 und hält ihn nicht fest. Später soll Obtru den Link selbst aus dem verbundenen
 Postfach holen dürfen.
+
+**Nachtrag (0.31.3).** Nach dem Login über einen Einmal-Link taugt die Seite
+direkt danach nicht als Startpunkt. Bei HubSpot beginnt Obtru deshalb immer
+auf app.hubspot.com. Das Kennenlernen hat jetzt eine feste Zeitgrenze, und
+bleibt es hängen, zeigt Obtru ein Bild davon, wo.

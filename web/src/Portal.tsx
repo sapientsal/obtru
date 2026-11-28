@@ -66,6 +66,11 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
     lade();
   }, [id, schluessel, lade]);
 
+  const erkundungsfehler = portal?.erkundung?.zustand === "fehler";
+  useEffect(() => {
+    if (erkundungsfehler) holeAnsicht(`/portale/${id}/fehlbild`, schluessel).then(setFehlbild, () => undefined);
+  }, [erkundungsfehler, id, schluessel]);
+
   if (!portal) return null;
   const name = portal.name;
   if (laeuft) return <LiveAnmeldung schluessel={schluessel} portalId={id} name={name} fertig={fertig} />;
@@ -125,6 +130,7 @@ export function Portal({ schluessel, adapter }: { schluessel: string; adapter: s
           {portal.erkundung.schritt}
         </span>
       )}
+      {erkundungsfehler && fehlbild && <img className="portalbild" src={fehlbild} alt={`So sah ${name} beim Kennenlernen aus`} />}
       {portal.erkundung?.gefunden && portal.erkundung.gefunden.length > 0 && (
         <details className="leise">
           <summary>Welche Seiten ich gefunden habe</summary>

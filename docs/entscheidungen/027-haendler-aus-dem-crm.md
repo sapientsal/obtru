@@ -44,3 +44,15 @@ Gmail, und HubSpot ordnet die Mail über den Absender zu.
   Scroll-Schritt neu ein.
 - Die Händlerdaten sind Geschäftskontakte von 2trde. Bevor Mails an sie
   gehen, bekommt Omar ein eigenes Konto mit Passwort (siehe 026).
+
+## Nachtrag: Zuordnen (Schritt 2, 0.36.0)
+
+Listen werden den Händlern mit festen Regeln zugeordnet (`server/angebote/zuordnen.py`):
+gleiche Marke (Mercedes-Benz = Mercedes = MB, VW = Volkswagen), höchstens so viele
+Kilometer und höchstens so alt wie beim Händler eingetragen; fehlt eine Angabe, zählt
+sie nicht. Händler ohne Marken bekommen nichts. Je Händler steht ein Grund dabei, etwa
+„Opel · 44 von 76 Stück passen (bis 40.000 km, ab Baujahr 2023)“.
+
+Das passiert von selbst, wenn eine Liste ankommt, und nach jedem Händler-Lesen für die
+Listen der letzten Woche. Zuordnungen, aus denen schon ein Entwurf wurde oder die gesendet
+sind, bleiben unverändert. So bekommt niemand dieselbe Liste zweimal.

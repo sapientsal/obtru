@@ -49,3 +49,15 @@ def test_haendler_einstellen_und_lesen_starten(personen):
                     headers=ich).json()
     assert (stand["haendler_ansicht"], stand["crm_bcc"]) == ("Buynow - Omar", "7986410@bcc.hubspot.com")
     assert web.get("/angebote", headers=ich).json()["einstellungen"]["listen_von"] == ""     # das andere bleibt, wie es war
+
+
+def test_passende_haendler_einer_liste(personen):
+    web = TestClient(app)
+    ich, fremd = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    chef = personen["nord_inhaber"]
+    ablage.ersetze_haendler(chef, [{"schluessel": "h/1", "name": "Opel Zentrum", "marken": ["Opel"], "max_km": None, "max_jahre": None,
+                                    "emails": ["o@z.test"], "felder": {}}])
+    nummer = web.put("/angebote?name=KW46.xlsx", content=posten(), headers=ich).json()["id"]
+    assert [h["grund"] for h in web.get(f"/angebote/{nummer}/haendler", headers=ich).json()] == ["Opel · 76 von 76 Stück passen"]
+    assert web.post(f"/angebote/{nummer}/zuordnen", headers=ich).json() == {"passende": 1}
+    assert web.get(f"/angebote/{nummer}/haendler", headers=fremd).status_code == 404

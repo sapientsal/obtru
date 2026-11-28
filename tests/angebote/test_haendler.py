@@ -16,7 +16,7 @@ def test_eine_zeile_wird_ein_haendler():
     zeile = {"zellen": ["", "Günter Schorn GmbH - Buyer", "--", "Ford, Opel", "50.000", "3"], "link": "https://app.hubspot.com/x/1",
              "details": "Deal-Inhaber omar.sadek@2trde.com · Kontakt g.schorn@schorn-auto.de, Kopie an kollege@2trde.com, info@hubspot.com"}
     h = haendler.deute(KOEPFE, zeile, {"omar.sadek@2trde.com"})
-    assert (h["name"], h["marken"], h["max_km"], h["max_jahre"]) == ("Günter Schorn GmbH - Buyer", ["Ford", "Opel"], 50000, 3)
+    assert (h["name"], h["marken"], h["max_km"], h["max_jahre"]) == ("Günter Schorn GmbH", ["Ford", "Opel"], 50000, 3)
     assert h["emails"] == ["g.schorn@schorn-auto.de"] and h["schluessel"] == "https://app.hubspot.com/x/1"
     leer = haendler.deute(KOEPFE, {"zellen": ["", "Autocenter König", "Niedrig", "Volvo", "--", "--"], "link": ""}, set())
     assert (leer["max_km"], leer["max_jahre"], leer["emails"], leer["schluessel"]) == (None, None, [], "Autocenter König")
@@ -47,7 +47,7 @@ async def test_liest_die_haendler_aus_der_ansicht(personen, portal, monkeypatch)
     alle = await asyncio.to_thread(ablage.haendler, chef)
     schorn = next(h for h in alle if h["name"] == "Günter Schorn GmbH")
     assert (schorn["marken"], schorn["max_km"], schorn["max_jahre"], schorn["emails"]) == (["Ford"], 50000, 3, ["haendler1@autohaus1.test"])
-    assert haendler.stand(chef)["schritt"] == "7 Händler gelesen, 7 mit E-Mail-Adresse."
+    assert haendler.stand(chef)["schritt"] == "7 Händler gelesen, 7 mit E-Mail-Adresse, 7 mit Marken."
     assert (await asyncio.to_thread(ablage.einstellungen, chef))["haendler_gelesen_am"] is not None
     assert any(e["aktion"] == "haendler_gelesen" for e in await asyncio.to_thread(protokoll.lies, chef))
     HAENDLER = __import__("tests.portale.testportal", fromlist=["HAENDLER"]).HAENDLER

@@ -10,7 +10,7 @@ import asyncio
 import re
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage
+from server.angebote import ablage, zuordnen
 from server.angebote.lesen import _zahl
 from server.kern.tuer import protokolliere
 from server.portale import tuer as portale
@@ -24,6 +24,7 @@ SPALTEN = {                       # welche Spalte was bedeutet, auf Deutsch und 
 }
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 OHNE = re.compile(r"hubspot|noreply|no-reply|example\.", re.IGNORECASE)
+ZUSATZ = re.compile(r"\s*[-–]\s*buyer\b.*$", re.IGNORECASE)       # „Autohaus X GmbH - Buyer Deal“ heißt „Autohaus X GmbH“
 _stand: dict = {}
 
 
@@ -55,7 +56,7 @@ def deute(koepfe: list[str], zeile: dict, eigene: set[str]) -> dict | None:
         nr = _spalte(koepfe, art)
         return zellen[nr] if nr is not None and nr < len(zellen) else ""
 
-    name = wert("name") or next((z for z in zellen if len(z) > 2), "")
+    name = ZUSATZ.sub("", wert("name") or next((z for z in zellen if len(z) > 2), "")).strip()
     if not name:
         return None
     marken = [m.strip() for m in re.split(r"[,;/]", wert("marken")) if m.strip() and m.strip() not in ("--", "-")]
@@ -97,8 +98,10 @@ async def lies(konto: dict) -> dict:
     eigene = {konto["email"].lower(), *(e.lower() for e in await asyncio.to_thread(_eigene_adressen, konto))}
     haendler = [h for h in (deute(ergebnis["koepfe"], zeile, eigene) for zeile in ergebnis["zeilen"]) if h]
     await asyncio.to_thread(ablage.ersetze_haendler, konto, haendler)
-    mit_mail = sum(1 for h in haendler if h["emails"])
-    stand_.update(zustand="fertig", schritt=f"{len(haendler)} Händler gelesen, {mit_mail} mit E-Mail-Adresse.")
+    mit_mail, mit_marken = sum(1 for h in haendler if h["emails"]), sum(1 for h in haendler if h["marken"])
+    listen = await asyncio.to_thread(zuordnen.ordne_neue_zu, konto)
+    stand_.update(zustand="fertig", schritt=f"{len(haendler)} Händler gelesen, {mit_mail} mit E-Mail-Adresse, {mit_marken} mit Marken."
+                  + (f" {listen} Listen der letzten Woche neu zugeordnet." if listen else ""))
     await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "haendler_gelesen", konto["id"],
                             einzelheiten={"haendler": len(haendler), "mit_mail": mit_mail})
     return {"status": "gelesen", "haendler": len(haendler)}

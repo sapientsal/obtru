@@ -9,7 +9,9 @@ type Zusammenfassung = {
   kraftstoff?: Record<string, number>; getriebe?: Record<string, number>; laender?: Record<string, number>;
   preis_von?: number | null; preis_bis?: number | null; km_von?: number | null; km_bis?: number | null; jahr_von?: number | null; jahr_bis?: number | null;
 };
-type Liste = { id: string; name: string; quelle: string; mail_betreff: string; eingegangen_am: string; zusammenfassung: Zusammenfassung; fehler: string; groesse: number };
+type Liste = { id: string; name: string; quelle: string; mail_betreff: string; eingegangen_am: string; zusammenfassung: Zusammenfassung; fehler: string; groesse: number;
+  passende: number };
+type Passend = { id: string; name: string; emails: string[]; stueck: number; grund: string; status: string };
 type Fahrzeug = { marke?: string; modell?: string; stueck: number; km?: number; jahr?: number; preis?: number; kraftstoff?: string; land?: string; farbe?: string };
 type Stand = { listen: Liste[]; einstellungen: { listen_von: string; zuletzt_abgerufen_am: string | null }; gmail: boolean };
 
@@ -25,6 +27,11 @@ export function ueberblick(z: Zusammenfassung): string {
     .filter(Boolean).join(" · ");
 }
 
+/** Wie viele Händler zu einer Liste passen, als kurzer Satz. */
+export function passendeText(zahl: number): string {
+  return zahl === 0 ? "Passt zu keinem Händler (oder die Händler sind noch nicht gelesen)." : zahl === 1 ? "Passt zu 1 Händler." : `Passt zu ${zahl} Händlern.`;
+}
+
 /** Angebotslisten: aus Gmail abrufen, hochladen, ansehen. */
 export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
   const [stand, setStand] = useState<Stand | null>(null);
@@ -33,6 +40,7 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
   const [fehler, setFehler] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [offen, setOffen] = useState<{ id: string; fahrzeuge: Fahrzeug[] } | null>(null);
+  const [passend, setPassend] = useState<{ id: string; haendler: Passend[] } | null>(null);
   const auswahl = useRef<HTMLInputElement>(null);
 
   const lade = useCallback(() => {
@@ -58,6 +66,11 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
     if (offen?.id === liste.id) return setOffen(null);
     const genau = await frage<{ fahrzeuge: Fahrzeug[] }>(`/angebote/${liste.id}`, { schluessel });
     setOffen({ id: liste.id, fahrzeuge: genau.fahrzeuge });
+  }
+
+  async function zeigePassende(liste: Liste) {
+    if (passend?.id === liste.id) return setPassend(null);
+    setPassend({ id: liste.id, haendler: await frage<Passend[]>(`/angebote/${liste.id}/haendler`, { schluessel }) });
   }
 
   async function herunterladen(liste: Liste) {
@@ -125,7 +138,24 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
                 </table>
               </div>
             )}
+            {!liste.fehler && <span className="leise">{passendeText(liste.passende)}</span>}
+            {passend?.id === liste.id && (
+              <div className="tabelle">
+                <table>
+                  <thead><tr><th>Händler</th><th>Warum</th><th>E-Mail</th></tr></thead>
+                  <tbody>{passend.haendler.map((h) => (
+                    <tr key={h.id}><td>{h.name}</td><td>{h.grund}</td><td>{h.emails[0] ?? "fehlt"}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
             <span className="knopfzeile">
+              {liste.passende > 0 && <button className="schlicht links" type="button" onClick={() => void zeigePassende(liste)}>
+                {passend?.id === liste.id ? "ZUKLAPPEN" : "PASSENDE HÄNDLER"}</button>}
+              {liste.passende === 0 && !liste.fehler && <button className="schlicht links" type="button" onClick={() => void tue(async () => {
+                const antwort = await frage<{ passende: number }>(`/angebote/${liste.id}/zuordnen`, { methode: "POST", schluessel });
+                return passendeText(antwort.passende);
+              })}>ZUORDNEN</button>}
               {!liste.fehler && <button className="schlicht links" type="button" onClick={() => void oeffne(liste)}>{offen?.id === liste.id ? "ZUKLAPPEN" : "FAHRZEUGE ANSEHEN"}</button>}
               <button className="schlicht links" type="button" onClick={() => void herunterladen(liste)}>DATEI</button>
               <button className="schlicht links leise" type="button" onClick={() => void tue(async () => {

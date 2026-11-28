@@ -6,7 +6,8 @@ from psycopg.types.json import Jsonb
 
 from server.kern.tuer import firmen_verbindung
 
-UEBERSICHT = "id, name, typ, quelle, mail_betreff, eingegangen_am, zusammenfassung, fehler, length(daten) AS groesse"
+UEBERSICHT = ("id, name, typ, quelle, mail_betreff, eingegangen_am, zusammenfassung, fehler, length(daten) AS groesse, "
+              "(SELECT count(*) FROM angebot_zuordnungen z WHERE z.liste_id = angebot_listen.id) AS passende")
 
 
 def speichere(konto: dict, name: str, typ: str, daten: bytes, quelle: str, fahrzeuge: list[dict], zusammenfassung: dict,

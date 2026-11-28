@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, abholen, haendler
+from server.angebote import ablage, abholen, haendler, zuordnen
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/angebote")
@@ -114,6 +114,20 @@ def _liste(konto: dict, listen_id: UUID) -> dict:
 @router.get("/{listen_id}")
 def ansehen(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
     return {k: v for k, v in _liste(konto, listen_id).items() if k != "daten"}
+
+
+@router.get("/{listen_id}/haendler")
+def passende_haendler(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> list[dict]:
+    """Welche Händler zu dieser Liste passen, und warum."""
+    _liste(konto, listen_id)
+    return zuordnen.passende(konto, listen_id)
+
+
+@router.post("/{listen_id}/zuordnen")
+def neu_zuordnen(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Liste neu den Händlern zuordnen, etwa nachdem die Händler neu gelesen wurden."""
+    _liste(konto, listen_id)
+    return {"passende": zuordnen.ordne_liste_zu(konto, listen_id)}
 
 
 @router.get("/{listen_id}/datei")

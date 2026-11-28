@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, lesen
+from server.angebote import ablage, lesen, zuordnen
 from server.kern.tuer import protokolliere
 
 ENDUNGEN = (".xlsx", ".xls", ".csv")
@@ -40,6 +40,8 @@ def nimm_auf(konto: dict, name: str, daten: bytes, quelle: str, mail_kennung: st
     if nummer:
         protokolliere(konto["firma_id"], "angebote", "liste_aufgenommen", konto["id"],
                       einzelheiten={"quelle": quelle, "stueck": zusammenfassung.get("stueck"), "fehler": bool(fehler)})
+        if not fehler:
+            zuordnen.ordne_liste_zu(konto, nummer)          # gleich sehen, welche Händler passen
     return nummer
 
 

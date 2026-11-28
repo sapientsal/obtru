@@ -101,6 +101,14 @@ und sich anpassen. Accountable fragt derzeit nur das Passwort ab.
   Server ab, auch wenn Salem sie selbst anklickt. Umgehen bauen wir nicht.
   Zurückgestellt; später bei Accountable nach einem offiziellen Zugang fragen.
 
+## Stand (28.11.2026)
+
+- 3a (Gedächtnis für Zahlen) gebaut, Entscheidung 024.
+- Eingeschoben auf Salems Wunsch: **Händler-Angebote** (Wochenlisten mit
+  Gebrauchtwagen, passende Händler aus HubSpot, persönliche Mails mit der
+  Liste im Anhang; HubSpot als Portal mit eigenem Login, mit API-Schlüssel,
+  sobald es einen gibt). Danach geht es mit **3b Vertriebs-Karte** weiter.
+
 ## Regeln
 
 - Nichts wird in einem Portal gespeichert ohne Ja.

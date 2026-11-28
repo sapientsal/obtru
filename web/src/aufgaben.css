@@ -274,3 +274,8 @@ button.lage { min-height: 40px; padding: 6px 12px; border-radius: 999px; display
 button.lage span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.lage.gold { border-color: #3a3320; color: var(--gold); }
 .seitenkopf h1 { margin: 0; flex: 1; text-align: left; }
+.mailzeile.erledigt { opacity: 0.55; }
+.stueck.art-abmelden, .stueck.art-abwesend { color: var(--leise); border-color: var(--rand); background: none; }
+.stueck.art-interessiert { color: var(--gruen); border-color: #1f3a2c; background: #0d1712; }
+.antworten .mailwer span:not(.leise) { font-size: 14px; color: #c5cbd3; }
+button.lage.gruen { border-color: #1f3a2c; color: var(--gruen); }

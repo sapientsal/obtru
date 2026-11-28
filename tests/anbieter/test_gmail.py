@@ -136,3 +136,14 @@ def test_ist_465_gesperrt_sendet_gmail_ueber_587_verschluesselt():
     nachricht = gmail.baue_mail("omar@2trde.test", ["haendler@autohaus.test"], "Liste", "Hallo")
     gmail.sende("omar@2trde.test", "pw", nachricht)
     assert FalscherPostausgang.verschluesselt == [True, True] and len(FalscherPostausgang.gesendet) == 1
+
+
+def test_mails_von_einem_der_haendler():
+    absender = [f"h{n}@autohaus{n}.test" for n in range(30)] + ["H1@AUTOHAUS1.test", "kaputt", 'a"b@c.de']
+    ergebnis = gmail.mails_von("omar@2trde.test", "pw", date(2026, 11, 1), absender)
+    assert len(FalschesImap.angemeldet) == 1 and len(FalschesImap.gesucht) == 2          # eine Anmeldung, zwei Gruppen
+    erste = FalschesImap.gesucht[0]
+    assert erste[:2] == ("SINCE", "01-Nov-2026") and erste[2] == "OR" and erste.count("FROM") == 25
+    assert FalschesImap.gesucht[1].count("FROM") == 5                                     # 30 verschiedene, ohne die kaputten
+    assert [m["uid"] for m in ergebnis] == ["9", "8", "7"] and "antwort_auf" in ergebnis[0]
+    assert gmail.mails_von("omar@2trde.test", "pw", date(2026, 11, 1), []) == []

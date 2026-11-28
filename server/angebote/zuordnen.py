@@ -11,7 +11,7 @@ Was schon als Entwurf geschrieben oder gesendet ist, ändert eine neue Zuordnung
 import re
 from datetime import date, datetime, timedelta, timezone
 
-from server.angebote import ablage
+from server.angebote import ablage, antworten
 from server.kern.tuer import firmen_verbindung, protokolliere
 
 GLEICHE_MARKEN = {"vw": "volkswagen", "mercedes": "mercedesbenz", "mb": "mercedesbenz", "benz": "mercedesbenz", "bmwi": "bmw",
@@ -67,7 +67,9 @@ def ordne_liste_zu(konto: dict, liste_id, heute: date | None = None) -> int:
     liste = ablage.hole(konto, liste_id)
     if liste is None or liste["fehler"]:
         return 0
-    zuordnungen = ordne(liste["fahrzeuge"], ablage.haendler(konto), (heute or date.today()).year)
+    abgemeldet = antworten.abgemeldet(konto)               # wer keine Listen mehr will, bekommt auch keine
+    haendler = [h for h in ablage.haendler(konto) if not abgemeldet.intersection(e.lower() for e in h["emails"])]
+    zuordnungen = ordne(liste["fahrzeuge"], haendler, (heute or date.today()).year)
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         verbindung.execute("DELETE FROM angebot_zuordnungen WHERE liste_id = %s AND konto_id = %s AND status = 'offen'", (liste_id, konto["id"]))
         for z in zuordnungen:

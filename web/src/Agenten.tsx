@@ -91,10 +91,10 @@ export function lageText(agenten: Agent[]): string {
 /** Oben auf „Heute“: was die Agenten gerade tun und ob Mails an Händler auf das Ja warten. */
 export function AgentenZeile({ schluessel, zuAgenten, zuAngeboten }: { schluessel: string; zuAgenten: () => void; zuAngeboten: () => void }) {
   const [stand, setStand] = useState<Stand | null>(null);
-  const [mails, setMails] = useState(0);
+  const [mails, setMails] = useState({ entwuerfe: 0, antworten: 0 });
   const lade = useCallback(() => {
     frage<Stand>("/agenten", { schluessel }).then(setStand, () => undefined);
-    frage<{ entwuerfe: number }>("/angebote/mails/zahl", { schluessel }).then((z) => setMails(z.entwuerfe), () => undefined);
+    frage<{ entwuerfe: number; antworten: number }>("/angebote/mails/zahl", { schluessel }).then(setMails, () => undefined);
   }, [schluessel]);
   useEffect(lade, [lade]);
   useEffect(() => {
@@ -107,8 +107,10 @@ export function AgentenZeile({ schluessel, zuAgenten, zuAngeboten }: { schluesse
       <button className="lage" type="button" onClick={zuAgenten}>
         <span className={`punkt ${stand.arbeitet ? "an" : ""}`} /><span>{lageText(stand.agenten)}</span>
       </button>
-      {mails > 0 && <button className="lage gold" type="button" onClick={zuAngeboten}>
-        <span>{mails === 1 ? "1 Mail an Händler bereit" : `${mails} Mails an Händler bereit`}</span></button>}
+      {mails.antworten > 0 && <button className="lage gruen" type="button" onClick={zuAngeboten}>
+        <span>{mails.antworten === 1 ? "1 Händler hat geantwortet" : `${mails.antworten} Händler haben geantwortet`}</span></button>}
+      {mails.entwuerfe > 0 && <button className="lage gold" type="button" onClick={zuAngeboten}>
+        <span>{mails.entwuerfe === 1 ? "1 Mail an Händler bereit" : `${mails.entwuerfe} Mails an Händler bereit`}</span></button>}
     </div>
   );
 }

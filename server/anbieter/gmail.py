@@ -130,7 +130,8 @@ def deute(roh: bytes, uid: str) -> dict:
             text = (teil.get_payload(decode=True) or b"").decode(teil.get_content_charset() or "utf-8", "replace")
     return {"uid": uid, "message_id": nachricht["Message-ID"] or "", "von_name": name, "von_email": adresse.lower(),
             "an": [a[1].lower() for a in email.utils.getaddresses([_lesbar(nachricht["To"])]) if a[1]],
-            "betreff": _lesbar(nachricht["Subject"])[:300], "zeit": zeit, "text": text.strip()[:6000], "anhaenge": anhaenge}
+            "betreff": _lesbar(nachricht["Subject"])[:300], "zeit": zeit, "text": text.strip()[:6000], "anhaenge": anhaenge,
+            "antwort_auf": (nachricht["In-Reply-To"] or "").strip()[:300]}
 
 
 def mails(adresse: str, passwort: str, seit: date, von: str = "", hoechstens: int = 50) -> list[dict]:
@@ -145,6 +146,38 @@ def mails(adresse: str, passwort: str, seit: date, von: str = "", hoechstens: in
         uids = treffer[0].split()[-hoechstens:][::-1]
         ergebnis = []
         for uid in uids:
+            status, daten = verbindung.uid("FETCH", uid, "(BODY.PEEK[])")       # PEEK: die Mail bleibt ungelesen
+            if status == "OK" and daten and isinstance(daten[0], tuple):
+                ergebnis.append(deute(daten[0][1], uid.decode()))
+        return ergebnis
+    finally:
+        verbindung.logout()
+
+
+def _von_einem(absender: list[str]) -> list[str]:
+    """IMAP-Suche nach Mails von einem dieser Absender: OR FROM a OR FROM b FROM c."""
+    if len(absender) == 1:
+        return ["FROM", f'"{absender[0]}"']
+    return ["OR", "FROM", f'"{absender[0]}"', *_von_einem(absender[1:])]
+
+
+def mails_von(adresse: str, passwort: str, seit: date, absender: list[str], hoechstens: int = 100) -> list[dict]:
+    """Mails im Posteingang seit einem Tag von einem der Absender (etwa die angeschriebenen Händler). Neueste zuerst.
+    Eine Anmeldung für alle; die Absender werden in Gruppen gesucht, damit die Suche nicht zu lang wird."""
+    absender = sorted({a.strip().lower() for a in absender if a and "@" in a and '"' not in a})
+    if not absender:
+        return []
+    verbindung = _imap(adresse, passwort)
+    try:
+        verbindung.select("INBOX", readonly=True)
+        uids: set[bytes] = set()
+        for start in range(0, len(absender), 25):
+            status, treffer = verbindung.uid("SEARCH", None, "SINCE", seit.strftime("%d-%b-%Y"), *_von_einem(absender[start:start + 25]))
+            if status != "OK":
+                raise AnbieterFehler("Gmail: Suche im Postfach hat nicht geklappt")
+            uids.update(treffer[0].split())
+        ergebnis = []
+        for uid in sorted(uids, key=int, reverse=True)[:hoechstens]:
             status, daten = verbindung.uid("FETCH", uid, "(BODY.PEEK[])")       # PEEK: die Mail bleibt ungelesen
             if status == "OK" and daten and isinstance(daten[0], tuple):
                 ergebnis.append(deute(daten[0][1], uid.decode()))

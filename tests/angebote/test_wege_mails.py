@@ -39,3 +39,12 @@ def test_mails_ansehen_aendern_freigeben(personen, monkeypatch):
 
 async def _nichts():
     return None
+
+
+def test_antworten_ansehen_und_erledigen(personen):
+    with TestClient(app) as web:
+        ich = kopf(web, "inhaber@nord.test")
+        assert web.get("/angebote/mails/antworten", headers=ich).json() == []
+        assert web.get("/angebote/mails/zahl", headers=ich).json()["antworten"] == 0
+        assert web.post("/angebote/mails/antworten/00000000-0000-0000-0000-000000000000/erledigt", headers=ich).status_code == 404
+        assert web.post("/angebote/mails/antworten/abrufen", headers=ich).status_code == 202

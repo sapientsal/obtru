@@ -54,3 +54,17 @@ nachvollziehbar.
 - Eigene Unterschrift je Person (statt des Kontonamens).
 - „Alle neu schreiben“ schreibt jeden Entwurf neu, außer den von Hand
   geänderten (`bearbeitet`).
+
+## Nachtrag (0.43.0): Antworten der Händler
+
+- Der Post-Agent schaut stündlich in Gmail nach Mails von Händlern, die in den
+  letzten 30 Tagen eine Mail bekommen haben, und nur nach solchen, die nach
+  unserer Mail kamen. Eine Anmeldung, die Absender in Gruppen gesucht.
+- Der Arbeitskopf ordnet jede Antwort ein (interessiert, Frage, abmelden,
+  abwesend, sonstiges) und fasst sie in einem Satz zusammen. Gespeichert wird
+  nur ein Auszug (1000 Zeichen), nicht die ganze Mail.
+- Abmelden: Die Adresse steht dann in `angebot_abmeldungen` und bekommt keine
+  Listen mehr, auch wenn die Händler neu gelesen werden. Offene Entwürfe an sie
+  werden verworfen. Damit ist der offene Punkt von oben erledigt.
+- Auf „Heute“ steht „2 Händler haben geantwortet“; im Gespräch kennt Obtru die
+  offenen Antworten.

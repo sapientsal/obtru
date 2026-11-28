@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AngebotMails } from "./AngebotMails";
+import { HaendlerAntworten } from "./Antworten";
 import { HaendlerEinstellungen, HaendlerListe } from "./Haendler";
 import { frage, holeAnsicht, sendeRoh } from "./server";
 import { vorKurzem } from "./texte";
@@ -146,7 +147,7 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
           {meldung && <span className={fehler ? "fehler" : "leise"} role="status">{meldung}</span>}
         </section>
       )}
-      {!einstellen && teil === "mails" && <AngebotMails schluessel={schluessel} />}
+      {!einstellen && teil === "mails" && <><HaendlerAntworten schluessel={schluessel} /><AngebotMails schluessel={schluessel} /></>}
       {!einstellen && teil === "haendler" && <HaendlerListe schluessel={schluessel} zuEinstellungen={() => setEinstellen(true)} />}
       {!einstellen && teil === "listen" && (<>
       <section className="karte spalte">

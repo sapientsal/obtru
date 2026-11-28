@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.angebote import entwerfen, senden
+from server.angebote import antworten, entwerfen, senden
 from server.kern.tuer import aktuelles_konto
 
 router = APIRouter(prefix="/mails")
@@ -26,8 +26,27 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
 
 @router.get("/zahl")
 def zahl(konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Für den Hinweis unter Heute."""
-    return senden.zahl(konto)
+    """Für die Zeile oben auf „Heute“: bereitliegende Mails und neue Antworten der Händler."""
+    return {**senden.zahl(konto), "antworten": len(antworten.liste(konto, nur_offene=True))}
+
+
+@router.get("/antworten")
+def antworten_ansehen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
+    return antworten.liste(konto)
+
+
+@router.post("/antworten/abrufen", status_code=202)
+async def antworten_abrufen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Jetzt nach Antworten schauen, statt auf den stündlichen Lauf zu warten."""
+    _im_hintergrund(antworten.hole(konto))
+    return {"status": "laeuft"}
+
+
+@router.post("/antworten/{antwort_id}/erledigt")
+def antwort_erledigt(antwort_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not antworten.erledige(konto, antwort_id):
+        raise HTTPException(404, "Diese Antwort gibt es nicht")
+    return {"status": "erledigt"}
 
 
 @router.post("/schreiben", status_code=202)

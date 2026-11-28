@@ -26,3 +26,21 @@
 
 `server/portale/ablauf.py` war über 300 Zeilen: Die Liste der Portale steht
 jetzt in `verzeichnis.py`, das Kennenlernen in `kennenlernen.py`.
+
+## Nachtrag (0.44.0): Pläne aus dem Gespräch
+
+- Sagt die Person mehrere Dinge auf einmal oder etwas für später, antwortet der
+  Gesprächskopf mit „Ich lege einen Plan an.“ Der Arbeitskopf zerlegt das
+  Gesagte in Schritte, aber nur in solche, die die Module beim Start angemeldet
+  haben: Listen holen, Händler lesen, Mails neu schreiben, eine Mail anpassen,
+  einen Händler weglassen, zum Senden hinlegen (Angebote), erinnern
+  (Aufgaben), nachschauen (Portale). Unbekannte Schritte fallen weg, was nicht
+  geht, sagt Obtru.
+- Ausgeführt wird jeder Schritt vom Programm, nacheinander. Scheitert einer,
+  geht es mit dem nächsten weiter. Obtru liest den Plan vor dem Start vor und
+  sagt am Ende, was herauskam.
+- Senden ist kein Schritt. Ein Plan kann Mails nur zum Senden hinlegen; im
+  Gespräch erscheint dann „Ja, senden“.
+- Der Plan steht in `agent_plaene` und im Agenten-Tab mit jedem Schritt (○ offen,
+  ● läuft, ✓ fertig, ✗ Fehler). Auf „Heute“ zeigt die Lagezeile den laufenden
+  Schritt.

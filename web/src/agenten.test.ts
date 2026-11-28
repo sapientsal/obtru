@@ -23,3 +23,10 @@ test("Lagezeile auf Heute", () => {
   expect(lageText([ruhig, { ...ruhig, id: "browser", name: "Browser-Agent", laeuft: [lauf] }])).toBe("Browser-Agent: Öffne Zeile 37 von 101 …");
   expect(lageText([{ ...ruhig, laeuft: [lauf] }, { ...ruhig, name: "Schreib-Agent", laeuft: [lauf] }])).toBe("Post-Agent: Öffne Zeile 37 von 101 … · und 1 mehr");
 });
+
+test("Ein laufender Plan steht vorn in der Lagezeile", () => {
+  const plan = { id: "p", auftrag: "", status: "laeuft" as const, erstellt_am: "", schritte: [
+    { art: "listen_holen", titel: "Listen holen", status: "fertig" as const, ergebnis: "2 neue" },
+    { art: "erinnern", titel: "Morgen erinnern", status: "laeuft" as const, ergebnis: "" }] };
+  expect(lageText([], [plan])).toBe("Plan: Schritt 2 von 2 · Morgen erinnern");
+});

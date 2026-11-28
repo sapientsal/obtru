@@ -279,3 +279,16 @@ button.lage.gold { border-color: #3a3320; color: var(--gold); }
 .stueck.art-interessiert { color: var(--gruen); border-color: #1f3a2c; background: #0d1712; }
 .antworten .mailwer span:not(.leise) { font-size: 14px; color: #c5cbd3; }
 button.lage.gruen { border-color: #1f3a2c; color: var(--gruen); }
+
+/* Pläne aus dem Gespräch */
+.plan.aktiv { border-color: #3a3320; }
+ol.planschritte { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+ol.planschritte li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; }
+ol.planschritte li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+ol.planschritte li strong { font-weight: 600; }
+ol.planschritte li span span { font-size: 13px; color: #c5cbd3; }
+ol.planschritte .zeichen { color: var(--leise); text-align: center; }
+ol.planschritte li.laeuft .zeichen { color: var(--gold); animation: blinken 1.6s ease-in-out infinite; }
+ol.planschritte li.fertig .zeichen { color: var(--gruen); }
+ol.planschritte li.fehler .zeichen, ol.planschritte li.fehler span span { color: var(--warn); }
+ol.planschritte li.offen { color: var(--leise); }

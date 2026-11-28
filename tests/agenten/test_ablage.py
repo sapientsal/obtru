@@ -29,3 +29,13 @@ def test_fehler_vergessen_und_aufraeumen(personen):
         verbindung.execute("UPDATE agent_laeufe SET geaendert_am = now() - interval '2 hours' WHERE id = %s", (haengt,))
     laeufe = {l["id"]: l for l in ablage.laeufe(chef)}
     assert alt not in laeufe and laeufe[haengt]["status"] == "fehler" and "Unterbrochen" in laeufe[haengt]["fehler"]
+
+
+def test_plaene_speichern(personen):
+    chef = personen["nord_inhaber"]
+    nummer = ablage.lege_plan_an(chef, "Hol die Listen", [{"art": "listen_holen", "titel": "Listen holen", "status": "offen"}])
+    assert ablage.plaene(chef)[0]["status"] == "laeuft"
+    ablage.setze_plan(chef, nummer, [{"art": "listen_holen", "titel": "Listen holen", "status": "fertig", "ergebnis": "2 neue"}], "fertig")
+    stand = ablage.plaene(chef)[0]
+    assert stand["status"] == "fertig" and stand["beendet_am"] and stand["schritte"][0]["ergebnis"] == "2 neue"
+    assert ablage.plaene(personen["nord_mitarbeiter"]) == []

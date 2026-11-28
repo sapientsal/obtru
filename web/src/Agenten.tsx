@@ -8,7 +8,11 @@ export type AgentLauf = {
   gesamt: number | null; ergebnis: string; fehler: string; begonnen_am: string; beendet_am: string | null;
 };
 type Agent = { id: string; name: string; beschreibung: string; laeuft: AgentLauf[]; zuletzt: AgentLauf[] };
-type Stand = { agenten: Agent[]; arbeitet: boolean };
+type PlanSchritt = { art: string; titel: string; status: "offen" | "laeuft" | "fertig" | "fehler"; ergebnis: string };
+type Plan = { id: string; auftrag: string; status: "laeuft" | "fertig" | "fehler"; schritte: PlanSchritt[]; erstellt_am: string };
+type Stand = { agenten: Agent[]; plaene: Plan[]; arbeitet: boolean };
+
+const ZEICHEN: Record<PlanSchritt["status"], string> = { offen: "○", laeuft: "●", fertig: "✓", fehler: "✗" };
 
 /** Wie lange ein Lauf gedauert hat oder schon läuft, etwa „12 s“ oder „4 min“. */
 export function dauer(von: string, bis: string | null, jetzt: Date = new Date()): string {
@@ -40,6 +44,24 @@ export function Agenten({ schluessel }: { schluessel: string }) {
       <h1 className="links">Agenten</h1>
       <p className="leise breit">Hier siehst du, was Obtru im Hintergrund wirklich tut. Jeder Eintrag kommt aus dem Programm selbst, Schritt für
         Schritt, nicht aus einer Erzählung der KI.</p>
+      {stand && stand.plaene.length > 0 && (
+        <section className="spalte eng">
+          <h2 className="etikett">PLÄNE AUS DEM GESPRÄCH</h2>
+          {stand.plaene.map((plan) => (
+            <div className={`karte spalte plan${plan.status === "laeuft" ? " aktiv" : ""}`} key={plan.id}>
+              <span className="leise">„{plan.auftrag}“ · {vorKurzem(plan.erstellt_am)}</span>
+              <ol className="planschritte">
+                {plan.schritte.map((schritt, nr) => (
+                  <li key={nr} className={schritt.status}>
+                    <span className="zeichen" aria-label={schritt.status}>{ZEICHEN[schritt.status]}</span>
+                    <span><strong>{schritt.titel}</strong>{schritt.ergebnis && <span>{schritt.ergebnis}</span>}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </section>
+      )}
       {stand?.agenten.map((agent) => (
         <section className={`karte spalte agent${agent.laeuft.length ? " aktiv" : ""}`} key={agent.id}>
           <div className="agentkopf">
@@ -81,7 +103,10 @@ export function Agenten({ schluessel }: { schluessel: string }) {
 }
 
 /** Was die Lagezeile über die Agenten sagt: wer gerade woran arbeitet, sonst dass alle bereit sind. */
-export function lageText(agenten: Agent[]): string {
+export function lageText(agenten: Agent[], plaene: Plan[] = []): string {
+  const plan = plaene.find((p) => p.status === "laeuft");
+  const schritt = plan?.schritte.findIndex((s) => s.status === "laeuft") ?? -1;
+  if (plan && schritt >= 0) return `Plan: Schritt ${schritt + 1} von ${plan.schritte.length} · ${plan.schritte[schritt].titel}`;
   const laufend = agenten.flatMap((a) => a.laeuft.map((l) => ({ name: a.name, lauf: l })));
   if (!laufend.length) return "Agenten bereit";
   const erster = laufend[0];
@@ -105,7 +130,7 @@ export function AgentenZeile({ schluessel, zuAgenten, zuAngeboten }: { schluesse
   return (
     <div className="lagezeile">
       <button className="lage" type="button" onClick={zuAgenten}>
-        <span className={`punkt ${stand.arbeitet ? "an" : ""}`} /><span>{lageText(stand.agenten)}</span>
+        <span className={`punkt ${stand.arbeitet ? "an" : ""}`} /><span>{lageText(stand.agenten, stand.plaene)}</span>
       </button>
       {mails.antworten > 0 && <button className="lage gruen" type="button" onClick={zuAngeboten}>
         <span>{mails.antworten === 1 ? "1 Händler hat geantwortet" : `${mails.antworten} Händler haben geantwortet`}</span></button>}

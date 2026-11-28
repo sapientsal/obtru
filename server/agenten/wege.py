@@ -19,4 +19,6 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         agenten.append({"id": agent, "name": name, "beschreibung": beschreibung,
                         "laeuft": [l for l in eigene if l["status"] == "laeuft"],
                         "zuletzt": [l for l in eigene if l["status"] != "laeuft"][:JE_AGENT]})
-    return {"agenten": agenten, "arbeitet": any(a["laeuft"] for a in agenten)}
+    plaene = ablage.plaene(konto)
+    return {"agenten": agenten, "plaene": plaene,
+            "arbeitet": any(a["laeuft"] for a in agenten) or any(p["status"] == "laeuft" for p in plaene)}

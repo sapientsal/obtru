@@ -2,6 +2,8 @@
 
 from uuid import UUID
 
+from psycopg.types.json import Jsonb
+
 from server.kern.tuer import firmen_verbindung
 
 SPALTEN = ("id, agent, aufgabe, status, schritt, fortschritt, gesamt, ergebnis, fehler, plan_id, begonnen_am, geaendert_am, "
@@ -44,3 +46,27 @@ def laeufe(konto: dict, hoechstens: int = 60) -> list[dict]:
                            "AND geaendert_am < now() - make_interval(mins => %s)", (konto["id"], VERGESSEN_MINUTEN))
         return verbindung.execute(f"SELECT {SPALTEN} FROM agent_laeufe WHERE konto_id = %s ORDER BY begonnen_am DESC LIMIT %s",
                                   (konto["id"], hoechstens)).fetchall()
+
+
+def lege_plan_an(konto: dict, auftrag: str, schritte: list[dict]) -> UUID:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            "INSERT INTO agent_plaene (firma_id, konto_id, auftrag, schritte) VALUES (%s, %s, %s, %s) RETURNING id",
+            (konto["firma_id"], konto["id"], auftrag[:2000], Jsonb(schritte))).fetchone()["id"]
+
+
+def setze_plan(konto: dict, plan_id: UUID, schritte: list[dict], status: str = "laeuft") -> None:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE agent_plaene SET schritte = %s, status = %s, geaendert_am = now(), "
+                           "beendet_am = CASE WHEN %s <> 'laeuft' THEN now() END WHERE id = %s",
+                           (Jsonb(schritte), status, status, plan_id))
+
+
+def plaene(konto: dict, hoechstens: int = 5) -> list[dict]:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE agent_plaene SET status = 'fehler', beendet_am = now() WHERE konto_id = %s AND status = 'laeuft' "
+                           "AND geaendert_am < now() - make_interval(mins => %s)", (konto["id"], VERGESSEN_MINUTEN))
+        verbindung.execute("DELETE FROM agent_plaene WHERE konto_id = %s AND erstellt_am < now() - make_interval(days => %s)",
+                           (konto["id"], AUFHEBEN_TAGE))
+        return verbindung.execute("SELECT id, auftrag, status, schritte, erstellt_am, beendet_am FROM agent_plaene "
+                                  "WHERE konto_id = %s ORDER BY erstellt_am DESC LIMIT %s", (konto["id"], hoechstens)).fetchall()

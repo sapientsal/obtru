@@ -84,3 +84,11 @@ def mit_vorlage(db):
     yield
     werkzeuge.lade_alle()
     freigaben.setze_ausfuehrer(None)
+
+
+@pytest.fixture(autouse=True)
+def ohne_planschritte(monkeypatch):
+    """Jeder Test beginnt ohne angemeldete Plan-Schritte. Wer sie braucht, meldet sie selbst an (oder startet die App)."""
+    from server.agenten import plan
+
+    monkeypatch.setattr(plan, "_arten", {})

@@ -25,7 +25,7 @@ from server.werkzeuge import tuer as werkzeuge
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.43.0"
+VERSION = "0.44.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -39,6 +39,7 @@ def erlaubte_herkunft() -> list[str]:
 async def lebenslauf(app: FastAPI):
     kern.starte()
     starte_werkzeuge()
+    starte_plaene()
     starte_hintergrund()
     yield
     auftraege.stoppe()
@@ -58,6 +59,12 @@ def starte_hintergrund() -> None:
     anbindungen.bei_trennen(post.bei_trennen)
     if kern.datenbank_vorhanden():
         auftraege.starte()
+
+
+def starte_plaene() -> None:
+    """Welche Schritte Pläne aus dem Gespräch verwenden dürfen. Jedes Modul bringt seine mit; Senden ist nicht dabei."""
+    for art, beschreibung, angaben, ausfuehren in (*angebote.PLANSCHRITTE, *aufgaben.PLANSCHRITTE, *portale.PLANSCHRITTE):
+        agenten.registriere_schritt(art, beschreibung, angaben, ausfuehren)
 
 
 def starte_werkzeuge() -> None:

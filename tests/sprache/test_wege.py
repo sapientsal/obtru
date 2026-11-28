@@ -238,3 +238,10 @@ def test_alter_freitext_laesst_sich_uebernehmen(web, monkeypatch):
     monkeypatch.setattr(wissen, "uebernimm_lage", lambda konto: True)
     assert web.post("/sprache/lage/uebernehmen", headers=ich).json() == {"uebernommen": True}
     assert lage.lies(konten.finde_fuer_anmeldung("inhaber@nord.test")) == ""
+
+
+def test_getippt_aus_einer_textnachricht():
+    from server.sprache.wege import getippt_aus
+
+    assert getippt_aus('{"art": "getippt", "text": "Hol die Listen"}') == "Hol die Listen"
+    assert getippt_aus('{"art": "anderes", "text": "x"}') == "" and getippt_aus("kein json") == "" and getippt_aus("[1]") == ""

@@ -250,3 +250,23 @@ async def test_melde_dich_spricht_sofort_oder_nach_der_laufenden_antwort():
     await a.warte()
     assert [b["eroeffnung"] for b in a.berichte] == [True, False, True]
     assert [aufruf[1][-1]["content"] for aufruf in a.denker.aufrufe][-1] == "(Antwort aus Accountable)"
+
+
+async def test_getippt_statt_gesprochen():
+    a = Aufbau()
+    await a.gespraech.getippt("  Was ist   heute wichtig? ")
+    await a.warte()
+    assert a.meldungen[:3] == [{"art": "stopp"}, {"art": "gehoert", "text": "Was ist heute wichtig?", "fertig": True}, {"art": "denkt"}]
+    assert a.gespraech.verlauf[0] == {"role": "user", "content": "Was ist heute wichtig?"} and a.ton
+    await a.gespraech.getippt("   ")                                 # leer: nichts geschieht
+    assert len(a.berichte) == 1
+
+
+async def test_getippt_unterbricht_eine_laufende_antwort():
+    a = Aufbau()
+    a.sprecher.haengt = asyncio.Event()
+    await a.sag(ENDE, "Erzähl mir alles.")
+    for _ in range(10):
+        await asyncio.sleep(0)
+    await a.gespraech.getippt("Stopp, lieber das Wichtigste.")
+    assert a.berichte[0]["abgebrochen"] is True and a.gespraech.lauf.frage == "Stopp, lieber das Wichtigste."

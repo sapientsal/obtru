@@ -16,6 +16,9 @@ const ZUSTAND: Record<string, string> = {
 };
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number; mails?: string[] } & Partial<Antwort>;
 
+/** Was Obtru zeigt, wenn ein Anruf das Mikrofon belegt. */
+export const BELEGT = "Ein Anruf belegt gerade das Mikrofon. Das iPhone gibt es nur einer App. Schreib mir einfach unten, ich antworte hier.";
+
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
 type Eigenschaften = {
   schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string;
@@ -30,6 +33,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   const [hell, setHell] = useState(0);
   const [fehler, setFehler] = useState("");
   const [mailsZeigen, setMailsZeigen] = useState(false);
+  const [belegt, setBelegt] = useState(false);
+  const [tippen, setTippen] = useState(false);
+  const [getippt, setGetippt] = useState("");
   const [freigabe, setFreigabe] = useState<{ mails: string[]; text: string; stand: "frage" | "sendet" | "fehler"; meldung?: string } | null>(null);
   const [antworten, setAntworten] = useState<Antwort[]>([]);
   const [wahl, setWahl] = useState<Wahl>(STANDARD);
@@ -141,12 +147,29 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
         else anlage.current.spiele(ereignis.data as ArrayBuffer, zeichenBis.current);
       };
       neu.onclose = () => beende();
-      await anlage.current.starteMikrofon((ton) => {
-        if (neu.readyState === WebSocket.OPEN) neu.send(ton.buffer as ArrayBuffer);
-      });
+      try {
+        await anlage.current.starteMikrofon((ton) => {
+          if (neu.readyState === WebSocket.OPEN) neu.send(ton.buffer as ArrayBuffer);
+        }, false, (jetzt) => { setBelegt(jetzt); if (jetzt) setTippen(true); });
+      } catch {
+        setBelegt(true);                          // kein Mikrofon (etwa im Anruf): Das Gespräch läuft schriftlich weiter
+        setTippen(true);
+      }
     } catch (grund) {
       setFehler(grund instanceof Error ? `Mikrofon oder Verbindung: ${grund.message}` : "Das hat nicht geklappt");
       beende();
+    }
+  }
+
+  function schicke() {
+    const text = getippt.trim();
+    if (!text) return;
+    setGetippt("");
+    const offen = leitung.current;
+    if (offen && offen.readyState === WebSocket.OPEN) offen.send(JSON.stringify({ art: "getippt", text }));
+    else {
+      frageOffen.current = text;                  // noch kein Gespräch: Es beginnt mit dieser Frage
+      void starte();
     }
   }
 
@@ -173,6 +196,14 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
           <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        {belegt && laeuft && <p className="belegt" role="status">{BELEGT}</p>}
+        {(tippen || belegt) ? (
+          <form className="tippfeld" onSubmit={(e) => { e.preventDefault(); schicke(); }}>
+            <input value={getippt} onChange={(e) => setGetippt(e.target.value)} aria-label="Tippen statt sprechen" enterKeyHint="send"
+              placeholder="Schreib mir, statt zu sprechen …" />
+            <button className="haupt klein" type="submit" disabled={!getippt.trim()}>Senden</button>
+          </form>
+        ) : <button className="schlicht" type="button" onClick={() => setTippen(true)}>Lieber tippen?</button>}
         {freigabe && (
           <div className="karte spalte freigabekarte" role="dialog" aria-label="Mails senden">
             <strong>{freigabe.stand === "sendet" ? "Geht raus. Ich sende nacheinander aus deinem Gmail, mit Kopie an HubSpot." : freigabe.text}</strong>

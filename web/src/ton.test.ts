@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { istStille, kannRechnerTon, lautstaerke, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
+import { istStille, kannRechnerTon, lautstaerke, mikrofonBelegt, rechneUm, zeichenZurZeit, zu16Bit } from "./ton";
 
 test("gleiche Abtastrate bleibt unverändert", () => {
   const werte = new Float32Array([0.1, 0.2]);
@@ -46,4 +46,12 @@ test("Stille ist kein Signal, leises Rauschen schon", () => {
   expect(istStille(0)).toBe(true);
   expect(istStille(0.0001)).toBe(true);
   expect(istStille(0.002)).toBe(false);
+});
+
+test("Mikrofon belegt, etwa durch einen Anruf", () => {
+  expect(mikrofonBelegt(true, "running", null)).toBe(true);            // iOS hat die Spur stumm geschaltet
+  expect(mikrofonBelegt(false, "interrupted", null)).toBe(true);       // Safari hat den Ton der Seite unterbrochen
+  expect(mikrofonBelegt(false, "running", 0)).toBe(true);              // gar kein Signal
+  expect(mikrofonBelegt(false, "running", 0.01)).toBe(false);          // ein offenes Mikrofon rauscht immer ein wenig
+  expect(mikrofonBelegt(false, "running", null)).toBe(false);
 });

@@ -28,6 +28,15 @@ from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
 
 router = APIRouter(prefix="/sprache")
+
+
+def getippt_aus(roh: str) -> str:
+    """Eine Textnachricht im laufenden Gespräch: {"art": "getippt", "text": …}. Alles andere wird übergangen."""
+    try:
+        daten = json.loads(roh)
+    except ValueError:
+        return ""
+    return str(daten.get("text") or "") if isinstance(daten, dict) and daten.get("art") == "getippt" else ""
 MAX_DAUER_SEKUNDEN = 20 * 60
 _gezeigt: set = set()                 # Meldungen an den Bildschirm, die gerade unterwegs sind
 
@@ -182,6 +191,8 @@ async def gespraech(leitung: WebSocket) -> None:
                 break
             if nachricht.get("bytes"):
                 await ablauf.ton(nachricht["bytes"])
+            elif nachricht.get("text"):                     # getippt statt gesprochen
+                await ablauf.getippt(getippt_aus(nachricht["text"]))
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:

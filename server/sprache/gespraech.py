@@ -130,6 +130,19 @@ class Gespraech:
         self.lauf.ende_erkannt = self.lauf.sprechen_endet = self.uhr()
         self.lauf.freigegeben.set()
 
+    async def getippt(self, text: str) -> None:
+        """Mitten im Gespräch getippt statt gesprochen, etwa weil ein Anruf das Mikrofon belegt. Zählt wie gesprochen;
+        eine laufende Antwort wird dafür abgebrochen."""
+        text = " ".join(text.split())[:500]
+        if not text:
+            return
+        await self.melde({"art": "stopp"})
+        if self.lauf and self.lauf.aufgabe and not self.lauf.aufgabe.done():
+            await self._brich_ab(unterbrochen=self.lauf.freigegeben.is_set())
+        await self.melde({"art": "gehoert", "text": text, "fertig": True})
+        self.frage_getippt(text)
+        await self.melde({"art": "denkt"})
+
     def _starte(self, frage: str, vorbereitet: bool) -> None:
         self.lauf = Lauf(frage=frage, vorbereitet=vorbereitet)
         self.lauf.aufgabe = asyncio.create_task(self._antworte(self.lauf))

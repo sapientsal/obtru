@@ -72,6 +72,12 @@ registerProcessor("sammler", Sammler);
 `;
 
 const PRUEFE_STILLE_NACH_MS = 2000;
+const PRUEFE_BELEGT_NACH_MS = 3500;
+
+/** Ob ein Anruf (WhatsApp, Telefon) das Mikrofon hat: Spur stumm, Ton der Seite „unterbrochen“ oder gar kein Signal. */
+export function mikrofonBelegt(spurStumm: boolean, kontextZustand: string, spitze: number | null): boolean {
+  return spurStumm || kontextZustand === "interrupted" || (spitze !== null && istStille(spitze));
+}
 
 /** Echte Stille: nicht leise, sondern gar kein Signal. Ein offenes Mikrofon rauscht immer ein wenig. */
 export function istStille(spitze: number): boolean {
@@ -134,7 +140,7 @@ export class Tonanlage {
    * Echo- und Rauschunterdrückung ausgeschaltet. Manche Browser (Safari) liefern damit nur Stille.
    * Kommt in den ersten Sekunden gar nichts an, wird das Mikrofon deshalb mit den üblichen Einstellungen neu geöffnet.
    */
-  async starteMikrofon(beiTon: (ton: Int16Array) => void, raum = false): Promise<void> {
+  async starteMikrofon(beiTon: (ton: Int16Array) => void, raum = false, beiBelegt?: (belegt: boolean) => void): Promise<void> {
     this.wecke();
     const kontext = this.kontext!;
     await this.sammlerBereit;
@@ -156,12 +162,28 @@ export class Tonanlage {
       }
     };
     await this.oeffneMikrofon(raum);
+    if (beiBelegt) this.beobachte(kontext, beiBelegt);
     if (raum) {
       const knoten = this.knoten;
       window.setTimeout(() => {
         if (this.knoten === knoten && istStille(this.spitze)) void this.oeffneMikrofon(false).catch(() => undefined);
       }, PRUEFE_STILLE_NACH_MS);
     }
+  }
+
+  /** Meldet, wenn ein Anruf das Mikrofon übernimmt oder wieder freigibt. */
+  private beobachte(kontext: AudioContext, beiBelegt: (belegt: boolean) => void): void {
+    const spur = this.strom?.getAudioTracks()[0];
+    const pruefe = (spitze: number | null) => beiBelegt(mikrofonBelegt(Boolean(spur?.muted), kontext.state, spitze));
+    if (spur) {
+      spur.onmute = () => beiBelegt(true);
+      spur.onunmute = () => pruefe(null);
+      spur.onended = () => beiBelegt(true);
+    }
+    kontext.onstatechange = () => pruefe(null);
+    pruefe(null);
+    const knoten = this.knoten;
+    window.setTimeout(() => { if (this.knoten === knoten) pruefe(this.spitze); }, PRUEFE_BELEGT_NACH_MS);
   }
 
   /**

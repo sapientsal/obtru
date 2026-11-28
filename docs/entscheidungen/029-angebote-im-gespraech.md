@@ -44,3 +44,14 @@ Pläne aus mehreren Schritten per Sprache.
 - Senden aus dem Gespräch: „Ich lege dir die Mails zum Senden hin.“ Im
   Gesprächsbild erscheint „… senden?“ mit „Ja, senden“ und „Nein“. Die Liste
   der Mails legt das Programm fest, nicht die KI; das Ja ist ein Tipp.
+
+## Nachtrag (0.44.1): Wenn ein Anruf das Mikrofon belegt
+
+Während eines WhatsApp- oder Telefonanrufs gibt das iPhone das Mikrofon nur dem
+Anruf. Safari bekommt dann Stille, auch mit Freigabe. Das lässt sich weder von
+einer Webseite noch von einer App umgehen. Obtru erkennt das jetzt (Spur stumm,
+Ton „unterbrochen“ oder gar kein Signal), sagt es im Gesprächsbild und öffnet
+ein Feld zum Tippen. Getippte Sätze zählen im Gespräch wie gesprochene, auch
+für Aufträge und Pläne. Lässt sich das Mikrofon gar nicht öffnen, läuft das
+Gespräch schriftlich weiter. Ein Gespräch kann auch mit einem getippten Satz
+beginnen. Einen Anruf mithören geht nur am Rechner (Mithören → vom Rechner).

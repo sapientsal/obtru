@@ -44,8 +44,18 @@ class FalschesImap:
 class FalscherPostausgang:
     gesendet, ablehnen = [], False
 
+    gesperrt, verschluesselt = False, []
+
     def __init__(self, host, port, context=None, timeout=None):
         assert (host, port) == gmail.SMTP
+        if FalscherPostausgang.gesperrt:
+            raise ConnectionRefusedError("465 gesperrt")
+
+    def close(self):
+        pass
+
+    def starttls(self, context=None):
+        FalscherPostausgang.verschluesselt.append(context is not None)
 
     def __enter__(self):
         return self
@@ -61,12 +71,20 @@ class FalscherPostausgang:
         FalscherPostausgang.gesendet.append((nachricht, from_addr, to_addrs))
 
 
+class Ausweg(FalscherPostausgang):
+    """Anschluss 587: unverschlüsselt verbunden, dann per STARTTLS verschlüsselt."""
+    def __init__(self, host, port, timeout=None):
+        assert (host, port) == gmail.SMTP_AUSWEG
+
+
 @pytest.fixture(autouse=True)
 def falsches_gmail(monkeypatch):
     FalschesImap.angemeldet, FalschesImap.gesucht, FalschesImap.ablehnen = [], [], False
     FalscherPostausgang.gesendet, FalscherPostausgang.ablehnen = [], False
+    FalscherPostausgang.gesperrt, FalscherPostausgang.verschluesselt = False, []
     monkeypatch.setattr(gmail.imaplib, "IMAP4_SSL", FalschesImap)
     monkeypatch.setattr(gmail.smtplib, "SMTP_SSL", FalscherPostausgang)
+    monkeypatch.setattr(gmail.smtplib, "SMTP", Ausweg)
 
 
 def test_pruefen_und_verstaendliche_fehler():
@@ -110,3 +128,11 @@ def test_deuten_kommt_mit_kaputten_koepfen_zurecht():
     gedeutet = gmail.deute(roh, "1")
     assert (gedeutet["von_name"], gedeutet["von_email"], gedeutet["betreff"]) == ("Müller", "mueller@beispiel.test", "Grüße")
     assert email.utils.parseaddr("x")[1] == "x"
+
+
+def test_ist_465_gesperrt_sendet_gmail_ueber_587_verschluesselt():
+    FalscherPostausgang.gesperrt = True
+    gmail.pruefe("omar@2trde.test", "abcdefghijklmnop")
+    nachricht = gmail.baue_mail("omar@2trde.test", ["haendler@autohaus.test"], "Liste", "Hallo")
+    gmail.sende("omar@2trde.test", "pw", nachricht)
+    assert FalscherPostausgang.verschluesselt == [True, True] and len(FalscherPostausgang.gesendet) == 1

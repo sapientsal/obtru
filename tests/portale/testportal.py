@@ -51,6 +51,16 @@ def pin_seite(art):
             '</body></html>')
 
 
+# Wie HubSpot: nach der E-Mail mehrere Wege, darüber ein Cookie-Hinweis, der alles verdeckt, bis man ihn wegklickt.
+WAHL = ('<html><body><div id="keks" style="position:fixed;inset:0;background:#fff;z-index:9">Wir nutzen Cookies'
+        '<button onclick="document.getElementById(\'keks\').remove()">Alle akzeptieren</button>'
+        '<button onclick="document.getElementById(\'keks\').remove()">Alle ablehnen</button></div>'
+        '<form method="post" action="/login"><input type="hidden" name="email" value="{email}">'
+        '<button type="button">Mit Passkey anmelden</button><a href="/vergessen">Passwort vergessen?</a>'
+        '<button type="button" onclick="document.getElementById(\'pw\').style.display=\'block\'">Mit Passwort anmelden</button>'
+        '<div id="pw" style="display:none"><input type="password" name="passwort"><button type="submit">Anmelden</button></div>'
+        '</form></body></html>')
+
 SEITE = "<html><head><title>{titel}</title></head><body><nav>{menue}</nav><main id=\"inhalt\"><h1>{titel}</h1>{inhalt}</main></body></html>"
 
 
@@ -62,6 +72,8 @@ class Portal:
         self.mit_pruefung = False       # wie Cloudflare: erst ein Mensch-Kästchen anklicken
         self.pin_art = None             # Test-Zugänge mit Namensliste und PIN: "feld" oder "knoepfe"          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
         self.mit_code = False
+        self.mit_wahl = False           # wie HubSpot: Cookie-Hinweis, dann „Mit Passwort anmelden“ wählen
+        self.ohne_passwort = False      # kein Passwort-Weg zu finden: nur „Link per Mail“
         self.angemeldet_mit: list[tuple[str, str]] = []
         self.besucht: list[str] = []
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -134,6 +146,10 @@ class Portal:
             def do_POST(self):
                 laenge = int(self.headers.get("Content-Length") or 0)
                 werte = {k: v[0] for k, v in parse_qs(self.rfile.read(laenge).decode()).items()}
+                if self.path == "/login" and "passwort" not in werte and portal.ohne_passwort:
+                    return self._antwort(200, '<html><form method="post" action="/login"><button type="button">Link per Mail</button></form></html>')
+                if self.path == "/login" and "passwort" not in werte and portal.mit_wahl:
+                    return self._antwort(200, WAHL.format(email=werte.get("email", "")))
                 if self.path == "/login" and "passwort" not in werte:          # zweistufig: jetzt das Passwort
                     return self._antwort(200, '<html><form method="post" action="/login"><input type="hidden" name="email" value="'
                                          + werte.get("email", "") + '"><input type="password" name="passwort"></form></html>')

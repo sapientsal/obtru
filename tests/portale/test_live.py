@@ -86,3 +86,33 @@ async def test_bestaetigungscode_tippt_die_person_ein(portal):
 
     ergebnis, _ = await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig", ansicht), person())
     assert ergebnis["nach_dem_login"].endswith("/start") and [c["name"] for c in ergebnis["zustand"]["cookies"]] == ["sitzung"]
+
+
+async def test_wie_hubspot_mit_authenticator_code(portal):
+    portal.zweistufig = portal.mit_wahl = portal.mit_code = True
+    ansicht = live.Live()
+
+    async def person():
+        while not (ansicht.zustand == "braucht_dich" and ansicht.bild):
+            await asyncio.sleep(0.05)
+        assert "Bestätigungscode" in ansicht.meldung
+        ansicht.tippe("123456")
+        await asyncio.sleep(0.8)
+        ansicht.weiter.set()
+
+    ergebnis, _ = await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig", ansicht), person())
+    assert ergebnis["nach_dem_login"].endswith("/start")
+
+
+async def test_findet_obtru_keinen_passwort_weg_hilft_die_person_im_bild(portal):
+    portal.zweistufig = portal.ohne_passwort = True
+    ansicht = live.Live()
+
+    async def bricht_ab():
+        while ansicht.zustand != "braucht_dich":
+            await asyncio.sleep(0.05)
+        assert "braucht es dich" in ansicht.meldung
+        ansicht.abbruch.set()
+
+    with pytest.raises(PortalFehler, match="Abgebrochen"):
+        await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig", ansicht), bricht_ab())

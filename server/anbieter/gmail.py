@@ -20,6 +20,7 @@ from server.anbieter.form import AnbieterFehler
 
 IMAP = ("imap.gmail.com", 993)
 SMTP = ("smtp.gmail.com", 465)
+SMTP_AUSWEG = ("smtp.gmail.com", 587)              # manche Server-Anbieter sperren 465; 587 verschlüsselt per STARTTLS
 WARTEN_SEKUNDEN = 30
 ANHANG_HOECHSTENS_BYTES = 20 * 1024 * 1024        # Gmail nimmt bis 25 MB je Mail, mit Luft für die Umwandlung
 
@@ -42,12 +43,32 @@ def _imap(adresse: str, passwort: str) -> imaplib.IMAP4_SSL:
         raise AnbieterFehler("Gmail: nicht erreichbar") from fehler
 
 
+def _postausgang(adresse: str, passwort: str) -> smtplib.SMTP:
+    """Angemeldeter Gmail-Postausgang. Erst Anschluss 465, ist der gesperrt, Anschluss 587. Beide verschlüsselt."""
+    kontext = ssl.create_default_context()
+    try:
+        postausgang = smtplib.SMTP_SSL(*SMTP, context=kontext, timeout=WARTEN_SEKUNDEN)
+    except OSError:
+        postausgang = smtplib.SMTP(*SMTP_AUSWEG, timeout=WARTEN_SEKUNDEN)
+        try:
+            postausgang.starttls(context=kontext)
+        except BaseException:
+            postausgang.close()
+            raise
+    try:
+        postausgang.login(adresse, passwort)
+    except BaseException:
+        postausgang.close()
+        raise
+    return postausgang
+
+
 def pruefe(adresse: str, passwort: str) -> None:
     """Meldet sich zum Lesen und zum Senden einmal an. Wirft AnbieterFehler mit verständlicher Meldung."""
     _imap(adresse, passwort).logout()
     try:
-        with smtplib.SMTP_SSL(*SMTP, context=ssl.create_default_context(), timeout=WARTEN_SEKUNDEN) as postausgang:
-            postausgang.login(adresse, passwort)
+        with _postausgang(adresse, passwort):
+            pass
     except smtplib.SMTPAuthenticationError as fehler:
         raise AnbieterFehler("Gmail: Senden abgelehnt. Stimmt das App-Passwort?") from fehler
     except (smtplib.SMTPException, OSError) as fehler:
@@ -82,8 +103,7 @@ def sende(adresse: str, passwort: str, nachricht: EmailMessage, bcc: list[str] |
     """Sendet die Mail aus dem Gmail-Konto. Gibt die Message-ID zurück."""
     empfaenger = [a for a in email.utils.getaddresses([nachricht["To"] or ""]) if a[1]]
     try:
-        with smtplib.SMTP_SSL(*SMTP, context=ssl.create_default_context(), timeout=WARTEN_SEKUNDEN) as postausgang:
-            postausgang.login(adresse, passwort)
+        with _postausgang(adresse, passwort) as postausgang:
             postausgang.send_message(nachricht, from_addr=adresse, to_addrs=[a[1] for a in empfaenger] + list(bcc or []))
     except smtplib.SMTPAuthenticationError as fehler:
         raise AnbieterFehler("Gmail: Senden abgelehnt. Stimmt das App-Passwort noch?") from fehler

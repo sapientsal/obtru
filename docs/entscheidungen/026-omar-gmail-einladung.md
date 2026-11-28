@@ -47,3 +47,11 @@ in der Live-Ansicht ein (bisher brach Obtru dort ab). Die Liste der Knöpfe,
 die Obtru beim Lesen nie anklickt, hat englische Wörter dazubekommen (Create,
 Send, Merge, Assign, Archive, Edit, Export, Import …), weil HubSpot oft
 englisch ist. Später soll ein API-Schlüssel von 2trde den Browser ersetzen.
+
+**Nachtrag (0.31.1).** Der Server-Anbieter sperrt offenbar den Gmail-Anschluss
+465. Obtru nimmt dann den zweiten offiziellen Anschluss 587 und verschlüsselt
+dort per STARTTLS, bevor das App-Passwort übertragen wird. Beim HubSpot-Login
+lehnt Obtru einen Cookie-Hinweis ab (die datensparsame Wahl) und wählt nach der
+E-Mail „Mit Passwort anmelden“; „Passwort vergessen“ und Ähnliches fasst es
+nie an. Findet Obtru keinen Passwort-Weg, öffnet sich die Live-Ansicht, statt
+abzubrechen.

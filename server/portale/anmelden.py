@@ -7,6 +7,7 @@ wieder hinein, bis das Portal die Anmeldung beendet.
 
 import asyncio
 import re
+from urllib.parse import urlsplit
 
 from server.portale import browser, live as live_ansicht
 from server.portale.browser import PortalFehler
@@ -15,7 +16,12 @@ PASSWORT = "input[type=password]:visible"
 BENUTZER = ("input[autocomplete=username]:visible", "input[type=email]:visible", "input[name*=mail i]:visible",
             "input[name*=user i]:visible", "input[name*=login i]:visible", "input[id*=mail i]:visible",
             "input[type=text]:visible")
-CODE = "input[autocomplete=one-time-code]:visible, input[name*=otp i]:visible, input[name*=code i]:visible"
+CODE = ("input[autocomplete=one-time-code]:visible, input[name*=otp i]:visible, input[name*=code i]:visible, "
+        "input[id*=code i]:visible, input[name*=token i]:visible, input[inputmode=numeric]:visible, input[maxlength='6']:visible")
+COOKIES = re.compile(r"^\s*(alle ablehnen|ablehnen|nur (notwendige|erforderliche)\b.*|reject all|decline( all)?|only (necessary|essential)\b.*)\s*$",
+                     re.IGNORECASE)
+PASSWORT_WAHL = re.compile(r"passwort|password", re.IGNORECASE)            # „Mit Passwort anmelden“, „Use password“
+NICHT_WAEHLEN = re.compile(r"vergessen|forgot|reset|zurücksetzen|ändern|change", re.IGNORECASE)
 KNOPF = re.compile(r"^\s*(anmelden|einloggen|login|log in|sign in|weiter|fortfahren|continue|next)\s*$", re.IGNORECASE)
 MELDUNG = "[role=alert]:visible, [aria-live]:visible, [class*=error i]:visible, [class*=fehler i]:visible, [class*=invalid i]:visible"
 WARTEN_SEKUNDEN = 15
@@ -36,6 +42,49 @@ async def _knopf(seite):
         if await kandidat.count():
             return kandidat
     return None
+
+
+async def _cookies_weg(seite) -> None:
+    """Ein Cookie-Hinweis kann Felder verdecken. Obtru lehnt ab: Das ist die datensparsame Wahl."""
+    for rolle in ("button", "link"):
+        knopf = seite.get_by_role(rolle, name=COOKIES).first
+        try:
+            if await knopf.count():
+                await knopf.click(timeout=3000)
+                await asyncio.sleep(0.3)
+                return
+        except Exception:
+            pass
+
+
+async def _passwort_waehlen(seite) -> bool:
+    """Manche Portale bieten nach der E-Mail mehrere Wege an (Passkey, Link per Mail, Passwort). Obtru nimmt das Passwort."""
+    for rolle in ("button", "link"):
+        for kandidat in await seite.get_by_role(rolle, name=PASSWORT_WAHL).all():
+            try:
+                if NICHT_WAEHLEN.search(await kandidat.inner_text()) or not await kandidat.is_visible():
+                    continue
+                await kandidat.click(timeout=5000)
+                await seite.locator(PASSWORT).first.wait_for(timeout=8000)
+                return True
+            except Exception:
+                continue
+    return False
+
+
+async def _selbst(seite, live: live_ansicht.Live, meldung: str) -> None:
+    """Obtru findet den Weg nicht allein: Die Person meldet sich im Bild an. Ihr Passwort tippt sie unten ein."""
+    async def ist_drin() -> bool:
+        return (not await seite.locator(PASSWORT).count() and not await seite.locator(CODE).count()
+                and "login" not in urlsplit(seite.url).path.lower())
+
+    async def schicke_ab() -> None:
+        knopf = await _knopf(seite)
+        if knopf is not None:
+            await knopf.click(timeout=5000)
+            await browser.warte_auf_ruhe(seite)
+
+    await live_ansicht.begleite(seite, live, ist_drin, schicke_ab, meldung=meldung)
 
 
 async def _abschicken(seite, feld) -> None:
@@ -78,6 +127,7 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: liv
     async with browser.oeffne(anmelde_adresse, beim_login=True) as kontext:
         seite = await kontext.new_page()
         await browser.gehe_zu(seite, anmelde_adresse)
+        await _cookies_weg(seite)
         feld_passwort = seite.locator(PASSWORT).first
         if not await feld_passwort.count():                      # zweistufig: erst die Adresse, dann das Passwort
             feld_benutzer = await _erstes(seite, BENUTZER)
@@ -85,9 +135,18 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: liv
                 raise await _fehler(seite, "Auf dieser Seite finde ich kein Anmeldefeld. Stimmt die Adresse der Login-Seite?")
             await feld_benutzer.fill(benutzer)
             await _abschicken(seite, feld_benutzer)
+            await _cookies_weg(seite)
+            if not await seite.locator(PASSWORT).count():
+                await _passwort_waehlen(seite)
             feld_passwort = seite.locator(PASSWORT).first
             if not await feld_passwort.count():
-                raise await _fehler(seite, "Nach der E-Mail-Adresse kam kein Feld für das Passwort. Meldest du dich dort vielleicht mit Google an?")
+                if live is None:
+                    raise await _fehler(seite, "Nach der E-Mail-Adresse kam kein Feld für das Passwort. Meldest du dich dort vielleicht mit Google an?")
+                await _selbst(seite, live, "Hier braucht es dich: Wähl im Bild „mit Passwort anmelden“, tipp dein Passwort unten ein "
+                                           "und dann auf „Weiter“.")
+                if await seite.locator(CODE).count():
+                    await _code_abfragen(seite, live)
+                return {"zustand": await kontext.storage_state(), "nach_dem_login": seite.url, "bereiche": sorted(kontext.bereiche)}
         else:
             feld_benutzer = await _erstes(seite, BENUTZER)
             if feld_benutzer is None:
@@ -110,6 +169,8 @@ async def melde_an(anmelde_adresse: str, benutzer: str, passwort: str, live: liv
             await live_ansicht.begleite(seite, live, ist_drin, schicke_ab)
         if await seite.locator(CODE).count() and live is not None:
             await _code_abfragen(seite, live)
+        elif live is not None and not await seite.locator(PASSWORT).count() and "login" in urlsplit(seite.url).path.lower():
+            await _selbst(seite, live, "Hier braucht es dich: Bring die Anmeldung im Bild zu Ende, etwa mit einem Code, und tipp dann auf „Weiter“.")
         if await seite.locator(CODE).count():
             raise await _fehler(seite, "Das Portal fragt nach einem Bestätigungscode. Den gibst du in der Live-Ansicht ein.")
         if await seite.locator(PASSWORT).count():

@@ -41,3 +41,16 @@ async def test_anmelden_ueber_den_knopf(portal):
     portal.mit_knopf = True                     # Enter schickt hier nichts ab
     ergebnis = await anmelden.melde_an(f"{portal.adresse}/login", "salem@unfold.test", "richtig")
     assert ergebnis["nach_dem_login"].endswith("/start")
+
+
+async def test_wie_hubspot_cookies_ablehnen_und_passwort_waehlen(portal):
+    portal.zweistufig = portal.mit_wahl = True
+    ergebnis = await anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig")
+    assert ergebnis["nach_dem_login"].endswith("/start") and portal.angemeldet_mit == [("omar@2trde.test", "richtig")]
+    assert "/vergessen" not in portal.besucht                                    # „Passwort vergessen?“ bleibt unberührt
+
+
+async def test_ohne_passwort_weg_eine_klare_meldung(portal):
+    portal.zweistufig = portal.ohne_passwort = True
+    with pytest.raises(PortalFehler, match="kein Feld für das Passwort"):
+        await anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig")

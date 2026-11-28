@@ -1,0 +1,55 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from server.anbieter import tuer as anbieter
+from server.app import app
+from server.anbindungen import gmail, verbindung
+from server.kern import protokoll, tresor
+
+
+@pytest.fixture
+def web(personen, monkeypatch):
+    monkeypatch.setenv("OBTRU_TRESOR_SCHLUESSEL", tresor.neuer_schluessel())
+    gesehen = {"geprueft": [], "gesendet": [], "fehler": None}
+
+    def pruefe(adresse, passwort):
+        if gesehen["fehler"]:
+            raise anbieter.AnbieterFehler(gesehen["fehler"])
+        gesehen["geprueft"].append((adresse, passwort))
+
+    def sende(adresse, passwort, nachricht, bcc=None):
+        gesehen["gesendet"].append((adresse, passwort, nachricht["To"], nachricht["Subject"]))
+        return "<id>"
+
+    monkeypatch.setattr(anbieter.gmail, "pruefe", pruefe)
+    monkeypatch.setattr(anbieter.gmail, "sende", sende)
+    client = TestClient(app)
+    client.gesehen = gesehen
+    return client
+
+
+def kopf(web, email):
+    antwort = web.post("/anmelden", json={"email": email, "passwort": "ein-langes-passwort"})
+    return {"Authorization": f"Bearer {antwort.json()['schluessel']}"}
+
+
+def test_verbinden_probe_trennen(web, personen):
+    ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
+    assert web.post("/anbindungen/gmail/probe", headers=ich).status_code == 404
+    assert web.post("/anbindungen/gmail", json={"email": "kein", "passwort": "x"}, headers=ich).status_code == 422
+    web.gesehen["fehler"] = "Gmail: Anmeldung abgelehnt. Stimmen Adresse und App-Passwort?"
+    falsch = web.post("/anbindungen/gmail", json={"email": "omar@2trde.test", "passwort": "abcd efgh ijkl mnop"}, headers=ich)
+    assert falsch.status_code == 422 and "abgelehnt" in falsch.json()["detail"] and gmail.zugang(chef) is None
+    web.gesehen["fehler"] = None
+    assert web.post("/anbindungen/gmail", json={"email": " Omar@2trde.test ", "passwort": "abcd efgh ijkl mnop"}, headers=ich).json() == {
+        "status": "verbunden"}
+    assert web.gesehen["geprueft"] == [("omar@2trde.test", "abcdefghijklmnop")]                  # Leerzeichen entfernt
+    assert gmail.zugang(chef) == ("omar@2trde.test", "abcdefghijklmnop")
+    assert gmail.zugang(personen["nord_mitarbeiter"]) is None
+    stand = web.get("/anbindungen", headers=ich).json()["verbindungen"]["gmail"]
+    assert stand["email"] == "omar@2trde.test" and "passwort" not in str(stand)
+    assert "abcdefghijklmnop" not in str(protokoll.lies(chef)) and "abcd" not in str(verbindung.stand(chef))
+    assert web.post("/anbindungen/gmail/probe", headers=ich).json() == {"status": "gesendet", "an": "omar@2trde.test"}
+    assert web.gesehen["gesendet"] == [("omar@2trde.test", "abcdefghijklmnop", "omar@2trde.test", "Obtru: Probe")]
+    assert web.delete("/anbindungen/gmail", headers=ich).json() == {"status": "getrennt"} and gmail.zugang(chef) is None
+    assert web.delete("/anbindungen/gmail", headers=ich).status_code == 404

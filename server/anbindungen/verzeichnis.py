@@ -33,6 +33,12 @@ ADAPTER += (
             "Jede Person verbindet ihr eigenes Postfach.", True, persoenlich=True),
 )
 ADAPTER += (
+    Adapter("gmail", "post", "Gmail: lesen und senden",
+            "Obtru liest Mails aus deinem Gmail (zum Beispiel Listen, die dir geschickt werden) und sendet aus deinem Gmail, "
+            "immer erst nach deinem Ja. Dafür legst du in deinem Google-Konto ein App-Passwort an. Jede Person verbindet ihr eigenes Konto.",
+            True, persoenlich=True),
+)
+ADAPTER += (
     Adapter("portal_accountable", "portale", "Accountable: Buchhaltung",
             "Obtru liest deine Buchhaltung bei Accountable. Kommt später: Accountable lässt automatische Browser derzeit nicht zu.",
             False, gebaut=False, persoenlich=True),

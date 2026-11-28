@@ -1,6 +1,6 @@
 """Die Tür der Anbieter. KI-Modell, Stimme und Spracherkennung nur über diese Tür."""
 
-from server.anbieter import microsoft
+from server.anbieter import gmail, microsoft
 from server.anbieter.arbeitskopf import arbeite
 from server.anbieter.arbeitskopf import lesbar as fuer_arbeitskopf_lesbar
 from server.anbieter.elevenlabs import bibliothek as stimmen_bibliothek
@@ -17,6 +17,7 @@ from server.anbieter.schiedsrichter import bewerte as bewerte_antworten
 from server.anbieter.verzeichnis import baue_denker, baue_mitschreiber, baue_sprecher, baue_zuhoerer, uebersicht
 
 __all__ = [
+    "gmail",
     "microsoft",
     "ABTASTRATE_MIKROFON", "BEGINN", "ENDE", "FAST_ENDE", "WEITER", "ZWISCHEN",
     "AnbieterFehler", "Denker", "arbeite", "fuer_arbeitskopf_lesbar", "bewerte_antworten", "Sprecher", "Zuhoerer", "Zuhoerereignis",

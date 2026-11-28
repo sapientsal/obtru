@@ -4,10 +4,10 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
 from server.anbieter import tuer as anbieter
-from server.anbindungen import ablage, outlook, verbindung
+from server.anbindungen import ablage, gmail, outlook, verbindung
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/anbindungen")
@@ -70,6 +70,51 @@ def outlook_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
     for aufraeumen in _bei_trennen:
         aufraeumen(konto, outlook.ADAPTER)
     protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": outlook.ADAPTER})
+    return {"status": "getrennt"}
+
+
+class GmailZugang(BaseModel):
+    email: str
+    passwort: SecretStr          # das App-Passwort: wird verschlüsselt gespeichert, nie protokolliert, nie wieder angezeigt
+
+
+@router.post("/gmail")
+async def gmail_verbinden(eingabe: GmailZugang, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not ablage.ist_an(konto["firma_id"], gmail.ADAPTER):
+        raise HTTPException(403, "Gmail ist für eure Firma nicht freigeschaltet")
+    try:
+        await gmail.verbinde(konto, eingabe.email, eingabe.passwort.get_secret_value())
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    protokolliere(konto["firma_id"], "anbindungen", "verbunden", konto["id"], einzelheiten={"adapter": gmail.ADAPTER})
+    for danach in _bei_verbinden:
+        danach(konto)
+    return {"status": "verbunden"}
+
+
+@router.post("/gmail/probe")
+async def gmail_probe(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Eine Probe-Mail an die eigene Adresse."""
+    try:
+        adresse = await gmail.probe_mail(konto)
+    except LookupError as fehler:
+        raise HTTPException(404, str(fehler)) from None
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(502, str(fehler)) from None
+    protokolliere(konto["firma_id"], "anbindungen", "probe_gesendet", konto["id"], einzelheiten={"adapter": gmail.ADAPTER})
+    return {"status": "gesendet", "an": adresse}
+
+
+@router.delete("/gmail")
+def gmail_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Trennt Gmail. Das App-Passwort wird gelöscht. In Google löscht die Person es am besten auch."""
+    if not verbindung.trenne(konto, gmail.ADAPTER):
+        raise HTTPException(404, "Gmail ist nicht verbunden")
+    for aufraeumen in _bei_trennen:
+        aufraeumen(konto, gmail.ADAPTER)
+    protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": gmail.ADAPTER})
     return {"status": "getrennt"}
 
 

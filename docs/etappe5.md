@@ -37,10 +37,23 @@ Scheiben, jede für sich benutzbar. Vor jeder Scheibe ein kurzer Plan.
    dem Ja in Accountable ein. Danach vergleicht er, ob alles so drinsteht.
    Obtru ist kein Steuerberater: Er findet Lücken und fragt, er urteilt
    nicht steuerlich. Belege bleiben unverändert.
-3. **Vertrieb aus dem CRM (Vorschlag).** Die Bereichs-Karte Vertrieb mit
-   Zahlen aus crm.unfoldsales.de, darauf das Briefing (Entscheidung 016).
-   Weil das CRM uns gehört, ist eine eigene Schnittstelle dorthin
-   zuverlässiger als das Einloggen. Vorher zu klären.
+3. **Vertrieb aus dem CRM.** Plan vom 28.11.2026, mit Salem besprochen
+   (Entscheidung 024). Maßstab: Zahl, Vergleich, Bedeutung, Vorschlag.
+   - **3a Gedächtnis für Zahlen:** Aus den abgeholten CRM-Seiten zieht Obtru
+     höchstens alle drei Stunden die Kennzahlen heraus und speichert sie mit
+     Datum: Verträge gestern, diese Woche, im Monat, Umsatz und Marge im
+     Monat, freie Gebiete, Verträge zum Prüfen, dazu das Monatsziel der
+     Agentur, das die Vertriebspartner selbst im CRM eingegeben haben.
+   - **3b Vertriebs-Karte** unter Heute: sechs Zahlen mit Vergleich,
+     Verlaufslinie und Hochrechnung auf das Monatsziel, mit „Stand“.
+   - **3c Morgen-Briefing:** zu einer frei einstellbaren Uhrzeit, etwa
+     60 Sekunden, über CRM, Termine, Mails und offene Zusagen. Obtru liest es
+     vor, wenn die App geöffnet wird, und zeigt es als Karte.
+   - **3d Mitdenken** mit Vertriebszahlen: nur echte Abweichungen, jeweils
+     mit einem Vorschlag zum Handeln.
+   - Erst nur für Salem. Teamleiter mit eigener Sicht nach der Absicherung.
+     Keine Auswertungen über einzelne Vertriebler, bis das rechtlich geprüft
+     ist.
 
 ## Plan für Scheibe 1 (27.11.2026)
 

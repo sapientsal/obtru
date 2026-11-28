@@ -17,11 +17,12 @@ from server.meetings import tuer as meetings
 from server.portale import tuer as portale
 from server.post import tuer as post
 from server.sprache import tuer as sprache
+from server.vertrieb import tuer as vertrieb
 from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 POST_ALLE_MINUTEN = 15
-VERSION = "0.26.0"
+VERSION = "0.27.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -45,6 +46,7 @@ def starte_hintergrund() -> None:
     """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
     auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
     auftraege.registriere_takt("portale", PORTALE_ALLE_MINUTEN, portale.hole_ab)
+    auftraege.registriere_takt("vertrieb", PORTALE_ALLE_MINUTEN, vertrieb.erfasse)
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_trennen(post.bei_trennen)
@@ -77,6 +79,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(hinweise.router)
     app.include_router(post.router)
     app.include_router(portale.router)
+    app.include_router(vertrieb.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

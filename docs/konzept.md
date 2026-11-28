@@ -91,8 +91,9 @@ Kundendaten eigener Server und eigene Domain.
 | 3 | Gedächtnis und Gespräch | Obtru kennt nach dem ersten Gespräch Stil und Regeln |
 | 4 | Mitdenken, Mails und Kalender, in Scheiben (siehe `docs/etappe4.md`) | Obtru meldet von selbst, was auffällt, und Salem gibt eine Woche echte Mails frei |
 | 5 | Portale anbinden (begleitetes Einloggen), Bereich Vertrieb aus dem CRM, darauf das Briefing, in Scheiben (siehe `docs/etappe5.md`, Entscheidung 021) | Obtru beantwortet Fragen zu Zahlen aus dem CRM richtig, die Vertriebs-Karte stimmt mit dem CRM überein |
+| 5b | Aufträge und Agenten: ein Plan aus dem Gespräch wird auf Agenten verteilt (Post, Vertrieb, Meetings, Aufgaben), jeder mit eigenem Tab; vorher die Absicherung | Salem gibt einen Plan per Sprache und sieht ihn in den Tabs bis zum Ende laufen |
 | 6 | Erste Kunden | Drei Agenturen testen |
-| 7 | Ausbau | Je Funktion eigene Abnahme |
+| 7 | Ausbau, darin zuerst „Signale und Leads“ (Gebiete und Leads mit Begründung „warum jetzt“; Quellen: CRM-Verlauf, Mails der Auftraggeber, Wetterdienst, North Data über die Schnittstelle, Firecrawl für öffentliche Websites; lernt aus dem CRM, welche Signale wirken; vorher Rechtsprüfung) | Je Funktion eigene Abnahme |
 
 Zahlen wie 300/600 Zeilen oder 1 Sekunde sind Faustregeln.
 
@@ -127,7 +128,43 @@ ein allgemeines Zahlen-Paket. Es gibt genau eine Stelle für alles, was ein
 Ja braucht: „Braucht dein Ja“ auf der Seite Heute. Angezeigt wird nur, was
 wirklich geschieht. Erfundene Arbeitsschritte gibt es nicht.
 
+## Grundsatz zu Kundendaten (28.11.2026)
+
+Kundendaten gehören dem Kunden. Obtru lernt je Firma. Firmenübergreifend nur
+freiwillig, anonym und als Zahlen (Branchenvergleich, gemittelt über
+mindestens fünf Firmen). Kein Training von KI-Modellen mit Kundendaten.
+Support-Zugang nur auf Zeit, mit Zustimmung und im Protokoll. Siehe
+Entscheidung 025.
+
 ## Ideen für später
+
+- **Hörfehler bei Namen** (28.11.2026): bekannte Namen (Team, Auftraggeber,
+  Kontakte, Gedächtnis) als Begriffe an die Spracherkennung geben (Deepgram
+  „keyterms“, bis 100). Klein, bald.
+- **Jev von TypeSafe AI** (28.11.2026): ein Modell, das entscheidet statt
+  schreibt, mit Wahrscheinlichkeit. Mit unseren Proben gegen das jetzige
+  Modell vergleichen (Hörfehler korrigieren, Bitten erkennen, Mails
+  einordnen, im Portal den nächsten Schritt wählen). Warteliste; Anbieter in
+  den USA, Auftragsverarbeitung nötig.
+- **Browser Use** (28.11.2026, MIT-Lizenz) als Motor fürs Eintragen in
+  Portale (Scheibe 2): nur in einem abgeschotteten Container, weil die KI
+  dort Code schreibt, der ausgeführt wird. Nicht deren Cloud (Tarnung,
+  Captcha-Lösen, Daten beim Anbieter).
+- **Obtru im eigenen Chrome** (28.11.2026) für Portale mit Bot-Schutz wie
+  Accountable, sichtbar und ohne Tarnung, nach Prüfung der Bedingungen.
+- **Gedächtnis wie Obsidian** (28.11.2026): verlinkte Seiten je Person und
+  Firma mit allem, was dazu gehört; eine Tagesnotiz, die Obtru selbst
+  schreibt; Export als Obsidian-Ordner. Obsidian selbst ist nicht offen,
+  nur die Ideen.
+- **„Wie gut kenne ich dich“** (28.11.2026): eine Anzeige mit Hinweisen, was
+  Obtru noch fehlt.
+- **Recruiting und Außenwirkung aus Firmendaten** (28.11.2026): Beiträge aus
+  echten Zahlen und Erfolgen, im Stil der Firma, erst Texte, später Bilder und
+  Veröffentlichen nach Freigabe.
+- **WhatsApp als zweiter Eingang** (28.11.2026) über die offizielle Business-
+  Schnittstelle, gleiches Gehirn, gleiche Freigaben.
+- **Branchenvergleich** (28.11.2026) für das Paket Direktvertrieb, siehe
+  Grundsatz zu Kundendaten.
 
 - **Buchhaltung mit Accountable** (27.11.2026, aus Etappe 5 genommen): Belege
   in ein Fenster werfen, Obtru prüft und trägt ein. Accountable lässt

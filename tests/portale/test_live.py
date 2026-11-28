@@ -116,3 +116,26 @@ async def test_findet_obtru_keinen_passwort_weg_hilft_die_person_im_bild(portal)
 
     with pytest.raises(PortalFehler, match="Abgebrochen"):
         await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig", ansicht), bricht_ab())
+
+
+async def test_anmeldelink_aus_der_mail_oeffnet_obtru_selbst(portal):
+    portal.mit_link = True
+    ansicht = live.Live()
+
+    async def person():
+        while not (ansicht.zustand == "braucht_dich" and ansicht.bild):
+            await asyncio.sleep(0.05)
+        ansicht.tippe("https://example.org/boese")                             # fremde Adresse: bleibt zu
+        await asyncio.sleep(1.0)
+        assert "gehört nicht zum Portal" in ansicht.meldung
+        ansicht.tippe(f"  {portal.adresse}/magisch?t=einmalig ")
+
+    ergebnis, _ = await asyncio.gather(anmelden.melde_an(f"{portal.adresse}/login", "omar@2trde.test", "richtig", ansicht), person())
+    assert ergebnis["nach_dem_login"].endswith("/start") and "/magisch" in portal.besucht
+
+
+def test_link_oder_text():
+    ansicht = live.Live()
+    ansicht.tippe("https://app.hubspot.com/x?y=1")
+    ansicht.tippe("1234")
+    assert ansicht.klicks.get_nowait()[0] == "adresse" and ansicht.klicks.get_nowait()[0] == "text"

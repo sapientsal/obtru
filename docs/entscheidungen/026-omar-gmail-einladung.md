@@ -55,3 +55,10 @@ lehnt Obtru einen Cookie-Hinweis ab (die datensparsame Wahl) und wählt nach der
 E-Mail „Mit Passwort anmelden“; „Passwort vergessen“ und Ähnliches fasst es
 nie an. Findet Obtru keinen Passwort-Weg, öffnet sich die Live-Ansicht, statt
 abzubrechen.
+
+**Nachtrag (0.31.2).** HubSpot hält den Server für ein neues Gerät und schickt
+einen einmaligen Anmeldelink per Mail. Der muss im Browser von Obtru geöffnet
+werden, nicht auf dem Handy. Die Person kopiert ihn in das Eintipp-Feld der
+Live-Ansicht. Obtru öffnet ihn nur, wenn er zur Domain des Portals gehört,
+und hält ihn nicht fest. Später soll Obtru den Link selbst aus dem verbundenen
+Postfach holen dürfen.

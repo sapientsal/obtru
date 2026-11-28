@@ -73,6 +73,7 @@ class Portal:
         self.pin_art = None             # Test-Zugänge mit Namensliste und PIN: "feld" oder "knoepfe"          # wie moderne Login-Seiten: Enter tut nichts, nur der Knopf schickt ab
         self.mit_code = False
         self.mit_wahl = False           # wie HubSpot: Cookie-Hinweis, dann „Mit Passwort anmelden“ wählen
+        self.mit_link = False           # wie HubSpot bei neuem Gerät: Anmeldelink per Mail
         self.ohne_passwort = False      # kein Passwort-Weg zu finden: nur „Link per Mail“
         self.angemeldet_mit: list[tuple[str, str]] = []
         self.besucht: list[str] = []
@@ -125,6 +126,10 @@ class Portal:
                     felder = '<input type="email" name="email">' if portal.zweistufig else (
                         '<input type="email" name="email"><input type="password" name="passwort">')
                     return self._antwort(200, f'<html><title>Anmelden</title><form method="post" action="/login">{felder}<button>Anmelden</button></form></html>')
+                if pfad == "/login/pruefen":
+                    return self._antwort(200, '<html><p>Bitte überprüfen Sie Ihre E-Mails</p></html>')
+                if pfad == "/magisch" and "t=einmalig" in self.path:
+                    return self._antwort(302, kopf={"Location": "/start", "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})
                 if pfad == "/code":
                     return self._antwort(200, '<html><form method="post" action="/code"><input name="code" autocomplete="one-time-code"></form></html>')
                 if not angemeldet:
@@ -165,6 +170,8 @@ class Portal:
                     if werte.get("passwort") != "richtig":
                         return self._antwort(200, '<html><form method="post" action="/login"><p role="alert">Falsches Passwort</p>'
                                              '<input type="email" name="email"><input type="password" name="passwort"></form></html>')
+                    if portal.mit_link:
+                        return self._antwort(302, kopf={"Location": "/login/pruefen"})
                     if portal.mit_code:                     # erst nach dem richtigen Code angemeldet
                         return self._antwort(302, kopf={"Location": "/code"})
                     return self._antwort(302, kopf={"Location": "/start", "Set-Cookie": "sitzung=ok; Path=/; Max-Age=86400"})

@@ -33,7 +33,11 @@ class Live:
 
     def tippe(self, text: str) -> None:
         """Text, den die Person eingibt, zum Beispiel eine PIN. Er geht dorthin, wo im Bild zuletzt getippt wurde."""
-        self.klicks.put_nowait(("text", text[:100], 0.0))
+        text = text.strip()
+        if text.lower().startswith(("https://", "http://")) and " " not in text:      # ein Anmeldelink aus der Mail des Portals
+            self.klicks.put_nowait(("adresse", text[:2000], 0.0))
+        else:
+            self.klicks.put_nowait(("text", text[:100], 0.0))
 
 
 async def pruefung_da(seite) -> bool:
@@ -42,6 +46,17 @@ async def pruefung_da(seite) -> bool:
         return await seite.locator(PRUEFUNG).count() > 0
     except Exception:
         return False
+
+
+async def _oeffne_link(seite, live: Live, adresse: str) -> None:
+    """Öffnet einen Anmeldelink im Browser von Obtru, aber nur, wenn er zum Portal selbst gehört."""
+    if not browser.erlaubt_in(adresse, getattr(seite.context, "bereiche", set())):
+        live.meldung = "Diesen Link öffne ich nicht: Er gehört nicht zum Portal."
+        return
+    try:
+        await browser.gehe_zu(seite, adresse)
+    except Exception:
+        live.meldung = "Der Link ließ sich nicht öffnen. Ist er vielleicht abgelaufen?"
 
 
 async def begleite(seite, live: Live, ist_drin, schicke_ab, dauer: float = DAUER_SEKUNDEN,
@@ -68,7 +83,9 @@ async def begleite(seite, live: Live, ist_drin, schicke_ab, dauer: float = DAUER
             art, erstes, zweites = await asyncio.wait_for(live.klicks.get(), 0.6)
         except TimeoutError:
             continue
-        if art == "text":
+        if art == "adresse":
+            await _oeffne_link(seite, live, erstes)
+        elif art == "text":
             await seite.keyboard.type(erstes, delay=40)
         else:
             await seite.mouse.click(erstes * BREITE, zweites * HOEHE)

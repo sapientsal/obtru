@@ -71,11 +71,11 @@ export function LiveAnmeldung({ schluessel, portalId, name, fertig }: Eigenschaf
         void frage(`${pfad}/text`, { methode: "POST", daten: { text }, schluessel }).catch(() => undefined);
         setText("");
       }}>
-        <input value={text} type="password" autoComplete="off" aria-label="Eintippen" placeholder="Eintippen, z. B. deine PIN"
+        <input value={text} type="password" autoComplete="off" aria-label="Eintippen" placeholder="Eintippen, z. B. PIN oder Anmeldelink"
           onChange={(e) => setText(e.target.value)} />
         <button type="submit" disabled={!text}>Eintippen</button>
       </form>
-      <span className="leise">Was du hier eintippst, landet im Feld, das du zuletzt im Bild angetippt hast. Ich halte es nicht fest.</span>
+      <span className="leise">Was du hier eintippst, landet im Feld, das du zuletzt im Bild angetippt hast. Schickt dir das Portal einen Anmeldelink per Mail, kopier ihn hierher: Ich öffne ihn dann in meinem Browser. Ich halte nichts davon fest.</span>
       <div className="knopfreihe zwei">
         <button type="button" onClick={() => void frage(pfad, { methode: "DELETE", schluessel }).catch(() => undefined)}>Abbrechen</button>
         <button className="haupt klein" type="button" onClick={() => void frage(`${pfad}/weiter`, { methode: "POST", schluessel }).catch(() => undefined)}>

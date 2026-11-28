@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Einladen } from "./Einladen";
 import { type AdminFirma, frage } from "./server";
 import { Kosten } from "./Kosten";
 import { datum, dollar, mitGrenze, STATUS } from "./texte";
@@ -84,6 +85,7 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
           );
         })}
       </div>
+      <Einladen schluessel={schluessel} geaendert={lade} />
       <Kosten schluessel={schluessel} />
     </main>
   );

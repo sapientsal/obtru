@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 
+import { PasswortFestlegen } from "./Einladen";
 import { Kern } from "./Kern";
 import { type Anmeldung as Ergebnis, type DemoKonto, frage, ServerFehler } from "./server";
 import { ROLLEN, STATUS } from "./texte";
@@ -12,6 +13,7 @@ export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
   const [fehler, setFehler] = useState("");
   const [laeuft, setLaeuft] = useState(false);
   const [demo, setDemo] = useState<DemoKonto[]>([]);
+  const einladung = new URLSearchParams(window.location.search).get("einladung");
 
   useEffect(() => {
     frage<DemoKonto[]>("/demo/konten").then(setDemo, () => setDemo([]));
@@ -49,7 +51,7 @@ export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
     <main className="seite">
       <Kern groesse={132} />
       <h1>Obtru</h1>
-      <form className="spalte" onSubmit={absenden}>
+      {einladung ? <PasswortFestlegen einladung={einladung} fertig={fertig} /> : <form className="spalte" onSubmit={absenden}>
         <label>
           E-Mail
           <input type="email" autoComplete="username" required value={email}
@@ -62,9 +64,9 @@ export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
         </label>
         {fehler && <p className="fehler" role="alert">{fehler}</p>}
         <button className="haupt" type="submit" disabled={laeuft}>Anmelden</button>
-      </form>
+      </form>}
 
-      {demo.length > 0 && (
+      {demo.length > 0 && !einladung && (
         <section className="spalte">
           <h2 className="etikett">TESTKONTEN · DIREKT ANMELDEN</h2>
           {firmen.map((firma) => {

@@ -25,7 +25,7 @@ from server.werkzeuge import tuer as werkzeuge
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.45.0"
+VERSION = "0.46.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -53,6 +53,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere_takt("vertrieb", PORTALE_ALLE_MINUTEN, vertrieb.erfasse)
     auftraege.registriere_takt("angebote", PORTALE_ALLE_MINUTEN, angebote.hole_ab)
     auftraege.registriere_takt("antworten", PORTALE_ALLE_MINUTEN, angebote.hole_antworten)
+    auftraege.registriere_takt("aussprache", PORTALE_ALLE_MINUTEN, sprache.lerne_aussprache)
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
     anbindungen.bei_verbinden(post.starte_abruf)

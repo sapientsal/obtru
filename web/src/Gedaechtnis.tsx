@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Aussprache } from "./Aussprache";
 import { Eintrag, type GedaechtnisEintrag } from "./Eintrag";
 import { frage } from "./server";
 
@@ -119,6 +120,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
           : "Für die Firma ist noch nichts festgehalten. Regeln und Entscheidungen erscheinen hier, sobald die Leitung sie bestätigt hat."}</p>
       )}
       <p className="leise fuss">Alles hier kannst du ändern oder löschen.</p>
+      <Aussprache schluessel={schluessel} />
     </main>
   );
 }

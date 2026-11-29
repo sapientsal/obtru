@@ -23,7 +23,7 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
 from server.portale import tuer as portale
 from server.post import tuer as post
-from server.sprache import anweisung, pruefung, wahl, wissen
+from server.sprache import anweisung, aussprache, hoertest, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
 
@@ -144,7 +144,9 @@ async def gespraech(leitung: WebSocket) -> None:
         denker = anbieter.baue_denker(str(start.get("kopf") or "claude"))
         sprecher = await anbieter.baue_sprecher(start.get("stimme"), start.get("stimmenmodell"),
                                                 einstellungen["laufend"])
-        zuhoerer = anbieter.baue_zuhoerer(voreilig, einstellungen["schwelle_ende"], einstellungen["schwelle_frueh"])
+        woerter = await asyncio.to_thread(aussprache.woerterbuch, konto)          # wie die Stimme schwierige Wörter sagt
+        zuhoerer = anbieter.baue_zuhoerer(voreilig, einstellungen["schwelle_ende"], einstellungen["schwelle_frueh"],
+                                          await asyncio.to_thread(aussprache.schluesselwoerter, konto))
         await zuhoerer.verbinde()
     except anbieter.AnbieterFehler as fehler:
         return await ende(str(fehler))
@@ -157,6 +159,8 @@ async def gespraech(leitung: WebSocket) -> None:
 
     async def bei_antwort(bericht: dict) -> None:
         await asyncio.to_thread(halte_fest, konto, bericht, einstellungen)
+        if not bericht["eroeffnung"] and bericht["antwort"] and aussprache.aus_gespraech(konto, bericht["antwort"], woerter):
+            return                                     # eine Korrektur der Aussprache: gemerkt, gilt ab dem nächsten Satz
         if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]
@@ -169,7 +173,7 @@ async def gespraech(leitung: WebSocket) -> None:
         anweisung.baue(konto["name"], await asyncio.to_thread(wissen.fuer, konto),
                        await asyncio.to_thread(gedaechtnis.kennenlern_auftrag, konto) if kennenlernen
                        else meetings.nacherzaehl_auftrag(konto["name"]) if nacherzaehlen else ""),
-        sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig,
+        sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig, aussprache=woerter,
     )
     beginn = time.monotonic()
     ablauf.waerme()
@@ -217,3 +221,35 @@ async def gespraech(leitung: WebSocket) -> None:
             await leitung.close()
         except RuntimeError:
             pass
+
+
+@router.get("/aussprache")
+def aussprache_ansehen(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
+    """Wie Obtru schwierige Wörter ausspricht: selbst gelernt oder von jemandem korrigiert."""
+    return aussprache.eintraege(konto)
+
+
+@router.delete("/aussprache/{wort}")
+def aussprache_vergessen(wort: str, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not aussprache.vergiss(konto, wort):
+        raise HTTPException(404, "Dieses Wort kenne ich nicht")
+    protokolliere(konto["firma_id"], "sprache", "aussprache_vergessen", konto["id"], einzelheiten={"wort": wort})
+    return {"status": "vergessen"}
+
+
+class Hoertest(BaseModel):
+    modell: str | None = None
+    saetze: list[str] | None = None
+
+
+@router.post("/hoertest")
+async def hoertest_starten(eingabe: Hoertest, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Obtru spricht schwierige Sätze, ein neutraler Zuhörer schreibt mit: wie viel kommt an? Kostet ein paar Cent."""
+    if grenze_erreicht(konto["firma_id"], "sprachminuten"):
+        raise HTTPException(402, "Die Sprechzeit dieses Monats ist aufgebraucht")
+    try:
+        ergebnis = await hoertest.pruefe(konto, eingabe.saetze, eingabe.modell)
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(502, str(fehler)) from None
+    protokolliere(konto["firma_id"], "sprache", "hoertest", konto["id"], einzelheiten={"modell": ergebnis["modell"], "mittel": ergebnis["mittel"]})
+    return ergebnis

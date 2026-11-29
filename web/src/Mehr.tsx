@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Hoertest } from "./Aussprache";
 import { Freigaben } from "./Freigaben";
 import { Kern } from "./Kern";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
@@ -62,6 +63,7 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
         <section className="spalte eng">
           <h2 className="etikett">NUR IM DEMO-MODUS · ENTWICKLERWERKZEUGE</h2>
           <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
+          <Hoertest schluessel={schluessel} />
           <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} art="probe" />
         </section>
       )}

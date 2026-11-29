@@ -91,3 +91,17 @@ def haendler(konto: dict) -> list[dict]:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute("SELECT id, name, marken, max_km, max_jahre, emails, ansprechpartner, felder, gelesen_am FROM angebot_haendler "
                                   "WHERE konto_id = %s ORDER BY name", (konto["id"],)).fetchall()
+
+
+def begriffe(konto: dict) -> list[str]:
+    """Namen und Begriffe aus den Angeboten, die Obtru hören und sagen können muss: Marken und Modelle der Listen der
+    letzten 30 Tage, Händler und ihre Ansprechpartner."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        listen = verbindung.execute("SELECT zusammenfassung FROM angebot_listen WHERE konto_id = %s "
+                                    "AND eingegangen_am > now() - interval '30 days'", (konto["id"],)).fetchall()
+        haendler_ = verbindung.execute("SELECT name, ansprechpartner FROM angebot_haendler WHERE konto_id = %s ORDER BY name",
+                                       (konto["id"],)).fetchall()
+    marken = [m for l in listen for m in (l["zusammenfassung"].get("marken") or {})]
+    modelle = [m for l in listen for m in (l["zusammenfassung"].get("modelle") or {})]
+    personen = [h["ansprechpartner"] for h in haendler_ if h["ansprechpartner"]]
+    return list(dict.fromkeys([*marken, *modelle, *[h["name"] for h in haendler_], *personen]))

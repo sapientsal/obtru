@@ -40,3 +40,13 @@ async def test_ohne_schluessel_keine_verbindung(monkeypatch):
     monkeypatch.delenv("DEEPGRAM_API_KEY", raising=False)
     with pytest.raises(AnbieterFehler, match="DEEPGRAM_API_KEY"):
         await deepgram.DeepgramZuhoerer().verbinde()
+
+
+def test_schluesselwoerter_als_keyterm():
+    from server.anbieter import deepgram
+
+    adresse = deepgram.adresse(True, schluesselwoerter=["BYD", "2trde", "BYD", " ", "Allcars-Eu GmbH"])
+    assert adresse.endswith("&keyterm=BYD&keyterm=2trde&keyterm=Allcars-Eu+GmbH")
+    assert "keyterm" not in deepgram.adresse(True) and adresse.count("keyterm") == 3
+    viele = deepgram.adresse(True, schluesselwoerter=[f"Wort{n}" for n in range(200)])
+    assert viele.count("keyterm=") == deepgram.SCHLUESSELWOERTER_HOECHSTENS

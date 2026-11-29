@@ -28,7 +28,7 @@ class Zuhoerer(FalscherZuhoerer):
 def anbieter_nachgebaut(monkeypatch):
     gebaut = {"zuhoerer": [], "wahl": None}
 
-    def baue_zuhoerer(voreilig, ende, frueh):
+    def baue_zuhoerer(voreilig, ende, frueh, schluesselwoerter=None):
         gebaut["schwellen"] = (voreilig, ende, frueh)
         gebaut["zuhoerer"].append(Zuhoerer("Guten Morgen was ist heute wichtig"))
         return gebaut["zuhoerer"][-1]

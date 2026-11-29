@@ -1,6 +1,14 @@
+import pytest
+
 from server.gedaechtnis import ablage
 from server.gedaechtnis import tuer as gedaechtnis
-from server.sprache import lage, wissen
+from server.sprache import aussprache, lage, wissen
+
+
+@pytest.fixture(autouse=True)
+def ohne_aussprache(monkeypatch):
+    """Die Begriffe für die Aussprache prüft test_aussprache; hier geht es um den Rest des Wissens."""
+    monkeypatch.setattr(aussprache, "als_text", lambda konto: "")
 
 
 def test_wissen_ist_gedaechtnis_plus_alter_freitext(personen):

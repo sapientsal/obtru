@@ -41,7 +41,7 @@ def falsche_anbieter(monkeypatch):
         teile["wahl"] = (stimme, modell, laufend)
         return teile["sprecher"]
 
-    def baue_zuhoerer(voreilig, schwelle_ende, schwelle_frueh):
+    def baue_zuhoerer(voreilig, schwelle_ende, schwelle_frueh, schluesselwoerter=None):
         teile["schwellen"] = (schwelle_ende, schwelle_frueh)
         return teile["zuhoerer"]
 
@@ -245,3 +245,33 @@ def test_getippt_aus_einer_textnachricht():
 
     assert getippt_aus('{"art": "getippt", "text": "Hol die Listen"}') == "Hol die Listen"
     assert getippt_aus('{"art": "anderes", "text": "x"}') == "" and getippt_aus("kein json") == "" and getippt_aus("[1]") == ""
+
+
+def test_aussprache_ansehen_und_vergessen(personen):
+    from fastapi.testclient import TestClient
+
+    from server.app import app
+    from server.sprache import aussprache
+
+    web = TestClient(app)
+    ich = {"Authorization": f"Bearer {web.post('/anmelden', json={'email': 'inhaber@nord.test', 'passwort': 'ein-langes-passwort'}).json()['schluessel']}"}
+    aussprache.merke(personen["nord_inhaber"], "BYD", "Bi Wai Di", "ki", "BYD")
+    assert [(e["wort"], e["gesagt"]) for e in web.get("/sprache/aussprache", headers=ich).json()] == [("BYD", "Bi Wai Di")]
+    assert web.delete("/sprache/aussprache/BYD", headers=ich).json() == {"status": "vergessen"}
+    assert web.delete("/sprache/aussprache/BYD", headers=ich).status_code == 404
+
+
+def test_hoertest_ueber_die_adresse(personen, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from server.app import app
+    from server.sprache import hoertest
+
+    async def pruefe(konto, saetze=None, modell=None):
+        return {"modell": modell or "standard", "mittel": 88, "saetze": []}
+
+    monkeypatch.setattr(hoertest, "pruefe", pruefe)
+    web = TestClient(app)
+    ich = {"Authorization": f"Bearer {web.post('/anmelden', json={'email': 'inhaber@nord.test', 'passwort': 'ein-langes-passwort'}).json()['schluessel']}"}
+    assert web.post("/sprache/hoertest", json={"modell": "eleven_v4_turbo"}, headers=ich).json()["mittel"] == 88
+    assert web.post("/sprache/hoertest", json={}).status_code == 401

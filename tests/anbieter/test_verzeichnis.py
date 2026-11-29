@@ -51,3 +51,22 @@ async def test_sprecher_nimmt_gewaehlte_oder_erste_stimme(monkeypatch):
 def test_zuhoerer():
     assert verzeichnis.baue_zuhoerer(voreilig=False).voreilig is False
     assert verzeichnis.baue_zuhoerer(True, 0.6, 0.35).schwelle_frueh == 0.35
+
+
+def test_sprechen_und_wieder_abhoeren(monkeypatch):
+    import asyncio
+
+    from server.anbieter import elevenlabs, verzeichnis
+    from server.anbieter.mitschreiber import Mitschriftstueck
+
+    async def satz(self, text):
+        assert (self.stimme, text) == ("stimme-1", "Bi Wai Di")
+        yield b"\x00\x01" * 10
+
+    async def schreibe_ganzes(ton, abtastrate):
+        assert abtastrate == elevenlabs.ABTASTRATE and ton
+        return [Mitschriftstueck(0, "BYD", True), Mitschriftstueck(0, "Seal", True)]
+
+    monkeypatch.setattr(elevenlabs.ElevenLabsSatzSprecher, "_satz", satz)
+    monkeypatch.setattr(verzeichnis, "schreibe_ganzes", schreibe_ganzes)
+    assert asyncio.run(verzeichnis.sprich_und_hoere("Bi Wai Di", stimme="stimme-1")) == "BYD Seal"

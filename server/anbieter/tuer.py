@@ -14,12 +14,12 @@ from server.anbieter.mitschreiber import Mitschriftstueck
 from server.anbieter.mitschreiber import schreibe_datei as schreibe_datei_mit
 from server.anbieter.mitschreiber import schreibe_ganzes as schreibe_aufnahme_mit
 from server.anbieter.schiedsrichter import bewerte as bewerte_antworten
-from server.anbieter.verzeichnis import baue_denker, baue_mitschreiber, baue_sprecher, baue_zuhoerer, uebersicht
+from server.anbieter.verzeichnis import baue_denker, baue_mitschreiber, baue_sprecher, baue_zuhoerer, sprich_und_hoere, uebersicht
 
 __all__ = [
     "gmail",
     "microsoft",
     "ABTASTRATE_MIKROFON", "BEGINN", "ENDE", "FAST_ENDE", "WEITER", "ZWISCHEN",
     "AnbieterFehler", "Denker", "arbeite", "fuer_arbeitskopf_lesbar", "bewerte_antworten", "Sprecher", "Zuhoerer", "Zuhoerereignis",
-    "Mitschriftstueck", "baue_denker", "baue_mitschreiber", "baue_sprecher", "baue_zuhoerer", "schreibe_aufnahme_mit", "schreibe_datei_mit", "stimmen", "stimmen_bibliothek", "stimme_uebernehmen", "uebersicht",
+    "Mitschriftstueck", "baue_denker", "baue_mitschreiber", "baue_sprecher", "baue_zuhoerer", "schreibe_aufnahme_mit", "schreibe_datei_mit", "sprich_und_hoere", "stimmen", "stimmen_bibliothek", "stimme_uebernehmen", "uebersicht",
 ]

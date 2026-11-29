@@ -6,7 +6,7 @@ from server.anbieter import elevenlabs
 from server.anbieter.claude import ClaudeDenker
 from server.anbieter.deepgram import DeepgramZuhoerer
 from server.anbieter.form import AnbieterFehler, Denker, Sprecher, Zuhoerer
-from server.anbieter.mitschreiber import DeepgramMitschreiber
+from server.anbieter.mitschreiber import DeepgramMitschreiber, schreibe_ganzes
 from server.anbieter.openai_kopf import OpenAIDenker
 
 KOEPFE = {"claude": ("ANTHROPIC_API_KEY", ClaudeDenker), "openai": ("OPENAI_API_KEY", OpenAIDenker)}
@@ -28,8 +28,8 @@ def uebersicht() -> dict:
 
 
 def baue_zuhoerer(voreilig: bool, schwelle_ende: float | None = None,
-                  schwelle_frueh: float | None = None) -> Zuhoerer:
-    return DeepgramZuhoerer(voreilig, schwelle_ende, schwelle_frueh)
+                  schwelle_frueh: float | None = None, schluesselwoerter: list[str] | None = None) -> Zuhoerer:
+    return DeepgramZuhoerer(voreilig, schwelle_ende, schwelle_frueh, schluesselwoerter)
 
 
 def baue_mitschreiber(abtastrate: int = 16000) -> DeepgramMitschreiber:
@@ -66,3 +66,16 @@ async def baue_sprecher(stimme: str | None, modell: str | None, laufend: bool = 
         stimme = await erste_stimme()
     bauart = elevenlabs.ElevenLabsSprecher if laufend else elevenlabs.ElevenLabsSatzSprecher
     return bauart(stimme, modell or elevenlabs.MODELLE[0])
+
+
+async def sprich_und_hoere(text: str, stimme: str | None = None, modell: str | None = None) -> str:
+    """Lässt die Stimme einen Text sprechen und schreibt die Aufnahme wieder mit, ohne Schlüsselwörter.
+
+    So prüft Obtru, ob die Stimme ein Wort verständlich sagt: Hört ein neutraler Zuhörer das Gemeinte heraus?
+    """
+    stimme = stimme or os.environ.get("ELEVENLABS_STIMME", "").strip() or await erste_stimme()
+    sprecher = elevenlabs.ElevenLabsSatzSprecher(stimme, modell or elevenlabs.MODELLE[0])
+    ton = b"".join([stueck async for stueck in sprecher._satz(text)])
+    if not ton:
+        raise AnbieterFehler("Die Stimme hat nichts gesprochen")
+    return " ".join(stueck.text for stueck in await schreibe_ganzes(ton, elevenlabs.ABTASTRATE)).strip()

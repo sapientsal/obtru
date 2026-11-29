@@ -92,6 +92,7 @@ Kundendaten eigener Server und eigene Domain.
 | 4 | Mitdenken, Mails und Kalender, in Scheiben (siehe `docs/etappe4.md`) | Obtru meldet von selbst, was auffällt, und Salem gibt eine Woche echte Mails frei |
 | 5 | Portale anbinden (begleitetes Einloggen), Bereich Vertrieb aus dem CRM, darauf das Briefing, in Scheiben (siehe `docs/etappe5.md`, Entscheidung 021) | Obtru beantwortet Fragen zu Zahlen aus dem CRM richtig, die Vertriebs-Karte stimmt mit dem CRM überein |
 | 5b | Aufträge und Agenten: ein Plan aus dem Gespräch wird auf Agenten verteilt (Post, Vertrieb, Meetings, Aufgaben), jeder mit eigenem Tab, in dem man ihm auch beim Arbeiten im Browser zuschauen kann (statt eines eigenen „Zuschauen“-Knopfs, Salem 28.11.); vorher die Absicherung | Salem gibt einen Plan per Sprache und sieht ihn in den Tabs bis zum Ende laufen |
+| 5c | Erste vermarktbare Version nach Entscheidung 031: Aussprache und Hören, Design und Aufbau neu, Briefing, Mitteilungen aufs Handy, Termine, Gedächtnis, Absicherung (Händler-Angebote eingefroren) | Salem und Omar nutzen Obtru täglich ohne Ärger über Sprache oder Aufbau |
 | 6 | Erste Kunden | Drei Agenturen testen |
 | 7 | Ausbau, darin zuerst „Signale und Leads“ (Gebiete und Leads mit Begründung „warum jetzt“; Quellen: CRM-Verlauf, Mails der Auftraggeber, Wetterdienst, North Data über die Schnittstelle, Firecrawl für öffentliche Websites; lernt aus dem CRM, welche Signale wirken; vorher Rechtsprüfung) | Je Funktion eigene Abnahme |
 

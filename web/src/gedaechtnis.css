@@ -28,3 +28,7 @@ button.klein { min-height: 48px; font-size: 14px; }
 .fuss { align-self: flex-start; margin-top: 8px; }
 .seite > .karte, .seite > section { align-self: stretch; }
 .eintragfuss > .leise { font-size: 12px; }
+/* Herkunft eine Zeile, die Knöpfe darunter (Entscheidung 037: drei Knöpfe passen nicht mehr daneben). */
+.eintragfuss { flex-direction: column; align-items: stretch; gap: 2px; }
+.eintragknoepfe { display: flex; gap: 18px; flex-wrap: wrap; }
+.eintragknoepfe .schlicht { min-height: 36px; font-size: 11px; }

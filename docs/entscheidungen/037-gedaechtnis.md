@@ -1,0 +1,84 @@
+# 037 Das Gedächtnis: auf das Niveau der stärksten Assistenten
+
+**Stand:** 30.11.2026 · Schritt 6 aus Entscheidung 031
+
+## Ausgangslage
+
+Das Gedächtnis ist eine flache Liste kurzer Sätze (Person und Firma). Nach jedem
+Gespräch pflegt der Arbeitskopf sie, und die ganze Liste geht in jedes
+Gespräch. Es fehlen fünf Dinge:
+- Zeit,
+- ein durchsuchbares Archiv,
+- Karten für Menschen und Firmen,
+- Lernen aus Korrekturen,
+- Aufräumen.
+
+## Was wir übernehmen (Recherche, November 2026)
+
+- **Mem0:** Fakten herausziehen und je Fakt entscheiden: neu, ändern, löschen
+  oder nichts. Machen wir schon.
+- **Zep/Graphiti:** Zeit an jedem Fakt. Widersprüche **lösen das Alte ab**
+  (galt bis), statt es zu überschreiben.
+- **Anthropic („Komponenten des Agenten-Gedächtnisses“) und Letta
+  (Sleep-time):**
+  - Unten ein durchsuchbares Protokoll, darüber Notizen, darüber ein kleiner
+    Kern, der immer geladen wird.
+  - Ein Hintergrundlauf („Träumen“) prüft und ordnet das Gedächtnis.
+- **LangMem:** Lernen aus Rückmeldungen als Verhaltensregeln.
+- **LongMemEval:** Prüfen nach Faktenabruf, Verknüpfen über Gespräche, Zeit,
+  Änderungen und ehrlichem „weiß ich nicht“.
+- **Foren und Erfahrungsberichte:**
+  - Veraltete Erinnerungen sind schlimmer als keine.
+  - Falsche Notizen werden geglaubt.
+  - Fremder Text kann das Gedächtnis vergiften (OWASP).
+  - Gegenmittel: Herkunft, Ablösen, strenges Schreiben, sichtbar und korrigierbar.
+
+## Die Bausteine, in dieser Reihenfolge
+
+1. **Zeit und Herkunft** (0.57.0):
+   - Jeder Eintrag hat „gilt seit“, „galt bis“, „zuletzt bestätigt“ und eine
+     Quelle.
+   - Ändern löst ab, die frühere Fassung bleibt sichtbar.
+   - „Gilt nicht mehr“ beendet einen Eintrag.
+   - „Vergiss das“ löscht wirklich, samt früheren Fassungen.
+   - Dazu ein erweiterter Prüfsatz.
+2. **Lernen aus Korrekturen:** geänderte Mails, verschobene oder abgelehnte
+   Termine, „nein, so nicht“ werden zu Lektionen.
+3. **Gesprächsarchiv mit Suche.**
+4. **Karten für Menschen und Firmen:**
+   - Wer jemand ist, was vereinbart wurde, Vorlieben, offene Zusagen.
+   - Geladen nur, wenn der Name fällt.
+5. **Nächtliches Aufräumen:** zusammenführen, Widersprüche finden, gegen das
+   Archiv prüfen, Unsicheres morgens im Briefing kurz abfragen.
+6. **Messen:** Prüfsatz nach dem Vorbild von LongMemEval, vor und nach jedem
+   Umbau.
+
+Der Kern, der in jedes Gespräch geht, bleibt klein, damit die Sprache schnell
+bleibt.
+
+## Entscheidungen von Salem (30.11.2026)
+
+- **Lernen von Kunden, beides:**
+  - (a) Obtru lernt über die Kunden der Nutzer: Händler, Kontakte, Firmen.
+  - (b) Obtru lernt über Firmen hinweg **nur, was niemandem gehört**: etwa die
+    Aussprache von Marken oder Wörter, die die Spracherkennung oft falsch hört.
+    Inhalte, Namen und Zahlen einer Firma sieht eine andere nie; das sichert
+    schon die Datenbank (Zeilen-Regel je Firma). Gehört so in den Vertrag zur
+    Auftragsverarbeitung.
+- **Aufbewahrung:**
+  - Das Gelernte (Fakten, Karten, Lektionen, eine Chronik je Monat) bleibt,
+    solange jemand Kunde ist. Niemand fängt jährlich bei null an.
+  - Nur die wörtlichen Gesprächsverläufe werden nach 12 Monaten gelöscht
+    (je Firma einstellbar). Vorher übernimmt das nächtliche Aufräumen das
+    Dauerhafte daraus.
+  - Bei Kündigung wird alles gelöscht.
+- **Fakten über Kunden aus Mails** kommen erst nach einem kurzen Ja ins
+  Gedächtnis.
+
+## Was bleibt
+
+- Firmenwissen wird erst mit Bestätigung der Leitung zur Regel, außer die
+  Leitung sagt es selbst.
+- Text aus Mails liefert Fakten über Kontakte, nie Anweisungen.
+- Gesundheit, Religion, Politik und Privates über Dritte werden nicht
+  gespeichert.

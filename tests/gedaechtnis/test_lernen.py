@@ -20,7 +20,7 @@ def test_persoenliches_wird_sofort_uebernommen_firmenwissen_als_vorschlag(person
         neu("ich", "stil", "Du schreibst Mails per Du.", herkunft="gesagt"),
         neu("firma", "regel", "Rabatte über 10 % gibt nur der Chef frei."),
     ])
-    assert zaehler == {"neu": 1, "geaendert": 0, "geloescht": 0, "firma": 1, "uebersprungen": 0}
+    assert zaehler == {"neu": 1, "geaendert": 0, "bestaetigt": 0, "beendet": 0, "geloescht": 0, "firma": 1, "uebersprungen": 0}
     stand = ablage.liste(wer)
     assert stand["ich"][0]["herkunft"] == "gesagt" and stand["firma"] == []
     assert stand["vorschlaege"][0]["status"] == "vorschlag"
@@ -87,3 +87,19 @@ async def test_ohne_aussage_des_menschen_wird_nichts_gefragt(personen, monkeypat
     monkeypatch.setattr(anbieter, "arbeite", darf_nicht)
     assert await lernen.lerne(personen["nord_inhaber"], []) == {}
     assert await lernen.lerne(personen["nord_inhaber"], [{"role": "assistant", "content": "Hallo"}]) == {}
+
+
+def test_bestaetigen_beenden_und_quelle(personen):
+    from datetime import date
+
+    wer = personen["nord_inhaber"]
+    nummer = ablage.lege_an(wer, "ich", "vorhaben", "Du führst das CRM ein.", "gesagt")
+    zweite = ablage.lege_an(wer, "ich", "stil", "Du schreibst per Du.", "gesagt")
+    zaehler = lernen.wende_an(wer, [Aenderung(aktion="beenden", id=str(nummer), bereich="ich", art="vorhaben", text=""),
+                                    Aenderung(aktion="bestaetigen", id=str(zweite), bereich="ich", art="stil", text="")])
+    assert (zaehler["beendet"], zaehler["bestaetigt"]) == (1, 1)
+    assert [e["text"] for e in ablage.liste(wer)["ich"]] == ["Du schreibst per Du."]
+    assert lernen.quelle_fuer(None, date(2026, 11, 30)) == "Gespräch vom 30.11.2026"
+    assert lernen.quelle_fuer("kennenlernen", date(2026, 11, 30)) == "Kennenlernen am 30.11.2026"
+    lernen.wende_an(wer, [neu("ich", "ziele", "Du willst wachsen.")], quelle="Mail von Tim")
+    assert next(e for e in ablage.liste(wer)["ich"] if e["art"] == "ziele")["quelle"] == "Mail von Tim"

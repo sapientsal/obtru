@@ -10,7 +10,8 @@ from server.gedaechtnis.arten import FIRMA, ICH
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
 
 router = APIRouter(prefix="/gedaechtnis")
-FELDER = ("id", "art", "text", "begruendung", "herkunft", "status", "erstellt_am", "geaendert_am")
+FELDER = ("id", "art", "text", "begruendung", "herkunft", "status", "erstellt_am", "geaendert_am", "gilt_seit", "galt_bis",
+          "bestaetigt_am", "quelle")
 
 
 class TextEingabe(BaseModel):
@@ -35,6 +36,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         "ich": [_zeige(e, konto) for e in eintraege["ich"]],
         "firma": [_zeige(e, konto) for e in eintraege["firma"]],
         "vorschlaege": [_zeige(e, konto) for e in eintraege["vorschlaege"]],
+        "frueher": [{**_zeige(e, konto), "aenderbar": False, "abgeloest": e["abgeloest_durch"] is not None} for e in ablage.frueher(konto)],
         "arten": {"ich": ICH, "firma": FIRMA},
         "kennenlernen": kennenlernen.stand(eintraege["ich"]),
         "darf_entscheiden": ablage.ist_leitung(konto),
@@ -52,6 +54,15 @@ def aendern(eintrag_id: UUID, eingabe: TextEingabe, konto: dict = Depends(aktuel
         raise HTTPException(404, "Diesen Eintrag gibt es nicht oder du darfst ihn nicht ändern")
     protokolliere(konto["firma_id"], "gedaechtnis", "geaendert", konto["id"], einzelheiten={"eintrag": str(eintrag_id)})
     return {"status": "geaendert"}
+
+
+@router.post("/{eintrag_id}/beenden")
+def beenden(eintrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Gilt nicht mehr (etwa ein abgeschlossenes Vorhaben). Bleibt unter „Früher“ sichtbar."""
+    if not ablage.beende(konto, eintrag_id):
+        raise HTTPException(404, "Diesen Eintrag gibt es nicht oder du darfst ihn nicht ändern")
+    protokolliere(konto["firma_id"], "gedaechtnis", "beendet", konto["id"], einzelheiten={"eintrag": str(eintrag_id)})
+    return {"status": "beendet"}
 
 
 @router.delete("/{eintrag_id}")

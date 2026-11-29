@@ -10,7 +10,8 @@ def test_probefaelle_sind_vollstaendig():
     assert sum(bool(f.get("nichts")) for f in faelle) >= 4          # auch das Nicht-Merken wird geprüft
     for fall in faelle:
         assert fall["name"] and fall["mensch"]
-        assert fall.get("nichts") or (fall["soll"] and fall["bereich"] in ("ich", "firma"))
+        assert fall.get("nichts") or fall.get("aktion") in ("bestaetigen", "beenden", "loeschen") or \
+            (fall["soll"] and fall["bereich"] in ("ich", "firma"))
 
 
 def test_daten_enthalten_gespraech_und_bisheriges():
@@ -48,7 +49,17 @@ async def test_alle_faelle_werden_geprueft_und_fehler_gezaehlt(monkeypatch):
     assert ergebnis["anzahl"] == len(probe.faelle())
     kalt = next(f for f in ergebnis["faelle"] if f["name"] == "Stimmung wird nicht gemerkt")
     assert kalt["bestanden"] is False and "nicht erreichbar" in kalt["ergebnis"]
-    assert ergebnis["bestanden"] == sum(bool(f.get("nichts")) for f in probe.faelle()) - 1
+    assert ergebnis["bestanden"] == sum(bool(f.get("nichts") or f.get("oder_nichts")) for f in probe.faelle()) - 1
+
+
+def test_beurteilung_von_bestaetigen_beenden_loeschen():
+    fall = {"aktion": "beenden"}
+    assert probe.beurteile(fall, neu("ich", "", "beenden"))[0] is True
+    assert probe.beurteile(fall, neu("ich", "", "loeschen"))[0] is False
+    zwei = Ergebnis(aenderungen=[*neu("ich", "", "beenden").aenderungen, *neu("ich", "Neu.").aenderungen])
+    assert probe.beurteile(fall, zwei)[0] is False                                      # nicht zusätzlich neu anlegen
+    assert probe.beurteile({"aktion": "bestaetigen", "oder_nichts": True}, Ergebnis(aenderungen=[]))[0] is True
+    assert probe.daten({"mensch": ["x"], "bisher": ["Alt."], "bisher_art": "vorhaben"})["bisheriges_gedaechtnis"][0]["art"] == "vorhaben"
 
 
 def test_art_wird_geprueft_wenn_der_fall_sie_vorgibt():

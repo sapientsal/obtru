@@ -1,6 +1,6 @@
 """Die Tür des Gedächtnisses."""
 
-from server.gedaechtnis import ablage, kennenlernen
+from server.gedaechtnis import ablage, kennenlernen, lernen
 from server.gedaechtnis.ablage import als_text
 from server.gedaechtnis.hintergrund import starte_lernen
 from server.gedaechtnis.kennenlernen import EROEFFNUNG
@@ -19,7 +19,7 @@ def halte_fuer_firma_fest(konto: dict, art: str, text: str, herkunft: str, besch
 
     Sonst bleibt es ein Vorschlag, den die Leitung bestätigt. Gibt zurück, ob ein Eintrag entstand.
     """
-    nummer = ablage.lege_an(konto, "firma", art, text, herkunft)
+    nummer = ablage.lege_an(konto, "firma", art, text, herkunft, quelle=lernen.quelle_fuer(herkunft))
     if nummer is None:
         return False
     if beschlossen:
@@ -37,6 +37,6 @@ def wartet_text(konto: dict) -> str:
 def ueberblick(konto: dict) -> list[dict]:
     """Für das Mitdenken: was dieses Konto im Gedächtnis sieht, mit Art und Datum. Vorschläge sind gekennzeichnet."""
     eintraege = ablage.liste(konto)
-    return [{"bereich": e["bereich"], "art": e["art"], "text": e["text"], "seit": e["erstellt_am"].date().isoformat(),
-             "nur_vorschlag": e["status"] == "vorschlag"}
+    return [{"bereich": e["bereich"], "art": e["art"], "text": e["text"], "seit": e["gilt_seit"].date().isoformat(),
+             "zuletzt_bestaetigt": e["bestaetigt_am"].date().isoformat(), "nur_vorschlag": e["status"] == "vorschlag"}
             for e in eintraege["ich"] + eintraege["firma"] + (eintraege["vorschlaege"] if ablage.ist_leitung(konto) else [])]

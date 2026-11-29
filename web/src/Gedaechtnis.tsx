@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Aussprache } from "./Aussprache";
 import { Eintrag, type GedaechtnisEintrag } from "./Eintrag";
 import { frage } from "./server";
+import { vorWann } from "./texte";
 
 type Stand = {
-  ich: GedaechtnisEintrag[]; firma: GedaechtnisEintrag[]; vorschlaege: GedaechtnisEintrag[];
+  ich: GedaechtnisEintrag[]; firma: GedaechtnisEintrag[]; vorschlaege: GedaechtnisEintrag[]; frueher?: GedaechtnisEintrag[];
   arten: { ich: Record<string, string>; firma: Record<string, string> };
   kennenlernen: { themen: { id: string; titel: string; erledigt: boolean }[]; erledigt: number; anzahl: number; naechstes: string | null };
   darf_entscheiden: boolean; lernt: boolean;
@@ -40,6 +41,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
   }
   const aendere = (id: string, text: string) => sende(`/gedaechtnis/${id}`, "PATCH", { text });
   const loesche = (id: string) => sende(`/gedaechtnis/${id}`, "DELETE");
+  const beende = (id: string) => sende(`/gedaechtnis/${id}/beenden`, "POST");
 
   if (!stand) return <main className="seite mitleiste"><p className="leise">{meldung || "Lade …"}</p></main>;
 
@@ -109,7 +111,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
         return (
           <section className="spalte eng" key={art}>
             <h2 className="gruppe">{titel}</h2>
-            {passend.map((e) => <Eintrag key={e.id + e.geaendert_am} eintrag={e} aendere={aendere} loesche={loesche} />)}
+            {passend.map((e) => <Eintrag key={e.id + e.geaendert_am} eintrag={e} aendere={aendere} loesche={loesche} beende={beende} />)}
           </section>
         );
       })}
@@ -119,7 +121,18 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
           ? "Noch weiß ich nichts über dich. Tippe oben auf das Mikrofon, dann lernen wir uns kennen."
           : "Für die Firma ist noch nichts festgehalten. Regeln und Entscheidungen erscheinen hier, sobald die Leitung sie bestätigt hat."}</p>
       )}
-      <p className="leise fuss">Alles hier kannst du ändern oder löschen.</p>
+      {(stand.frueher ?? []).some((e) => arten[e.art]) && (
+        <details className="frueher">
+          <summary>Früher: was nicht mehr gilt</summary>
+          {(stand.frueher ?? []).filter((e) => arten[e.art]).map((e) => (
+            <div className="frueherzeile" key={e.id}>
+              <span>{e.text}</span>
+              <span className="leise">{e.abgeloest ? "geändert" : "beendet"} {e.galt_bis ? vorWann(e.galt_bis) : ""} · {e.quelle || "ohne Quelle"}</span>
+            </div>
+          ))}
+        </details>
+      )}
+      <p className="leise fuss">Alles hier kannst du ändern, beenden oder vergessen lassen. Geändertes bleibt unter „Früher“ sichtbar.</p>
       <Aussprache schluessel={schluessel} />
     </main>
   );

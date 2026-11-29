@@ -95,3 +95,29 @@ def test_leitung_ausdruecklich_gilt_sofort_nebenbei_und_mitarbeiter_bleiben_vors
     stand = ablage.liste(chef)
     assert len(stand["firma"]) == 4 and all(e["status"] == "gilt" for e in stand["firma"])
     assert [e["text"] for e in stand["vorschlaege"]] == ["Nebenbei gehört.", "Im Meeting vorgeschlagen.", "Vom Mitarbeiter gesagt."]
+
+
+def test_aendern_loest_ab_und_vergessen_loescht_die_ganze_kette(personen):
+    chef = personen["nord_inhaber"]
+    eins = ablage.lege_an(chef, "ich", "stil", "Du schreibst per Du.", "gesagt", quelle="Gespräch vom 01.11.2026")
+    assert ablage.aendere(chef, eins, "Du schreibst per Du.")                       # gleicher Text: nur bestätigt
+    assert ablage.liste(chef)["ich"][0]["id"] == eins
+    assert ablage.aendere(chef, eins, "Du schreibst Kunden per Sie.", "Gespräch vom 30.11.2026")
+    jetzt = ablage.liste(chef)["ich"]
+    assert [e["text"] for e in jetzt] == ["Du schreibst Kunden per Sie."] and jetzt[0]["quelle"] == "Gespräch vom 30.11.2026"
+    alt = ablage.frueher(chef)
+    assert [(e["text"], e["abgeloest_durch"]) for e in alt] == [("Du schreibst per Du.", jetzt[0]["id"])] and alt[0]["galt_bis"]
+    assert not ablage.aendere(chef, eins, "Noch einmal")                           # Abgelöstes ändert man nicht
+    zwei = ablage.lege_an(chef, "ich", "vorhaben", "Du führst das CRM ein.", "gesagt")
+    assert ablage.bestaetige(chef, zwei) and ablage.beende(chef, zwei) and not ablage.beende(chef, zwei)
+    assert len(ablage.frueher(chef)) == 2 and len(ablage.liste(chef)["ich"]) == 1
+    assert ablage.loesche(chef, jetzt[0]["id"])
+    assert [e["text"] for e in ablage.frueher(chef)] == ["Du führst das CRM ein."]   # die alte Fassung ist mit vergessen
+
+
+def test_wissen_nennt_zeit_und_herkunft(personen):
+    chef = personen["nord_inhaber"]
+    assert ablage.als_text(chef) == ""
+    ablage.lege_an(chef, "ich", "stil", "Du schreibst per Du.", "gesagt", quelle="Gespräch vom 28.11.2026")
+    text = ablage.als_text(chef)
+    assert text.startswith("Gedächtnis (in Klammern") and "- Du schreibst per Du. (seit " in text and ", Gespräch vom 28.11.2026)" in text

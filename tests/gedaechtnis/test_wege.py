@@ -33,10 +33,13 @@ def test_aendern_und_loeschen(web, personen):
     assert web.patch(f"/gedaechtnis/{nummer}", json={"text": "Gekapert"}, headers=anderer).status_code == 404
     assert web.patch(f"/gedaechtnis/{nummer}", json={"text": ""}, headers=ich).status_code == 422
     assert web.patch(f"/gedaechtnis/{nummer}", json={"text": "Neues Ziel."}, headers=ich).status_code == 200
-    assert web.get("/gedaechtnis", headers=ich).json()["ich"][0]["text"] == "Neues Ziel."
-    assert web.delete(f"/gedaechtnis/{nummer}", headers=anderer).status_code == 404
-    assert web.delete(f"/gedaechtnis/{nummer}", headers=ich).status_code == 200
-    assert web.get("/gedaechtnis", headers=ich).json()["ich"] == []
+    stand = web.get("/gedaechtnis", headers=ich).json()
+    assert stand["ich"][0]["text"] == "Neues Ziel." and [(e["text"], e["abgeloest"]) for e in stand["frueher"]] == [("Altes Ziel.", True)]
+    aktuell = stand["ich"][0]["id"]
+    assert web.delete(f"/gedaechtnis/{aktuell}", headers=anderer).status_code == 404
+    assert web.delete(f"/gedaechtnis/{aktuell}", headers=ich).status_code == 200
+    stand = web.get("/gedaechtnis", headers=ich).json()
+    assert stand["ich"] == [] and stand["frueher"] == []                       # vergessen samt früherer Fassung
     aktionen = [e["aktion"] for e in web.get("/protokoll", headers=ich).json()]
     assert "geaendert" in aktionen and "geloescht" in aktionen
 
@@ -65,3 +68,13 @@ def test_probe_nur_in_der_test_umgebung(web, monkeypatch):
     assert web.post("/gedaechtnis/probe", headers=ich).status_code == 403
     monkeypatch.setenv("DEMO_ANMELDUNG", "1")
     assert web.post("/gedaechtnis/probe", headers=ich).json()["bestanden"] == 12
+
+
+def test_beenden(web, personen):
+    nummer = ablage.lege_an(personen["nord_inhaber"], "ich", "vorhaben", "Du führst das CRM ein.", "gesagt")
+    ich = kopf(web, "inhaber@nord.test")
+    assert web.post(f"/gedaechtnis/{nummer}/beenden", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 404
+    assert web.post(f"/gedaechtnis/{nummer}/beenden", headers=ich).json() == {"status": "beendet"}
+    stand = web.get("/gedaechtnis", headers=ich).json()
+    assert stand["ich"] == [] and stand["frueher"][0]["abgeloest"] is False and stand["frueher"][0]["galt_bis"]
+    assert web.post(f"/gedaechtnis/{nummer}/beenden", headers=ich).status_code == 404

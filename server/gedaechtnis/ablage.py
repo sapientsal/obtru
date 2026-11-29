@@ -7,14 +7,22 @@ Wer darf was:
   Den Vorschlag sehen die Leitung und wer ihn gemacht hat.
 - Was die Leitung ausdrücklich sagt, im Kennenlernen erzählt oder selbst schreibt, gilt für die
   Firma sofort. Nur was nebenbei herausgehört wurde, bleibt auch bei ihr ein Vorschlag.
+
+Zeit (Entscheidung 037): Ändern löst den alten Eintrag ab (galt_bis, abgeloest_durch), er bleibt als
+„früher“ sichtbar. Beenden heißt: gilt nicht mehr, ohne Nachfolger. Löschen heißt vergessen: Der Eintrag
+verschwindet samt seinen früheren Fassungen.
 """
 
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from server.gedaechtnis.arten import ARTEN, HERKUNFT, LEITUNG, gueltig
 from server.kern.tuer import firmen_verbindung
 
-SPALTEN = "id, bereich, art, text, begruendung, herkunft, status, konto_id, von_konto_id, erstellt_am, geaendert_am"
+SPALTEN = ("id, bereich, art, text, begruendung, herkunft, status, konto_id, von_konto_id, erstellt_am, geaendert_am, "
+           "gilt_seit, galt_bis, abgeloest_durch, bestaetigt_am, quelle")
+FRUEHER_HOECHSTENS = 50
+ORT = ZoneInfo("Europe/Berlin")
 MAX_EINTRAEGE_JE_PERSON = 200
 MAX_ZEICHEN = 600
 GILT_SOFORT_BEI_LEITUNG = ("gesagt", "kennenlernen", "uebernommen", "getippt")
@@ -30,7 +38,7 @@ def liste(konto: dict) -> dict[str, list[dict]]:
         zeilen = verbindung.execute(
             f"SELECT g.{SPALTEN.replace(', ', ', g.')}, k.name AS von_name FROM gedaechtnis g "
             "LEFT JOIN konten k ON k.id = g.von_konto_id "
-            "WHERE g.konto_id = %s OR g.bereich = 'firma' ORDER BY g.erstellt_am",
+            "WHERE (g.konto_id = %s OR g.bereich = 'firma') AND g.galt_bis IS NULL ORDER BY g.erstellt_am",
             (konto["id"],),
         ).fetchall()
     ergebnis: dict[str, list[dict]] = {"ich": [], "firma": [], "vorschlaege": []}
@@ -44,7 +52,15 @@ def liste(konto: dict) -> dict[str, list[dict]]:
     return ergebnis
 
 
-def lege_an(konto: dict, bereich: str, art: str, text: str, herkunft: str, begruendung: str = "") -> UUID | None:
+def frueher(konto: dict) -> list[dict]:
+    """Was nicht mehr gilt: abgelöste und beendete Einträge, die dieses Konto sehen darf, neueste zuerst."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            f"SELECT {SPALTEN} FROM gedaechtnis WHERE (konto_id = %s OR (bereich = 'firma' AND status = 'gilt')) AND galt_bis IS NOT NULL "
+            "ORDER BY galt_bis DESC LIMIT %s", (konto["id"], FRUEHER_HOECHSTENS)).fetchall()
+
+
+def lege_an(konto: dict, bereich: str, art: str, text: str, herkunft: str, begruendung: str = "", quelle: str = "") -> UUID | None:
     """Legt einen Eintrag an. Persönliches gilt sofort. Firmenwissen ist zuerst ein Vorschlag,
     außer die Leitung hat es ausdrücklich gesagt oder selbst geschrieben."""
     text = text.strip()
@@ -56,15 +72,15 @@ def lege_an(konto: dict, bereich: str, art: str, text: str, herkunft: str, begru
     gilt = ich or (ist_leitung(konto) and herkunft in GILT_SOFORT_BEI_LEITUNG)
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         anzahl = verbindung.execute(
-            "SELECT count(*) AS n FROM gedaechtnis WHERE konto_id = %s OR von_konto_id = %s",
+            "SELECT count(*) AS n FROM gedaechtnis WHERE (konto_id = %s OR von_konto_id = %s) AND galt_bis IS NULL",
             (konto["id"], konto["id"])).fetchone()["n"]
         if anzahl >= MAX_EINTRAEGE_JE_PERSON:
             return None
         return verbindung.execute(
-            "INSERT INTO gedaechtnis (firma_id, konto_id, von_konto_id, bereich, art, text, begruendung, herkunft, status) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO gedaechtnis (firma_id, konto_id, von_konto_id, bereich, art, text, begruendung, herkunft, status, quelle) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (konto["firma_id"], konto["id"] if ich else None, konto["id"], bereich, art, text,
-             begruendung.strip()[:400], herkunft, "gilt" if gilt else "vorschlag"),
+             begruendung.strip()[:400], herkunft, "gilt" if gilt else "vorschlag", quelle.strip()[:120]),
         ).fetchone()["id"]
 
 
@@ -78,24 +94,56 @@ def _hole(verbindung, eintrag_id: UUID) -> dict | None:
     return verbindung.execute(f"SELECT {SPALTEN} FROM gedaechtnis WHERE id = %s FOR UPDATE", (eintrag_id,)).fetchone()
 
 
-def aendere(konto: dict, eintrag_id: UUID, text: str) -> bool:
+def aendere(konto: dict, eintrag_id: UUID, text: str, quelle: str = "") -> bool:
+    """Eine neue Fassung löst die alte ab. Die alte bleibt als „früher“ erhalten. Gleicher Text: nur bestätigt."""
     text = text.strip()
     if not text or len(text) > MAX_ZEICHEN:
         raise ValueError(f"Ein Eintrag braucht 1 bis {MAX_ZEICHEN} Zeichen")
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeile = _hole(verbindung, eintrag_id)
-        if zeile is None or not darf_aendern(konto, zeile):
+        if zeile is None or zeile["galt_bis"] is not None or not darf_aendern(konto, zeile):
             return False
-        verbindung.execute("UPDATE gedaechtnis SET text = %s, geaendert_am = now() WHERE id = %s", (text, eintrag_id))
+        if text == zeile["text"]:
+            verbindung.execute("UPDATE gedaechtnis SET bestaetigt_am = now() WHERE id = %s", (eintrag_id,))
+            return True
+        neu = verbindung.execute(
+            "INSERT INTO gedaechtnis (firma_id, konto_id, von_konto_id, bereich, art, text, begruendung, herkunft, status, quelle) "
+            "SELECT firma_id, konto_id, von_konto_id, bereich, art, %s, '', herkunft, status, %s FROM gedaechtnis WHERE id = %s RETURNING id",
+            (text, quelle.strip()[:120] or zeile["quelle"], eintrag_id)).fetchone()["id"]
+        verbindung.execute("UPDATE gedaechtnis SET galt_bis = now(), abgeloest_durch = %s, geaendert_am = now() WHERE id = %s", (neu, eintrag_id))
+    return True
+
+
+def beende(konto: dict, eintrag_id: UUID) -> bool:
+    """Gilt nicht mehr, ohne neue Fassung (etwa ein abgeschlossenes Vorhaben). Bleibt als „früher“ sichtbar."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeile = _hole(verbindung, eintrag_id)
+        if zeile is None or zeile["galt_bis"] is not None or not darf_aendern(konto, zeile):
+            return False
+        verbindung.execute("UPDATE gedaechtnis SET galt_bis = now(), geaendert_am = now() WHERE id = %s", (eintrag_id,))
+    return True
+
+
+def bestaetige(konto: dict, eintrag_id: UUID) -> bool:
+    """Wurde wieder gesagt: bleibt frisch."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeile = _hole(verbindung, eintrag_id)
+        if zeile is None or zeile["galt_bis"] is not None or not darf_aendern(konto, zeile):
+            return False
+        verbindung.execute("UPDATE gedaechtnis SET bestaetigt_am = now() WHERE id = %s", (eintrag_id,))
     return True
 
 
 def loesche(konto: dict, eintrag_id: UUID) -> bool:
+    """Vergessen: der Eintrag und alle seine früheren Fassungen verschwinden."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeile = _hole(verbindung, eintrag_id)
         if zeile is None or not darf_aendern(konto, zeile):
             return False
-        verbindung.execute("DELETE FROM gedaechtnis WHERE id = %s", (eintrag_id,))
+        verbindung.execute(
+            "WITH RECURSIVE kette AS (SELECT id FROM gedaechtnis WHERE id = %s "
+            "UNION SELECT g.id FROM gedaechtnis g JOIN kette k ON g.abgeloest_durch = k.id) "
+            "DELETE FROM gedaechtnis WHERE id IN (SELECT id FROM kette)", (eintrag_id,))
     return True
 
 
@@ -114,13 +162,22 @@ def entscheide(konto: dict, eintrag_id: UUID, ja: bool) -> dict | None:
     return zeile
 
 
+def herkunft_kurz(zeile: dict) -> str:
+    """Woher und seit wann, etwa „seit 28.11.2026, Gespräch vom 28.11.2026“, für das Wissen des Gesprächskopfs."""
+    seit = zeile["gilt_seit"].astimezone(ORT).strftime("%d.%m.%Y")
+    return f"seit {seit}" + (f", {zeile['quelle']}" if zeile.get("quelle") else "")
+
+
 def als_text(konto: dict) -> str:
-    """Das Gedächtnis als Text für den Gesprächskopf: Persönliches und geltende Firmenregeln."""
+    """Das Gedächtnis als Text für den Gesprächskopf: Persönliches und geltende Firmenregeln, mit Zeit und Herkunft."""
     eintraege = liste(konto)
     teile: list[str] = []
     for bereich, zeilen, titel in (("ich", eintraege["ich"], "Über die Person"), ("firma", eintraege["firma"], "Über die Firma")):
         for art, ueberschrift in ARTEN[bereich].items():
-            passend = [zeile["text"] for zeile in zeilen if zeile["art"] == art]
+            passend = [f"- {zeile['text']} ({herkunft_kurz(zeile)})" for zeile in zeilen if zeile["art"] == art]
             if passend:
-                teile.append(f"{titel}, {ueberschrift}:\n" + "\n".join(f"- {text}" for text in passend))
-    return "\n\n".join(teile)
+                teile.append(f"{titel}, {ueberschrift}:\n" + "\n".join(passend))
+    if not teile:
+        return ""
+    return ("Gedächtnis (in Klammern: seit wann es gilt und woher du es weißt; fragt die Person, woher du etwas weißt, "
+            "sag es so):\n\n" + "\n\n".join(teile))

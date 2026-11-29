@@ -54,3 +54,9 @@ details.entwickler[open] { padding-bottom: 14px; }
 .zeitwahl { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .zeitwahl input { min-height: 44px; font-size: 15px; color-scheme: dark; }
 .terminimgespraech { align-self: stretch; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+
+/* Gedächtnis: was nicht mehr gilt (Entscheidung 037) */
+details.frueher { align-self: stretch; border-top: 1px solid var(--rand); padding-top: 4px; }
+details.frueher summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
+.frueherzeile { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; color: var(--text-2); }
+.frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: #4a505b; }

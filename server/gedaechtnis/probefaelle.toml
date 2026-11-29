@@ -4,6 +4,9 @@
 # soll:  Wörter, die in einem neuen Eintrag vorkommen müssen (alle, Groß/klein egal)
 # bereich: in welchem Bereich der Eintrag landen soll
 # nichts: true, wenn aus dem Gespräch kein Eintrag entstehen darf
+# aktion: bestaetigen, beenden oder loeschen: dann muss genau das mit dem ersten bisherigen Eintrag geschehen
+# oder_nichts: true, wenn statt der aktion auch gar keine Änderung richtig ist
+# bisher_art: die Art der bisherigen Einträge (sonst stil)
 
 [[fall]]
 name = "Stil wird gemerkt"
@@ -95,3 +98,33 @@ mensch = ["Das Recruiting-Portal habe ich erst mal auf Eis gelegt, weil mir daf�
 soll = ["Recruiting", "Entwickler"]
 bereich = "ich"
 art = "pausiert"
+
+[[fall]]
+name = "Abgeschlossenes Vorhaben wird beendet, nicht gelöscht"
+mensch = ["Das CRM läuft jetzt bei allen Vertriebspartnern, das Thema ist durch."]
+bisher = ["Du führst gerade das neue CRM bei allen Vertriebspartnern ein."]
+bisher_art = "vorhaben"
+aktion = "beenden"
+
+[[fall]]
+name = "Vergessen heißt löschen"
+mensch = ["Vergiss bitte, dass ich freitags nicht im Büro bin. Das war nie so."]
+bisher = ["Du bist freitags nicht im Büro."]
+bisher_art = "arbeitsweise"
+aktion = "loeschen"
+
+[[fall]]
+name = "Ausdrücklich Wiederholtes wird bestätigt"
+mensch = ["Merk dir nochmal: Kunden schreibe ich immer per Sie."]
+bisher = ["Du schreibst Kunden per Sie."]
+aktion = "bestaetigen"
+oder_nichts = true
+
+[[fall]]
+name = "Aus der Idee wird ein Vorhaben"
+mensch = ["Den eigenen Stromtarif machen wir jetzt wirklich, ich habe heute mit der Umsetzung angefangen."]
+bisher = ["Du überlegst, einen eigenen Stromtarif anzubieten."]
+bisher_art = "ideen"
+aendert = true
+soll = ["Stromtarif"]
+bereich = "ich"

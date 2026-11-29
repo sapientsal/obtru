@@ -24,3 +24,16 @@
 .reiterleiste .anzahl.grau { background: #262b35; color: var(--leise); }
 .reiterleiste .anzahl.grau { display: none; }
 .rahmen .reiterleiste .anzahl.grau { display: inline; }
+
+/* Einstellungen (Mehr): Konto, Wegweiser, Entwicklerwerkzeuge eingeklappt. */
+.kontokarte { flex-direction: row; align-items: center; gap: 14px; }
+.kontokarte .kugel { width: 40px; height: 40px; }
+.kontokarte > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wegweiser button.zeile { min-height: 60px; padding: 8px 0; border: none; border-bottom: 1px solid var(--rand); border-radius: 0; text-align: left; color: var(--text); }
+.wegweiser button.zeile:last-child { border-bottom: none; }
+.wegweiser .zeile > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.wegweiser strong { font-weight: 600; font-size: 15px; }
+details.entwickler { border: 1px dashed var(--rand-stark); border-radius: 16px; padding: 4px 14px; }
+details.entwickler summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
+details.entwickler[open] { padding-bottom: 14px; }
+.rahmen .reiter { max-width: 560px; }

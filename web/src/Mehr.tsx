@@ -5,7 +5,7 @@ import { Freigaben } from "./Freigaben";
 import { Kern } from "./Kern";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { fasseZusammen } from "./protokoll";
-import { AKTIONEN, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
+import { aktionText, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
 type Eigenschaften = {
   schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void; zuAngeboten: () => void;
@@ -51,24 +51,24 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
         <span className="etikett">{(STATUS[ich.firma.status] ?? ich.firma.status).toUpperCase()}{ablauf}</span>
         <button className="schlicht" type="button" onClick={() => void abmelden()}>ABMELDEN</button>
       </div>
-      <h1 className="links">Mehr</h1>
-      <div className="karte">
-        <div className="kartenkopf"><span>{ich.konto.name}</span><span className="leise">{ROLLEN[ich.konto.rolle] ?? ich.konto.rolle}</span></div>
-        <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
+      <h1 className="links">Einstellungen</h1>
+      <div className="karte kontokarte">
+        <span className="kugel" aria-hidden="true" />
+        <div>
+          <div className="kartenkopf"><span>{ich.konto.name}</span><span className="chip grau">{ROLLEN[ich.konto.rolle] ?? ich.konto.rolle}</span></div>
+          <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
+        </div>
       </div>
-      <button className="breit" type="button" onClick={zumGedaechtnis}>Gedächtnis</button>
-      <button className="breit" type="button" onClick={zuAnbindungen}>Anbindungen</button>
-      <button className="breit" type="button" onClick={zuAngeboten}>Angebotslisten</button>
-      {ich.demo && (
-        <section className="spalte eng">
-          <h2 className="etikett">NUR IM DEMO-MODUS · ENTWICKLERWERKZEUGE</h2>
-          <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
-          <Hoertest schluessel={schluessel} />
-          <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} art="probe" />
-        </section>
-      )}
+      <div className="karte liste wegweiser">
+        {([["Gedächtnis", "Was Obtru über dich und die Firma weiß", zumGedaechtnis], ["Anbindungen", "Postfach, Gmail, Portale und Bereiche", zuAnbindungen],
+          ["Händler-Angebote", "Listen, Händler und Mails", zuAngeboten]] as const).map(([name, was, gehe]) => (
+          <button className="zeile" type="button" key={name} onClick={gehe}>
+            <span><strong>{name}</strong><span className="leise">{was}</span></span><span className="leise" aria-hidden="true">›</span>
+          </button>
+        ))}
+      </div>
       <section className="spalte">
-        <h2 className="etikett">DIESE KONTEN DARFST DU SEHEN</h2>
+        <h2 className="etikett">Diese Konten darfst du sehen</h2>
         <div className="karte liste">
           {kollegen.map((konto) => (
             <div className="zeile" key={konto.id}>
@@ -80,16 +80,26 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
       </section>
       {protokoll.length > 0 && (
         <section className="spalte">
-          <h2 className="etikett">PROTOKOLL · ZULETZT</h2>
+          <h2 className="etikett">Protokoll · zuletzt</h2>
           <div className="karte liste">
             {fasseZusammen(protokoll).slice(0, 8).map((eintrag) => (
               <div className="zeile" key={eintrag.id}>
-                <span>{AKTIONEN[eintrag.aktion] ?? eintrag.aktion}{eintrag.anzahl > 1 ? ` · ${eintrag.anzahl}-mal` : ""}</span>
+                <span>{aktionText(eintrag.aktion, eintrag.modul, eintrag.ergebnis)}{eintrag.anzahl > 1 ? ` · ${eintrag.anzahl}-mal` : ""}</span>
                 <span className="leise">{uhrzeit(eintrag.zeit)}</span>
               </div>
             ))}
           </div>
         </section>
+      )}
+      {ich.demo && (
+        <details className="entwickler">
+          <summary>Entwicklerwerkzeuge · nur im Demo-Modus</summary>
+          <div className="spalte eng">
+            <button className="breit" type="button" onClick={zuSaetzen}>Testsätze einsprechen und messen</button>
+            <Hoertest schluessel={schluessel} />
+            <Freigaben schluessel={schluessel} geaendert={ladeProtokoll} art="probe" />
+          </div>
+        </details>
       )}
     </main>
   );

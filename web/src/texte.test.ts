@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { vorKurzem, betrag, datum, dollar, frist, mitGrenze, plusTage, tagesgruss, vorWann, wochentag } from "./texte";
+import { aktionText, vorKurzem, betrag, datum, dollar, frist, mitGrenze, plusTage, tagesgruss, vorWann, wochentag } from "./texte";
 
 test("Datum in deutscher Schreibweise", () => {
   expect(datum("2026-12-10")).toBe("10.12.2026");
@@ -51,4 +51,10 @@ test("wie lange ein Abruf her ist", () => {
   expect([vorKurzem(vor(0), jetzt), vorKurzem(vor(12), jetzt), vorKurzem(vor(75), jetzt), vorKurzem(vor(200), jetzt)])
     .toEqual(["gerade eben", "vor 12 Minuten", "vor einer Stunde", "vor 3 Stunden"]);
   expect(vorKurzem(vor(3 * 24 * 60), jetzt)).toBe("vor 3 Tagen");
+});
+
+test("Aktionen im Protokoll lesbar", () => {
+  expect(aktionText("mails_freigegeben")).toBe("Mails an Händler freigegeben");
+  expect(aktionText("neue_sache")).toBe("Neue sache");
+  expect(aktionText("aussprache", "auftraege", "fehler")).toBe("Gescheitert: Aussprache lernen");
 });

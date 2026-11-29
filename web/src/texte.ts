@@ -51,7 +51,46 @@ export const AKTIONEN: Record<string, string> = {
   aufgefallen: "Täglicher Lauf",
   eingeschaltet: "Anbindung eingeschaltet",
   ausgeschaltet: "Anbindung ausgeschaltet",
+  abgemeldet: "Vom Portal abgemeldet",
+  startseite: "Startseite des Portals gemerkt",
+  aussprache_korrigiert: "Aussprache gelernt",
+  aussprache_vergessen: "Aussprache vergessen",
+  hoertest: "Hörtest gemacht",
+  schiedsrichter: "Aussprache geprüft",
+  stimme_uebernommen: "Stimme gewählt",
+  einladung_eingeloest: "Einladung angenommen",
+  einstellungen: "Einstellungen geändert",
+  haendler_einstellungen: "Händler-Einstellungen geändert",
+  liste_aufgenommen: "Angebotsliste aufgenommen",
+  liste_geloescht: "Angebotsliste gelöscht",
+  zugeordnet: "Liste den Händlern zugeordnet",
+  mail_verworfen: "Mail an Händler verworfen",
+  mails_freigegeben: "Mails an Händler freigegeben",
+  entworfen: "Mail entworfen",
+  gesendet: "Mail gesendet",
+  verworfen: "Entwurf verworfen",
+  gelesen: "Gelesen",
+  im_blick: "Vorgang in den Blick genommen",
+  vorgang_beendet: "Vorgang beendet",
+  probe_gesendet: "Probe gesendet",
+  aussprache_gelernt: "Aussprache gelernt",
+  entwuerfe_geschrieben: "Mails an Händler geschrieben",
 };
+
+/** Die Hintergrundläufe (Modul „auftraege“). Das Protokoll hält sie fest, wenn einer scheitert. */
+const LAEUFE: Record<string, string> = {
+  post: "Postfach abrufen", portale: "Portale lesen", vertrieb: "Vertriebszahlen holen", angebote: "Listen holen",
+  antworten: "Antworten der Händler holen", aussprache: "Aussprache lernen", aufgefallen: "Täglich hinschauen", haendler: "Händler lesen",
+};
+
+/** Wie eine Aktion im Protokoll heißt. Unbekannte werden lesbar gemacht statt roh gezeigt, etwa „neue_sache“ als „Neue sache“. */
+export function aktionText(aktion: string, modul = "", ergebnis = ""): string {
+  if (modul === "auftraege") return `${ergebnis === "fehler" ? "Gescheitert" : "Hintergrund"}: ${LAEUFE[aktion] ?? aktion}`;
+  const name = AKTIONEN[aktion];
+  if (name) return name;
+  const lesbar = aktion.replace(/_/g, " ");
+  return lesbar.charAt(0).toUpperCase() + lesbar.slice(1);
+}
 
 export const HERKUNFT: Record<string, string> = {
   kennenlernen: "Aus dem Kennenlernen",

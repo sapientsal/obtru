@@ -2,7 +2,9 @@
 
 from server.post.briefing import briefing
 from server.anbindungen import tuer as anbindungen
-from server.post import ablage, entwuerfe, senden
+from server.post import ablage, entwuerfe, google_termine, senden
+from server.post.google_termine import gleiche_ab as gleiche_google_ab
+from server.post.google_termine import starte as starte_google_abgleich
 from server.post.abruf import ADAPTER, rufe_ab, starte_abruf
 from server.post.entwerfen import starte_aus_gespraech as starte_entwuerfe_aus_gespraech
 from server.post.senden import sende as sende_entwurf
@@ -10,7 +12,7 @@ from server.post.ueberblick import als_text
 from server.post.ueberblick import fuer as ueberblick
 from server.post.wege import router
 
-__all__ = ["briefing", "als_text", "kontakte", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
+__all__ = ["briefing", "als_text", "gleiche_google_ab", "kontakte", "starte_google_abgleich", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
            "ueberblick", "verbunden"]
 
 
@@ -20,6 +22,8 @@ def bei_trennen(konto: dict, adapter: str) -> None:
         for entwurf in entwuerfe.liste(konto):          # offene Freigaben dazu gleich mit verwerfen
             senden.verwirf(konto, entwurf["id"])
         ablage.loesche_alles(konto)
+    elif adapter == google_termine.ADAPTER:
+        google_termine.bei_trennen(konto)
 
 
 def termine(konto: dict, von, tage: int = 1) -> list[dict]:

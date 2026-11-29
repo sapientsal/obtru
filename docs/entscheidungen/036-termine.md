@@ -1,6 +1,6 @@
 # 036 Termine anlegen, ändern und absagen
 
-**Stand:** 30.11.2026 · Schritt 5 aus Entscheidung 031 · 0.55.0 (Teil 1), Google folgt (Teil 2)
+**Stand:** 30.11.2026 · Schritt 5 aus Entscheidung 031 · 0.55.0 (Teil 1), 0.56.0 (Teil 2: Google Kalender)
 
 ## Was gilt
 
@@ -26,7 +26,13 @@
   - Ohne verbundenen Kalender liegt ein neuer Termin als **Kalenderdatei (.ics)**
     bereit, die jeder Kalender mit einem Tipp übernimmt. Ändern und Absagen
     gehen nur mit verbundenem Kalender.
-- **Google Kalender (Teil 2):** Das Gmail-App-Passwort reicht dafür nicht.
+- **Google Kalender (Teil 2, 0.56.0):** eigene Anbindung `google_kalender`
+  mit Anmeldung bei Google (`anbieter/google_kalender.py`, Recht
+  `calendar.events`). Die Termine werden alle 15 Minuten geholt und landen bei
+  den anderen Terminen (`post/google_termine.py`). So sehen Briefing, Gespräch
+  und Überschneidungsprüfung sie. Ist auch Outlook verbunden, hat Outlook
+  Vorrang. Einrichtung: `docs/google.md`.
+- **Warum nicht das Gmail-App-Passwort:** Es reicht dafür nicht.
   Google erlaubt Kalender nur mit der Anmeldung bei Google (OAuth). Dafür braucht
   es einmalig ein Google-Cloud-Projekt:
   - Bei einer eigenen Google-Workspace-Firma geht es „intern“ ohne Prüfung.

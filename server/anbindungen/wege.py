@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, SecretStr
 
 from server.anbieter import tuer as anbieter
-from server.anbindungen import ablage, gmail, outlook, verbindung
+from server.anbindungen import ablage, gmail, google_kalender, outlook, verbindung
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/anbindungen")
@@ -34,7 +34,8 @@ class Schalter(BaseModel):
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     return {"anbindungen": ablage.stand(konto["firma_id"]), "darf_schalten": konto["rolle"] in ablage.LEITUNG,
-            "verbindungen": verbindung.stand(konto), "outlook_eingerichtet": outlook.eingerichtet()}
+            "verbindungen": verbindung.stand(konto), "outlook_eingerichtet": outlook.eingerichtet(),
+            "google_eingerichtet": google_kalender.eingerichtet()}
 
 
 @router.post("/outlook/verbinden")
@@ -70,6 +71,42 @@ def outlook_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
     for aufraeumen in _bei_trennen:
         aufraeumen(konto, outlook.ADAPTER)
     protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": outlook.ADAPTER})
+    return {"status": "getrennt"}
+
+
+@router.post("/google_kalender/verbinden")
+def google_verbinden(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Gibt die Adresse bei Google zurück, auf der die Person den Zugriff auf ihre Termine erlaubt."""
+    try:
+        return {"adresse": google_kalender.anmelde_adresse(konto)}
+    except anbieter.AnbieterFehler as fehler:
+        raise HTTPException(409, str(fehler)) from None
+
+
+@router.get("/google_kalender/rueckweg")
+async def google_rueckweg(code: str = "", state: str = "", error: str = "") -> RedirectResponse:
+    """Hierhin schickt Google die Person nach der Anmeldung zurück. Danach geht es weiter in die Web-App."""
+    ziel = f"{google_kalender.web_adresse()}/?anbindung=google_kalender"
+    if error or not code:
+        return RedirectResponse(f"{ziel}&ergebnis=abgebrochen")
+    try:
+        konto = await google_kalender.schliesse_ab(code, state)
+    except anbieter.AnbieterFehler:
+        return RedirectResponse(f"{ziel}&ergebnis=fehler")
+    protokolliere(konto["firma_id"], "anbindungen", "verbunden", konto["id"], einzelheiten={"adapter": google_kalender.ADAPTER})
+    for danach in _bei_verbinden:
+        danach(konto)
+    return RedirectResponse(f"{ziel}&ergebnis=verbunden")
+
+
+@router.delete("/google_kalender")
+def google_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Trennt den Google Kalender. Die Zugangsmarken und die gelesenen Termine werden gelöscht."""
+    if not verbindung.trenne(konto, google_kalender.ADAPTER):
+        raise HTTPException(404, "Es ist kein Google Kalender verbunden")
+    for aufraeumen in _bei_trennen:
+        aufraeumen(konto, google_kalender.ADAPTER)
+    protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": google_kalender.ADAPTER})
     return {"status": "getrennt"}
 
 

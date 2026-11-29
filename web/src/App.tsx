@@ -24,18 +24,26 @@ type Vorn = null | "saetze" | "anbindungen" | "angebote" | { mithoeren: Quelle }
 /** Das Gespräch. Am Mac liegt es rechts als Seitenfenster und bleibt offen, während man links weiterklickt. */
 type Gespraech = null | { modus: "gespraech" | "kennenlernen" | "nacherzaehlen"; frage?: string; nr: number };
 
-const RUECKKEHR: Record<string, string> = {
-  verbunden: "Dein Postfach ist verbunden. Ich lese jetzt die Mails der letzten 14 Tage. Das dauert ein, zwei Minuten.",
-  abgebrochen: "Du hast die Anmeldung bei Microsoft abgebrochen. Es wurde nichts verbunden.",
-  fehler: "Das Verbinden hat nicht geklappt. Versuch es bitte noch einmal.",
+const RUECKKEHR: Record<string, Record<string, string>> = {
+  outlook: {
+    verbunden: "Dein Postfach ist verbunden. Ich lese jetzt die Mails der letzten 14 Tage. Das dauert ein, zwei Minuten.",
+    abgebrochen: "Du hast die Anmeldung bei Microsoft abgebrochen. Es wurde nichts verbunden.",
+    fehler: "Das Verbinden hat nicht geklappt. Versuch es bitte noch einmal.",
+  },
+  google_kalender: {
+    verbunden: "Dein Google Kalender ist verbunden. Ich hole jetzt deine Termine der nächsten zwei Wochen.",
+    abgebrochen: "Du hast die Anmeldung bei Google abgebrochen. Es wurde nichts verbunden.",
+    fehler: "Das Verbinden mit Google hat nicht geklappt. Versuch es bitte noch einmal.",
+  },
 };
 
-/** Kommt jemand von der Anmeldung bei Microsoft zurück, steht das Ergebnis in der Adresse. Sie wird danach aufgeräumt. */
+/** Kommt jemand von der Anmeldung bei Microsoft oder Google zurück, steht das Ergebnis in der Adresse. Sie wird danach aufgeräumt. */
 function liesRueckkehr(aufraeumen = true): string {
   const werte = new URLSearchParams(window.location.search);
-  if (werte.get("anbindung") !== "outlook") return "";
+  const texte = RUECKKEHR[werte.get("anbindung") ?? ""];
+  if (!texte) return "";
   if (aufraeumen) window.history.replaceState(null, "", window.location.pathname);
-  return RUECKKEHR[werte.get("ergebnis") ?? ""] ?? "";
+  return texte[werte.get("ergebnis") ?? ""] ?? "";
 }
 
 const REITER: Reiter[] = ["heute", "aufgaben", "agenten", "gedaechtnis", "mehr"];

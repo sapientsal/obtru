@@ -1,6 +1,6 @@
 """Welcher Kalender, Überschneidungen und das Eintragen nach dem Ja.
 
-Der Kalender ist austauschbar: Outlook (Microsoft Graph), Google (in Teil 2) oder, ohne verbundenen
+Der Kalender ist austauschbar: Outlook (Microsoft Graph), Google Kalender oder, ohne verbundenen
 Kalender, eine Datei (.ics), die jeder Kalender übernimmt. Eingetragen wird nur über das Werkzeug
 „termin_eintragen“, also erst nach der Freigabe.
 """
@@ -13,6 +13,11 @@ from server.post import tuer as post
 from server.termine import ablage
 
 VORAUS_TAGE = 30
+# Je Kalender: wie man an den Zugang kommt, welcher Adapter einträgt, wie er heißt. Ein neuer Kalender bekommt hier eine Zeile.
+ADAPTER = {
+    "outlook": (lambda konto: anbindungen.outlook_zugang(konto), lambda: anbieter.microsoft_kalender, "Outlook"),
+    "google": (lambda konto: anbindungen.google_kalender_zugang(konto), lambda: anbieter.google_kalender, "Der Google Kalender"),
+}
 
 
 def welcher(konto: dict) -> str:
@@ -20,6 +25,8 @@ def welcher(konto: dict) -> str:
     verbunden = anbindungen.verbindungen(konto)
     if verbunden.get("outlook", {}).get("status") == "verbunden":
         return "outlook"
+    if verbunden.get("google_kalender", {}).get("status") == "verbunden":
+        return "google"
     return "datei"
 
 
@@ -48,17 +55,18 @@ def _form(vorschlag: dict) -> dict:
 
 async def trage_ein(konto: dict, vorschlag: dict) -> str:
     """Trägt den Vorschlag in den Kalender ein. Gibt die Kennung beim Kalender zurück. Nur über das Werkzeug aufrufen."""
-    if vorschlag["kalender"] != "outlook":
+    if vorschlag["kalender"] not in ADAPTER:
         raise ValueError("Ohne verbundenen Kalender wird nichts eingetragen; der Termin steht als Datei bereit")
-    zugang = await anbindungen.outlook_zugang(konto)
+    zugang_holen, adapter, name = ADAPTER[vorschlag["kalender"]]
+    zugang = await zugang_holen(konto)
     if zugang is None:
-        raise ValueError("Outlook ist nicht verbunden oder die Anmeldung gilt nicht mehr")
+        raise ValueError(f"{name} ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     if vorschlag["aktion"] == "anlegen":
-        return await anbieter.microsoft_kalender.lege_an(zugang, _form(vorschlag))
+        return await adapter().lege_an(zugang, _form(vorschlag))
     if vorschlag["aktion"] == "aendern":
-        await anbieter.microsoft_kalender.aendere(zugang, vorschlag["bezug_fremd_id"], _form(vorschlag))
+        await adapter().aendere(zugang, vorschlag["bezug_fremd_id"], _form(vorschlag))
     else:
-        await anbieter.microsoft_kalender.sage_ab(zugang, vorschlag["bezug_fremd_id"])
+        await adapter().sage_ab(zugang, vorschlag["bezug_fremd_id"])
     return vorschlag["bezug_fremd_id"]
 
 

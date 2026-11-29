@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Gmail } from "./Gmail";
+import { GoogleKalender } from "./GoogleKalender";
 import { Portal } from "./Portal";
 import { Postfach, type Verbindung } from "./Postfach";
 import { frage } from "./server";
 
 type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean; persoenlich: boolean };
-type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean; verbindungen: Record<string, Verbindung>; outlook_eingerichtet: boolean };
+type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean; verbindungen: Record<string, Verbindung>; outlook_eingerichtet: boolean;
+  google_eingerichtet: boolean };
 
 const BEREICHE: Record<string, string> = { meeting: "MEETINGS", post: "MAILS UND KALENDER", portale: "PORTALE (ÜBER DEN BROWSER)" };
 
@@ -60,6 +62,9 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
                 <Postfach schluessel={schluessel} verbindung={stand!.verbindungen.outlook} eingerichtet={stand!.outlook_eingerichtet} geaendert={lade} />
               )}
               {a.persoenlich && a.eingeschaltet && a.bereich === "portale" && <Portal schluessel={schluessel} adapter={a.id} />}
+              {a.persoenlich && a.eingeschaltet && a.id === "google_kalender" && (
+                <GoogleKalender schluessel={schluessel} verbindung={stand!.verbindungen.google_kalender} eingerichtet={stand!.google_eingerichtet} geaendert={lade} />
+              )}
               {a.persoenlich && a.eingeschaltet && a.id === "gmail" && (
                 <Gmail schluessel={schluessel} verbindung={stand!.verbindungen.gmail} geaendert={lade} />
               )}

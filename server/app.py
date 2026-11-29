@@ -29,7 +29,7 @@ AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später angemeldet), vor dem ersten Blick aufs Handy
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.55.0"
+VERSION = "0.56.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -54,6 +54,7 @@ async def lebenslauf(app: FastAPI):
 def starte_hintergrund() -> None:
     """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
     auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
+    auftraege.registriere_takt("google_kalender", POST_ALLE_MINUTEN, post.gleiche_google_ab)
     auftraege.registriere_takt("portale", PORTALE_ALLE_MINUTEN, portale.hole_ab)
     auftraege.registriere_takt("vertrieb", PORTALE_ALLE_MINUTEN, vertrieb.erfasse)
     auftraege.registriere_takt("angebote", PORTALE_ALLE_MINUTEN, angebote.hole_ab)
@@ -63,6 +64,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
     auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
     anbindungen.bei_verbinden(post.starte_abruf)
+    anbindungen.bei_verbinden(post.starte_google_abgleich)
     anbindungen.bei_trennen(post.bei_trennen)
     if kern.datenbank_vorhanden():
         auftraege.starte()

@@ -48,3 +48,25 @@ async def test_fehler_bleibt_am_vorschlag_und_datei_wird_nie_eingetragen(persone
     datei = ablage.lege_an(chef, wunsch(), "datei", [])
     with pytest.raises(ValueError, match="Datei"):
         await kalender.fuehre_aus(chef, datei["id"])
+
+
+async def test_google_kalender_traegt_genauso_ein(personen, monkeypatch):
+    from server.anbieter import tuer as anbieter
+    from server.anbindungen import tuer as anbindungen
+
+    chef, gerufen = personen["nord_inhaber"], []
+
+    async def zugang(konto):
+        return "zu"
+
+    async def lege_an(z, termin):
+        gerufen.append(termin["titel"])
+        return "g1"
+
+    monkeypatch.setattr(anbindungen, "verbindungen", lambda konto: {"google_kalender": {"status": "verbunden"}})
+    monkeypatch.setattr(anbindungen, "google_kalender_zugang", zugang)
+    monkeypatch.setattr(anbieter.google_kalender, "lege_an", lege_an)
+    assert kalender.welcher(chef) == "google"
+    v = ablage.lege_an(chef, wunsch(), "google", [])
+    assert (await kalender.fuehre_aus(chef, v["id"]))["kalender"] == "google" and gerufen == ["Preisliste mit Tim"]
+    assert ablage.hole(chef, v["id"])["fremd_id"] == "g1"

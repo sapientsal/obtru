@@ -37,6 +37,9 @@ ADAPTER += (
             "Obtru liest Mails aus deinem Gmail (zum Beispiel Listen, die dir geschickt werden) und sendet aus deinem Gmail, "
             "immer erst nach deinem Ja. Dafür legst du in deinem Google-Konto ein App-Passwort an. Jede Person verbindet ihr eigenes Konto.",
             True, persoenlich=True),
+    Adapter("google_kalender", "post", "Google Kalender",
+            "Obtru liest deine Termine, um mitzudenken, und trägt neue Termine ein, verschiebt oder sagt sie ab, immer erst nach "
+            "deinem Ja. Dafür meldest du dich einmal bei Google an. Jede Person verbindet ihren eigenen Kalender.", True, persoenlich=True),
 )
 ADAPTER += (
     Adapter("portal_accountable", "portale", "Accountable: Buchhaltung",

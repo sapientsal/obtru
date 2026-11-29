@@ -10,7 +10,7 @@ def an(firma_id):
 def test_standard_gilt_bis_die_leitung_schaltet(personen):
     chef, mitarbeiter, fremd = personen["nord_inhaber"], personen["nord_mitarbeiter"], personen["sued_inhaber"]
     firma = chef["firma_id"]
-    assert an(firma) == {"meeting_vor_ort": True, "meeting_rechner_ton": True, "meeting_teilnehmer": False, "outlook": True, "gmail": True,
+    assert an(firma) == {"meeting_vor_ort": True, "meeting_rechner_ton": True, "meeting_teilnehmer": False, "outlook": True, "gmail": True, "google_kalender": True,
                          "portal_accountable": False, "portal_crm": True, "portal_hubspot": True}
     assert ablage.eingeschaltete(firma, "meeting") == ["meeting_vor_ort", "meeting_rechner_ton"]
     assert not ablage.schalte(mitarbeiter, "meeting_vor_ort", False) and ablage.ist_an(firma, "meeting_vor_ort")

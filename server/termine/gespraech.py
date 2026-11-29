@@ -101,9 +101,10 @@ def als_text(konto: dict) -> str:
     """Für das Wissen des Gesprächskopfs: dass er Termine vorbereiten kann und wohin sie gehen."""
     art = kalender.welcher(konto)
     offen = [v for v in ablage.liste(konto) if v["status"] == "wartet"]
+    wo = {"outlook": "Ihr Kalender: Outlook.", "google": "Ihr Kalender: Google Kalender."}.get(art) \
+        or "Sie hat keinen Kalender verbunden: Neue Termine liegen als Datei für ihren Kalender bereit."
     zeilen = ["Termine: Will die Person einen Termin anlegen, verschieben oder absagen, beginne deine Antwort genau mit "
               "„Ich lege dir den Termin hin.“ und sag sonst nichts dazu. Obtru liest ihr den Vorschlag gleich vor. Eingetragen wird erst "
-              "nach ihrem Ja. " + ("Ihr Kalender: Outlook." if art == "outlook" else
-                                     "Sie hat keinen Kalender verbunden: Neue Termine liegen als Datei für ihren Kalender bereit.")]
+              f"nach ihrem Ja. {wo}"]
     zeilen += [f"- wartet auf ihr Ja: {WORT[v['aktion']]} „{v['titel']}“, {wann(v)}" for v in offen[:5]]
     return "\n".join(zeilen)

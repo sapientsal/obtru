@@ -7,7 +7,7 @@ export type AgentLauf = {
   id: string; agent: string; aufgabe: string; status: "laeuft" | "fertig" | "fehler"; schritt: string; fortschritt: number | null;
   gesamt: number | null; ergebnis: string; fehler: string; begonnen_am: string; beendet_am: string | null;
 };
-export type Agent = { id: string; name: string; beschreibung: string; laeuft: AgentLauf[]; zuletzt: AgentLauf[] };
+export type Agent = { id: string; name: string; beschreibung: string; laeuft: AgentLauf[]; zuletzt: AgentLauf[]; heute?: { fertig: number; fehler: number } };
 type PlanSchritt = { art: string; titel: string; status: "offen" | "laeuft" | "fertig" | "fehler"; ergebnis: string };
 export type Plan = { id: string; auftrag: string; status: "laeuft" | "fertig" | "fehler"; schritte: PlanSchritt[]; erstellt_am: string };
 export type AgentenStand = { agenten: Agent[]; plaene: Plan[]; arbeitet: boolean };
@@ -26,79 +26,133 @@ export function prozent(lauf: Pick<AgentLauf, "fortschritt" | "gesamt">): number
   return Math.min(100, Math.round((lauf.fortschritt / lauf.gesamt) * 100));
 }
 
+/** Für die Kacheln: wie viele Läufe heute fertig wurden, wie viele scheiterten und welcher Fehler zuletzt kam. */
+export function tageszahlen(agenten: Agent[]): { erledigt: number; fehler: number; letzter: { agent: string; wann: string } | null } {
+  const fehler = agenten.flatMap((a) => a.zuletzt.filter((l) => l.status === "fehler").map((l) => ({ agent: a.name, wann: l.beendet_am ?? l.begonnen_am })))
+    .sort((x, y) => y.wann.localeCompare(x.wann));
+  return {
+    erledigt: agenten.reduce((summe, a) => summe + (a.heute?.fertig ?? 0), 0),
+    fehler: agenten.reduce((summe, a) => summe + (a.heute?.fehler ?? 0), 0),
+    letzter: fehler[0] ?? null,
+  };
+}
+
+const SYMBOL: Record<string, JSX.Element> = {
+  post: <><path d="M3 7h18v12H3z" /><path d="M3 7l9 6 9-6" /></>,
+  browser: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>,
+  schreib: <path d="M4 20h4L19 9l-4-4L4 16z" />,
+};
+
 /** Die Agenten: wer gerade was tut und was zuletzt geschah. Alles hier kommt aus den echten Arbeitsschritten. */
 export function Agenten({ schluessel }: { schluessel: string }) {
   const [stand, setStand] = useState<AgentenStand | null>(null);
-  const lade = useCallback(() => { frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
+  const [mails, setMails] = useState(0);
+  const lade = useCallback(() => {
+    frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined);
+    frage<{ entwuerfe: number }>("/angebote/mails/zahl", { schluessel }).then((z) => setMails(z.entwuerfe), () => undefined);
+  }, [schluessel]);
   useEffect(lade, [lade]);
   useEffect(() => {
     const uhr = window.setInterval(lade, stand?.arbeitet ? 2000 : 15000);
     return () => window.clearInterval(uhr);
   }, [stand?.arbeitet, lade]);
 
+  const zahlen = tageszahlen(stand?.agenten ?? []);
+  const kachel = (was: string, wert: number, klein: string) => (
+    <div className="kachel" key={was}><span className="was">{was}</span><span className="wert">{wert}</span><span className="klein">{klein}</span></div>
+  );
   return (
     <main className="seite mitleiste weit agentenseite">
       <div className="kopfzeile">
-        <span className="etikett">{stand?.arbeitet ? "ES WIRD GEARBEITET" : "ALLES RUHIG"}</span>
+        <span className="etikett">{stand?.arbeitet ? "Es wird gearbeitet" : "Alles ruhig"}</span>
       </div>
-      <h1 className="links">Agenten</h1>
-      <p className="leise breit">Hier siehst du, was Obtru im Hintergrund wirklich tut. Jeder Eintrag kommt aus dem Programm selbst, Schritt für
-        Schritt, nicht aus einer Erzählung der KI.</p>
+      <div className="titelblock">
+        <h1 className="links">Agenten</h1>
+        <p className="leise">Was Obtru im Hintergrund wirklich tut, Schritt für Schritt aus dem Programm, nicht aus einer Erzählung der KI.</p>
+      </div>
+      <div className="kacheln drei">
+        {kachel("Erledigt heute", zahlen.erledigt, "Läufe aller Agenten")}
+        {kachel("Braucht dich", mails, "Entwürfe vom Schreib-Agenten")}
+        {kachel("Fehler heute", zahlen.fehler, zahlen.letzter ? `zuletzt ${vorKurzem(zahlen.letzter.wann)} (${zahlen.letzter.agent})` : "keine")}
+      </div>
       {stand && stand.plaene.length > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">PLÄNE AUS DEM GESPRÄCH</h2>
-          {stand.plaene.map((plan) => (
-            <div className={`karte spalte plan${plan.status === "laeuft" ? " aktiv" : ""}`} key={plan.id}>
-              <span className="leise">„{plan.auftrag}“ · {vorKurzem(plan.erstellt_am)}</span>
-              <ol className="planschritte">
-                {plan.schritte.map((schritt, nr) => (
-                  <li key={nr} className={schritt.status}>
-                    <span className="zeichen" aria-label={schritt.status}>{ZEICHEN[schritt.status]}</span>
-                    <span><strong>{schritt.titel}</strong>{schritt.ergebnis && <span>{schritt.ergebnis}</span>}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-        </section>
-      )}
-      {stand?.agenten.map((agent) => (
-        <section className={`karte spalte agent${agent.laeuft.length ? " aktiv" : ""}`} key={agent.id}>
-          <div className="agentkopf">
-            <span className={`punkt ${agent.laeuft.length ? "an" : ""}`} />
-            <div>
-              <h2>{agent.name}</h2>
-              <span className="leise">{agent.beschreibung}</span>
-            </div>
-            <span className="agentzustand">{agent.laeuft.length ? "arbeitet" : "bereit"}</span>
-          </div>
-          {agent.laeuft.map((lauf) => {
-            const wie = prozent(lauf);
+          <h2 className="etikett">Pläne aus dem Gespräch</h2>
+          {stand.plaene.map((plan) => {
+            const jetzt = plan.schritte.findIndex((s) => s.status === "laeuft");
             return (
-              <div className="agentjetzt" key={lauf.id}>
-                <strong>{lauf.aufgabe}</strong>
-                <span>{lauf.schritt || "Fängt an …"}</span>
-                {wie != null && <div className="balken" role="progressbar" aria-valuenow={wie} aria-valuemin={0} aria-valuemax={100}>
-                  <span style={{ width: `${wie}%` }} /></div>}
-                <span className="leise">läuft seit {dauer(lauf.begonnen_am, null)}</span>
+              <div className={`karte spalte plan${plan.status === "laeuft" ? " aktiv" : ""}`} key={plan.id}>
+                <div className="kartenkopf">
+                  <span className="leise">„{plan.auftrag}“ · {vorKurzem(plan.erstellt_am)}</span>
+                  {plan.status === "laeuft" && jetzt >= 0 && <span className="chip gold">läuft · Schritt {jetzt + 1} von {plan.schritte.length}</span>}
+                  {plan.status === "fehler" && <span className="chip rot">Fehler</span>}
+                </div>
+                <ol className="planschritte">
+                  {plan.schritte.map((schritt, nr) => (
+                    <li key={nr} className={schritt.status}>
+                      <span className="zeichen" aria-label={schritt.status}>{ZEICHEN[schritt.status]}</span>
+                      <span><strong>{schritt.titel}</strong>{schritt.ergebnis && <span>{schritt.ergebnis}</span>}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             );
           })}
-          {agent.zuletzt.length > 0 ? (
-            <ul className="agentverlauf">
-              {agent.zuletzt.map((lauf) => (
-                <li key={lauf.id} className={lauf.status === "fehler" ? "fehlerhaft" : ""}>
-                  <span className="wann">{vorKurzem(lauf.beendet_am ?? lauf.begonnen_am)}</span>
-                  <span className="was"><strong>{lauf.aufgabe}</strong>
-                    <span>{lauf.status === "fehler" ? `Fehler: ${lauf.fehler}` : lauf.ergebnis}</span></span>
-                  <span className="wann">{dauer(lauf.begonnen_am, lauf.beendet_am)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : !agent.laeuft.length && <span className="leise">Noch nichts getan.</span>}
         </section>
-      ))}
+      )}
+      <h2 className="etikett">Deine Agenten</h2>
+      <div className="agentenraster">
+        {stand?.agenten.map((agent) => <AgentKarte agent={agent} key={agent.id} />)}
+      </div>
     </main>
+  );
+}
+
+/** Eine Karte je Agent: was er jetzt tut oder zuletzt tat, darunter sein Verlauf. */
+function AgentKarte({ agent }: { agent: Agent }) {
+  const lauf = agent.laeuft[0];
+  const zuletzt = agent.zuletzt[0];
+  const kaputt = !lauf && zuletzt?.status === "fehler";
+  return (
+    <section className={`karte spalte agent${lauf ? " aktiv" : ""}${kaputt ? " kaputt" : ""}`}>
+      <div className="agentkopf">
+        <span className="symbol" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{SYMBOL[agent.id]}</svg>
+        </span>
+        <div><h2>{agent.name}</h2><span className="leise">{agent.beschreibung}</span></div>
+        <span className={`chip ${lauf ? "gruen" : kaputt ? "rot" : "grau"}`}>{lauf ? "läuft" : kaputt ? "Fehler" : "bereit"}</span>
+      </div>
+      {lauf ? (
+        <div className="agentjetzt">
+          <small>Jetzt</small>
+          <strong>{lauf.aufgabe}</strong>
+          <span>{lauf.schritt || "Fängt an …"}</span>
+          {prozent(lauf) != null && <div className="balken" role="progressbar" aria-valuenow={prozent(lauf) ?? 0} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${prozent(lauf)}%` }} /></div>}
+          <span className="leise">läuft seit {dauer(lauf.begonnen_am, null)}</span>
+        </div>
+      ) : zuletzt && (
+        <div className="agentjetzt">
+          <small>Zuletzt · {vorKurzem(zuletzt.beendet_am ?? zuletzt.begonnen_am)}</small>
+          <span className={zuletzt.status === "fehler" ? "fehler" : ""}>{zuletzt.status === "fehler" ? zuletzt.fehler : zuletzt.ergebnis || zuletzt.aufgabe}</span>
+        </div>
+      )}
+      <div className="agentzahlen">
+        <div><b>{agent.heute?.fertig ?? 0}</b><span>erledigt heute</span></div>
+        <div><b>{agent.heute?.fehler ?? 0}</b><span>Fehler heute</span></div>
+      </div>
+      {agent.zuletzt.length > 0 ? (
+        <ul className="agentverlauf">
+          {agent.zuletzt.map((l) => (
+            <li key={l.id} className={l.status === "fehler" ? "fehlerhaft" : ""}>
+              <span className="wann">{vorKurzem(l.beendet_am ?? l.begonnen_am)}</span>
+              <span className="was"><strong>{l.aufgabe}</strong><span>{l.status === "fehler" ? `Fehler: ${l.fehler}` : l.ergebnis}</span></span>
+              <span className="wann">{dauer(l.begonnen_am, l.beendet_am)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : !lauf && <span className="leise">Noch nichts getan.</span>}
+    </section>
   );
 }
 

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { dauer, lageText, prozent } from "./Agenten";
+import { dauer, lageText, prozent, tageszahlen } from "./Agenten";
 
 test("Dauer eines Laufs", () => {
   expect(dauer("2026-11-28T10:00:00Z", "2026-11-28T10:00:12Z")).toBe("12 s");
@@ -29,4 +29,16 @@ test("Ein laufender Plan steht vorn in der Lagezeile", () => {
     { art: "listen_holen", titel: "Listen holen", status: "fertig" as const, ergebnis: "2 neue" },
     { art: "erinnern", titel: "Morgen erinnern", status: "laeuft" as const, ergebnis: "" }] };
   expect(lageText([], [plan])).toBe("Plan: Schritt 2 von 2 · Morgen erinnern");
+});
+
+test("Tageszahlen der Agenten", () => {
+  const lauf = (status: "fertig" | "fehler", beendet: string) => ({ id: beendet, agent: "post", aufgabe: "", status, schritt: "", fortschritt: null,
+    gesamt: null, ergebnis: "", fehler: "", begonnen_am: beendet, beendet_am: beendet });
+  const agenten = [
+    { id: "post", name: "Post-Agent", beschreibung: "", laeuft: [], zuletzt: [lauf("fehler", "2026-11-28T18:04:00Z")], heute: { fertig: 3, fehler: 0 } },
+    { id: "browser", name: "Browser-Agent", beschreibung: "", laeuft: [], zuletzt: [lauf("fehler", "2026-11-29T06:00:00Z"), lauf("fertig", "2026-11-29T05:00:00Z")],
+      heute: { fertig: 1, fehler: 1 } },
+  ];
+  expect(tageszahlen(agenten)).toEqual({ erledigt: 4, fehler: 1, letzter: { agent: "Browser-Agent", wann: "2026-11-29T06:00:00Z" } });
+  expect(tageszahlen([])).toEqual({ erledigt: 0, fehler: 0, letzter: null });
 });

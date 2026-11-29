@@ -36,6 +36,16 @@ def beende(konto: dict, lauf_id: UUID, ergebnis: str = "", fehler: str = "", ver
                            ("fehler" if fehler else "fertig", ergebnis[:500], fehler[:500], lauf_id))
 
 
+def heute(konto: dict) -> dict[str, dict]:
+    """Je Agent, wie viele Läufe heute (deutsche Zeit) fertig wurden und wie viele scheiterten."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeilen = verbindung.execute(
+            "SELECT agent, count(*) FILTER (WHERE status = 'fertig') AS fertig, count(*) FILTER (WHERE status = 'fehler') AS fehler "
+            "FROM agent_laeufe WHERE konto_id = %s AND beendet_am >= date_trunc('day', now() AT TIME ZONE 'Europe/Berlin') "
+            "AT TIME ZONE 'Europe/Berlin' GROUP BY agent", (konto["id"],)).fetchall()
+    return {z["agent"]: {"fertig": z["fertig"], "fehler": z["fehler"]} for z in zeilen}
+
+
 def laeufe(konto: dict, hoechstens: int = 60) -> list[dict]:
     """Die letzten Läufe, neueste zuerst. Räumt dabei Altes auf und schließt Läufe, die nicht mehr leben."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:

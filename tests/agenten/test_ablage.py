@@ -39,3 +39,16 @@ def test_plaene_speichern(personen):
     stand = ablage.plaene(chef)[0]
     assert stand["status"] == "fertig" and stand["beendet_am"] and stand["schritte"][0]["ergebnis"] == "2 neue"
     assert ablage.plaene(personen["nord_mitarbeiter"]) == []
+
+
+def test_heute_zaehlt_fertige_und_fehler_je_agent(personen):
+    chef = personen["nord_inhaber"]
+    for ergebnis, fehler in [("2 Listen", ""), ("1 Liste", ""), ("", "Gmail weg")]:
+        ablage.beende(chef, ablage.beginne(chef, "post", "Listen holen"), ergebnis, fehler)
+    gestern = ablage.beginne(chef, "browser", "HubSpot lesen")
+    ablage.beende(chef, gestern, "fertig")
+    with firmen_verbindung(chef["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE agent_laeufe SET beendet_am = now() - interval '2 days' WHERE id = %s", (gestern,))
+    ablage.beginne(chef, "schreib", "Mails schreiben")                      # läuft noch: zählt nicht
+    assert ablage.heute(chef) == {"post": {"fertig": 2, "fehler": 1}}
+    assert ablage.heute(personen["nord_mitarbeiter"]) == {}

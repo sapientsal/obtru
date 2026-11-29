@@ -92,3 +92,11 @@ def ohne_planschritte(monkeypatch):
     from server.agenten import plan
 
     monkeypatch.setattr(plan, "_arten", {})
+
+
+@pytest.fixture(autouse=True)
+def ohne_briefing_quellen(monkeypatch):
+    """Jeder Test beginnt ohne angemeldete Briefing-Quellen. Wer sie braucht, meldet sie selbst an (oder startet die App)."""
+    from server.briefing import quellen
+
+    monkeypatch.setattr(quellen, "_quellen", {})

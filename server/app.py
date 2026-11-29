@@ -11,6 +11,7 @@ from server.anbindungen import tuer as anbindungen
 from server.angebote import tuer as angebote
 from server.aufgaben import tuer as aufgaben
 from server.auftraege import tuer as auftraege
+from server.briefing import tuer as briefing
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
@@ -23,9 +24,10 @@ from server.vertrieb import tuer as vertrieb
 from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
+BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später angemeldet), vor dem ersten Blick aufs Handy
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.52.0"
+VERSION = "0.53.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -40,6 +42,7 @@ async def lebenslauf(app: FastAPI):
     kern.starte()
     starte_werkzeuge()
     starte_plaene()
+    starte_briefing()
     starte_hintergrund()
     yield
     auftraege.stoppe()
@@ -56,6 +59,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere_takt("aussprache", PORTALE_ALLE_MINUTEN, sprache.lerne_aussprache)
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
+    auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_trennen(post.bei_trennen)
     if kern.datenbank_vorhanden():
@@ -66,6 +70,15 @@ def starte_plaene() -> None:
     """Welche Schritte Pläne aus dem Gespräch verwenden dürfen. Jedes Modul bringt seine mit; Senden ist nicht dabei."""
     for art, beschreibung, angaben, ausfuehren in (*angebote.PLANSCHRITTE, *aufgaben.PLANSCHRITTE, *portale.PLANSCHRITTE):
         agenten.registriere_schritt(art, beschreibung, angaben, ausfuehren)
+
+
+def starte_briefing() -> None:
+    """Woraus das Briefing besteht. Jeder Bereich bringt seine Quelle mit; ein neuer Bereich meldet hier seine an.
+    Rang: kleiner zuerst, was dein Ja braucht vor dem, was nur gut zu wissen ist."""
+    for name, bereich, rang, lies in (("aufgaben", "Aufgaben", 10, aufgaben.briefing), ("meetings", "Meetings", 15, meetings.briefing),
+                                      ("post", "Termine und Mails", 20, post.briefing), ("angebote", "Händler-Angebote", 30, angebote.briefing),
+                                      ("hinweise", "Aufgefallen", 40, hinweise.briefing), ("agenten", "Agenten", 50, agenten.briefing)):
+        briefing.registriere_quelle(name, bereich, rang, lies)
 
 
 def starte_werkzeuge() -> None:
@@ -96,6 +109,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(vertrieb.router)
     app.include_router(angebote.router)
     app.include_router(agenten.router)
+    app.include_router(briefing.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

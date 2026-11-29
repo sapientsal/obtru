@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AgentenZeile } from "./Agenten";
+import { BriefingKarte } from "./Briefing";
 import { useBreit } from "./Rahmen";
 import { AgentenKarte, AngeboteJa, HaendlerKarte, Kacheln, kurzlage } from "./Uebersicht";
 import { fristText } from "./Aufgabe";
@@ -97,10 +98,9 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         <span className="etikett">{wochentag(heute)} · {Number(tag)}.{Number(monat)}.</span>
         <span className="etikett">{ich.firma.name}</span>
       </div>
-      <div className="gruss">
-        <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
-        <p className="kurzlage">{kurzlage({ wartet: jaZahl, faellig: faellig.length, antworten: mails.antworten, termine: post?.termine?.length ?? 0 })}</p>
-      </div>
+      <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
+      <BriefingKarte schluessel={schluessel} vorlesen={sprechen}
+        ersatz={kurzlage({ wartet: jaZahl, faellig: faellig.length, antworten: mails.antworten, termine: post?.termine?.length ?? 0 })} />
       {!breit && <AgentenZeile schluessel={schluessel} zuAgenten={zuAgenten} />}
       <Kacheln schluessel={schluessel} oeffne={zuAngeboten} />
 

@@ -7,6 +7,7 @@ das geschehen ist, zählt er als Wissen mit.
 from server.agenten import tuer as agenten
 from server.angebote import tuer as angebote
 from server.aufgaben import tuer as aufgaben
+from server.briefing import tuer as briefing
 from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
 from server.meetings import tuer as meetings
@@ -19,7 +20,7 @@ def fuer(konto: dict) -> str:
     """Alles, was Obtru in diesem Gespräch über die Person und die Firma weiß."""
     offen = aufgaben.als_text(konto)
     wartet = "\n".join(teil for teil in (meetings.wartet_text(konto), aufgaben.wartet_text(konto), gedaechtnis.wartet_text(konto)) if teil)
-    teile = [gedaechtnis.als_text(konto), lage.lies(konto).strip(), f"Offene Aufgaben der Person:\n{offen}" if offen else "",
+    teile = [gedaechtnis.als_text(konto), lage.lies(konto).strip(), briefing.als_text(konto), f"Offene Aufgaben der Person:\n{offen}" if offen else "",
              f"Wartet auf ein Ja der Person (zu finden unter „Heute“):\n{wartet}" if wartet else "",
              f"Was dir heute aufgefallen ist (sprich es an, wenn es passt oder wenn gefragt wird, was auffällt):\n{aufgefallen}"
              if (aufgefallen := hinweise.als_text(konto)) else "",

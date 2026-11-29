@@ -52,6 +52,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   woerterBezug.current = woerter;
 
   useEffect(() => () => beende(), []);
+  // Wer eine Frage antippt (etwa „Vorlesen“ beim Briefing), will gleich die Antwort hören, ohne noch auf den Kern zu tippen.
+  // Lässt der Browser das ohne zweites Tippen nicht zu, bleibt der Kern zum Antippen.
+  useEffect(() => { if (ersteFrage) void starte(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Die gemerkte Wahl laden: Stimme und Regler bleiben über Neuladen und Geräte hinweg.
   useEffect(() => {

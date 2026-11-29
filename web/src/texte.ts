@@ -75,12 +75,16 @@ export const AKTIONEN: Record<string, string> = {
   probe_gesendet: "Probe gesendet",
   aussprache_gelernt: "Aussprache gelernt",
   entwuerfe_geschrieben: "Mails an Händler geschrieben",
+  briefing_geschrieben: "Briefing geschrieben",
+  briefing_neu: "Briefing neu geschrieben",
+  briefing_gehoert: "Briefing gehört",
 };
 
 /** Die Hintergrundläufe (Modul „auftraege“). Das Protokoll hält sie fest, wenn einer scheitert. */
 const LAEUFE: Record<string, string> = {
   post: "Postfach abrufen", portale: "Portale lesen", vertrieb: "Vertriebszahlen holen", angebote: "Listen holen",
   antworten: "Antworten der Händler holen", aussprache: "Aussprache lernen", aufgefallen: "Täglich hinschauen", haendler: "Händler lesen",
+  briefing: "Briefing schreiben",
 };
 
 /** Wie eine Aktion im Protokoll heißt. Unbekannte werden lesbar gemacht statt roh gezeigt, etwa „neue_sache“ als „Neue sache“. */

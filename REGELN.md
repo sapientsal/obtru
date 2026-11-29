@@ -16,6 +16,7 @@ server/              Python, FastAPI
   meetings/          Mitschrift, Sortierung, Freigabe
   anbindungen/       welche Adapter eine Firma eingeschaltet hat
   sprache/           Echtzeit-Dienst
+  briefing/          das tägliche Briefing: jeder Bereich bringt seine Quelle mit
   auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
   hinweise/          was Obtru von sich aus auffällt
   post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige

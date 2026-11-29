@@ -46,7 +46,45 @@ def test_schluesselwoerter_als_keyterm():
     from server.anbieter import deepgram
 
     adresse = deepgram.adresse(True, schluesselwoerter=["BYD", "2trde", "BYD", " ", "Allcars-Eu GmbH"])
-    assert adresse.endswith("&keyterm=BYD&keyterm=2trde&keyterm=Allcars-Eu+GmbH")
+    assert adresse.endswith("&keyterm=BYD&keyterm=2trde&keyterm=Allcars-Eu")
     assert "keyterm" not in deepgram.adresse(True) and adresse.count("keyterm") == 3
     viele = deepgram.adresse(True, schluesselwoerter=[f"Wort{n}" for n in range(200)])
     assert viele.count("keyterm=") == deepgram.SCHLUESSELWOERTER_HOECHSTENS
+
+
+def test_schluesselwoerter_bleiben_im_budget():
+    assert deepgram.begriffe_fuer_deepgram(["Autohaus König GmbH & Co. KG", "autohaus könig", "Car Center (Yilmaz) UG haftungsbeschränkt"]) == [
+        "Autohaus König", "Car Center Yilmaz"]
+    lang = deepgram.begriffe_fuer_deepgram([f"Autohaus Mustermann Nummer {n:03d} Süd" for n in range(100)])
+    assert all(len(b) <= deepgram.ZEICHEN_JE_BEGRIFF for b in lang) and sum(map(len, lang)) <= deepgram.ZEICHEN_HOECHSTENS
+    assert deepgram.begriffe_fuer_deepgram(None) == []
+
+
+async def test_lehnt_deepgram_die_schluesselwoerter_ab_geht_es_ohne(monkeypatch):
+    from websockets.datastructures import Headers
+    from websockets.exceptions import InvalidStatus
+    from websockets.http11 import Response
+
+    monkeypatch.setenv("DEEPGRAM_API_KEY", "geheim")
+    versucht = []
+
+    async def connect(adresse, additional_headers, open_timeout):
+        versucht.append(adresse.count("keyterm="))
+        if "keyterm=" in adresse:
+            raise InvalidStatus(Response(400, "Bad Request", Headers(), b"keyterm too long"))
+        return "leitung"
+
+    monkeypatch.setattr(deepgram, "connect", connect)
+    zuhoerer = deepgram.DeepgramZuhoerer(schluesselwoerter=["BYD", "2trde"])
+    await zuhoerer.verbinde()
+    assert zuhoerer._leitung == "leitung" and versucht == [2, 0]
+    ohne = deepgram.DeepgramZuhoerer()
+    versucht.clear()
+
+    async def immer_400(adresse, additional_headers, open_timeout):
+        raise InvalidStatus(Response(400, "Bad Request", Headers(), b""))
+
+    monkeypatch.setattr(deepgram, "connect", immer_400)
+    import pytest
+    with pytest.raises(deepgram.AnbieterFehler):
+        await ohne.verbinde()

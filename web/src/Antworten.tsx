@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
 
-type Antwort = {
+export type Antwort = {
   id: string; haendler_name: string; von: string; betreff: string; auszug: string; art: string; zusammenfassung: string; erhalten_am: string;
   erledigt: boolean;
 };

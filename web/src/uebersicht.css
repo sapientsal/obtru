@@ -1,0 +1,60 @@
+/* Die Übersicht (Heute) nach dem Entwurf: Begrüßung mit Kurzlage, Kacheln eines Bereichs, darunter zwei Spalten. */
+.seite.heute { align-items: stretch; }
+.gruss { display: flex; flex-direction: column; gap: 4px; }
+.kurzlage { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+
+.kachelbereich { display: flex; flex-direction: column; gap: 8px; }
+.bereichsname { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8b94a1; }
+.bereichsname.gold { color: #c9a55c; }
+.kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+button.kachel {
+  min-height: 0; padding: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left;
+  border: 1px solid var(--rand); border-radius: 14px; background: var(--flaeche);
+}
+button.kachel:hover { border-color: var(--rand-stark); }
+.kachel .was { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--leise); }
+.kachel .wert { font-family: "Space Grotesk", Inter, sans-serif; font-size: 22px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.kachel .klein { display: none; font-size: 12px; color: #8b94a1; }
+
+.heuteraster { display: flex; flex-direction: column; gap: 16px; }
+.heutespalte { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.heutespalte .spalte { margin-top: 0; }
+/* Am Handy eine Spalte: was im Hintergrund läuft und was dich braucht zuerst, dann die Antworten, dann der Rest. */
+.heutespalte { display: contents; }
+.heuteraster > .heutespalte > .arbeit { order: -3; }
+.heuteraster > .heutespalte > .jabereich { order: -2; }
+.heuteraster > .heutespalte > .haendlerkarte { order: -1; }
+
+.karte.jakarte { border-color: var(--gold-rand); background: var(--gold-grund); gap: 8px; }
+.jakarte strong { font-size: 15px; }
+.jakarte .knopfreihe { margin-top: 4px; }
+
+.chip { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.chip.gruen { background: var(--gruen-grund); color: #6fd3a0; }
+.chip.gold { background: #2a2412; color: var(--gold); }
+.chip.grau { background: #1d222b; color: var(--leise); }
+.chip.rot { background: #2a1610; color: var(--warn); }
+
+.kartenkopf .schlicht { min-height: 32px; color: var(--gold); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+button.agentkurz, button.antwortkurz {
+  min-height: 0; padding: 10px 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left;
+  border: none; border-top: 1px solid var(--rand); border-radius: 0; color: var(--text);
+}
+.agentkurz .oben, .antwortkurz .oben { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.agentkurz .leise, .antwortkurz .leise { font-size: 13px; overflow-wrap: anywhere; }
+.agentkurz .balken, button.lage .balken { display: block; height: 5px; border-radius: 3px; background: #232833; overflow: hidden; }
+.agentkurz .balken span, button.lage .balken span { display: block; height: 100%; background: var(--gruen); }
+button.lage .balken { flex: 0 0 56px; }
+button.lage { align-self: stretch; }
+button.lage .lagetext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gruss { margin-bottom: 4px; }
+
+/* Am Mac: vier Kacheln nebeneinander, links was dich braucht, rechts was im Hintergrund läuft. */
+.rahmen .kacheln { gap: 14px; }
+.rahmen button.kachel { padding: 16px 18px; gap: 2px; border-radius: 16px; }
+.rahmen .kachel .was { font-size: 12px; }
+.rahmen .kachel .wert { font-size: 28px; }
+.rahmen .kachel .klein { display: block; }
+.rahmen .heutespalte { display: flex; }
+.rahmen .heuteraster { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.rahmen .heute .kopfzeile { min-height: 24px; }

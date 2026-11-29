@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AgentenZeile } from "./Agenten";
+import { useBreit } from "./Rahmen";
+import { AgentenKarte, AngeboteJa, HaendlerKarte, Kacheln, kurzlage } from "./Uebersicht";
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
@@ -37,11 +39,14 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const [meetings, setMeetings] = useState<MeetingKurz[]>([]);
   const [quellen, setQuellen] = useState<string[]>([]);
   const [post, setPost] = useState<PostStand | null>(null);
+  const [mails, setMails] = useState({ entwuerfe: 0, antworten: 0 });
+  const breit = useBreit();
 
   const lade = useCallback(() => {
     frage<AufgabenStand>("/aufgaben", { schluessel }).then(setAufgaben, () => undefined);
     frage<Wissen>("/gedaechtnis", { schluessel }).then(setWissen, () => undefined);
     frage<PostStand>("/post", { schluessel }).then(setPost, () => undefined);
+    frage<{ entwuerfe: number; antworten: number }>("/angebote/mails/zahl", { schluessel }).then(setMails, () => undefined);
     frage<{ meetings: MeetingKurz[]; quellen: string[] }>("/meetings", { schluessel }).then((antwort) => {
       setMeetings(antwort.meetings);
       setQuellen(antwort.quellen);
@@ -62,7 +67,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
     return () => window.clearInterval(takt);
   }, [arbeitet, lade]);
 
-  if (!ich || !aufgaben || !wissen) return <main className="seite mitleiste" />;
+  if (!ich || !aufgaben || !wissen) return <main className="seite mitleiste weit" />;
 
   const heute = aufgaben.heute;
   const meine = aufgaben.aufgaben.filter((a) => a.status === "offen" && a.fuer.ich);
@@ -75,6 +80,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const gelernt = [...wissen.ich, ...wissen.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const [, monat, tag] = heute.split("-");
+  const jaZahl = wartet + mails.entwuerfe;
   const zeile = (a: (typeof meine)[number]) => {
     const wann = fristText(a, heute);
     return (
@@ -86,21 +92,24 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   };
 
   return (
-    <main className="seite mitleiste">
+    <main className="seite mitleiste weit heute">
       <div className="kopfzeile">
-        <span className="etikett">{wochentag(heute).toUpperCase()} · {Number(tag)}.{Number(monat)}.</span>
-        <span className="etikett">{ich.firma.name.toUpperCase()}</span>
+        <span className="etikett">{wochentag(heute)} · {Number(tag)}.{Number(monat)}.</span>
+        <span className="etikett">{ich.firma.name}</span>
       </div>
-      <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
-      <AgentenZeile schluessel={schluessel} zuAgenten={zuAgenten} zuAngeboten={zuAngeboten} />
+      <div className="gruss">
+        <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
+        <p className="kurzlage">{kurzlage({ wartet: jaZahl, faellig: faellig.length, antworten: mails.antworten, termine: post?.termine?.length ?? 0 })}</p>
+      </div>
+      {!breit && <AgentenZeile schluessel={schluessel} zuAgenten={zuAgenten} />}
+      <Kacheln schluessel={schluessel} oeffne={zuAngeboten} />
 
-      <Arbeit gaenge={gaenge} />
-      <Aufgefallen schluessel={schluessel} besprechen={sprechen} />
-      <PortalAntworten schluessel={schluessel} />
-
-      {wartet > 0 && (
-        <section className="spalte eng">
-          <h2 className="etikett">BRAUCHT DEIN JA · {wartet}</h2>
+      <div className="heuteraster">
+      <div className="heutespalte">
+      {jaZahl > 0 && (
+        <section className="spalte eng jabereich">
+          <h2 className="etikett">Braucht dein Ja · {jaZahl}</h2>
+          <AngeboteJa zahl={mails.entwuerfe} oeffne={zuAngeboten} />
           {entwuerfe.filter((e) => e.status !== "wird_geschrieben").map((e) => (
             <MailEntwurf key={e.id + e.status + e.text} schluessel={schluessel} entwurf={e} geaendert={() => { lade(); geaendert(); }} />
           ))}
@@ -144,7 +153,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       <Vorgaenge schluessel={schluessel} vorgaenge={post?.vorgaenge ?? []} geaendert={lade} />
 
       <section className="spalte eng">
-        <h2 className="etikett">HEUTE FÄLLIG · {faellig.length}</h2>
+        <h2 className="etikett">Heute fällig · {faellig.length}</h2>
         {faellig.length > 0
           ? <button className="karte liste tipp" type="button" onClick={zuAufgaben}>{faellig.map(zeile)}</button>
           : <p className="leer">{meine.length > 0 ? "Heute ist nichts fällig." : "Noch keine Aufgaben. Sag mir im Gespräch, was ansteht, dann halte ich es fest."}</p>}
@@ -152,13 +161,13 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
 
       {naechste.length > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">ALS NÄCHSTES</h2>
+          <h2 className="etikett">Als nächstes</h2>
           <button className="karte liste tipp" type="button" onClick={zuAufgaben}>{naechste.map(zeile)}</button>
         </section>
       )}
 
       <section className="spalte eng">
-        <h2 className="etikett">FRAG MICH</h2>
+        <h2 className="etikett">Frag mich</h2>
         <div className="schnellfragen">
           {SCHNELLFRAGEN.map((text) => <button key={text} type="button" onClick={() => sprechen(text)}>{text}</button>)}
         </div>
@@ -176,6 +185,16 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       )}
 
       <MeetingKarte schluessel={schluessel} meetings={meetings} quellen={quellen} nacherzaehlen={() => nacherzaehlen(meetings.map((m) => m.id))} oeffne={zumMeeting} mithoeren={mithoeren} />
+      </div>
+
+      <div className="heutespalte">
+        <Arbeit gaenge={gaenge} />
+        {breit && <AgentenKarte schluessel={schluessel} zuAgenten={zuAgenten} />}
+        <HaendlerKarte schluessel={schluessel} oeffne={zuAngeboten} />
+        <Aufgefallen schluessel={schluessel} besprechen={sprechen} />
+        <PortalAntworten schluessel={schluessel} />
+      </div>
+      </div>
 
       {gelernt > 0 && (
         <button className="heutefuss" type="button" onClick={zumGedaechtnis}>

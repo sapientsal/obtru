@@ -10,6 +10,7 @@ import "./gespraech.css";
 import "./gedaechtnis.css";
 import "./aufgaben.css";
 import "./rahmen.css";
+import "./uebersicht.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

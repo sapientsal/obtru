@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, abholen, entwerfen, haendler, wege_mails, zuordnen
+from server.angebote import ablage, abholen, entwerfen, haendler, kennzahlen, wege_mails, zuordnen
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/angebote")
@@ -115,6 +115,12 @@ def _liste(konto: dict, listen_id: UUID) -> dict:
     if gefunden is None:
         raise HTTPException(404, "Diese Liste gibt es nicht")
     return gefunden
+
+
+@router.get("/kennzahlen")
+def kennzahlen_der_woche(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Für die Kacheln auf der Übersicht: Listen, gesendete Mails, Antworten und interessierte Händler der letzten sieben Tage."""
+    return kennzahlen.woche(konto)
 
 
 @router.get("/{listen_id}")

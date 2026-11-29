@@ -7,10 +7,10 @@ export type AgentLauf = {
   id: string; agent: string; aufgabe: string; status: "laeuft" | "fertig" | "fehler"; schritt: string; fortschritt: number | null;
   gesamt: number | null; ergebnis: string; fehler: string; begonnen_am: string; beendet_am: string | null;
 };
-type Agent = { id: string; name: string; beschreibung: string; laeuft: AgentLauf[]; zuletzt: AgentLauf[] };
+export type Agent = { id: string; name: string; beschreibung: string; laeuft: AgentLauf[]; zuletzt: AgentLauf[] };
 type PlanSchritt = { art: string; titel: string; status: "offen" | "laeuft" | "fertig" | "fehler"; ergebnis: string };
-type Plan = { id: string; auftrag: string; status: "laeuft" | "fertig" | "fehler"; schritte: PlanSchritt[]; erstellt_am: string };
-type Stand = { agenten: Agent[]; plaene: Plan[]; arbeitet: boolean };
+export type Plan = { id: string; auftrag: string; status: "laeuft" | "fertig" | "fehler"; schritte: PlanSchritt[]; erstellt_am: string };
+export type AgentenStand = { agenten: Agent[]; plaene: Plan[]; arbeitet: boolean };
 
 const ZEICHEN: Record<PlanSchritt["status"], string> = { offen: "○", laeuft: "●", fertig: "✓", fehler: "✗" };
 
@@ -28,8 +28,8 @@ export function prozent(lauf: Pick<AgentLauf, "fortschritt" | "gesamt">): number
 
 /** Die Agenten: wer gerade was tut und was zuletzt geschah. Alles hier kommt aus den echten Arbeitsschritten. */
 export function Agenten({ schluessel }: { schluessel: string }) {
-  const [stand, setStand] = useState<Stand | null>(null);
-  const lade = useCallback(() => { frage<Stand>("/agenten", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
+  const [stand, setStand] = useState<AgentenStand | null>(null);
+  const lade = useCallback(() => { frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
   useEffect(lade, [lade]);
   useEffect(() => {
     const uhr = window.setInterval(lade, stand?.arbeitet ? 2000 : 15000);
@@ -113,29 +113,22 @@ export function lageText(agenten: Agent[], plaene: Plan[] = []): string {
   return `${erster.name}: ${erster.lauf.schritt || erster.lauf.aufgabe}${laufend.length > 1 ? ` · und ${laufend.length - 1} mehr` : ""}`;
 }
 
-/** Oben auf „Heute“: was die Agenten gerade tun und ob Mails an Händler auf das Ja warten. */
-export function AgentenZeile({ schluessel, zuAgenten, zuAngeboten }: { schluessel: string; zuAgenten: () => void; zuAngeboten: () => void }) {
-  const [stand, setStand] = useState<Stand | null>(null);
-  const [mails, setMails] = useState({ entwuerfe: 0, antworten: 0 });
-  const lade = useCallback(() => {
-    frage<Stand>("/agenten", { schluessel }).then(setStand, () => undefined);
-    frage<{ entwuerfe: number; antworten: number }>("/angebote/mails/zahl", { schluessel }).then(setMails, () => undefined);
-  }, [schluessel]);
+/** Oben auf „Heute“ am Handy: was die Agenten gerade tun. Am Mac steht das in der Seitenleiste und rechts auf der Übersicht. */
+export function AgentenZeile({ schluessel, zuAgenten }: { schluessel: string; zuAgenten: () => void }) {
+  const [stand, setStand] = useState<AgentenStand | null>(null);
+  const lade = useCallback(() => { frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
   useEffect(lade, [lade]);
   useEffect(() => {
     const uhr = window.setInterval(lade, stand?.arbeitet ? 3000 : 30000);
     return () => window.clearInterval(uhr);
   }, [stand?.arbeitet, lade]);
   if (!stand) return null;
+  const lauf = stand.agenten.flatMap((a) => a.laeuft)[0];
+  const wie = lauf ? prozent(lauf) : null;
   return (
-    <div className="lagezeile">
-      <button className="lage" type="button" onClick={zuAgenten}>
-        <span className={`punkt ${stand.arbeitet ? "an" : ""}`} /><span>{lageText(stand.agenten, stand.plaene)}</span>
-      </button>
-      {mails.antworten > 0 && <button className="lage gruen" type="button" onClick={zuAngeboten}>
-        <span>{mails.antworten === 1 ? "1 Händler hat geantwortet" : `${mails.antworten} Händler haben geantwortet`}</span></button>}
-      {mails.entwuerfe > 0 && <button className="lage gold" type="button" onClick={zuAngeboten}>
-        <span>{mails.entwuerfe === 1 ? "1 Mail an Händler bereit" : `${mails.entwuerfe} Mails an Händler bereit`}</span></button>}
-    </div>
+    <button className="lage" type="button" onClick={zuAgenten}>
+      <span className={`punkt ${stand.arbeitet ? "an" : ""}`} /><span className="lagetext">{lageText(stand.agenten, stand.plaene)}</span>
+      {wie != null && <span className="balken" aria-hidden="true"><span style={{ width: `${wie}%` }} /></span>}
+    </button>
   );
 }

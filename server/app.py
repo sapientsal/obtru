@@ -10,6 +10,7 @@ from server.agenten import tuer as agenten
 from server.anbindungen import tuer as anbindungen
 from server.angebote import tuer as angebote
 from server.aufgaben import tuer as aufgaben
+from server.archiv import tuer as archiv
 from server.auftraege import tuer as auftraege
 from server.briefing import tuer as briefing
 from server.freigaben import tuer as freigaben
@@ -30,7 +31,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.58.0"
+VERSION = "0.59.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -119,6 +120,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(briefing.router)
     app.include_router(mitteilungen.router)
     app.include_router(termine.router)
+    app.include_router(archiv.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

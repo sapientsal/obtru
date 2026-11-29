@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Archiv } from "./Archiv";
 import { Aussprache } from "./Aussprache";
 import { Eintrag, type GedaechtnisEintrag } from "./Eintrag";
 import { frage } from "./server";
@@ -16,7 +17,7 @@ type Eigenschaften = { schluessel: string; kennenlernen: () => void; sprechen: (
 /** Was Obtru über dich und die Firma weiß. Gefüllt über das Gespräch, hier lesbar und änderbar. */
 export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschaften) {
   const [stand, setStand] = useState<Stand | null>(null);
-  const [reiter, setReiter] = useState<"ich" | "firma">("ich");
+  const [reiter, setReiter] = useState<"ich" | "firma" | "gespraeche">("ich");
   const [meldung, setMeldung] = useState("");
 
   const lade = useCallback(() => {
@@ -48,8 +49,8 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const neue = [...stand.ich, ...stand.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const k = stand.kennenlernen;
-  const eintraege = reiter === "ich" ? stand.ich : stand.firma;
-  const arten = stand.arten[reiter];
+  const eintraege = reiter === "ich" ? stand.ich : reiter === "firma" ? stand.firma : [];
+  const arten = reiter === "gespraeche" ? {} : stand.arten[reiter];
 
   return (
     <main className="seite mitleiste">
@@ -57,12 +58,15 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
         <span className="etikett">{neue === 1 ? "1 NEUER EINTRAG" : `${neue} NEUE EINTRÄGE`} DIESE WOCHE</span>
       </div>
       <h1 className="links">Gedächtnis</h1>
-      <div className="reiter" role="tablist">
+      <div className="reiter drei" role="tablist">
         <button type="button" role="tab" aria-selected={reiter === "ich"} onClick={() => setReiter("ich")}>Ich</button>
         <button type="button" role="tab" aria-selected={reiter === "firma"} onClick={() => setReiter("firma")}>
           Firma{stand.vorschlaege.length > 0 ? ` · ${stand.vorschlaege.length}` : ""}
         </button>
+        <button type="button" role="tab" aria-selected={reiter === "gespraeche"} onClick={() => setReiter("gespraeche")}>Gespräche</button>
       </div>
+      {reiter === "gespraeche" && <Archiv schluessel={schluessel} />}
+      {reiter !== "gespraeche" && (<>
 
       <button className="sprechkarte" type="button" onClick={reiter === "ich" ? kennenlernen : sprechen}>
         <span className="mikro" aria-hidden="true">
@@ -133,6 +137,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
         </details>
       )}
       <p className="leise fuss">Alles hier kannst du ändern, beenden oder vergessen lassen. Geändertes bleibt unter „Früher“ sichtbar.</p>
+      </>)}
       <Aussprache schluessel={schluessel} />
     </main>
   );

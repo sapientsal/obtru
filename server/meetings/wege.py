@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
+from server.archiv import tuer as archiv
 from server.aufgaben import tuer as aufgaben
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, konto_aus_schluessel, protokolliere
 from server.meetings import ablage, freigabe, hintergrund, mithoeren, probe, quellen, stimmprobe
@@ -139,6 +140,7 @@ async def mithoeren_verbindung(leitung: WebSocket) -> None:
 def loeschen(meeting_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
     if not ablage.loesche(konto, meeting_id):
         raise HTTPException(404, "Dieses Meeting gibt es nicht")
+    archiv.loesche_bezug(konto, meeting_id)
     _merke(konto, "meeting_geloescht", meeting_id)
     return {"status": "geloescht"}
 

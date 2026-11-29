@@ -60,3 +60,14 @@ details.frueher { align-self: stretch; border-top: 1px solid var(--rand); paddin
 details.frueher summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
 .frueherzeile { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; color: var(--text-2); }
 .frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: #4a505b; }
+
+/* Gesprächsarchiv (Entscheidung 037, Baustein 3) */
+.reiter.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.archiv input[type="search"] { min-height: 48px; }
+.archivkarte { gap: 8px; }
+button.archivkopf { min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: none; color: var(--text); }
+.archivkopf strong { font-size: 15px; }
+.archivkopf mark { background: #3a3320; color: var(--gold); border-radius: 3px; padding: 0 2px; }
+.wortlaut { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--rand); max-height: 60vh; overflow-y: auto; }
+.wortlaut p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.wortlaut b { color: var(--text); font-weight: 600; }

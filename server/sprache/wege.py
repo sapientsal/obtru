@@ -8,6 +8,7 @@ Antwort und kurze Meldungen zurück.
 import asyncio
 import json
 import time
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
@@ -18,6 +19,7 @@ from server.kern.tuer import (
 )
 from server.agenten import tuer as agenten
 from server.angebote import tuer as angebote
+from server.archiv import tuer as archiv
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
@@ -167,7 +169,8 @@ async def gespraech(leitung: WebSocket) -> None:
             gesagt = [*vorher, bericht["frage"]]
             if not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
-                    not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige):
+                    not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
+                    not archiv.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich):
                 portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 
     ablauf = Gespraech(
@@ -178,6 +181,7 @@ async def gespraech(leitung: WebSocket) -> None:
         sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig, aussprache=woerter,
     )
     beginn = time.monotonic()
+    begonnen_am = datetime.now(UTC)
     ablauf.waerme()
     aufgabe = asyncio.create_task(ablauf.laufe())
     await melde({"art": "bereit", "abtastrate_antwort": sprecher.abtastrate,
@@ -211,6 +215,7 @@ async def gespraech(leitung: WebSocket) -> None:
             gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
             aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
             post.starte_entwuerfe_aus_gespraech(konto, list(ablauf.mitschrift))
+            archiv.nimm_auf(konto, "kennenlernen" if kennenlernen else "gespraech", list(ablauf.mitschrift), begonnen_am)
         await zuhoerer.schliesse()
         aufgabe.cancel()
         try:

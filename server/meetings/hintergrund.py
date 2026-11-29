@@ -3,6 +3,7 @@
 import asyncio
 from uuid import UUID
 
+from server.archiv import tuer as archiv
 from server.kern.tuer import protokolliere
 from server.mitteilungen import tuer as mitteilungen
 from server.meetings import ablage, sortieren
@@ -29,6 +30,9 @@ async def sortiere_sicher(konto: dict, meeting_id: UUID) -> None:
     try:
         await sortieren.sortiere(konto, meeting_id)
         await asyncio.to_thread(_melde_fertig, konto, meeting_id)
+        meeting = await asyncio.to_thread(ablage.hole, konto, meeting_id)
+        if meeting:                              # das Meeting im Wortlaut ins Archiv, durchsuchbar wie Gespräche
+            archiv.nimm_auf(konto, "meeting", meeting["mitschrift"], meeting["erstellt_am"], meeting["titel"] or "", meeting_id)
     except Exception as fehler:      # Der Fehler wird festgehalten, die Mitschrift bleibt erhalten.
         await asyncio.to_thread(ablage.setze_status, konto, meeting_id, "fehler", "wird_sortiert")
         await asyncio.to_thread(protokolliere, konto["firma_id"], "meetings", "sortiert", konto["id"],

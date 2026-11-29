@@ -55,7 +55,21 @@ Gespräch. Es fehlen fünf Dinge:
      Sie ist sichtbar, änderbar und löschbar.
    - Wer schreibt oder plant, beachtet die Lektionen: Mails, Mails an Händler,
      Terminvorschläge und das Gespräch.
-3. **Gesprächsarchiv mit Suche.**
+3. **Gesprächsarchiv mit Suche** (0.59.0):
+   - Modul `server/archiv`. Jedes Gespräch, jedes Kennenlernen und jedes
+     sortierte Meeting kommt im Wortlaut ins Archiv, dazu eine Kurzfassung der
+     KI (Titel und ein bis zwei Sätze).
+   - Die Suche ist die Volltextsuche von PostgreSQL auf Deutsch, sie findet
+     auch Wortformen („Preislisten“ findet „Preisliste“).
+   - Im Gespräch sagt der Gesprächskopf „Ich schaue in unseren früheren
+     Gesprächen nach.“. Das Programm sucht die passenden Stellen mit Datum,
+     und Obtru antwortet daraus oder sagt ehrlich, dass es nichts findet.
+   - Im Gedächtnis gibt es den Reiter „Gespräche“: suchen, nachlesen,
+     einzeln oder alle löschen. Wird ein Meeting gelöscht, verschwindet es
+     auch aus dem Archiv.
+   - Der Wortlaut bleibt 365 Tage. Die Einstellung je Firma folgt.
+   - Später möglich: Suche nach Bedeutung (Vektoren) zusätzlich zur
+     Wortsuche, wenn die Wortsuche nicht reicht.
 4. **Karten für Menschen und Firmen:**
    - Wer jemand ist, was vereinbart wurde, Vorlieben, offene Zusagen.
    - Geladen nur, wenn der Name fällt.

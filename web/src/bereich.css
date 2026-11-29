@@ -1,0 +1,26 @@
+/* Ein Bereich wie die Händler-Angebote (Entscheidung 033): Titel mit einem Satz dazu, Reiter, am Mac Liste links und Mail rechts. */
+.titelblock { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.titelblock h1 { text-align: left; }
+.titelblock p.leise { font-size: 14px; }
+.seitenkopf { align-items: flex-start; }
+.reiterleiste button { padding: 0 4px; font-size: 13px; }
+
+.maildetailkopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; }
+.maildetailkopf .stueck { flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--gold); padding: 4px 10px; border-radius: 999px;
+  background: #2a2412; }
+
+/* Am Mac: links die Händler, rechts die gewählte Mail zum Lesen. */
+.rahmen .reiterleiste { max-width: 560px; }
+.rahmen .reiterleiste button { font-size: 14px; }
+.mailraster { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rand); }
+.mailraster .mailliste { border-top: none; border-right: 1px solid var(--rand); max-height: 72dvh; overflow-y: auto; }
+.mailraster .mailzeile { padding: 0 12px; }
+.mailraster .mailzeile.auf { background: #171b23; box-shadow: inset 3px 0 0 var(--gold); }
+.mailraster .mailzeile.auf .mailzeilenkopf { cursor: default; }
+.maildetail { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 0 8px 22px; }
+.maildetail .mailansicht { border: none; padding: 0; }
+.maildetail .mailkoerper { max-height: none; font-size: 15px; line-height: 1.6; }
+.maildetail .knopfreihe, .maildetail button.breit { max-width: 460px; }
+.reiterleiste .anzahl.grau { background: #262b35; color: var(--leise); }
+.reiterleiste .anzahl.grau { display: none; }
+.rahmen .reiterleiste .anzahl.grau { display: inline; }

@@ -34,13 +34,13 @@ export function passendeText(zahl: number): string {
   return zahl === 0 ? "Passt zu keinem Händler (oder die Händler sind noch nicht gelesen)." : zahl === 1 ? "Passt zu 1 Händler." : `Passt zu ${zahl} Händlern.`;
 }
 
-type Teil = "mails" | "haendler" | "listen";
+type Teil = "mails" | "antworten" | "haendler" | "listen";
 const MERKER = "obtru.angebote.teil";
 
 function liesTeil(): Teil {
   try {
     const wert = localStorage.getItem(MERKER);
-    return wert === "haendler" || wert === "listen" ? wert : "mails";
+    return wert === "haendler" || wert === "listen" || wert === "antworten" ? wert : "mails";
   } catch {
     return "mails";
   }
@@ -50,7 +50,7 @@ function liesTeil(): Teil {
 export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck: () => void }) {
   const [teil, setTeil] = useState<Teil>(liesTeil);
   const [einstellen, setEinstellen] = useState(false);
-  const [zahlen, setZahlen] = useState<{ mails: number; haendler: number }>({ mails: 0, haendler: 0 });
+  const [zahlen, setZahlen] = useState({ mails: 0, antworten: 0, haendler: 0 });
   const [stand, setStand] = useState<Stand | null>(null);
   const [von, setVon] = useState("");
   const [meldung, setMeldung] = useState("");
@@ -65,7 +65,8 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
   }, [schluessel]);
   useEffect(lade, [lade]);
   useEffect(() => {
-    frage<{ entwuerfe: number }>("/angebote/mails/zahl", { schluessel }).then((z) => setZahlen((alt) => ({ ...alt, mails: z.entwuerfe })), () => undefined);
+    frage<{ entwuerfe: number; antworten: number }>("/angebote/mails/zahl", { schluessel })
+      .then((z) => setZahlen((alt) => ({ ...alt, mails: z.entwuerfe, antworten: z.antworten })), () => undefined);
     frage<{ haendler: unknown[] }>("/angebote/haendler", { schluessel }).then((h) => setZahlen((alt) => ({ ...alt, haendler: h.haendler.length })), () => undefined);
   }, [schluessel, teil]);
 
@@ -120,15 +121,18 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
         <button className="schlicht nurhandy" type="button" onClick={zurueck}>ZURÜCK</button>
       </div>
       <div className="seitenkopf">
-        <h1 className="links">Händler-Angebote</h1>
+        <div className="titelblock">
+          <h1 className="links">Händler-Angebote</h1>
+          <p className="leise">Listen vom Lieferanten, passend an deine Händler. Nichts geht raus ohne dein Ja.</p>
+        </div>
         <button className={`zahnrad${einstellen ? " an" : ""}`} type="button" aria-label="Einstellungen" aria-pressed={einstellen}
           onClick={() => setEinstellen(!einstellen)}>⚙</button>
       </div>
       <div className="reiterleiste" role="tablist">
-        {([["mails", "Mails", zahlen.mails], ["haendler", "Händler", zahlen.haendler], ["listen", "Listen", stand?.listen.length ?? 0]] as const)
+        {([["mails", "Mails", zahlen.mails], ["antworten", "Antworten", zahlen.antworten], ["haendler", "Händler", zahlen.haendler], ["listen", "Listen", stand?.listen.length ?? 0]] as const)
           .map(([id, name, anzahl]) => (
             <button key={id} type="button" role="tab" aria-selected={teil === id && !einstellen} onClick={() => waehle(id)}>
-              {name}{anzahl > 0 && <span className="anzahl">{anzahl}</span>}
+              {name}{anzahl > 0 && <span className={`anzahl${id === "mails" || id === "antworten" ? "" : " grau"}`}>{anzahl}</span>}
             </button>
           ))}
       </div>
@@ -147,7 +151,8 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
           {meldung && <span className={fehler ? "fehler" : "leise"} role="status">{meldung}</span>}
         </section>
       )}
-      {!einstellen && teil === "mails" && <><HaendlerAntworten schluessel={schluessel} /><AngebotMails schluessel={schluessel} /></>}
+      {!einstellen && teil === "mails" && <AngebotMails schluessel={schluessel} />}
+      {!einstellen && teil === "antworten" && <HaendlerAntworten schluessel={schluessel} />}
       {!einstellen && teil === "haendler" && <HaendlerListe schluessel={schluessel} zuEinstellungen={() => setEinstellen(true)} />}
       {!einstellen && teil === "listen" && (<>
       <section className="karte spalte">

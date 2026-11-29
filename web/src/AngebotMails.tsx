@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { useBreit } from "./Rahmen";
 import { frage } from "./server";
 
 export type AngebotMail = {
@@ -27,6 +28,7 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
   const [sicher, setSicher] = useState(false);
   const [einzelnSicher, setEinzelnSicher] = useState<string | null>(null);
   const [meldung, setMeldung] = useState("");
+  const breit = useBreit();
 
   const lade = useCallback(() => { frage<Stand>("/angebote/mails", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
   useEffect(lade, [lade]);
@@ -55,6 +57,55 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
     return "";
   });
 
+  /** Eine Mail lesen, ändern, verwerfen oder einzeln senden. Am Handy unter ihrer Zeile, am Mac rechts neben der Liste. */
+  const ansicht = (m: AngebotMail) => (
+    bearbeitet ? (
+      <form className="spalte eng" onSubmit={(e) => {
+        e.preventDefault();
+        void tue(async () => {
+          await frage(`/angebote/mails/${m.id}`, { methode: "PUT", daten: bearbeitet, schluessel });
+          setBearbeitet(null);
+          return "Gespeichert. Diesen Entwurf schreibe ich nicht mehr von selbst neu.";
+        });
+      }}>
+        <label>Betreff<input value={bearbeitet.betreff} onChange={(e) => setBearbeitet({ ...bearbeitet, betreff: e.target.value })} /></label>
+        <label>Text<textarea rows={14} value={bearbeitet.text} onChange={(e) => setBearbeitet({ ...bearbeitet, text: e.target.value })} /></label>
+        <div className="knopfreihe zwei">
+          <button type="button" onClick={() => setBearbeitet(null)}>Abbrechen</button>
+          <button className="haupt klein" type="submit">Speichern</button>
+        </div>
+      </form>
+    ) : (
+      <div className="mailansicht">
+        <dl>
+          <dt>An</dt><dd>{m.ansprechpartner ? `${m.ansprechpartner} <${m.an}>` : m.an}</dd>
+          <dt>Betreff</dt><dd><strong>{m.betreff}</strong></dd>
+        </dl>
+        <div className="mailkoerper">{m.text}</div>
+        <div className="anhaenge">{m.anhaenge.map((name) => <span className="anhang" key={name}>{name}</span>)}</div>
+        <div className="knopfreihe zwei">
+          <button type="button" onClick={() => void tue(async () => {
+            await frage(`/angebote/mails/${m.id}/verwerfen`, { methode: "POST", schluessel });
+            setOffen(null);
+            return `Die Mail an ${m.haendler_name} geht nicht raus.`;
+          })}>Verwerfen</button>
+          <button type="button" onClick={() => setBearbeitet({ betreff: m.betreff, text: m.text })}>Ändern</button>
+        </div>
+        <button className={einzelnSicher === m.id ? "gefahr breit" : "haupt breit"} type="button" disabled={arbeitet} onClick={() => {
+          if (einzelnSicher !== m.id) return setEinzelnSicher(m.id);
+          setEinzelnSicher(null);
+          void tue(async () => {
+            await frage("/angebote/mails/freigeben", { methode: "POST", daten: { mails: [m.id] }, schluessel });
+            setOffen(null);
+            return `Die Mail an ${m.haendler_name} geht jetzt raus.`;
+          });
+        }}>{einzelSendenText(m.haendler_name, einzelnSicher === m.id)}</button>
+        {einzelnSicher === m.id && <button className="schlicht" type="button" onClick={() => setEinzelnSicher(null)}>Doch nicht</button>}
+      </div>
+    )
+  );
+  const gewaehlt = breit ? bereit.find((m) => m.id === offen) ?? bereit[0] : undefined;
+
   return (
     <section className="karte spalte angebotmails">
       <div className="mailskopf">
@@ -81,13 +132,14 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
         </div>
       )}
       {meldung && <span className="leise" role="status">{meldung}</span>}
+      <div className={breit && gewaehlt ? "mailraster" : ""}>
       <div className="mailliste">
         {bereit.map((m) => {
-          const auf = offen === m.id;
+          const auf = breit ? gewaehlt?.id === m.id : offen === m.id;
           return (
             <div className={`mailzeile${auf ? " auf" : ""}${m.status === "fehler" ? " fehlerhaft" : ""}`} key={m.id}>
               <button className="mailzeilenkopf" type="button" aria-expanded={auf}
-                onClick={() => { setOffen(auf ? null : m.id); setBearbeitet(null); setEinzelnSicher(null); }}>
+                onClick={() => { setOffen(auf && !breit ? null : m.id); setBearbeitet(null); setEinzelnSicher(null); }}>
                 <span className="mailwer">
                   <strong>{m.haendler_name}</strong>
                   <span className="leise">{m.ansprechpartner ? `${m.ansprechpartner} · ` : ""}{m.an}</span>
@@ -95,53 +147,17 @@ export function AngebotMails({ schluessel }: { schluessel: string }) {
                 <span className="stueck">{m.stueck} Stück</span>
               </button>
               {m.status === "fehler" && <span className="fehler">Nicht gesendet: {m.fehler}</span>}
-              {auf && (bearbeitet ? (
-                <form className="spalte eng" onSubmit={(e) => {
-                  e.preventDefault();
-                  void tue(async () => {
-                    await frage(`/angebote/mails/${m.id}`, { methode: "PUT", daten: bearbeitet, schluessel });
-                    setBearbeitet(null);
-                    return "Gespeichert. Diesen Entwurf schreibe ich nicht mehr von selbst neu.";
-                  });
-                }}>
-                  <label>Betreff<input value={bearbeitet.betreff} onChange={(e) => setBearbeitet({ ...bearbeitet, betreff: e.target.value })} /></label>
-                  <label>Text<textarea rows={14} value={bearbeitet.text} onChange={(e) => setBearbeitet({ ...bearbeitet, text: e.target.value })} /></label>
-                  <div className="knopfreihe zwei">
-                    <button type="button" onClick={() => setBearbeitet(null)}>Abbrechen</button>
-                    <button className="haupt klein" type="submit">Speichern</button>
-                  </div>
-                </form>
-              ) : (
-                <div className="mailansicht">
-                  <dl>
-                    <dt>An</dt><dd>{m.ansprechpartner ? `${m.ansprechpartner} <${m.an}>` : m.an}</dd>
-                    <dt>Betreff</dt><dd><strong>{m.betreff}</strong></dd>
-                  </dl>
-                  <div className="mailkoerper">{m.text}</div>
-                  <div className="anhaenge">{m.anhaenge.map((name) => <span className="anhang" key={name}>{name}</span>)}</div>
-                  <div className="knopfreihe zwei">
-                    <button type="button" onClick={() => void tue(async () => {
-                      await frage(`/angebote/mails/${m.id}/verwerfen`, { methode: "POST", schluessel });
-                      setOffen(null);
-                      return `Die Mail an ${m.haendler_name} geht nicht raus.`;
-                    })}>Verwerfen</button>
-                    <button type="button" onClick={() => setBearbeitet({ betreff: m.betreff, text: m.text })}>Ändern</button>
-                  </div>
-                  <button className={einzelnSicher === m.id ? "gefahr breit" : "haupt breit"} type="button" disabled={arbeitet} onClick={() => {
-                    if (einzelnSicher !== m.id) return setEinzelnSicher(m.id);
-                    setEinzelnSicher(null);
-                    void tue(async () => {
-                      await frage("/angebote/mails/freigeben", { methode: "POST", daten: { mails: [m.id] }, schluessel });
-                      setOffen(null);
-                      return `Die Mail an ${m.haendler_name} geht jetzt raus.`;
-                    });
-                  }}>{einzelSendenText(m.haendler_name, einzelnSicher === m.id)}</button>
-                  {einzelnSicher === m.id && <button className="schlicht" type="button" onClick={() => setEinzelnSicher(null)}>Doch nicht</button>}
-                </div>
-              ))}
+              {auf && !breit && ansicht(m)}
             </div>
           );
         })}
+      </div>
+      {gewaehlt && (
+        <div className="maildetail">
+          <div className="maildetailkopf"><strong>{gewaehlt.haendler_name}</strong><span className="stueck">{gewaehlt.stueck} Stück</span></div>
+          {ansicht(gewaehlt)}
+        </div>
+      )}
       </div>
       <div className="knopfzeile">
         <button className="schlicht links" type="button" disabled={arbeitet} onClick={() => schreiben(false)}>Für neue Listen schreiben</button>

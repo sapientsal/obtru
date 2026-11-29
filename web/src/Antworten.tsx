@@ -24,7 +24,10 @@ export function HaendlerAntworten({ schluessel }: { schluessel: string }) {
   const [offen, setOffen] = useState<string | null>(null);
   const lade = useCallback(() => { frage<Antwort[]>("/angebote/mails/antworten", { schluessel }).then(setAntworten, () => undefined); }, [schluessel]);
   useEffect(lade, [lade]);
-  if (!antworten || antworten.length === 0) return null;
+  if (!antworten) return null;
+  if (antworten.length === 0) {
+    return <p className="leer">Noch keine Antworten. Ich schaue jede Stunde in deinem Gmail nach, wer auf eine Mail mit Listen geantwortet hat.</p>;
+  }
   const neu = antworten.filter((a) => !a.erledigt).length;
   return (
     <section className="karte spalte antworten">

@@ -33,7 +33,7 @@ button.kachel:hover { border-color: var(--rand-stark); }
 .chip.gruen { background: var(--gruen-grund); color: #6fd3a0; }
 .chip.gold { background: #2a2412; color: var(--gold); }
 .chip.grau { background: #1d222b; color: var(--leise); }
-.chip.rot { background: #2a1610; color: var(--warn); }
+.chip.warn { background: #2a1610; color: var(--warn); }
 
 .kartenkopf .schlicht { min-height: 32px; color: var(--gold); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
 button.agentkurz, button.antwortkurz {
@@ -58,3 +58,4 @@ button.lage .lagetext { flex: 1; min-width: 0; overflow: hidden; text-overflow: 
 .rahmen .heutespalte { display: flex; }
 .rahmen .heuteraster { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .rahmen .heute .kopfzeile { min-height: 24px; }
+.rahmen .heuteraster > .heutespalte > * { order: 0; }

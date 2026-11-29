@@ -85,7 +85,7 @@ export function Agenten({ schluessel }: { schluessel: string }) {
                 <div className="kartenkopf">
                   <span className="leise">„{plan.auftrag}“ · {vorKurzem(plan.erstellt_am)}</span>
                   {plan.status === "laeuft" && jetzt >= 0 && <span className="chip gold">läuft · Schritt {jetzt + 1} von {plan.schritte.length}</span>}
-                  {plan.status === "fehler" && <span className="chip rot">Fehler</span>}
+                  {plan.status === "fehler" && <span className="chip warn">Fehler</span>}
                 </div>
                 <ol className="planschritte">
                   {plan.schritte.map((schritt, nr) => (
@@ -120,7 +120,7 @@ function AgentKarte({ agent }: { agent: Agent }) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{SYMBOL[agent.id]}</svg>
         </span>
         <div><h2>{agent.name}</h2><span className="leise">{agent.beschreibung}</span></div>
-        <span className={`chip ${lauf ? "gruen" : kaputt ? "rot" : "grau"}`}>{lauf ? "läuft" : kaputt ? "Fehler" : "bereit"}</span>
+        <span className={`chip ${lauf ? "gruen" : kaputt ? "warn" : "grau"}`}>{lauf ? "läuft" : kaputt ? "Fehler" : "bereit"}</span>
       </div>
       {lauf ? (
         <div className="agentjetzt">

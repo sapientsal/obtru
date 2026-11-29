@@ -61,3 +61,10 @@
 }
 .seitenfenster .seite.gespraech { height: 100dvh; min-height: 0; max-width: none; padding: 16px 22px 18px; }
 .seitenfenster .buehne { margin-top: 1vh; }
+.seitenfenster .seite.gespraech { background: radial-gradient(circle at 50% 24%, #1d1707 0%, transparent 300px); }
+
+/* Breite Fenster ohne Gerüst (Anmeldung, Gespräch vor dem Gerüst): der Schimmer liegt auf der ganzen Seite, nicht nur auf der Spalte. */
+@media (min-width: 520px) {
+  body { background: radial-gradient(circle at 50% 120px, #1d1707 0%, transparent 460px) no-repeat var(--grund); }
+  .seite, .seite.gespraech { background: none; }
+}

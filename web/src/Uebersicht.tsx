@@ -64,11 +64,11 @@ export function agentZeile(agent: Agent): { text: string; zustand: "laeuft" | "f
   if (lauf) return { text: lauf.schritt || lauf.aufgabe, zustand: "laeuft", wie: prozent(lauf) };
   const zuletzt = agent.zuletzt[0];
   if (!zuletzt) return { text: "Noch nichts getan", zustand: "bereit", wie: null };
-  const was = zuletzt.status === "fehler" ? `Fehler: ${zuletzt.fehler}` : zuletzt.ergebnis || zuletzt.aufgabe;
+  const was = zuletzt.status === "fehler" ? zuletzt.fehler : zuletzt.ergebnis || zuletzt.aufgabe;     // „Fehler“ steht schon im Schild
   return { text: `${vorKurzem(zuletzt.beendet_am ?? zuletzt.begonnen_am)}: ${was}`, zustand: zuletzt.status === "fehler" ? "fehler" : "bereit", wie: null };
 }
 
-const CHIP = { laeuft: ["gruen", "läuft"], fehler: ["rot", "Fehler"], bereit: ["grau", "bereit"] } as const;
+const CHIP = { laeuft: ["gruen", "läuft"], fehler: ["warn", "Fehler"], bereit: ["grau", "bereit"] } as const;
 
 /** Rechts auf der Übersicht: die drei Agenten mit dem, was sie gerade tun. */
 export function AgentenKarte({ schluessel, zuAgenten }: { schluessel: string; zuAgenten: () => void }) {
@@ -110,7 +110,7 @@ export function HaendlerKarte({ schluessel, oeffne }: { schluessel: string; oeff
       {offen.slice(0, 4).map((a) => (
         <button type="button" className="antwortkurz" key={a.id} onClick={oeffne}>
           <span className="oben"><b>{a.haendler_name}</b>
-            <span className={`chip ${a.art === "interessiert" ? "gruen" : a.art === "abmelden" ? "rot" : "grau"}`}>{ARTEN[a.art] ?? a.art}</span></span>
+            <span className={`chip ${a.art === "interessiert" ? "gruen" : a.art === "abmelden" ? "warn" : "grau"}`}>{ARTEN[a.art] ?? a.art}</span></span>
           {a.zusammenfassung && <span className="leise">{a.zusammenfassung}</span>}
         </button>
       ))}

@@ -114,10 +114,10 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
   }
 
   return (
-    <main className="seite">
+    <main className="seite weit">
       <div className="kopfzeile">
         <span className="etikett">ANGEBOTE</span>
-        <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
+        <button className="schlicht nurhandy" type="button" onClick={zurueck}>ZURÜCK</button>
       </div>
       <div className="seitenkopf">
         <h1 className="links">Händler-Angebote</h1>

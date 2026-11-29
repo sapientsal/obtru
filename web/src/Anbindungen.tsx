@@ -35,7 +35,7 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
     <main className="seite">
       <div className="kopfzeile">
         <span className="etikett">FÜR DIE GANZE FIRMA</span>
-        <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
+        <button className="schlicht nurhandy" type="button" onClick={zurueck}>ZURÜCK</button>
       </div>
       <h1 className="links">Anbindungen</h1>
       <p className="leise breit">{stand?.darf_schalten === false

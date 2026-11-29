@@ -1,9 +1,17 @@
 :root {
-  --grund: #090b0e;
-  --flaeche: #12151a;
-  --rand: #262b33;
+  /* Farben nach dem Entwurf aus Schritt 2 (Entscheidung 033): dunkel, ruhig, Gold nur für das, was dich braucht. */
+  --grund: #0b0d11;
+  --leiste: #0e1116;
+  --flaeche: #12151b;
+  --innen: #161a21;
+  --rand: #1f242d;
+  --rand-stark: #2b313c;
   --text: #eceef1;
-  --leise: #a3abb6;
+  --text-2: #c9ced6;
+  --leise: #9aa3af;
+  --gold-grund: #16130b;
+  --gold-rand: #3a3320;
+  --gruen-grund: #11261b;
   --gold: #f2b544;
   --gruen: #58c18b;
   --warn: #f08a5d;
@@ -21,6 +29,8 @@ body {
   background: var(--grund);
   color: var(--text);
   font-family: Inter, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .seite {
@@ -35,14 +45,14 @@ body {
   background: radial-gradient(circle at 50% 120px, #1d1707 0%, transparent 420px);
 }
 
-h1 { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; font-weight: 600; text-align: center; }
+h1 { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; text-align: center; }
 
 .etikett, .hinweis, .schlicht {
   margin: 0;
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--leise);
 }
 .hinweis { color: var(--gold); letter-spacing: 0.12em; text-align: center; }
@@ -57,7 +67,7 @@ input {
   min-height: 52px;
   padding: 0 14px;
   border-radius: 14px;
-  border: 1px solid var(--rand);
+  border: 1px solid var(--rand-stark);
   background: var(--flaeche);
   color: var(--text);
   font: inherit;
@@ -69,18 +79,22 @@ button {
   min-height: 48px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1px solid var(--rand);
+  border: 1px solid var(--rand-stark);
   background: transparent;
-  color: var(--text);
+  color: var(--text-2);
   font: inherit;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
+button:hover:not(:disabled) { color: var(--text); border-color: #3a414d; }
 button:disabled { opacity: 0.5; cursor: default; }
-button.haupt { min-height: 52px; border: none; border-radius: 14px; background: var(--gold); color: #1a1300; font-size: 15px; font-weight: 600; }
+button.haupt { min-height: 48px; border: none; border-radius: 12px; background: var(--gold); color: #1a1300; font-size: 15px; font-weight: 600; }
+button.haupt:hover:not(:disabled) { background: #f6c463; color: #1a1300; }
 button.schlicht { border: none; min-height: 44px; padding: 0; }
 
-.karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .kartenkopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .knopfreihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .knopfreihe button { padding: 0 4px; font-size: 13px; }
@@ -102,10 +116,11 @@ button.gefahr { border-color: #6b3a26; color: var(--warn); }
 .seite.breit h1 { text-align: left; }
 .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 
-.marke { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--rand); text-transform: uppercase; }
-.marke.gut { color: var(--gruen); }
+.marke { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #1d222b; color: var(--leise); white-space: nowrap; }
+.marke.gut { background: var(--gruen-grund); color: #6fd3a0; }
 .kartenkopf .marke { text-transform: none; white-space: nowrap; }
-.marke.schlecht { color: var(--warn); }
+.marke.schlecht { background: #2a1610; color: var(--warn); }
+.marke.gold { background: #2a2412; color: var(--gold); }
 
 .werte { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
 .werte dt { color: var(--leise); }
@@ -118,7 +133,7 @@ select {
   min-height: 48px;
   padding: 0 10px;
   border-radius: 12px;
-  border: 1px solid var(--rand);
+  border: 1px solid var(--rand-stark);
   background: var(--grund);
   color: var(--text);
   font: inherit;
@@ -131,7 +146,7 @@ p.leise { margin: 0; line-height: 1.4; }
 textarea {
   padding: 12px 14px;
   border-radius: 14px;
-  border: 1px solid var(--rand);
+  border: 1px solid var(--rand-stark);
   background: var(--flaeche);
   color: var(--text);
   font: inherit;

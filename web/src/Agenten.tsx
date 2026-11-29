@@ -37,7 +37,7 @@ export function Agenten({ schluessel }: { schluessel: string }) {
   }, [stand?.arbeitet, lade]);
 
   return (
-    <main className="seite mitleiste agentenseite">
+    <main className="seite mitleiste weit agentenseite">
       <div className="kopfzeile">
         <span className="etikett">{stand?.arbeitet ? "ES WIRD GEARBEITET" : "ALLES RUHIG"}</span>
       </div>

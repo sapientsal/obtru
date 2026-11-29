@@ -22,10 +22,10 @@ export const BELEGT = "Ein Anruf belegt gerade das Mikrofon. Das iPhone gibt es 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
 type Eigenschaften = {
   schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string;
-  zuAngeboten?: () => void;
+  zuAngeboten?: () => void; seitlich?: boolean;
 };
 
-export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten }: Eigenschaften) {
+export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false }: Eigenschaften) {
   const frageOffen = useRef(ersteFrage);
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
@@ -187,13 +187,13 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
           ) : (modus === "kennenlernen" ? "KENNENLERNEN" : modus === "nacherzaehlen" ? "MEETING NACHERZÄHLEN" : laeuft ? "VERBUNDEN" : "BEREIT")}
           {gemessen.length > 0 && <span> · {gemessen.filter(schnell).length}/{gemessen.length} UNTER 1 S</span>}
         </button>
-        <button className="schlicht" type="button" onClick={zurueck}>ZURÜCK</button>
+        <button className="schlicht" type="button" onClick={zurueck}>{seitlich ? "SCHLIESSEN" : "ZURÜCK"}</button>
       </div>
 
       <div className="buehne">
         <button className="kernknopf" type="button" aria-label={laeuft ? "Gespräch beenden" : "Gespräch starten"}
           onClick={() => (laeuft ? beende() : void starte())}>
-          <Kern groesse="min(72vw, 320px)" zustand={zustand} bezug={kern} leinwand={leinwand} />
+          <Kern groesse={seitlich ? 190 : "min(72vw, 320px)"} zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
         {belegt && laeuft && <p className="belegt" role="status">{BELEGT}</p>}
@@ -222,7 +222,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
           </div>
         )}
         {mailsZeigen && zuAngeboten && (
-          <button className="haupt" type="button" onClick={() => { beende(); zuAngeboten(); }}>Mails an Händler ansehen</button>
+          <button className="haupt" type="button" onClick={() => { if (!seitlich) beende(); zuAngeboten(); }}>Mails an Händler ansehen</button>
         )}
         {ersteFrage && !laeuft && !gesagt && (
           <p className="leise mitte">Deine Frage: „{ersteFrage}“<br />Tippe auf den Kern, dann antworte ich.</p>

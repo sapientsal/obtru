@@ -46,7 +46,7 @@ button.karte.tipp { align-self: stretch; min-height: 0; text-align: left; align-
 button.karte.tipp.warm { border-color: #3a3320; }
 .tippkopf > span { white-space: nowrap; }
 button.karte.liste.tipp { padding: 4px 14px; gap: 0; }
-.tippkopf { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--leise); }
+.tippkopf { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--leise); }
 .karte.tipp > span:not(.tippkopf):not(.zeile) { margin-top: -4px; }
 .zeile .knapp { flex-shrink: 0; font-size: 12px; }
 button.heutefuss { align-self: stretch; margin-top: 8px; padding: 10px 0; min-height: 44px; border: none; border-top: 1px solid #1f242c; border-radius: 0; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--leise); }
@@ -59,7 +59,7 @@ button.karte.punktzeile.vorschlag { border: 1px dashed #6b5219; }
 .punktzeile .leise { font-size: 13px; }
 .punktzeile .knapp { flex-shrink: 0; font-size: 12px; }
 .mitschrift { align-self: stretch; font-size: 13px; color: var(--leise); }
-.mitschrift summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.mitschrift summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 .mitschrift p { margin: 0 0 10px; line-height: 1.45; color: #c5cbd3; }
 .mitschrift strong { display: block; font-size: 12px; color: var(--gold); }
 .knopfreihe.unten { align-self: stretch; margin-top: auto; padding-top: 12px; }
@@ -95,7 +95,7 @@ button.arbeit { align-self: stretch; min-height: 0; padding: 12px 14px; border: 
 .arbeit .tippkopf .gold { display: flex; align-items: center; gap: 8px; }
 .arbeit .tippkopf .punkt.an { width: 7px; height: 7px; background: var(--gold); }
 .arbeitsgang { display: flex; flex-direction: column; gap: 8px; }
-.schritte { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #2a2412; font-family: var(--mono); font-size: 12px; }
+.schritte { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #2a2412; font-size: 13px; font-variant-numeric: tabular-nums; }
 .schritte > span { display: flex; justify-content: space-between; gap: 10px; color: #c5cbd3; }
 .schritte > span.fertig > span:last-child { color: var(--gruen); }
 .schritte > span.laeuft { color: var(--text); }
@@ -162,7 +162,7 @@ ol.liste-schritte { margin: 0; padding: 8px 0 0; list-style: none; }
 ol.liste-schritte li { display: flex; justify-content: space-between; gap: 10px; }
 .knopfzeile { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
 .mailentwurf label.haken { font-size: 13px; color: #c5cbd3; }
-ol.liste-schritte { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--rand); font-family: var(--mono); font-size: 12px; }
+ol.liste-schritte { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--rand); font-size: 13px; font-variant-numeric: tabular-nums; }
 ol.liste-schritte li { color: #c5cbd3; }
 ol.liste-schritte li > span:last-child { flex-shrink: 0; }
 ol.liste-schritte li.fertig > span:last-child { color: var(--gruen); }
@@ -239,7 +239,7 @@ button.mailzeilenkopf { min-height: 60px; padding: 8px 0; border: none; border-r
 .agentkopf .punkt { margin-top: 7px; }
 .agentkopf h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .agentkopf .leise { font-size: 13px; }
-.agentzustand { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--leise); padding-top: 4px; }
+.agentzustand { font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--leise); padding-top: 4px; }
 .agent.aktiv .agentzustand { color: var(--gold); }
 .agentjetzt { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: var(--grund); border: 1px solid var(--rand); }
 .agentjetzt strong { font-size: 14px; font-weight: 600; }

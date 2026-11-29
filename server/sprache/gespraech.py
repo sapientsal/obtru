@@ -14,6 +14,7 @@ from contextlib import aclosing
 from dataclasses import dataclass, field
 
 from server.anbieter.tuer import BEGINN, ENDE, FAST_ENDE, WEITER, ZWISCHEN, Denker, Sprecher, Zuhoerer, Zuhoerereignis
+from server.sprache import sprechbar
 from server.sprache.lautstaerke import Sprechuhr
 from server.sprache.messung import Messung
 
@@ -52,6 +53,7 @@ class Gespraech:
         bei_antwort: Callable[[dict], Awaitable[None]] | None = None,
         voreilig: bool = True,
         uhr: Callable[[], float] = time.monotonic,
+        aussprache: dict[str, str] | None = None,
     ):
         self.zuhoerer, self.denker, self.sprecher = zuhoerer, denker, sprecher
         self.anweisung, self.sende_ton, self.melde = anweisung, sende_ton, melde
@@ -66,6 +68,7 @@ class Gespraech:
         # Verbrauch vorbereiteter Antworten, die verworfen wurden. Sie kosten trotzdem.
         self._verworfen: list[dict] = []
         self._spaeter: list[str] = []          # was Obtru von sich aus sagen will, sobald er nicht mehr spricht
+        self.aussprache = aussprache or {}      # Wörter, die die Stimme sonst falsch sagt: Wort → wie sie es sagen soll
 
     async def ton(self, daten: bytes) -> None:
         """Ton vom Mikrofon."""
@@ -203,7 +206,10 @@ class Gespraech:
         self._zuletzt_warm = self.uhr()
         try:
             # aclosing schließt die Verbindungen zu den Anbietern auch beim Abbrechen sofort.
-            async with aclosing(self.sprecher.sprich(self._lies(schlange), lauf.verbrauch["sprechen"])) as toene:
+            # Zur Stimme gehen nur ganze, sprechbare Stücke; die Karte rechnet die Stelle im angezeigten Text zurück.
+            karte = sprechbar.Karte()
+            stuecke = sprechbar.stuecke(self._lies(schlange), karte, self.aussprache)
+            async with aclosing(self.sprecher.sprich(stuecke, lauf.verbrauch["sprechen"])) as toene:
                 async for ton in toene:
                     await lauf.freigegeben.wait()
                     if lauf.erster_ton is None:
@@ -211,7 +217,7 @@ class Gespraech:
                         await self.melde({"art": "spricht"})
                     await self._melde_text(lauf)
                     # Bis zu welchem Buchstaben dieses Stück Ton reicht (falls der Anbieter es weiß).
-                    await self.melde({"art": "ton", "zeichen": lauf.verbrauch["sprechen"].get("gesprochen")})
+                    await self.melde({"art": "ton", "zeichen": karte.zurueck(lauf.verbrauch["sprechen"].get("gesprochen"))})
                     await self.sende_ton(ton)
             await lauf.freigegeben.wait()
             await self._melde_text(lauf)

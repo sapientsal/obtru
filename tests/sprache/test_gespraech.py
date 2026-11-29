@@ -49,7 +49,7 @@ async def test_frage_wird_satzweise_beantwortet_und_gemerkt():
     assert a.ton == ["<Guten Morgen.>".encode(), "<Heute ist viel los.>".encode()]
     assert a.arten()[:6] == ["stopp", "hoert", "gehoert", "gehoert", "denkt", "spricht"]
     assert a.arten()[-1] == "antwort_fertig"
-    assert a.meldungen[-2] == {"art": "ton", "zeichen": 34}       # der Text läuft exakt mit dem Ton mit
+    assert a.meldungen[-2] == {"art": "ton", "zeichen": 33}       # der Text läuft exakt mit dem Ton mit, bis zum letzten Buchstaben
     assert {"art": "antwort_text", "text": "Guten Morgen. Heute ist viel los."} in a.meldungen
     stelle = a.arten().index("ton")
     assert a.arten()[stelle - 1] in ("spricht", "antwort_text")   # Text und Marke kommen vor dem Ton

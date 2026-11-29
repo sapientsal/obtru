@@ -43,3 +43,14 @@ details.entwickler[open] { padding-bottom: 14px; }
 .mitteilungen label.haken { min-height: 40px; font-size: 14px; }
 .hinweistext { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--gold-grund); border: 1px solid var(--gold-rand);
   font-size: 13px; line-height: 1.5; color: var(--text-2); }
+
+/* Terminvorschläge (Entscheidung 036) */
+.karte.terminkarte { border-color: var(--gold-rand); background: var(--gold-grund); gap: 6px; }
+.karte.terminkarte.warnung { border-color: #5a3a22; }
+.karte.terminkarte.erledigt { border-color: var(--rand); background: var(--flaeche); }
+.termintitel { font-size: 16px; }
+.terminwann { font-size: 14px; color: var(--text); }
+.terminkarte .knopfreihe { margin-top: 6px; }
+.zeitwahl { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.zeitwahl input { min-height: 44px; font-size: 15px; color-scheme: dark; }
+.terminimgespraech { align-self: stretch; display: flex; flex-direction: column; gap: 8px; text-align: left; }

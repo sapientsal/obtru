@@ -10,7 +10,7 @@ from server.post.ueberblick import als_text
 from server.post.ueberblick import fuer as ueberblick
 from server.post.wege import router
 
-__all__ = ["briefing", "als_text", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
+__all__ = ["briefing", "als_text", "kontakte", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
            "ueberblick", "verbunden"]
 
 
@@ -20,6 +20,16 @@ def bei_trennen(konto: dict, adapter: str) -> None:
         for entwurf in entwuerfe.liste(konto):          # offene Freigaben dazu gleich mit verwerfen
             senden.verwirf(konto, entwurf["id"])
         ablage.loesche_alles(konto)
+
+
+def termine(konto: dict, von, tage: int = 1) -> list[dict]:
+    """Die Termine aus dem verbundenen Kalender ab einem Tag (deutsche Zeit, ohne Zeitzone gespeichert)."""
+    return ablage.termine(konto, von, tage)
+
+
+def kontakte(konto: dict) -> list[dict]:
+    """Menschen aus dem eigenen Postfach: Name und Adresse."""
+    return entwuerfe.kontakte(konto)
 
 
 def verbunden(konto: dict) -> bool:

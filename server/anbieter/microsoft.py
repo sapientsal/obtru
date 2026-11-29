@@ -16,7 +16,8 @@ from server.anbieter.form import AnbieterFehler
 
 ANMELDUNG = "https://login.microsoftonline.com/common/oauth2/v2.0"      # "common": Firmen-Konten und private Konten
 GRAPH = "https://graph.microsoft.com/v1.0"
-RECHTE = "offline_access User.Read Mail.Read Mail.Send Calendars.Read"
+RECHTE = "offline_access User.Read Mail.Read Mail.Send Calendars.ReadWrite"
+RECHTE_FRUEHER = "offline_access User.Read Mail.Read Mail.Send Calendars.Read"     # wer vor dem Kalender-Schreiben verbunden hat
 ORDNER = {"eingang": ("inbox", "receivedDateTime"), "gesendet": ("sentitems", "sentDateTime")}
 ZEITZONE = "Europe/Berlin"
 MAIL_FELDER = "id,conversationId,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,isRead,hasAttachments"
@@ -66,7 +67,11 @@ async def tausche_code(code: str, rueckweg: str) -> dict:
 
 
 async def erneuere(erneuerung: str) -> dict:
-    marken = await _marken({"grant_type": "refresh_token", "refresh_token": erneuerung, "scope": RECHTE})
+    """Neue Zugangsmarke. Wer noch mit den früheren Rechten verbunden ist, bekommt sie weiter (nur ohne Kalender-Schreiben)."""
+    try:
+        marken = await _marken({"grant_type": "refresh_token", "refresh_token": erneuerung, "scope": RECHTE})
+    except AnbieterFehler:
+        marken = await _marken({"grant_type": "refresh_token", "refresh_token": erneuerung, "scope": RECHTE_FRUEHER})
     marken["erneuerung"] = marken["erneuerung"] or erneuerung
     return marken
 

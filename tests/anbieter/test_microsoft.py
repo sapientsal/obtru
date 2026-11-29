@@ -12,14 +12,28 @@ def test_ohne_app_daten_nicht_eingerichtet(monkeypatch):
         microsoft.anmelde_adresse("https://server/rueckweg", "zustand")
 
 
-def test_anmelde_adresse_bittet_um_lesen_und_senden_aber_nicht_um_aendern(monkeypatch):
+def test_anmelde_adresse_bittet_um_mails_lesen_senden_und_kalender_aber_nicht_um_mails_aendern(monkeypatch):
     monkeypatch.setenv("MICROSOFT_CLIENT_ID", "app-123")
     monkeypatch.setenv("MICROSOFT_CLIENT_SECRET", "geheim")
     adresse = microsoft.anmelde_adresse("https://obtru-api.unfovia.com/anbindungen/outlook/rueckweg", "abc")
     assert adresse.startswith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?")
     assert "client_id=app-123" in adresse and "state=abc" in adresse and "geheim" not in adresse
     assert "Mail.Read" in adresse and "Calendars.Read" in adresse and "offline_access" in adresse
-    assert "Mail.Send" in adresse and "ReadWrite" not in adresse
+    assert "Mail.Send" in adresse and "Mail.ReadWrite" not in adresse and "Calendars.ReadWrite" in adresse
+
+
+async def test_erneuern_mit_frueheren_rechten(monkeypatch):
+    gefragt = []
+
+    async def marken(werte):
+        gefragt.append(werte["scope"])
+        if werte["scope"] == microsoft.RECHTE:
+            raise AnbieterFehler("AADSTS65001: Zustimmung fehlt")
+        return {"zugang": "zu", "erneuerung": "", "laeuft_ab": 1.0}
+
+    monkeypatch.setattr(microsoft, "_marken", marken)
+    assert (await microsoft.erneuere("alt"))["erneuerung"] == "alt"
+    assert gefragt == [microsoft.RECHTE, microsoft.RECHTE_FRUEHER]
 
 
 def test_marken_werden_gedeutet():

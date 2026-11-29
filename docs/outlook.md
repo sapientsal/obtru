@@ -5,9 +5,10 @@ Damit Obtru Mails und Termine lesen kann, braucht der Server eine
 nicht je Person. Danach verbindet jede Person ihr eigenes Postfach in der
 App unter Mehr → Anbindungen.
 
-Obtru bittet um das Recht, Mails und Termine zu **lesen** und Mails zu
-**senden**. Gesendet wird nur, was du in Obtru ausdrücklich freigibst. Mails
-ändern oder löschen und Termine anlegen kann Obtru nicht.
+Obtru bittet um das Recht, Mails und Termine zu **lesen**, Mails zu
+**senden** und Termine **einzutragen, zu ändern und abzusagen**. Gesendet und
+eingetragen wird nur, was du in Obtru ausdrücklich freigibst. Mails ändern oder
+löschen kann Obtru nicht.
 
 ## 1. App bei Microsoft registrieren
 
@@ -29,7 +30,11 @@ Obtru bittet um das Recht, Mails und Termine zu **lesen** und Mails zu
    ID). Er wird nur einmal angezeigt.
 8. Links **API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph →
    Delegierte Berechtigungen**. Wähle: `offline_access`, `User.Read`,
-   `Mail.Read`, `Mail.Send`, `Calendars.Read`.
+   `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`.
+
+   Wer Obtru schon vor Version 0.55 eingerichtet hat: `Calendars.ReadWrite`
+   hier ergänzen. Danach verbindet jede Person Outlook unter Anbindungen
+   einmal neu. Bis dahin liest Obtru weiter, nur das Eintragen geht nicht.
 
 ## 2. Werte in Coolify hinterlegen
 

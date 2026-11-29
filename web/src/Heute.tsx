@@ -12,6 +12,7 @@ import { Freigaben } from "./Freigaben";
 import { MeetingKarte, type MeetingKurz } from "./MeetingKarte";
 import { MailEntwurf } from "./MailEntwurf";
 import { Post, type PostStand } from "./Post";
+import { TerminVorschlaege, type TerminVorschlag } from "./Termine";
 import { PortalAntworten } from "./PortalAntworten";
 import { Vorgaenge } from "./Vorgaenge";
 import { frage, type Ich } from "./server";
@@ -41,6 +42,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const [quellen, setQuellen] = useState<string[]>([]);
   const [post, setPost] = useState<PostStand | null>(null);
   const [mails, setMails] = useState({ entwuerfe: 0, antworten: 0 });
+  const [termineAlsDatei, setTermineAlsDatei] = useState(0);       // ohne Kalender: warten ohne Freigabe, zählen also hier
   const breit = useBreit();
 
   const lade = useCallback(() => {
@@ -48,6 +50,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
     frage<Wissen>("/gedaechtnis", { schluessel }).then(setWissen, () => undefined);
     frage<PostStand>("/post", { schluessel }).then(setPost, () => undefined);
     frage<{ entwuerfe: number; antworten: number }>("/angebote/mails/zahl", { schluessel }).then(setMails, () => undefined);
+    frage<{ vorschlaege: TerminVorschlag[] }>("/termine", { schluessel })
+      .then((t) => setTermineAlsDatei(t.vorschlaege.filter((v) => v.status === "wartet" && v.kalender === "datei").length), () => undefined);
     frage<{ meetings: MeetingKurz[]; quellen: string[] }>("/meetings", { schluessel }).then((antwort) => {
       setMeetings(antwort.meetings);
       setQuellen(antwort.quellen);
@@ -81,7 +85,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const gelernt = [...wissen.ich, ...wissen.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const [, monat, tag] = heute.split("-");
-  const jaZahl = wartet + mails.entwuerfe;
+  const jaZahl = wartet + mails.entwuerfe + termineAlsDatei;
   const zeile = (a: (typeof meine)[number]) => {
     const wann = fristText(a, heute);
     return (
@@ -109,6 +113,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       {jaZahl > 0 && (
         <section className="spalte eng jabereich">
           <h2 className="etikett">Braucht dein Ja · {jaZahl}</h2>
+          <TerminVorschlaege schluessel={schluessel} />
           <AngeboteJa zahl={mails.entwuerfe} oeffne={zuAngeboten} />
           {entwuerfe.filter((e) => e.status !== "wird_geschrieben").map((e) => (
             <MailEntwurf key={e.id + e.status + e.text} schluessel={schluessel} entwurf={e} geaendert={() => { lade(); geaendert(); }} />

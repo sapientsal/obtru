@@ -75,7 +75,7 @@ def termine(konto: dict, von: date, tage: int = 1) -> list[dict]:
     """Die Termine ab einem Tag, der Reihe nach."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "SELECT id, titel, beginn, ende, ganztag, ort, online, teilnehmer FROM post_termine "
+            "SELECT id, fremd_id, titel, beginn, ende, ganztag, ort, online, teilnehmer FROM post_termine "
             "WHERE konto_id = %s AND beginn < %s AND ende > %s ORDER BY beginn, titel",
             (konto["id"], von + timedelta(days=tage), von)).fetchall()
 

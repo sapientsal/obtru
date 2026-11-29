@@ -21,6 +21,7 @@ from server.mitteilungen import tuer as mitteilungen
 from server.portale import tuer as portale
 from server.post import tuer as post
 from server.sprache import tuer as sprache
+from server.termine import tuer as termine
 from server.vertrieb import tuer as vertrieb
 from server.werkzeuge import tuer as werkzeuge
 
@@ -28,7 +29,7 @@ AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später angemeldet), vor dem ersten Blick aufs Handy
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.54.0"
+VERSION = "0.55.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -113,6 +114,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(agenten.router)
     app.include_router(briefing.router)
     app.include_router(mitteilungen.router)
+    app.include_router(termine.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

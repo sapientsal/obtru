@@ -18,6 +18,7 @@ server/              Python, FastAPI
   sprache/           Echtzeit-Dienst
   briefing/          das tägliche Briefing: jeder Bereich bringt seine Quelle mit
   mitteilungen/      Mitteilungen aufs Handy (Web-Push): jeder Bereich meldet seine Ereignisse
+  termine/           Termine anlegen, ändern, absagen: Vorschlag aus dem Gespräch, Eintragen nach dem Ja
   auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
   hinweise/          was Obtru von sich aus auffällt
   post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige

@@ -26,6 +26,7 @@ from server.post import tuer as post
 from server.sprache import anweisung, aussprache, hoertest, pruefung, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
+from server.termine import tuer as termine
 
 router = APIRouter(prefix="/sprache")
 
@@ -165,6 +166,7 @@ async def gespraech(leitung: WebSocket) -> None:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]
             if not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
+                    not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige):
                 portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 

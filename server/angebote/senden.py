@@ -19,6 +19,7 @@ from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.angebote import ablage
+from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import firmen_verbindung, protokolliere
 
 PAUSE_SEKUNDEN = 2.0                 # in ruhigem Tempo, damit Gmail es nicht für Massenpost hält
@@ -51,24 +52,38 @@ def zahl(konto: dict) -> dict:
             "gesendet": stand.get("gesendet", 0)}
 
 
-def aendere(konto: dict, mail_id: UUID, betreff: str, text: str) -> bool:
+def aendere(konto: dict, mail_id: UUID, betreff: str, text: str, korrektur: str = "") -> bool:
+    """korrektur: „von_hand“ oder der Wunsch aus dem Gespräch. Dann lernt Obtru aus der Änderung (Lektionen)."""
     if not betreff.strip() or not text.strip():
         raise ValueError("Betreff und Text dürfen nicht leer sein")
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute("UPDATE angebot_mails SET betreff = %s, text = %s, bearbeitet = true WHERE id = %s AND konto_id = %s "
-                                  "AND status IN ('entwurf', 'fehler') RETURNING id",
-                                  (betreff.strip()[:300], text.strip()[:20000], mail_id, konto["id"])).fetchone() is not None
+        alt = verbindung.execute("SELECT haendler_name, betreff, text FROM angebot_mails WHERE id = %s AND konto_id = %s "
+                                 "AND status IN ('entwurf', 'fehler')", (mail_id, konto["id"])).fetchone()
+        if alt is None:
+            return False
+        verbindung.execute("UPDATE angebot_mails SET betreff = %s, text = %s, bearbeitet = true WHERE id = %s",
+                           (betreff.strip()[:300], text.strip()[:20000], mail_id))
+    if korrektur and (alt["text"].strip() != text.strip() or alt["betreff"].strip() != betreff.strip()):
+        gedaechtnis.merke_korrektur(konto, "haendler_mail", "geaendert" if korrektur == "von_hand" else "wunsch",
+                                    f"{alt['betreff']}\n\n{alt['text']}", f"{betreff}\n\n{text}",
+                                    f"Mail an {alt['haendler_name']}" + ("" if korrektur == "von_hand" else f", Wunsch: {korrektur}"))
+    return True
 
 
-def verwirf(konto: dict, mail_id: UUID) -> bool:
-    """Diese Mail geht nicht raus. Ihre Listen bekommt der Händler auch beim nächsten Schreiben nicht."""
+def verwirf(konto: dict, mail_id: UUID, von_hand: bool = False) -> bool:
+    """Diese Mail geht nicht raus. Ihre Listen bekommt der Händler auch beim nächsten Schreiben nicht.
+    von_hand: die Person hat es so gewollt, dann ist es eine Korrektur, aus der Obtru lernen kann."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         weg = verbindung.execute("UPDATE angebot_mails SET status = 'verworfen' WHERE id = %s AND konto_id = %s "
-                                 "AND status IN ('entwurf', 'fehler') RETURNING id", (mail_id, konto["id"])).fetchone()
+                                 "AND status IN ('entwurf', 'fehler') RETURNING id, haendler_name, stueck, betreff",
+                                 (mail_id, konto["id"])).fetchone()
         if weg:
             verbindung.execute("UPDATE angebot_zuordnungen SET status = 'verworfen' WHERE mail_id = %s", (mail_id,))
     if weg:
         protokolliere(konto["firma_id"], "angebote", "mail_verworfen", konto["id"], einzelheiten={"mail": str(mail_id)})
+        if von_hand:
+            gedaechtnis.merke_korrektur(konto, "haendler_mail", "verworfen", worum=f"Mail an {weg['haendler_name']} ({weg['stueck']} Stück, "
+                                        f"Betreff „{weg['betreff']}“) nicht gesendet")
     return weg is not None
 
 

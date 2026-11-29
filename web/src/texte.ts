@@ -81,6 +81,8 @@ export const AKTIONEN: Record<string, string> = {
   gemeldet: "Mitteilung gemeldet",
   geraet_angemeldet: "Gerät für Mitteilungen angemeldet",
   geraet_abgemeldet: "Gerät für Mitteilungen abgemeldet",
+  lektionen: "Aus Korrekturen gelernt",
+  beendet: "Eintrag beendet",
 };
 
 /** Die Hintergrundläufe (Modul „auftraege“). Das Protokoll hält sie fest, wenn einer scheitert. */
@@ -88,6 +90,7 @@ const LAEUFE: Record<string, string> = {
   post: "Postfach abrufen", portale: "Portale lesen", vertrieb: "Vertriebszahlen holen", angebote: "Listen holen",
   antworten: "Antworten der Händler holen", aussprache: "Aussprache lernen", aufgefallen: "Täglich hinschauen", haendler: "Händler lesen",
   briefing: "Briefing schreiben",
+  lektionen: "Aus Korrekturen lernen",
 };
 
 /** Wie eine Aktion im Protokoll heißt. Unbekannte werden lesbar gemacht statt roh gezeigt, etwa „neue_sache“ als „Neue sache“. */
@@ -106,6 +109,7 @@ export const HERKUNFT: Record<string, string> = {
   uebernommen: "Aus deinem früheren Text",
   getippt: "Von dir getippt",
   meeting: "Aus einem Meeting",
+  korrektur: "Aus deinen Korrekturen",
 };
 
 /** Wie lange ein Zeitpunkt her ist, auf die Minute: gerade eben, vor 12 Minuten, vor 3 Stunden, sonst wie vorWann. */

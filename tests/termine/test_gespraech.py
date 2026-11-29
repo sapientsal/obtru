@@ -22,7 +22,7 @@ async def test_vorschlag_mit_freigabe_und_rueckfrage(personen, outlook, monkeypa
     chef = personen["nord_inhaber"]
     antworten = [((None, "Um wie viel Uhr?"), {}), ((wunsch(), ""), {})]
 
-    async def verstehe(gesagt, kommende, kontakte, jetzt):
+    async def verstehe(gesagt, kommende, kontakte, jetzt, lektionen=None):
         return antworten.pop(0)
 
     monkeypatch.setattr(verstehen, "verstehe", verstehe)
@@ -42,7 +42,7 @@ async def test_vorschlag_mit_freigabe_und_rueckfrage(personen, outlook, monkeypa
 async def test_ohne_kalender_nur_neue_termine_als_datei(personen, monkeypatch):
     chef = personen["nord_inhaber"]
 
-    async def verstehe(gesagt, kommende, kontakte, jetzt):
+    async def verstehe(gesagt, kommende, kontakte, jetzt, lektionen=None):
         return (wunsch(aktion="absagen", bezug_fremd_id="ev1"), ""), {}
 
     monkeypatch.setattr(verstehen, "verstehe", verstehe)

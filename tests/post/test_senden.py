@@ -101,11 +101,15 @@ def test_verwerfen_lehnt_die_freigabe_ab(personen, postfach):
     assert not senden.verwirf(chef, nummer)
 
 
-def test_lernen_aus_korrektur(personen, monkeypatch):
-    gelernt = []
-    monkeypatch.setattr(gedaechtnis, "starte_lernen", lambda konto, gespraech, herkunft=None: gelernt.append(gespraech[0]["content"]))
-    senden.lerne_aus_korrektur(personen["nord_inhaber"], "Sehr geehrter Herr Brandt", "Hallo Herr Brandt")
-    assert "Dein Entwurf:\nSehr geehrter Herr Brandt" in gelernt[0] and "Meine Fassung:\nHallo Herr Brandt" in gelernt[0]
+def test_korrektur_und_verwerfen_werden_zu_korrekturen(personen, postfach, monkeypatch):
+    gemerkt = []
+    monkeypatch.setattr(gedaechtnis, "merke_korrektur", lambda *a: gemerkt.append(a[1:]))
+    chef = personen["nord_inhaber"]
+    senden.lerne_aus_korrektur(chef, "Sehr geehrter Herr Brandt", "Hallo Herr Brandt", "Mail-Entwurf geändert")
+    assert gemerkt == [("mail", "geaendert", "Sehr geehrter Herr Brandt", "Hallo Herr Brandt", "Mail-Entwurf geändert")]
+    nummer = fertiger_entwurf(chef, an=["tim@unfold.test"], betreff="Preisliste")
+    assert senden.verwirf_von_hand(chef, nummer) and not senden.verwirf_von_hand(chef, nummer)
+    assert gemerkt[1][:2] == ("mail", "verworfen") and "Preisliste" in gemerkt[1][4]
 
 
 def test_mit_haken_wird_nach_dem_senden_ein_vorgang_daraus(personen, postfach):

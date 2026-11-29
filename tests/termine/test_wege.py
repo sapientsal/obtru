@@ -49,3 +49,17 @@ def test_als_datei_ohne_kalender(personen):
     antwort = web.get(f"/termine/{v['id']}/datei", headers=ich)
     assert antwort.status_code == 200 and antwort.headers["content-type"].startswith("text/calendar")
     assert "SUMMARY:Preisliste mit Tim" in antwort.text and ablage.hole(chef, v["id"])["status"] == "eingetragen"
+
+
+def test_zeit_aendern_und_ablehnen_werden_korrekturen(personen, outlook, monkeypatch):
+    from server.gedaechtnis import tuer as gedaechtnis
+
+    gemerkt = []
+    monkeypatch.setattr(gedaechtnis, "merke_korrektur", lambda *a: gemerkt.append(a[1:]))
+    chef, web = personen["nord_inhaber"], TestClient(app)
+    ich = kopf(web, "inhaber@nord.test")
+    v = ablage.lege_an(chef, wunsch(), "outlook", [])
+    web.put(f"/termine/{v['id']}", json={"beginn": "2026-12-04T14:00:00", "ende": "2026-12-04T15:00:00"}, headers=ich)
+    web.post(f"/termine/{v['id']}/nein", headers=ich)
+    assert gemerkt[0][:4] == ("termin", "geaendert", "Freitag, 4.12., 10:00 bis 11:00 Uhr", "Freitag, 4.12., 14:00 bis 15:00 Uhr")
+    assert gemerkt[1][:2] == ("termin", "abgelehnt") and "Preisliste mit Tim" in gemerkt[1][4]

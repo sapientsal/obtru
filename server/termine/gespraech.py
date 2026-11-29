@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import berechne_kosten, buche_verbrauch, grenze_erreicht, protokolliere
 from server.post import tuer as post
 from server.termine import ablage, kalender, verstehen
@@ -59,7 +60,8 @@ async def schlage_vor(konto: dict, gesagt: list[str], sprich: Callable[[str], No
     jetzt = datetime.now(ORT).replace(tzinfo=None)
     kommende = await asyncio.to_thread(kalender.kommende, konto, jetzt)
     kontakte = await asyncio.to_thread(post.kontakte, konto)
-    (wunsch, rueckfrage), verbrauch = await verstehen.verstehe(gesagt, kommende, kontakte, jetzt)
+    lektionen = await asyncio.to_thread(gedaechtnis.lektionen, konto)
+    (wunsch, rueckfrage), verbrauch = await verstehen.verstehe(gesagt, kommende, kontakte, jetzt, lektionen)
     kosten = berechne_kosten({"denken": verbrauch, "sprechen": {}})
     await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=kosten["summe"])
     if wunsch is None:

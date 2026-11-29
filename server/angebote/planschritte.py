@@ -46,7 +46,7 @@ async def mail_anpassen(konto: dict, angaben: dict, umgebung: dict) -> str:
 
 async def haendler_weglassen(konto: dict, angaben: dict, umgebung: dict) -> str:
     mail = await asyncio.to_thread(_entwurf, konto, angaben.get("haendler", ""))
-    await asyncio.to_thread(senden.verwirf, konto, mail["id"])
+    await asyncio.to_thread(senden.verwirf, konto, mail["id"], True)
     return f"Mail an {mail['haendler_name']} verworfen"
 
 

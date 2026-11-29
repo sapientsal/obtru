@@ -85,8 +85,16 @@ def verwirf(konto: dict, entwurf_id: UUID) -> bool:
     return True
 
 
-def lerne_aus_korrektur(konto: dict, entwurf_ki: str, fassung: str) -> None:
-    """Hat die Person den Entwurf vor dem Senden geändert, lernt das Gedächtnis daraus ihren Stil."""
-    gedaechtnis.starte_lernen(konto, [{"role": "user", "content": (
-        "So habe ich deinen Mail-Entwurf geändert, bevor ich ihn gesendet habe. Merk dir daraus nur, was dauerhaft für "
-        f"meinen Stil gilt, nicht den Inhalt dieser einen Mail.\n\nDein Entwurf:\n{entwurf_ki}\n\nMeine Fassung:\n{fassung}")}])
+def verwirf_von_hand(konto: dict, entwurf_id: UUID) -> bool:
+    """Die Person verwirft einen Entwurf. Das ist eine Korrektur, aus der Obtru lernen kann."""
+    entwurf = entwuerfe.hole(konto, entwurf_id)
+    if entwurf is None or not verwirf(konto, entwurf_id):
+        return False
+    gedaechtnis.merke_korrektur(konto, "mail", "verworfen", entwurf.get("text") or "", "",
+                                f"Entwurf an {entwurf['an_name'] or ', '.join(entwurf['an'])} „{entwurf['betreff']}“ nicht gesendet")
+    return True
+
+
+def lerne_aus_korrektur(konto: dict, entwurf_ki: str, fassung: str, worum: str = "") -> None:
+    """Hat die Person den Entwurf vor dem Senden geändert, wird das eine Korrektur. Aus einem Muster lernt Obtru eine Lektion."""
+    gedaechtnis.merke_korrektur(konto, "mail", "geaendert", entwurf_ki, fassung, worum)

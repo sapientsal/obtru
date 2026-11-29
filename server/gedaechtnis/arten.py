@@ -10,6 +10,7 @@ ICH = {
     "vorhaben": "Woran du arbeitest",
     "ideen": "Ideen, noch nicht entschieden",
     "pausiert": "Zurückgestellt, und warum",
+    "lektion": "Aus deinen Korrekturen gelernt",
     "sonstiges": "Sonstiges",
 }
 # Firmengedächtnis
@@ -20,7 +21,7 @@ FIRMA = {
     "sonstiges": "Sonstiges",
 }
 ARTEN = {"ich": ICH, "firma": FIRMA}
-HERKUNFT = ("kennenlernen", "nebenbei", "gesagt", "uebernommen", "getippt", "meeting")
+HERKUNFT = ("kennenlernen", "nebenbei", "gesagt", "uebernommen", "getippt", "meeting", "korrektur")
 LEITUNG = ("inhaber", "fuehrungskraft")
 
 # Das Kennenlernen: Thema (= Art im persönlichen Gedächtnis) und die Frage, mit der Obtru einsteigt.

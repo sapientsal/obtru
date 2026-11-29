@@ -4,9 +4,17 @@ from server.gedaechtnis import ablage, kennenlernen, lernen
 from server.gedaechtnis.ablage import als_text
 from server.gedaechtnis.hintergrund import starte_lernen
 from server.gedaechtnis.kennenlernen import EROEFFNUNG
+from server.gedaechtnis.lektionen import merke as merke_korrektur
+from server.gedaechtnis.lektionen import nachts as werte_korrekturen_aus
 from server.gedaechtnis.wege import router
 
-__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "router", "starte_lernen", "ueberblick", "wartet_text"]
+__all__ = ["EROEFFNUNG", "als_text", "halte_fuer_firma_fest", "kennenlern_auftrag", "lektionen", "merke_korrektur", "router", "starte_lernen",
+           "ueberblick", "wartet_text", "werte_korrekturen_aus"]
+
+
+def lektionen(konto: dict) -> list[str]:
+    """Was Obtru aus den Korrekturen dieser Person gelernt hat, für alle, die für sie schreiben oder planen."""
+    return [e["text"] for e in ablage.liste(konto)["ich"] if e["art"] == "lektion"]
 
 
 def kennenlern_auftrag(konto: dict) -> str:

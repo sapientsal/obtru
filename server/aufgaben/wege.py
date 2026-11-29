@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from server.aufgaben import ablage, hintergrund, probe
+from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
 
 router = APIRouter(prefix="/aufgaben")
@@ -100,6 +101,8 @@ def entscheiden(aufgabe_id: UUID, eingabe: Entscheidung, konto: dict = Depends(a
     if vorschlag is None:
         raise HTTPException(404, "Diesen Vorschlag gibt es nicht, oder er gehört nicht dir")
     _merke(konto, "vorschlag_angenommen" if eingabe.ja else "vorschlag_abgelehnt", aufgabe_id, titel=vorschlag["titel"][:120])
+    if not eingabe.ja:
+        gedaechtnis.merke_korrektur(konto, "aufgabe", "abgelehnt", worum=f"Vorgeschlagene Aufgabe „{vorschlag['titel']}“ abgelehnt")
     return {"status": "offen" if eingabe.ja else "verworfen"}
 
 

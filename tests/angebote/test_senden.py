@@ -87,3 +87,23 @@ def test_fehler_beim_senden_bleibt_sichtbar(entwurf, gmail, monkeypatch):
     assert asyncio.run(senden.sende_freigegebene(chef))["fehler"] == 1
     mail = senden.liste(chef)[0]
     assert (mail["status"], mail["fehler"]) == ("fehler", "Gmail: Senden hat nicht geklappt")
+
+
+def test_aendern_und_verwerfen_von_hand_werden_korrekturen(entwurf, monkeypatch):
+    from server.gedaechtnis import tuer as gedaechtnis
+
+    chef, _ = entwurf
+    gemerkt = []
+    def merke(konto, bereich, was, vorher="", nachher="", worum=""):
+        gemerkt.append((bereich, was, vorher, nachher, worum))
+
+    monkeypatch.setattr(gedaechtnis, "merke_korrektur", merke)
+    mail = senden.liste(chef)[0]
+    assert senden.aendere(chef, mail["id"], mail["betreff"], mail["text"])                 # ohne korrektur: nichts gemerkt
+    assert senden.aendere(chef, mail["id"], mail["betreff"], mail["text"], korrektur="von_hand")   # gleicher Text: nichts
+    assert gemerkt == []
+    assert senden.aendere(chef, mail["id"], "Neu", "Sehr geehrter Herr König,", korrektur="kürzer und per Sie")
+    assert gemerkt[0][:2] == ("haendler_mail", "wunsch") and gemerkt[0][3].endswith("Sehr geehrter Herr König,")
+    assert "Wunsch: kürzer und per Sie" in gemerkt[0][4]
+    assert senden.verwirf(chef, mail["id"], von_hand=True)
+    assert gemerkt[1][:2] == ("haendler_mail", "verworfen") and "Opel Zentrum" in gemerkt[1][4]

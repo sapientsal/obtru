@@ -65,7 +65,7 @@ class Aenderung(BaseModel):
 @router.put("/{mail_id}")
 def aendern(mail_id: UUID, eingabe: Aenderung, konto: dict = Depends(aktuelles_konto)) -> dict:
     try:
-        geaendert = senden.aendere(konto, mail_id, eingabe.betreff, eingabe.text)
+        geaendert = senden.aendere(konto, mail_id, eingabe.betreff, eingabe.text, korrektur="von_hand")
     except ValueError as fehler:
         raise HTTPException(422, str(fehler)) from None
     if not geaendert:
@@ -75,7 +75,7 @@ def aendern(mail_id: UUID, eingabe: Aenderung, konto: dict = Depends(aktuelles_k
 
 @router.post("/{mail_id}/verwerfen")
 def verwerfen(mail_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
-    if not senden.verwirf(konto, mail_id):
+    if not senden.verwirf(konto, mail_id, von_hand=True):
         raise HTTPException(404, "Diesen Entwurf gibt es nicht (mehr)")
     return {"status": "verworfen"}
 

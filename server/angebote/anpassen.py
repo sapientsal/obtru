@@ -75,7 +75,7 @@ async def passe_an(konto: dict, mail: dict, wunsch: list[str]) -> Mail:
                                                 {"betreff": mail["betreff"], "text": mail["text"], "wunsch": wunsch[-3:]}, Mail)
         if not neu.betreff.strip() or not neu.text.strip():
             raise anbieter.AnbieterFehler("Die Änderung kam leer zurück")
-        await asyncio.to_thread(senden.aendere, konto, mail["id"], neu.betreff, neu.text)
+        await asyncio.to_thread(senden.aendere, konto, mail["id"], neu.betreff, neu.text, " ".join(t for t in wunsch[-2:] if t)[:200] or "per Sprache")
         summe = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"]
         await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=summe)
         lauf.ergebnis = "Angepasst. Der Entwurf gilt jetzt als von Hand geändert."
@@ -122,7 +122,7 @@ def aus_gespraech(konto: dict, antwort: str, gesagt: list[str], sprich: Callable
     if art == "anpassen":
         _starte(_anpassen(konto, mail, [text for text in gesagt if text.strip()], sprich))
     elif art == "weglassen":
-        senden.verwirf(konto, mail["id"])
+        senden.verwirf(konto, mail["id"], von_hand=True)
         sprich(f"Die Mail an {mail['haendler_name']} ist verworfen, sie geht nicht raus. Sag das in einem Satz.")
     elif art == "vorlesen":
         sprich(f"Lies diese Mail an {mail['haendler_name']} jetzt vor, ohne Einleitung, die Liste der Fahrzeuge zusammengefasst: "

@@ -138,14 +138,14 @@ async def entwurf_senden(entwurf_id: UUID, eingabe: Aenderung, konto: dict = Dep
     if ergebnis["status"] == "fehler":
         raise HTTPException(502, f"Senden hat nicht geklappt: {ergebnis['fehler']}")
     if ergebnis["korrigiert"]:
-        senden.lerne_aus_korrektur(konto, ergebnis["entwurf_ki"], ergebnis["fassung"])
+        senden.lerne_aus_korrektur(konto, ergebnis["entwurf_ki"], ergebnis["fassung"], "Mail-Entwurf vor dem Senden geändert")
     protokolliere(konto["firma_id"], "post", "gesendet", konto["id"], einzelheiten={"entwurf": str(entwurf_id), "korrigiert": ergebnis["korrigiert"]})
     return {"status": "gesendet"}
 
 
 @router.post("/entwuerfe/{entwurf_id}/verwerfen")
 def entwurf_verwerfen(entwurf_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
-    if not senden.verwirf(konto, entwurf_id):
+    if not senden.verwirf_von_hand(konto, entwurf_id):
         raise HTTPException(404, "Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")
     protokolliere(konto["firma_id"], "post", "verworfen", konto["id"], einzelheiten={"entwurf": str(entwurf_id)})
     return {"status": "verworfen"}

@@ -65,6 +65,9 @@ def test_vorschlag_entscheiden(web, personen):
     weg = ablage.lege_an(personen["nord_inhaber"], "Doch nicht", herkunft="nebenbei", vorschlag=True)
     assert web.post(f"/aufgaben/{weg}/entscheiden", json={"ja": False}, headers=chef).json() == {"status": "verworfen"}
     assert len(web.get("/aufgaben", headers=chef).json()["aufgaben"]) == 1
+    from server.gedaechtnis import korrekturen
+    assert [(k["bereich"], k["was"], k["worum"]) for k in korrekturen.offene(personen["nord_inhaber"])] == [
+        ("aufgabe", "abgelehnt", "Vorgeschlagene Aufgabe „Doch nicht“ abgelehnt")]             # aus dem Nein lernt Obtru
 
 
 def test_probe_nur_in_der_test_umgebung(web, monkeypatch):

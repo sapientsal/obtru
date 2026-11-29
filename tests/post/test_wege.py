@@ -70,7 +70,7 @@ def test_entwuerfe_anstossen_aendern_senden_verwerfen(web, personen, mit_vorlage
     mail_id = str(ablage.warten_auf_mich(chef)[0]["id"])
     gestartet, gesendet, gelernt = [], [], []
     monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: gestartet.append(nummer))
-    monkeypatch.setattr(senden, "lerne_aus_korrektur", lambda konto, alt, neu: gelernt.append(neu))
+    monkeypatch.setattr(senden, "lerne_aus_korrektur", lambda konto, alt, neu, worum="": gelernt.append(neu))
 
     async def zugang(konto):
         return "zu"

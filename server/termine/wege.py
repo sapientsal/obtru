@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from server.freigaben import tuer as freigaben
+from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import aktuelles_konto, protokolliere
 from server.termine import ablage, gespraech, ics, kalender
 
@@ -47,6 +48,7 @@ def aendern(vorschlag_id: UUID, aenderung: Aenderung, konto: dict = Depends(aktu
         freigaben.entscheide(konto, neu["freigabe_id"], False)
         gespraech.beantrage(konto, neu)
     protokolliere(konto["firma_id"], "termine", "geaendert", konto["id"])
+    gedaechtnis.merke_korrektur(konto, "termin", "geaendert", gespraech.wann(alt), gespraech.wann(neu), f"Vorgeschlagener Termin „{alt['titel']}“")
     return {**ablage.hole(konto, vorschlag_id), "wann": gespraech.wann(neu)}
 
 
@@ -76,6 +78,8 @@ def nein(vorschlag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
         freigaben.entscheide(konto, vorschlag["freigabe_id"], False)
     ablage.schliesse_ab(konto, vorschlag_id, "verworfen")
     protokolliere(konto["firma_id"], "termine", "verworfen", konto["id"])
+    gedaechtnis.merke_korrektur(konto, "termin", "abgelehnt", gespraech.wann(vorschlag), "",
+                                f"Vorschlag „{vorschlag['titel']}“ ({gespraech.WORT[vorschlag['aktion']]}) abgelehnt")
     return {"status": "verworfen"}
 
 

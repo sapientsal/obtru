@@ -27,9 +27,10 @@ from server.werkzeuge import tuer as werkzeuge
 
 AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später angemeldet), vor dem ersten Blick aufs Handy
+LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.57.0"
+VERSION = "0.58.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -63,6 +64,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere("aufgefallen", AUFGEFALLEN_AB_STUNDE, hinweise.erzeuge)
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
     auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
+    auftraege.registriere("lektionen", LEKTIONEN_AB_STUNDE, gedaechtnis.werte_korrekturen_aus)
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_verbinden(post.starte_google_abgleich)
     anbindungen.bei_trennen(post.bei_trennen)

@@ -57,7 +57,7 @@ Neues an.
 Arten im Bereich "ich": person (wer er ist), stil (wie er schreibt und spricht), arbeitsweise, \
 entscheiden (wie er entscheidet, was Obtru darf), ziele, vorhaben (woran er gerade wirklich arbeitet), \
 ideen (Überlegungen und Geschäftsideen, die noch nicht entschieden sind), pausiert (bewusst zurückgestellt, \
-mit dem Grund im Eintrag), sonstiges.
+mit dem Grund im Eintrag), sonstiges. Die Art "lektion" legst du hier nicht an; Lektionen entstehen aus Korrekturen.
 Unterscheide genau: "Ich überlege, ob …" oder "Man könnte …" ist eine Idee, kein Vorhaben und keine \
 Entscheidung. Erst "Wir machen das" oder "Ich arbeite gerade an …" ist ein Vorhaben. Wird aus einer Idee ein \
 Vorhaben oder wird ein Vorhaben zurückgestellt, ändere den bestehenden Eintrag, statt einen zweiten anzulegen.
@@ -84,7 +84,7 @@ class Ergebnis(BaseModel):
     aenderungen: list[Aenderung]
 
 
-def _bisher(konto: dict) -> list[dict]:
+def bisher(konto: dict) -> list[dict]:
     eintraege = ablage.liste(konto)
     return [{"id": str(e["id"]), "bereich": e["bereich"], "art": e["art"], "text": e["text"],
              "seit": e["gilt_seit"].date().isoformat(), "zuletzt_bestaetigt": e["bestaetigt_am"].date().isoformat()}
@@ -135,7 +135,7 @@ async def lerne(konto: dict, gespraech: list[dict], herkunft: str | None = None)
         return {}
     daten = {
         "gespraech": [{"wer": "Mensch" if n["role"] == "user" else "Obtru", "text": n["content"]} for n in gespraech],
-        "bisheriges_gedaechtnis": await asyncio.to_thread(_bisher, konto),
+        "bisheriges_gedaechtnis": await asyncio.to_thread(bisher, konto),
         "arten": {"ich": list(ICH), "firma": list(FIRMA)},
     }
     ergebnis, verbrauch = await anbieter.arbeite(AUFTRAG, daten, Ergebnis)

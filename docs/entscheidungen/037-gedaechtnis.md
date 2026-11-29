@@ -42,8 +42,19 @@ Gespräch. Es fehlen fünf Dinge:
    - „Gilt nicht mehr“ beendet einen Eintrag.
    - „Vergiss das“ löscht wirklich, samt früheren Fassungen.
    - Dazu ein erweiterter Prüfsatz.
-2. **Lernen aus Korrekturen:** geänderte Mails, verschobene oder abgelehnte
-   Termine, „nein, so nicht“ werden zu Lektionen.
+2. **Lernen aus Korrekturen** (0.58.0):
+   - Gemerkt werden geänderte und verworfene Mails, geänderte und verworfene
+     Mails an Händler (auch Wünsche per Sprache), verschobene und abgelehnte
+     Terminvorschläge, abgelehnte Aufgaben-Vorschläge. Sie stehen in
+     `gedaechtnis_korrekturen` (90 Tage).
+   - Ab drei neuen Korrekturen, sonst nachts um 3 Uhr, leitet der Arbeitskopf
+     Lektionen ab (`gedaechtnis/lektionen.py`). Er braucht dafür ein klares
+     Muster, eine einzelne Ausnahme reicht nicht.
+   - Eine Lektion ist ein Eintrag der Art „lektion“ mit der Herkunft
+     „korrektur“ und einer Quelle wie „Aus 3 Korrekturen (Mails an Händler)“.
+     Sie ist sichtbar, änderbar und löschbar.
+   - Wer schreibt oder plant, beachtet die Lektionen: Mails, Mails an Händler,
+     Terminvorschläge und das Gespräch.
 3. **Gesprächsarchiv mit Suche.**
 4. **Karten für Menschen und Firmen:**
    - Wer jemand ist, was vereinbart wurde, Vorlieben, offene Zusagen.

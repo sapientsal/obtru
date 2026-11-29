@@ -28,6 +28,8 @@ nimm eine Stunde. Ganztägig nur, wenn sie es sagt. Beim Ändern trag die neue Z
 - teilnehmer: nur E-Mail-Adressen, die die Person nennt oder die eindeutig zu einem genannten Namen in „kontakte“ gehören. \
 Rate keine Adressen. Namen ohne Adresse kommen in teilnehmer_namen.
 - ort und notiz nur, wenn sie etwas dazu sagt.
+- „lektionen“ hat Obtru aus ihren früheren Korrekturen gelernt (etwa keine Termine vor 9 Uhr). Halte dich daran, \
+wenn sie nichts anderes sagt.
 - unklar: Fehlt für einen sinnvollen Termin etwas Wesentliches (etwa Tag oder Uhrzeit), eine kurze Rückfrage in der \
 Du-Form, sonst leer.
 
@@ -79,10 +81,11 @@ def pruefe(wunsch: Wunsch, kommende: list[dict]) -> tuple[dict | None, str]:
             "bezug_fremd_id": bezug["fremd_id"] if bezug else "", "bezug_titel": bezug["titel"] if bezug else ""}, ""
 
 
-async def verstehe(gesagt: list[str], kommende: list[dict], kontakte: list[dict], jetzt: datetime) -> tuple[tuple[dict | None, str], dict]:
+async def verstehe(gesagt: list[str], kommende: list[dict], kontakte: list[dict], jetzt: datetime,
+                   lektionen: list[str] | None = None) -> tuple[tuple[dict | None, str], dict]:
     """(Vorschlag oder None, Rückfrage), Verbrauch. kommende: [{id, fremd_id, titel, beginn, ende}]."""
     daten = {"gesagt": gesagt[-6:], "kommende_termine": [{k: t[k] for k in ("id", "titel", "beginn", "ende")} for t in kommende[:40]],
-             "kontakte": kontakte[:60]}
+             "kontakte": kontakte[:60], "lektionen": (lektionen or [])[:20]}
     wunsch, verbrauch = await anbieter.arbeite(
         AUFTRAG.format(wochentag=WOCHENTAGE[jetzt.weekday()], datum=jetzt.strftime("%d.%m.%Y"), uhrzeit=jetzt.strftime("%H:%M")), daten, Wunsch)
     return pruefe(wunsch, kommende), verbrauch

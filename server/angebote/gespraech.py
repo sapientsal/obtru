@@ -11,13 +11,14 @@ import re
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
-from server.angebote import abholen, ablage, anpassen, antworten, entwerfen, haendler, senden
+from server.angebote import abholen, ablage, anpassen, antworten, entwerfen, haendler, marktpreis, senden
 from server.kern.tuer import firmen_verbindung
 
 HOLEN = re.compile(r"^\W*ich hole die (?:aktuellen |neuen )?listen\b", re.IGNORECASE)
 HAENDLER = re.compile(r"^\W*ich lese die händler neu\b", re.IGNORECASE)
 NEU_SCHREIBEN = re.compile(r"^\W*ich schreibe die mails neu\b", re.IGNORECASE)
 OEFFNEN = re.compile(r"^\W*ich öffne dir die mails\b", re.IGNORECASE)
+MARKT = re.compile(r"^\W*ich vergleiche die preise (?:der (?:neuesten |letzten )?liste )?mit dem markt\b", re.IGNORECASE)
 TAGE = 7
 _laufend: set = set()
 
@@ -76,6 +77,8 @@ def als_text(konto: dict) -> str:
         "- Einen Händler diesmal weglassen: „Ich lasse {Händler} diesmal weg.“",
         "- Eine Mail vorlesen: „Ich lese dir die Mail an {Händler} vor.“ (dann nichts weiter sagen, der Text kommt gleich)",
         "- Die Mails ansehen: „Ich öffne dir die Mails.“",
+        "- Die Preise der neuesten Liste mit dem Markt vergleichen (Websuche nach vergleichbaren Inseraten, dauert einige Minuten): "
+        "„Ich vergleiche die Preise mit dem Markt.“",
         "Für {Händler} nimmst du den Namen aus der Liste der Entwürfe oben. Ist unklar, welcher gemeint ist, frag nach.",
         "Senden kannst du nicht selbst. Will die Person senden, beginne genau mit „Ich lege dir die Mails zum Senden hin.“ (alle) "
         "oder „Ich lege dir die Mail an {Händler} zum Senden hin.“ (eine) und sag, dass sie auf dem Bildschirm auf „Ja, senden“ "
@@ -130,6 +133,12 @@ def aus_gespraech(konto: dict, antwort: str, gesagt: list[str], sprich: Callable
         _starte(konto, _haendler(konto, sprich))
     elif NEU_SCHREIBEN.match(antwort):
         _starte(konto, _neu_schreiben(konto, sprich, wuensche))
+    elif MARKT.match(antwort):
+        neueste = ablage.liste(konto, 1)
+        if not neueste:
+            sprich("Es gibt noch keine Liste, die ich vergleichen könnte. Sag das kurz.")
+        else:
+            marktpreis.starte(konto, neueste[0]["id"], sprich)
     elif OEFFNEN.match(antwort):
         zeige({"art": "oeffne", "ziel": "angebote"})
     else:

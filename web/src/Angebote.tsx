@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AngebotMails } from "./AngebotMails";
 import { HaendlerAntworten } from "./Antworten";
 import { HaendlerEinstellungen, HaendlerListe } from "./Haendler";
+import { Marktpreis } from "./Marktpreis";
 import { frage, holeAnsicht, sendeRoh } from "./server";
 import { vorKurzem } from "./texte";
 
@@ -56,6 +57,7 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
   const [meldung, setMeldung] = useState("");
   const [fehler, setFehler] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
+  const [markt, setMarkt] = useState<string | null>(null);
   const [offen, setOffen] = useState<{ id: string; fahrzeuge: Fahrzeug[] } | null>(null);
   const [passend, setPassend] = useState<{ id: string; haendler: Passend[] } | null>(null);
   const auswahl = useRef<HTMLInputElement>(null);
@@ -205,7 +207,10 @@ export function Angebote({ schluessel, zurueck }: { schluessel: string; zurueck:
                 </table>
               </div>
             )}
+            {markt === liste.id && <Marktpreis listeId={liste.id} schluessel={schluessel} />}
             <span className="knopfzeile">
+              {!liste.fehler && <button className="schlicht links" type="button" onClick={() => setMarkt(markt === liste.id ? null : liste.id)}>
+                {markt === liste.id ? "MARKT ZUKLAPPEN" : "MARKTPREISE"}</button>}
               {liste.passende > 0 && <button className="schlicht links" type="button" onClick={() => void zeigePassende(liste)}>
                 {passend?.id === liste.id ? "ZUKLAPPEN" : "PASSENDE HÄNDLER"}</button>}
               {liste.passende === 0 && !liste.fehler && <button className="schlicht links" type="button" onClick={() => void tue(async () => {

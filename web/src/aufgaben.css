@@ -292,3 +292,6 @@ ol.planschritte li.laeuft .zeichen { color: var(--gold); animation: blinken 1.6s
 ol.planschritte li.fertig .zeichen { color: var(--gruen); }
 ol.planschritte li.fehler .zeichen, ol.planschritte li.fehler span span { color: var(--warn); }
 ol.planschritte li.offen { color: var(--leise); }
+.tabelle td.gut { color: var(--gruen); }
+.tabelle td.warn { color: var(--warn); }
+.tabelle td a { color: inherit; }

@@ -21,6 +21,7 @@ from server.agenten import tuer as agenten
 from server.angebote import tuer as angebote
 from server.archiv import tuer as archiv
 from server.kontakte import tuer as kontakte
+from server.recherche import tuer as recherche
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
@@ -172,7 +173,8 @@ async def gespraech(leitung: WebSocket) -> None:
                     not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not archiv.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich) and \
-                    not kontakte.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich):
+                    not kontakte.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich) and \
+                    not recherche.aus_gespraech(konto, bericht["antwort"], bericht["frage"], vorher, ablauf.melde_dich):
                 portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 
     ablauf = Gespraech(

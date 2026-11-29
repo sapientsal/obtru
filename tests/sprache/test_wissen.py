@@ -10,6 +10,7 @@ def ohne_aussprache(monkeypatch):
     """Die Begriffe für die Aussprache prüft test_aussprache; hier geht es um den Rest des Wissens."""
     monkeypatch.setattr(aussprache, "als_text", lambda konto: "")
     monkeypatch.setattr(wissen.termine, "als_text", lambda konto: "")       # die Termine prüft tests/termine
+    monkeypatch.setattr(wissen.recherche, "als_text", lambda konto: "")     # die Websuche prüft tests/recherche
 
 
 def test_wissen_ist_gedaechtnis_plus_alter_freitext(personen):

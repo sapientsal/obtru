@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from server.anbindungen import tuer as anbindungen
-from server.angebote import ablage, abholen, entwerfen, haendler, kennzahlen, wege_mails, zuordnen
+from server.angebote import ablage, abholen, entwerfen, haendler, kennzahlen, marktpreis, wege_mails, zuordnen
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/angebote")
@@ -126,6 +126,25 @@ def kennzahlen_der_woche(konto: dict = Depends(aktuelles_konto)) -> dict:
 @router.get("/{listen_id}")
 def ansehen(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
     return {k: v for k, v in _liste(konto, listen_id).items() if k != "daten"}
+
+
+@router.post("/{listen_id}/marktpreise", status_code=202)
+async def marktpreise_pruefen(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Vergleicht die Preise der Liste mit vergleichbaren Inseraten im Internet. Läuft einige Minuten im Hintergrund."""
+    _liste(konto, listen_id)
+    laufend = marktpreis.letzter(konto, listen_id)
+    if laufend and laufend["status"] == "laeuft":
+        raise HTTPException(409, "Der Vergleich für diese Liste läuft schon")
+    marktpreis.starte(konto, listen_id)
+    protokolliere(konto["firma_id"], "angebote", "marktpreis_gestartet", konto["id"], einzelheiten={"liste": str(listen_id)})
+    return {"status": "laeuft"}
+
+
+@router.get("/{listen_id}/marktpreise")
+def marktpreise(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Der letzte Vergleich dieser Liste mit dem Markt, oder leer."""
+    _liste(konto, listen_id)
+    return marktpreis.letzter(konto, listen_id) or {}
 
 
 @router.get("/{listen_id}/haendler")

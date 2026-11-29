@@ -17,6 +17,7 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
 from server.kern import tuer as kern
 from server.meetings import tuer as meetings
+from server.mitteilungen import tuer as mitteilungen
 from server.portale import tuer as portale
 from server.post import tuer as post
 from server.sprache import tuer as sprache
@@ -27,7 +28,7 @@ AUFGEFALLEN_AB_STUNDE = 6      # deutsche Zeit
 BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später angemeldet), vor dem ersten Blick aufs Handy
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.53.0"
+VERSION = "0.54.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -75,10 +76,11 @@ def starte_plaene() -> None:
 def starte_briefing() -> None:
     """Woraus das Briefing besteht. Jeder Bereich bringt seine Quelle mit; ein neuer Bereich meldet hier seine an.
     Rang: kleiner zuerst, was dein Ja braucht vor dem, was nur gut zu wissen ist."""
-    for name, bereich, rang, lies in (("aufgaben", "Aufgaben", 10, aufgaben.briefing), ("meetings", "Meetings", 15, meetings.briefing),
-                                      ("post", "Termine und Mails", 20, post.briefing), ("angebote", "Händler-Angebote", 30, angebote.briefing),
-                                      ("hinweise", "Aufgefallen", 40, hinweise.briefing), ("agenten", "Agenten", 50, agenten.briefing)):
-        briefing.registriere_quelle(name, bereich, rang, lies)
+    for name, bereich, rang, lies, ziel in (
+            ("aufgaben", "Aufgaben", 10, aufgaben.briefing, "aufgaben"), ("meetings", "Meetings", 15, meetings.briefing, "heute"),
+            ("post", "Termine und Mails", 20, post.briefing, "heute"), ("angebote", "Händler-Angebote", 30, angebote.briefing, "angebote"),
+            ("hinweise", "Aufgefallen", 40, hinweise.briefing, "heute"), ("agenten", "Agenten", 50, agenten.briefing, "agenten")):
+        briefing.registriere_quelle(name, bereich, rang, lies, ziel)
 
 
 def starte_werkzeuge() -> None:
@@ -110,6 +112,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(angebote.router)
     app.include_router(agenten.router)
     app.include_router(briefing.router)
+    app.include_router(mitteilungen.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

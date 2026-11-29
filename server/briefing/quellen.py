@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 log = logging.getLogger(__name__)
 HOECHSTENS_ZEILEN = 4             # je Quelle, damit ein Bereich das Briefing nicht füllt
+HANDELN_BIS_RANG = 39             # Quellen bis zu diesem Rang zeigen, was zu tun ist; dahinter steht, was gut zu wissen ist
 
 
 @dataclass(frozen=True)
@@ -26,14 +27,15 @@ class Quelle:
     bereich: str                  # wie der Bereich auf der Übersicht heißt, etwa „Aufgaben“ oder „Händler-Angebote“
     rang: int                     # kleiner zuerst: was dein Ja braucht vor dem, was nur gut zu wissen ist
     lies: Callable[[dict], Teil | None]
+    ziel: str = "heute"           # wohin ein Tipp auf den Punkt führt, etwa „aufgaben“ oder „angebote“
 
 
 _quellen: dict[str, Quelle] = {}
 
 
-def registriere_quelle(name: str, bereich: str, rang: int, lies: Callable[[dict], Teil | None]) -> None:
+def registriere_quelle(name: str, bereich: str, rang: int, lies: Callable[[dict], Teil | None], ziel: str = "heute") -> None:
     """Meldet eine Quelle an. Derselbe Name ersetzt den früheren Eintrag."""
-    _quellen[name] = Quelle(name, bereich, rang, lies)
+    _quellen[name] = Quelle(name, bereich, rang, lies, ziel)
 
 
 def leere() -> None:

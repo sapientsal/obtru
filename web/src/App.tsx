@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Admin } from "./Admin";
 import { Agenten } from "./Agenten";
@@ -38,6 +38,21 @@ function liesRueckkehr(aufraeumen = true): string {
   return RUECKKEHR[werte.get("ergebnis") ?? ""] ?? "";
 }
 
+const REITER: Reiter[] = ["heute", "aufgaben", "agenten", "gedaechtnis", "mehr"];
+
+/** Wohin eine Mitteilung oder ein Punkt im Briefing führt: ein Reiter oder eine Seite davor. */
+export function ort(ziel: string): { reiter: Reiter } | { vorn: "angebote" | "anbindungen" } {
+  if (ziel === "angebote" || ziel === "anbindungen") return { vorn: ziel };
+  return { reiter: (REITER as string[]).includes(ziel) ? (ziel as Reiter) : "heute" };
+}
+
+/** Kommt jemand über eine Mitteilung, steht das Ziel in der Adresse. Sie wird danach aufgeräumt. */
+function liesZiel(): string | null {
+  const ziel = new URLSearchParams(window.location.search).get("ziel");
+  if (ziel) window.history.replaceState(null, "", window.location.pathname);
+  return ziel;
+}
+
 export function App() {
   const [schluessel, setSchluessel] = useState<string | null>(() => liesSchluessel());
   const [admin, setAdmin] = useState<string | null>(() => liesSchluessel("admin"));
@@ -53,6 +68,19 @@ export function App() {
 
   const zeige = useCallback((neu: Reiter) => uebergang(() => { setReiter(neu); setVorn(null); }), []);
   const oeffne = useCallback((neu: Vorn) => uebergang(() => setVorn(neu)), []);
+  const gehe = useCallback((ziel: string) => {
+    const wohin = ort(ziel);
+    if ("vorn" in wohin) oeffne(wohin.vorn);
+    else zeige(wohin.reiter);
+  }, [oeffne, zeige]);
+  // Ein Tipp auf eine Mitteilung: entweder kam Obtru frisch mit ?ziel=…, oder das offene Fenster bekommt eine Nachricht.
+  useEffect(() => {
+    const ziel = liesZiel();
+    if (ziel) gehe(ziel);
+    const beiNachricht = (e: MessageEvent) => { if (e.data?.art === "ziel") gehe(String(e.data.ziel)); };
+    navigator.serviceWorker?.addEventListener("message", beiNachricht);
+    return () => navigator.serviceWorker?.removeEventListener("message", beiNachricht);
+  }, [gehe]);
   const rede = useCallback((modus: NonNullable<Gespraech>["modus"], frage?: string) =>
     uebergang(() => setGespraech({ modus, frage, nr: Date.now() })), []);
   const schliesse = useCallback((danach?: () => void) => uebergang(() => { setGespraech(null); danach?.(); }), []);
@@ -99,7 +127,7 @@ export function App() {
         {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen} wartet={lage.wartet} geaendert={lage.neu}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")}
           nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); rede("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={(quelle) => oeffne({ mithoeren: quelle })}
-          zuAngeboten={() => oeffne("angebote")} zuAgenten={() => zeige("agenten")} />}
+          zuAngeboten={() => oeffne("angebote")} zuAgenten={() => zeige("agenten")} gehe={gehe} />}
         {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={() => sprechen()} />}
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => rede("kennenlernen")} sprechen={() => sprechen()} />}
         {reiter === "agenten" && <Agenten schluessel={schluessel} />}

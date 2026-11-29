@@ -4,6 +4,7 @@ import asyncio
 from uuid import UUID
 
 from server.kern.tuer import protokolliere
+from server.mitteilungen import tuer as mitteilungen
 from server.meetings import ablage, sortieren
 
 _laufend: set[asyncio.Task] = set()
@@ -27,12 +28,20 @@ async def sortiere_sicher(konto: dict, meeting_id: UUID) -> None:
     setze_schritt(meeting_id, "sortieren")
     try:
         await sortieren.sortiere(konto, meeting_id)
+        await asyncio.to_thread(_melde_fertig, konto, meeting_id)
     except Exception as fehler:      # Der Fehler wird festgehalten, die Mitschrift bleibt erhalten.
         await asyncio.to_thread(ablage.setze_status, konto, meeting_id, "fehler", "wird_sortiert")
         await asyncio.to_thread(protokolliere, konto["firma_id"], "meetings", "sortiert", konto["id"],
                                 "fehler", None, 0, {"meeting": str(meeting_id), "fehler": str(fehler)[:300]})
     finally:
         setze_schritt(meeting_id, None)
+
+
+def _melde_fertig(konto: dict, meeting_id: UUID) -> None:
+    meeting = ablage.hole(konto, meeting_id)
+    if meeting and meeting["status"] == "bereit":
+        mitteilungen.melde(konto, "braucht_dich", "Meeting-Ergebnis ist fertig", f"„{meeting['titel'] or 'Meeting'}“ wartet auf deine Freigabe.",
+                           "heute", f"meeting:{meeting_id}")
 
 
 def starte(ablauf) -> asyncio.Task:

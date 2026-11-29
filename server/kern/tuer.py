@@ -18,7 +18,7 @@ from server.kern.zugang import aktuelles_konto, braucht_rolle, konto_aus_schlues
 
 __all__ = [
     "aktuelles_konto", "berechne_kosten", "braucht_rolle", "kosten_zuhoeren", "konto_aus_schluessel", "buche_verbrauch", "firmen_verbindung",
-    "grenze_erreicht", "kuerzlich_aktive_konten", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden", "TresorFehler", "oeffne", "tresor_bereit", "verschliesse",
+    "grenze_erreicht", "kuerzlich_aktive_konten", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden", "TresorFehler", "oeffne", "tresor_bereit", "verschliesse", "system_verbindung",
 ]
 
 

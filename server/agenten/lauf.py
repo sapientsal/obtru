@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from uuid import UUID
 
 from server.agenten import ablage
+from server.mitteilungen import tuer as mitteilungen
 
 AGENTEN = {
     "post": ("Post-Agent", "Holt Listen aus Gmail, sendet freigegebene Mails und liest Antworten."),
@@ -47,6 +48,11 @@ class Lauf:
             log.exception("Schritt eines Agenten ließ sich nicht festhalten")
 
 
+
+def melde_fehler(konto: dict, agent: str, aufgabe: str, fehler: str, lauf_id: UUID) -> None:
+    """Ein gescheiterter Lauf meldet sich aufs Handy (wenn die Person das will)."""
+    mitteilungen.melde(konto, "fehler", f"{AGENTEN[agent][0]}: {aufgabe}"[:120], f"Hat nicht geklappt: {fehler}"[:400], "agenten", f"lauf:{lauf_id}")
+
 @asynccontextmanager
 async def lauf(konto: dict, agent: str, aufgabe: str, plan_id: UUID | None = None):
     if agent not in AGENTEN:
@@ -65,9 +71,13 @@ async def lauf(konto: dict, agent: str, aufgabe: str, plan_id: UUID | None = Non
                 await asyncio.to_thread(ablage.beende, konto, lauf_id, jetzt.ergebnis, str(fehler)[:300] or type(fehler).__name__)
             except Exception:
                 log.exception("Lauf eines Agenten ließ sich nicht beenden")
+            if isinstance(fehler, Exception):          # abgebrochen (etwa beim Herunterfahren) ist kein Fehler, den man melden muss
+                await asyncio.to_thread(melde_fehler, konto, agent, aufgabe, str(fehler)[:300] or type(fehler).__name__, lauf_id)
         raise
     if lauf_id is not None:
         try:
             await asyncio.to_thread(ablage.beende, konto, lauf_id, jetzt.ergebnis, jetzt.fehler, jetzt.vergessen)
         except Exception:
             log.exception("Lauf eines Agenten ließ sich nicht beenden")
+        if jetzt.fehler:
+            await asyncio.to_thread(melde_fehler, konto, agent, aufgabe, jetzt.fehler, lauf_id)

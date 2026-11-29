@@ -17,3 +17,7 @@ grund = "Technische Liste der eingespielten Tabellen-Dateien. Enthält keine Kun
 [[tabelle]]
 name = "admin_sitzungen"
 grund = "Sitzungen des Obtru-Admins. Der Admin gehört zu Obtru selbst und keiner Kundenfirma. Firmen-Verbindungen haben keinen Zugriff."
+
+[[tabelle]]
+name = "push_schluessel"
+grund = "Das eine VAPID-Schlüsselpaar, mit dem sich der Server beim Push-Dienst ausweist. Gehört dem Server, keiner Firma; der private Teil ist mit dem Tresor verschlossen. Firmen-Verbindungen haben keinen Zugriff."

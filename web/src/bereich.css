@@ -37,3 +37,9 @@ details.entwickler { border: 1px dashed var(--rand-stark); border-radius: 16px; 
 details.entwickler summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
 details.entwickler[open] { padding-bottom: 14px; }
 .rahmen .reiter { max-width: 560px; }
+
+/* Mitteilungen aufs Handy */
+.mitteilungen .arten { display: flex; flex-direction: column; gap: 4px; }
+.mitteilungen label.haken { min-height: 40px; font-size: 14px; }
+.hinweistext { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--gold-grund); border: 1px solid var(--gold-rand);
+  font-size: 13px; line-height: 1.5; color: var(--text-2); }

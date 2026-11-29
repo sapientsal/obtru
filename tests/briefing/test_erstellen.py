@@ -28,12 +28,13 @@ async def test_ki_schreibt_aus_den_fakten_und_es_bleibt_fuer_den_tag(personen, m
 
     async def arbeite(auftrag, daten, form):
         gesehen.append((auftrag, daten, form))
-        return Text(text="Guten Morgen, inhaber.  Heute fällig: König nachfassen."), VERBRAUCH
+        return Text(kopfzeile="Heute  eine Sache.", text="Guten Morgen, inhaber.  Heute fällig: König nachfassen."), VERBRAUCH
 
     monkeypatch.setattr(anbieter, "arbeite", arbeite)
     briefing = await erstellen.erstelle(chef, TAG, jetzt=MORGENS)
     assert (briefing["text"], briefing["quelle"]) == ("Guten Morgen, inhaber. Heute fällig: König nachfassen.", "ki")
-    assert briefing["punkte"] == [{"bereich": "Aufgaben", "text": "Heute fällig: König nachfassen."}]
+    assert briefing["kopfzeile"] == "Heute eine Sache."
+    assert briefing["punkte"] == [{"bereich": "Aufgaben", "text": "Heute fällig: König nachfassen.", "ziel": "heute", "handeln": True}]
     auftrag, daten, form = gesehen[0]
     assert "Sonntag" in auftrag and "Guten Morgen, inhaber." in auftrag and form is Text
     assert daten["Aufgaben"] == {"kurz": ["Heute fällig: König nachfassen."], "heute_faellig": ["König"]}
@@ -59,12 +60,27 @@ async def test_ohne_ki_aus_den_saetzen_der_quellen(personen, monkeypatch):
     assert briefing["quelle"] == "vorlage"
 
 
-async def test_morgenlauf_und_text_fuers_gespraech(personen, monkeypatch):
+async def test_morgenlauf_meldet_sich_und_text_fuers_gespraech(personen, monkeypatch):
     chef = personen["nord_inhaber"]
+    gemeldet = []
+    monkeypatch.setattr(erstellen.mitteilungen, "melde", lambda *a: gemeldet.append(a) or "gesendet")
     monkeypatch.setattr(erstellen, "heute", lambda: TAG)
     assert erstellen.als_text(chef) == ""
     await erstellen.morgens(chef)
     assert ablage.vom_tag(chef, TAG) and "Heute ist es ruhig" in erstellen.als_text(chef)
+    assert gemeldet == [(chef, "briefing", "Dein Briefing ist da", "Ruhiger Tag. Nichts wartet auf dich.", "heute", "briefing:2026-11-29")]
+    ablage.merke_gehoert(chef, TAG)
+    await erstellen.morgens(chef)
+    assert len(gemeldet) == 1                                   # schon gehört: keine Mitteilung mehr
+
+
+def test_kopfzeile_ohne_ki():
+    handeln = quellen.Quelle("a", "Aufgaben", 10, lambda k: None)
+    wissen = quellen.Quelle("b", "Agenten", 50, lambda k: None)
+    assert erstellen.vorlage_kopfzeile([]) == "Ruhiger Tag. Nichts wartet auf dich."
+    assert erstellen.vorlage_kopfzeile([(handeln, Teil(["Heute fällig: König."])), (wissen, Teil(["Über Nacht: 2 Listen."]))]) == "Heute fällig: König."
+    assert erstellen.vorlage_kopfzeile([(handeln, Teil(["a", "b"])), (wissen, Teil(["c"]))]) == "2 Punkte für heute."
+    assert erstellen.vorlage_kopfzeile([(wissen, Teil(["c"]))]) == "Ruhiger Tag. Nur ein paar Neuigkeiten."
 
 
 async def test_auch_unerwartete_fehler_der_ki_lassen_das_briefing_entstehen(personen, monkeypatch):

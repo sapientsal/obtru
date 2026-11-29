@@ -17,6 +17,7 @@ from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, firmen_verbindung, grenze_erreicht, protokolliere
+from server.mitteilungen import tuer as mitteilungen
 
 TAGE = 30
 AUFTRAG = """Ein Autohändler hat auf eine Mail von {absender} geantwortet. {absender} hatte ihm Listen mit Gebrauchtwagen \
@@ -118,6 +119,10 @@ async def hole(konto: dict) -> dict:
                     pass                                       # dann eben ohne Einordnung; die Antwort ist trotzdem da
             await asyncio.to_thread(speichere, konto, mail, gesendet, einordnung)
             arten[einordnung.art] = arten.get(einordnung.art, 0) + 1
+            if einordnung.art in ("interessiert", "frage"):
+                await asyncio.to_thread(mitteilungen.melde, konto, "antworten",
+                                        f"{gesendet['haendler_name']} {'hat Interesse' if einordnung.art == 'interessiert' else 'hat eine Frage'}",
+                                        einordnung.zusammenfassung, "angebote", f"antwort:{mail['message_id'] or mail['uid']}")
             neu += 1
         if verbrauche:
             summe = sum(berechne_kosten({"denken": v, "sprechen": {}})["summe"] for v in verbrauche)

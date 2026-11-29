@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Hoertest } from "./Aussprache";
 import { Freigaben } from "./Freigaben";
 import { Kern } from "./Kern";
+import { Mitteilungen } from "./Mitteilungen";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { fasseZusammen } from "./protokoll";
 import { aktionText, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
@@ -59,6 +60,7 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
           <span className="leise">{ich.firma.name} · {ich.konto.email}</span>
         </div>
       </div>
+      <Mitteilungen schluessel={schluessel} />
       <div className="karte liste wegweiser">
         {([["Gedächtnis", "Was Obtru über dich und die Firma weiß", zumGedaechtnis], ["Anbindungen", "Postfach, Gmail, Portale und Bereiche", zuAnbindungen],
           ["Händler-Angebote", "Listen, Händler und Mails", zuAngeboten]] as const).map(([name, was, gehe]) => (

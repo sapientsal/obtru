@@ -16,6 +16,7 @@ from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.angebote import ablage
 from server.gedaechtnis import tuer as gedaechtnis
+from server.mitteilungen import tuer as mitteilungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, firmen_verbindung, grenze_erreicht, protokolliere
 
 TAGE = 7
@@ -208,5 +209,9 @@ async def erstelle(konto: dict, neu_schreiben: bool = False, wuensche_jetzt: lis
         await asyncio.to_thread(protokolliere, konto["firma_id"], "angebote", "entwuerfe_geschrieben", konto["id"],
                                 einzelheiten={"entwuerfe": fertig, "mit_ki": len(verbrauche)})
         stand_.update(zustand="fertig", schritt=f"{fertig} Entwürfe geschrieben. Sie warten auf dein Ja.")
+        if fertig:
+            await asyncio.to_thread(mitteilungen.melde, konto, "braucht_dich", f"{fertig} Mails an Händler liegen bereit" if fertig > 1
+                                    else "1 Mail an einen Händler liegt bereit", "Du siehst jede Mail, bevor sie rausgeht.", "angebote",
+                                    f"angebote-mails:{lauf.id or fertig}")
         lauf.ergebnis = f"{fertig} Entwürfe {'neu ' if neu_schreiben else ''}geschrieben" + ("" if verbrauche else " (mit der Vorlage, ohne KI)") + "."
         return {"status": "geschrieben", "entwuerfe": fertig}

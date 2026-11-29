@@ -61,3 +61,21 @@ def test_festhalten_darf_die_arbeit_nie_stoeren(personen, monkeypatch):
 
     asyncio.run(arbeit())
     assert erledigt == [True]
+
+
+async def test_gescheiterter_lauf_meldet_sich(personen, monkeypatch):
+    from server.agenten import lauf as modul
+
+    chef = personen["nord_inhaber"]
+    gemeldet = []
+    monkeypatch.setattr(modul.mitteilungen, "melde", lambda *a: gemeldet.append(a))
+    async with modul.lauf(chef, "post", "Mails senden") as jetzt:
+        jetzt.fehler = "Postausgang nicht erreichbar"
+    with pytest.raises(RuntimeError):
+        async with modul.lauf(chef, "browser", "HubSpot lesen"):
+            raise RuntimeError("Seite weg")
+    async with modul.lauf(chef, "post", "Listen holen") as jetzt:
+        jetzt.ergebnis = "2 Listen"
+    assert [(a[1], a[2], a[3], a[4]) for a in gemeldet] == [
+        ("fehler", "Post-Agent: Mails senden", "Hat nicht geklappt: Postausgang nicht erreichbar", "agenten"),
+        ("fehler", "Browser-Agent: HubSpot lesen", "Hat nicht geklappt: Seite weg", "agenten")]

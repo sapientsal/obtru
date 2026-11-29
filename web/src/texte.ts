@@ -78,6 +78,9 @@ export const AKTIONEN: Record<string, string> = {
   briefing_geschrieben: "Briefing geschrieben",
   briefing_neu: "Briefing neu geschrieben",
   briefing_gehoert: "Briefing gehört",
+  gemeldet: "Mitteilung gemeldet",
+  geraet_angemeldet: "Gerät für Mitteilungen angemeldet",
+  geraet_abgemeldet: "Gerät für Mitteilungen abgemeldet",
 };
 
 /** Die Hintergrundläufe (Modul „auftraege“). Das Protokoll hält sie fest, wenn einer scheitert. */

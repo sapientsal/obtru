@@ -3,27 +3,34 @@ import { useCallback, useEffect, useState } from "react";
 import { frage } from "./server";
 import { uhrzeit } from "./texte";
 
+type Punkt = { bereich: string; text: string; ziel?: string; handeln?: boolean };
 export type Briefing = {
-  id: string; stichtag: string; text: string; punkte: { bereich: string; text: string }[]; quelle: "ki" | "vorlage";
+  id: string; stichtag: string; kopfzeile: string; text: string; punkte: Punkt[]; quelle: "ki" | "vorlage";
   erstellt_am: string; gehoert_am: string | null;
 };
 
 /** Was das Briefing vorliest, wenn man auf „Vorlesen“ tippt. Der Gesprächskopf kennt das Briefing und trägt es vor. */
 export const VORLESEN = "Lies mir mein Briefing vor.";
+const ZEILEN_HOECHSTENS = 5;
 
-/** Die Punkte nach Bereichen, in der Reihenfolge, in der sie kamen. */
-export function nachBereichen(punkte: Briefing["punkte"]): [string, string[]][] {
-  const gruppen = new Map<string, string[]>();
-  for (const punkt of punkte) gruppen.set(punkt.bereich, [...(gruppen.get(punkt.bereich) ?? []), punkt.text]);
-  return [...gruppen.entries()];
+/** Wie lange das Vorlesen ungefähr dauert, etwa „ca. 30 Sek.“ (gut zweieinhalb Wörter je Sekunde). */
+export function dauerText(text: string): string {
+  const sekunden = Math.max(10, Math.round(text.split(/\s+/).filter(Boolean).length / 2.6 / 5) * 5);
+  return sekunden < 60 ? `ca. ${sekunden} Sek.` : `ca. ${Math.round(sekunden / 60)} Min.`;
 }
 
-type Eigenschaften = { schluessel: string; vorlesen: (frage: string) => void; ersatz: string };
+/** Erst was zu tun ist, dann was gut zu wissen ist; innerhalb davon in der Reihenfolge des Briefings. */
+export function ordne(punkte: Punkt[]): { tun: Punkt[]; wissen: Punkt[] } {
+  return { tun: punkte.filter((p) => p.handeln !== false), wissen: punkte.filter((p) => p.handeln === false) };
+}
 
-/** Oben auf der Übersicht: das Briefing des Tages. Ungehört groß mit „Vorlesen“, danach ruhig und kürzer. */
-export function BriefingKarte({ schluessel, vorlesen, ersatz }: Eigenschaften) {
+type Eigenschaften = { schluessel: string; vorlesen: (frage: string) => void; gehe: (ziel: string) => void; ersatz: string };
+
+/** Oben auf der Übersicht: das Briefing des Tages. Eine Kopfzeile, darunter die Punkte zum Antippen; der Text ist zum Vorlesen da. */
+export function BriefingKarte({ schluessel, vorlesen, gehe, ersatz }: Eigenschaften) {
   const [briefing, setBriefing] = useState<Briefing | null>(null);
-  const [offen, setOffen] = useState(false);
+  const [alle, setAlle] = useState(false);
+  const [text, setText] = useState(false);
   const [schreibt, setSchreibt] = useState(false);
   const [meldung, setMeldung] = useState("");
 
@@ -36,7 +43,9 @@ export function BriefingKarte({ schluessel, vorlesen, ersatz }: Eigenschaften) {
   // Solange das Briefing noch entsteht, steht die Kurzlage aus den Zahlen da.
   if (!briefing) return <p className="kurzlage">{ersatz}</p>;
   const neu = !briefing.gehoert_am;
-  const gruppen = nachBereichen(briefing.punkte);
+  const { tun, wissen } = ordne(briefing.punkte);
+  const sichtbar = alle ? [...tun, ...wissen] : [...tun, ...wissen].slice(0, ZEILEN_HOECHSTENS);
+  const mehr = tun.length + wissen.length - sichtbar.length;
 
   return (
     <section className={`karte briefing${neu ? " neu" : ""}`} aria-label="Dein Briefing">
@@ -47,25 +56,33 @@ export function BriefingKarte({ schluessel, vorlesen, ersatz }: Eigenschaften) {
           setMeldung("");
           frage<Briefing>("/briefing/neu", { methode: "POST", schluessel }).then(setBriefing, (grund: Error) => setMeldung(grund.message))
             .finally(() => setSchreibt(false));
-        }}>{schreibt ? "Schreibe …" : "Neu schreiben"}</button>
+        }}>{schreibt ? "Schreibe …" : "Neu"}</button>
       </div>
-      <p className={`briefingtext${neu || offen ? "" : " kurz"}`}>{briefing.text}</p>
-      {meldung && <span className="fehler" role="status">{meldung}</span>}
-      <div className="knopfzeile">
-        <button className={neu ? "haupt" : ""} type="button" onClick={() => { gehoert(); vorlesen(VORLESEN); }}>
-          <span aria-hidden="true">▶ </span>Vorlesen
-        </button>
-        {neu && <button type="button" onClick={gehoert}>Gelesen</button>}
-        {!neu && !offen && <button className="schlicht" type="button" onClick={() => setOffen(true)}>Ganz lesen</button>}
-      </div>
-      {gruppen.length > 0 && (neu || offen) && (
-        <details className="briefingpunkte">
-          <summary>Im Einzelnen</summary>
-          {gruppen.map(([bereich, texte]) => (
-            <div key={bereich}><span className="bereichsname">{bereich}</span>{texte.map((t) => <p key={t}>{t}</p>)}</div>
+      <h2 className="briefingkopfzeile">{briefing.kopfzeile || briefing.text.split(". ")[0]}</h2>
+      <button className={`vorlesen${neu ? " neu" : ""}`} type="button" onClick={() => { gehoert(); vorlesen(VORLESEN); }}>
+        <span className="spielen" aria-hidden="true">▶</span>
+        <span><strong>Vorlesen</strong><span className="leise">{dauerText(briefing.text)}</span></span>
+      </button>
+      {sichtbar.length > 0 && (
+        <ul className="briefingzeilen">
+          {sichtbar.map((p, nr) => (
+            <li key={nr}>
+              <button type="button" className={p.handeln === false ? "wissen" : "tun"} onClick={() => { gehoert(); gehe(p.ziel ?? "heute"); }}>
+                <span className="bereichsname">{p.bereich}</span>
+                <span className="zeilentext">{p.text}</span>
+                <span className="pfeil" aria-hidden="true">›</span>
+              </button>
+            </li>
           ))}
-        </details>
+        </ul>
       )}
+      <div className="knopfzeile">
+        {mehr > 0 && <button className="schlicht" type="button" onClick={() => setAlle(true)}>{mehr} weitere</button>}
+        <button className="schlicht" type="button" onClick={() => { setText(!text); gehoert(); }}>{text ? "Text ausblenden" : "Als Text lesen"}</button>
+        {neu && <button className="schlicht" type="button" onClick={gehoert}>Erledigt</button>}
+      </div>
+      {text && <p className="briefingtext">{briefing.text}</p>}
+      {meldung && <span className="fehler" role="status">{meldung}</span>}
     </section>
   );
 }

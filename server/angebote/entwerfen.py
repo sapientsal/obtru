@@ -16,6 +16,7 @@ from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.angebote import ablage
 from server.gedaechtnis import tuer as gedaechtnis
+from server.kontakte import tuer as kontakte
 from server.mitteilungen import tuer as mitteilungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, firmen_verbindung, grenze_erreicht, protokolliere
 
@@ -187,7 +188,8 @@ async def erstelle(konto: dict, neu_schreiben: bool = False, wuensche_jetzt: lis
                 if z["liste_id"] not in listen:
                     listen[z["liste_id"]] = await asyncio.to_thread(ablage.hole, konto, z["liste_id"])
             teile = [{**listen[z["liste_id"]], "zeilen": z["zeilen"]} for z in zuordnungen if listen[z["liste_id"]]]
-            daten = {**fakten(zuordnungen[0], teile), "wuensche": wuensche}
+            karte = await asyncio.to_thread(kontakte.karte_fuer, konto, zuordnungen[0]["name"], "", False)
+            daten = {**fakten(zuordnungen[0], teile), "wuensche": wuensche, "karte_des_haendlers": karte}
             async with sperre:
                 mail, verbrauch = await schreibe(daten, konto["name"], unterschrift) if mit_ki else (vorlage(daten, unterschrift), None)
             if verbrauch:

@@ -16,6 +16,7 @@ from server.anbindungen import tuer as anbindungen
 from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
 from server.post import anlagen, entwuerfe
+from server.kontakte import tuer as kontakte
 
 AUFTRAG = """Du schreibst als Obtru eine Mail im Namen von {name}. Sie wird ihm als Entwurf vorgelegt und geht erst \
 hinaus, wenn er sie freigibt. Du bekommst: was er will (anlass, kann leer sein), die Mail, auf die geantwortet wird \
@@ -103,7 +104,8 @@ async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
         daten = {
             "anlass": entwurf["anlass"], "bezug": await _lies_bezug(zugang, bezug), "anhaenge": uebersicht,
             "absender": await asyncio.to_thread(_absender, konto),
-            "empfaenger": {"name": entwurf["an_name"], "adressen": entwurf["an"]},
+            "empfaenger": {"name": entwurf["an_name"], "adressen": entwurf["an"],
+                           "karte": await asyncio.to_thread(kontakte.karte_fuer, konto, entwurf["an_name"] or "", (entwurf["an"] or [""])[0])},
             "heute": heute.isoformat(), "gedaechtnis": await asyncio.to_thread(gedaechtnis.als_text, konto),
         }
         _schritt[entwurf_id] = "schreiben"

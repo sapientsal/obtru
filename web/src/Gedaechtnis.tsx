@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Archiv } from "./Archiv";
 import { Aussprache } from "./Aussprache";
+import { Kontakte } from "./Kontakte";
 import { Eintrag, type GedaechtnisEintrag } from "./Eintrag";
 import { frage } from "./server";
 import { vorWann } from "./texte";
@@ -17,7 +18,7 @@ type Eigenschaften = { schluessel: string; kennenlernen: () => void; sprechen: (
 /** Was Obtru über dich und die Firma weiß. Gefüllt über das Gespräch, hier lesbar und änderbar. */
 export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschaften) {
   const [stand, setStand] = useState<Stand | null>(null);
-  const [reiter, setReiter] = useState<"ich" | "firma" | "gespraeche">("ich");
+  const [reiter, setReiter] = useState<"ich" | "firma" | "menschen" | "gespraeche">("ich");
   const [meldung, setMeldung] = useState("");
 
   const lade = useCallback(() => {
@@ -50,7 +51,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
   const neue = [...stand.ich, ...stand.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const k = stand.kennenlernen;
   const eintraege = reiter === "ich" ? stand.ich : reiter === "firma" ? stand.firma : [];
-  const arten = reiter === "gespraeche" ? {} : stand.arten[reiter];
+  const arten = reiter === "ich" || reiter === "firma" ? stand.arten[reiter] : {};
 
   return (
     <main className="seite mitleiste">
@@ -58,15 +59,17 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
         <span className="etikett">{neue === 1 ? "1 NEUER EINTRAG" : `${neue} NEUE EINTRÄGE`} DIESE WOCHE</span>
       </div>
       <h1 className="links">Gedächtnis</h1>
-      <div className="reiter drei" role="tablist">
+      <div className="reiter vier" role="tablist">
         <button type="button" role="tab" aria-selected={reiter === "ich"} onClick={() => setReiter("ich")}>Ich</button>
         <button type="button" role="tab" aria-selected={reiter === "firma"} onClick={() => setReiter("firma")}>
           Firma{stand.vorschlaege.length > 0 ? ` · ${stand.vorschlaege.length}` : ""}
         </button>
+        <button type="button" role="tab" aria-selected={reiter === "menschen"} onClick={() => setReiter("menschen")}>Menschen</button>
         <button type="button" role="tab" aria-selected={reiter === "gespraeche"} onClick={() => setReiter("gespraeche")}>Gespräche</button>
       </div>
       {reiter === "gespraeche" && <Archiv schluessel={schluessel} />}
-      {reiter !== "gespraeche" && (<>
+      {reiter === "menschen" && <Kontakte schluessel={schluessel} />}
+      {(reiter === "ich" || reiter === "firma") && (<>
 
       <button className="sprechkarte" type="button" onClick={reiter === "ich" ? kennenlernen : sprechen}>
         <span className="mikro" aria-hidden="true">

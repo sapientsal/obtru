@@ -83,6 +83,9 @@ export const AKTIONEN: Record<string, string> = {
   geraet_abgemeldet: "Gerät für Mitteilungen abgemeldet",
   lektionen: "Aus Korrekturen gelernt",
   aufgenommen: "Gespräch archiviert",
+  uebernommen: "Vorschlag übernommen",
+  vergessen: "Vergessen",
+  karte_vergessen: "Karte vergessen",
   alle_geloescht: "Alle Gespräche gelöscht",
   beendet: "Eintrag beendet",
 };

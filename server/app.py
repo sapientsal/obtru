@@ -17,6 +17,7 @@ from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
 from server.kern import tuer as kern
+from server.kontakte import tuer as kontakte
 from server.meetings import tuer as meetings
 from server.mitteilungen import tuer as mitteilungen
 from server.portale import tuer as portale
@@ -31,7 +32,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.59.0"
+VERSION = "0.60.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -47,6 +48,7 @@ async def lebenslauf(app: FastAPI):
     starte_werkzeuge()
     starte_plaene()
     starte_briefing()
+    starte_karten()
     starte_hintergrund()
     yield
     auftraege.stoppe()
@@ -89,6 +91,11 @@ def starte_briefing() -> None:
         briefing.registriere_quelle(name, bereich, rang, lies, ziel)
 
 
+def starte_karten() -> None:
+    """Was die Bereiche live zu einem Namen wissen. Ein neuer Bereich meldet hier seine Quelle an."""
+    kontakte.registriere_quelle("Händler-Angebote", angebote.karten_saetze, angebote.karten_namen)
+
+
 def starte_werkzeuge() -> None:
     """Werkzeuge finden und mit den Freigaben verbinden. Die Vorlage nur in der Test-Umgebung."""
     werkzeuge.lade_alle(mit_vorlage=kern.demo_anmeldung())
@@ -121,6 +128,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(mitteilungen.router)
     app.include_router(termine.router)
     app.include_router(archiv.router)
+    app.include_router(kontakte.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

@@ -70,9 +70,25 @@ Gespräch. Es fehlen fünf Dinge:
    - Der Wortlaut bleibt 365 Tage. Die Einstellung je Firma folgt.
    - Später möglich: Suche nach Bedeutung (Vektoren) zusätzlich zur
      Wortsuche, wenn die Wortsuche nicht reicht.
-4. **Karten für Menschen und Firmen:**
-   - Wer jemand ist, was vereinbart wurde, Vorlieben, offene Zusagen.
-   - Geladen nur, wenn der Name fällt.
+4. **Karten für Menschen und Firmen** (0.60.0):
+   - Modul `server/kontakte`: je Person ihre Karten. Jeder Fakt hat eine Art
+     (offen, vereinbart, mag und mag nicht, gut zu wissen) und Zeit wie im
+     Gedächtnis: ändern löst ab, beenden, vergessen.
+   - Woher die Fakten kommen:
+     - Aus jedem Gespräch, durch den Arbeitskopf. Was die Person sagt, gilt
+       sofort.
+     - Aus Mails als **Vorschlag**, der erst nach dem Ja gilt. Heute aus den
+       Antworten der Händler.
+     - Live aus den Bereichen (`kontakte.registriere_quelle`, verdrahtet in
+       `server/app.py`). Heute liefern die Händler-Angebote Suchprofil,
+       Ansprechpartner, letzte Mail und letzte Antwort. Diese Sätze werden
+       nicht gespeichert.
+   - Im Gespräch kennt Obtru die Namen (bis zu 80). Fragt die Person nach
+     jemandem, sagt der Gesprächskopf „Ich schaue mir die Karte von NAME an.“,
+     und das Programm holt die ganze Karte. So bleibt das Gespräch schnell.
+   - Wer schreibt, nutzt die Karte: Mails an jemanden und Mails an Händler.
+   - Im Gedächtnis gibt es den Reiter „Menschen“: suchen, Karte ansehen,
+     Vorschläge annehmen, Fakten ändern, beenden, vergessen, Karte vergessen.
 5. **Nächtliches Aufräumen:** zusammenführen, Widersprüche finden, gegen das
    Archiv prüfen, Unsicheres morgens im Briefing kurz abfragen.
 6. **Messen:** Prüfsatz nach dem Vorbild von LongMemEval, vor und nach jedem

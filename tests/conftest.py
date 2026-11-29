@@ -100,3 +100,11 @@ def ohne_briefing_quellen(monkeypatch):
     from server.briefing import quellen
 
     monkeypatch.setattr(quellen, "_quellen", {})
+
+
+@pytest.fixture(autouse=True)
+def ohne_kartenquellen(monkeypatch):
+    """Jeder Test beginnt ohne Live-Quellen für die Karten. Wer sie braucht, meldet sie selbst an (oder startet die App)."""
+    from server.kontakte import quellen
+
+    monkeypatch.setattr(quellen, "_quellen", {})

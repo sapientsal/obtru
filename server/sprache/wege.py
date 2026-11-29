@@ -20,6 +20,7 @@ from server.kern.tuer import (
 from server.agenten import tuer as agenten
 from server.angebote import tuer as angebote
 from server.archiv import tuer as archiv
+from server.kontakte import tuer as kontakte
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
@@ -170,7 +171,8 @@ async def gespraech(leitung: WebSocket) -> None:
             if not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
-                    not archiv.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich):
+                    not archiv.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich) and \
+                    not kontakte.aus_gespraech(konto, bericht["antwort"], bericht["frage"], ablauf.melde_dich):
                 portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich)
 
     ablauf = Gespraech(
@@ -216,6 +218,7 @@ async def gespraech(leitung: WebSocket) -> None:
             aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
             post.starte_entwuerfe_aus_gespraech(konto, list(ablauf.mitschrift))
             archiv.nimm_auf(konto, "kennenlernen" if kennenlernen else "gespraech", list(ablauf.mitschrift), begonnen_am)
+            kontakte.starte_lernen(konto, list(ablauf.mitschrift))
         await zuhoerer.schliesse()
         aufgabe.cancel()
         try:

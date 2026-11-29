@@ -17,6 +17,7 @@ from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, firmen_verbindung, grenze_erreicht, protokolliere
+from server.kontakte import tuer as kontakte
 from server.mitteilungen import tuer as mitteilungen
 
 TAGE = 30
@@ -119,6 +120,9 @@ async def hole(konto: dict) -> dict:
                     pass                                       # dann eben ohne Einordnung; die Antwort ist trotzdem da
             await asyncio.to_thread(speichere, konto, mail, gesendet, einordnung)
             arten[einordnung.art] = arten.get(einordnung.art, 0) + 1
+            if einordnung.art in ("interessiert", "frage") and einordnung.zusammenfassung:     # für die Karte, gilt erst nach dem Ja
+                await asyncio.to_thread(kontakte.schlage_vor, konto, gesendet["haendler_name"], einordnung.zusammenfassung,
+                                        f"Mail vom {mail['zeit']:%d.%m.%Y}", "offen", mail["von_email"], "Händler")
             if einordnung.art in ("interessiert", "frage"):
                 await asyncio.to_thread(mitteilungen.melde, konto, "antworten",
                                         f"{gesendet['haendler_name']} {'hat Interesse' if einordnung.art == 'interessiert' else 'hat eine Frage'}",

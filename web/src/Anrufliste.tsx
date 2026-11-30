@@ -35,14 +35,20 @@ function Zeile({ eintrag: e, stand, tue, sprechen }: { eintrag: Eintrag; stand: 
       <span className="leise">{[e.ort, e.website].filter(Boolean).join(" · ")}</span>
       <span>{e.warum_jetzt}</span>
       {e.frist && <span className="chip gold">Frist: {tagText(e.frist)}</span>}
-      {person ? <PersonZeile person={person} /> : e.zentrale && <span className="leise">Zentrale: {e.zentrale}</span>}
+      {person ? <PersonZeile person={person} stand={stand} tue={tue} /> : e.zentrale && <span className="leise">Zentrale: {e.zentrale}</span>}
       {e.gespraechseinstieg && <span className="einstieg">„{e.gespraechseinstieg}“</span>}
       {e.letzter && <span className="leise">Zuletzt am {tagText(e.letzter.erstellt_am)}: {stand.ergebnisse[e.letzter.ergebnis]}{e.letzter.notiz && ` · ${e.letzter.notiz}`}</span>}
       {e.versuche === 0 && herkunft(e) && <span className="leise">{herkunft(e)}</span>}
       {e.kontakt_alt && <span className="leise">Die Kontaktdaten sind älter als 90 Tage. <button className="schlicht" type="button" onClick={() => void tue(`/leads/funde/${e.id}/kontakt`)}>Neu prüfen</button></span>}
       {!e.nummer && <Kontakt fund={e} stand={stand} tue={tue} />}
       {offen ? <Ergebnis eintrag={e} stand={stand} tue={tue} zu={() => setOffen(false)} /> : (<>
-        {e.nummer && <a className="knopf haupt" href={telVerweis(e.nummer)} onClick={() => setOffen(true)}>Anrufen · {e.nummer}</a>}
+        {e.nummer && stand.telefonanlage.verbunden && (
+          <button className="haupt" type="button" onClick={() => void tue(`/leads/funde/${e.id}/anrufen`, {}).then((gut) => gut && setOffen(true))}>
+            Über {stand.telefonanlage.name} anrufen · {e.nummer}</button>
+        )}
+        {e.nummer && <a className={`knopf ${stand.telefonanlage.verbunden ? "" : "haupt"}`} href={telVerweis(e.nummer)} onClick={() => setOffen(true)}>
+          {stand.telefonanlage.verbunden ? "Mit diesem Gerät anrufen" : `Anrufen · ${e.nummer}`}</a>}
+        {person?.handy && <a className="knopf" href={telVerweis(person.handy)} onClick={() => setOffen(true)}>Handy anrufen · {person.handy}</a>}
         <div className="knopfreihe zwei">
           <button type="button" onClick={() => setOffen(true)}>Ergebnis eintragen</button>
           <button type="button" onClick={sprechen}>Per Sprache erzählen</button>

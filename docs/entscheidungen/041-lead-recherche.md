@@ -152,3 +152,22 @@ Getestet wird auf **Testfirma Nord** als „unfold sales“, nur Deutschland.
   Schritt 6 geklärt.
 - Anwalt vor dem Start mit echten Kunden (Anrufgrund, Art. 14 DSGVO,
   Handynummern).
+
+## Nachtrag (30.11.2026): gebaut
+
+Alle sieben Schritte sind gebaut (0.64.0 bis 0.67.0), Einzelheiten in
+`server/leads/LIESMICH.md`. Dabei festgelegt:
+
+- **Löschen:** Funde ohne einen Anruf nach 30 Tagen. Nach „kein Interesse“
+  oder Sperre 90 Tage nach dem letzten Anruf. Die Sperrliste selbst bleibt
+  (Name, Domain, Nummer), damit der Wunsch weiter gilt. Kontaktdaten älter als
+  90 Tage werden zum Prüfen markiert.
+- **Anrufen:** höchstens 6 Versuche in 14 Tagen, danach ruht der Eintrag.
+  Obtru wählt nie von selbst. CloudTalk je Person (eigene Nebenstelle).
+- **Handynummern** bleiben aus. Der Schalter sitzt in der Umgebung des
+  Servers, nicht beim Kunden. Reihenfolge: Anwalt, dann Test mit 200–500
+  Kontakten, dann einschalten.
+- **Kosten gemessen (schnell):** 0,65 bis 1,12 Dollar je Lauf, 1 bis 6 Funde.
+  Gründlich und die Kontakt-Recherche sind noch nicht gemessen.
+- Zu Frage 7 (CloudTalk-Tarif): weiter offen, die Schnittstelle gibt es erst
+  ab „Essential“.

@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.66.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.67.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -32,10 +32,24 @@ Danach folgt Etappe 6: drei Test-Agenturen.
      Löschfristen, Herkunftshinweis beim ersten Gespräch.
    - **Schritt 5 fertig (0.66.0):** Leads im Briefing; Fristen an Funden mit
      Erinnerung aufs Handy 7 Tage und 1 Tag vorher.
-   - **Als Nächstes:** 6 CloudTalk, 7 Handynummern (bleibt aus bis nach Test
-     und Anwalt).
-   - Schritte 3 bis 5 sind noch **nicht am echten KI-Modell** ausprobiert
-     (nur mit Tests). Salem probiert sie auf Testfirma Nord aus.
+   - **Schritt 6 fertig (0.67.0), ungeprüft am echten Konto:** Anrufen über
+     CloudTalk. Jede Person verbindet ihre Nebenstelle unter Leads → Suche →
+     Telefonanlage (Access Key ID, Secret, Agenten-ID). Braucht bei CloudTalk
+     den Tarif „Essential“ oder höher. Salem muss einmal mit einem echten
+     Konto testen.
+   - **Schritt 7 gebaut, aber AUS (0.67.0):** Handynummern über FullEnrich.
+     Einschalten nur in Coolify: `OBTRU_HANDYNUMMERN=ja` und
+     `FULLENRICH_API_KEY`. Erst nach Anwalt und dem Test mit 200–500
+     Kontakten (041). Die Form der Antwort des Anbieters stand nicht ganz in
+     dessen Beschreibung; beim ersten echten Test prüfen.
+   - **Am echten Modell geprüft (30.11., Testfirma Süd, aufgeräumt):** Lauf
+     mit 6 Funden für 1,12 Dollar (Frist wurde erkannt); Kontakt-Recherche
+     für eine Firma: Zentrale und Geschäftsführer aus dem Impressum, beide
+     vom Programm bestätigt, guter Gesprächseinstieg. Anrufliste und
+     Ergebnis eintragen über die Adressen durchgespielt. Sprache („Ich trage
+     das Anrufergebnis ein.“) und Briefing nur mit Tests geprüft.
+   - **Die Lead-Recherche (041) ist damit durch.** Als Nächstes: Gedächtnis
+     Baustein 5.
    - **Gemessen am echten Modell (30.11., Testfirma Süd, schnell, danach
      aufgeräumt):** zwei Läufe, je etwa 0,65 Dollar, zusammen 3 Funde
      (1&1 Berlin, Stadtwerke Schweinfurt als Firma und Ort). Alle Zitate
@@ -80,7 +94,9 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
 **Lead-Recherche (041)**
 - Testfragen mit bekannten Antworten für den Prüfsatz (Obtru schlägt vor,
   Salem prüft), vor Schritt 2 fertig.
-- CloudTalk-Tarif klären (bei Schritt 6). Anwalt vor echten Kunden.
+- CloudTalk mit echtem Konto testen (Tarif „Essential“ nötig). Anwalt vor
+  echten Kunden; danach Handynummern-Test (200–500 Kontakte) und erst dann
+  einschalten.
 - Kostenschätzung der Stufen am ersten echten Lauf prüfen.
 
 **Browser (nach der Lead-Recherche besprechen)**

@@ -26,4 +26,6 @@ test("Nummer zum Antippen und Herkunft der Daten", () => {
   const quelle = { url: "https://lokalblatt.de/a", titel: "", zitat: "", datum: "", geprueft: true };
   expect(herkunft({ quellen: [quelle], kontakte: [], website: "firma.de" })).toBe("Sag beim ersten Gespräch, woher du die Angaben hast: öffentlich von lokalblatt.de.");
   expect(herkunft({ quellen: [], kontakte: [], website: "" })).toBe("");
+  const mitHandy = { quelle_url: "https://firma.de/team", handy: "+49 171 2345678" } as never;
+  expect(herkunft({ quellen: [], kontakte: [mitHandy], website: "" })).toContain("öffentlich von firma.de. Die Handynummer stammt von einem Datenanbieter.");
 });

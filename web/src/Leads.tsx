@@ -44,6 +44,7 @@ export function Leads({ schluessel, zurueck, sprechen }: { schluessel: string; z
   const [text, setText] = useState("");
   const [wartet, setWartet] = useState(false);
   const [profil, setProfil] = useState<Profil | null>(null);
+  const [anlage, setAnlage] = useState({ schluessel_id: "", geheimnis: "", agent_id: "" });
 
   async function plane() {
     setWartet(true);
@@ -98,6 +99,26 @@ export function Leads({ schluessel, zurueck, sprechen }: { schluessel: string; z
               <span className="leise">Obtru ergänzt das Profil aus euren Gesprächen. Ändern können es Inhaber und Führungskräfte.</span>
             </div>)}
           </details>
+          <details className="frueher">
+            <summary>Telefonanlage: {stand.telefonanlage.verbunden ? `${stand.telefonanlage.name} verbunden (${stand.telefonanlage.agent})` : "CloudTalk verbinden"}</summary>
+            <div className="karte">
+              <span className="leise">Mit CloudTalk klingelt nach einem Tipp zuerst dein eigenes Telefon, dann wählt CloudTalk die Nummer. Obtru ruft nie von selbst an.
+                Du brauchst aus CloudTalk einen API-Schlüssel (Access Key ID und Secret) und deine Agenten-ID.
+                Sie werden verschlüsselt gespeichert. Die Schnittstelle gibt es bei CloudTalk erst ab dem Tarif „Essential“.</span>
+              {stand.telefonanlage.verbunden
+                ? <button type="button" onClick={() => void tue("/leads/telefonanlage", undefined, "DELETE")}>Verbindung trennen</button>
+                : (<>
+                  <input value={anlage.schluessel_id} placeholder="Access Key ID" aria-label="Access Key ID" autoComplete="off" onChange={(e) => setAnlage({ ...anlage, schluessel_id: e.target.value })} />
+                  <input type="password" value={anlage.geheimnis} placeholder="Access Key Secret" aria-label="Access Key Secret" autoComplete="off" onChange={(e) => setAnlage({ ...anlage, geheimnis: e.target.value })} />
+                  <input value={anlage.agent_id} placeholder="Deine Agenten-ID (eine Zahl)" aria-label="Agenten-ID" inputMode="numeric" onChange={(e) => setAnlage({ ...anlage, agent_id: e.target.value })} />
+                  <button type="button" disabled={!anlage.schluessel_id || !anlage.geheimnis || !anlage.agent_id}
+                    onClick={() => void tue("/leads/telefonanlage", anlage, "PUT").then((gut) => gut && setAnlage({ schluessel_id: "", geheimnis: "", agent_id: "" }))}>Verbinden</button>
+                </>)}
+            </div>
+          </details>
+          <p className="leise">Handynummern vom Datenanbieter: {stand.handynummern.an
+            ? `eingeschaltet (${stand.handynummern.gefunden} von ${stand.handynummern.gefragt} Anfragen mit Treffer).`
+            : "noch ausgeschaltet. Das kommt erst nach dem Test und der Rechtsprüfung."}</p>
         </section>
       )}
     </main>

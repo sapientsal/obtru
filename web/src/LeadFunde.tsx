@@ -4,13 +4,19 @@ import { type Auftrag, type Fund, gebietText, kostenText, type Person, quellenTe
 import { vorWann } from "./texte";
 
 /** Eine zuständige Person: Name, Rolle, Nummer und Adresse, jeweils mit dem Hinweis, ob das Programm sie auf der Seite gefunden hat. */
-export function PersonZeile({ person: p }: { person: Person }) {
+export function PersonZeile({ person: p, stand, tue }: { person: Person; stand?: Stand; tue?: Tue }) {
+  const darfFragen = stand?.handynummern.an && tue && p.name_geprueft && (p.handy_stand === "" || p.handy_stand === "nichts" || p.handy_stand === "fehler");
   return (
     <span className="leise">
       <strong>{p.name}</strong>{[p.rolle, p.abteilung].filter(Boolean).length > 0 && ` · ${[p.rolle, p.abteilung].filter(Boolean).join(", ")}`}
       {!p.name_geprueft && <> <span className="chip grau">Name nicht geprüft</span></>}
       {p.telefon && <><br />{p.telefon}{p.telefon_geprueft ? "" : " (nicht geprüft)"}</>}
       {p.email && <><br />{p.email} {p.email_stufe === "vermutet" && <span className="chip warn">vermutet</span>}</>}
+      {p.handy && <><br />Handy: {p.handy} <span className="chip grau">vom Datenanbieter</span></>}
+      {p.handy_stand === "laeuft" && <><br />Obtru fragt die Handynummer an …</>}
+      {p.handy_stand === "nichts" && <><br />Keine Handynummer gefunden.</>}
+      {darfFragen && <><br /><button className="schlicht" type="button" onClick={() => void tue(`/leads/kontakte/${p.id}/handynummer`)}>
+        Handynummer anfragen · {stand.handynummern.kosten}</button></>}
     </span>
   );
 }
@@ -25,7 +31,7 @@ export function Kontakt({ fund: f, stand, tue }: { fund: Fund; stand: Stand; tue
     {f.kontakt_stand === "nichts" && <span className="leise">Keinen Kontakt gefunden.</span>}
     {f.kontakt_stand === "fehler" && <span className="leise">Die Kontaktsuche hat nicht geklappt.</span>}
     {f.zentrale && <span className="leise">Zentrale: {f.zentrale}{f.zentrale_geprueft ? "" : " (nicht geprüft)"}</span>}
-    {f.kontakte.map((p) => <PersonZeile key={p.id} person={p} />)}
+    {f.kontakte.map((p) => <PersonZeile key={p.id} person={p} stand={stand} tue={tue} />)}
     {f.kontakt_stand !== "gefunden" && suche("Noch einmal suchen")}
   </>);
 }

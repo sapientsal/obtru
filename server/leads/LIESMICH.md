@@ -38,3 +38,19 @@ Anrufliste weiß.
 **Schritt 5: Briefing und Fristen** (`briefing.py`). Der Finder liest Fristen
 mit (etwa Ende der Vorvermarktung). Im Briefing: wer heute dran ist, Fristen
 der nächsten 14 Tage, neue Funde. Aufs Handy: 7 Tage und 1 Tag vor einer Frist.
+
+**Schritt 6: CloudTalk** (`telefon.py`, `anbieter/cloudtalk.py`). Jede Person
+verbindet ihre Nebenstelle (Access Key, Secret, Agenten-ID; verschlüsselt im
+Tresor). Ein Tipp lässt CloudTalk bei ihr klingeln und dann die Nummer wählen.
+Nur Nummern des Eintrags, nie jemand von der Sperrliste, nie von selbst.
+Noch nicht gegen ein echtes CloudTalk-Konto ausprobiert.
+
+**Schritt 7: Handynummern** (`handy.py`, `anbieter/fullenrich.py`).
+Ausgeschaltet. Eingeschaltet wird nur in der Umgebung des Servers:
+`OBTRU_HANDYNUMMERN=ja` und `FULLENRICH_API_KEY`, erst nach Test und
+Rechtsprüfung (041). Nur nach einem Tipp, nur für eine Person mit geprüftem
+Namen, nie für die Sperrliste. Die Trefferquote steht im Protokoll
+(`handy.zahlen`). Noch nicht gegen ein echtes Konto ausprobiert.
+
+Noch nicht gebaut: Prüfsatz mit echten Testfragen, Beobachtungsliste für
+wiederkehrende Aufträge, sipgate, Telefon im Browser.

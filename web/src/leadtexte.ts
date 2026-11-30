@@ -10,7 +10,7 @@ export type Auftrag = {
 export type Quelle = { url: string; titel: string; zitat: string; datum: string; geprueft: boolean };
 export type Person = {
   id: string; name: string; rolle: string; abteilung: string; telefon: string; telefon_geprueft: boolean; email: string; email_stufe: string;
-  name_geprueft: boolean; quelle_url: string; zitat: string;
+  name_geprueft: boolean; quelle_url: string; zitat: string; handy: string; handy_stand: string;
 };
 export type Fund = {
   id: string; auftrag_id: string; art: string; name: string; ort: string; website: string; signal: string; warum_jetzt: string;
@@ -25,7 +25,7 @@ export type Stand = {
   stufen: Record<string, { name: string; kurz: string; kosten: string }>; kontakt_kosten: string;
   anrufliste: { heute: Eintrag[]; spaeter: Eintrag[]; erledigt: Eintrag[] }; ergebnisse: Record<string, string>;
   gesperrt: { id: string; name: string; grund: string; erstellt_am: string }[];
-  telefonanlage?: { verbunden: boolean; name: string }; handynummern?: { an: boolean; kosten: string };
+  telefonanlage: { verbunden: boolean; name: string; agent: string }; handynummern: { an: boolean; kosten: string; anbieter: string; gefragt: number; gefunden: number };
 };
 export type Tue = (pfad: string, daten?: unknown, methode?: string) => Promise<boolean>;
 
@@ -74,5 +74,6 @@ export function telVerweis(nummer: string): string {
 export function herkunft(f: Pick<Fund, "quellen" | "kontakte" | "website">): string {
   const seiten = [...f.kontakte.map((p) => p.quelle_url), ...f.quellen.map((q) => q.url)].filter(Boolean).map(seiteVon);
   const woher = [...new Set(seiten)].slice(0, 2).join(" und ") || f.website;
-  return woher ? `Sag beim ersten Gespräch, woher du die Angaben hast: öffentlich von ${woher}.` : "";
+  const handy = f.kontakte.some((p) => p.handy) ? " Die Handynummer stammt von einem Datenanbieter." : "";
+  return woher ? `Sag beim ersten Gespräch, woher du die Angaben hast: öffentlich von ${woher}.${handy}` : "";
 }

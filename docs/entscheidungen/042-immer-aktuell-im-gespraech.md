@@ -1,6 +1,6 @@
 # 042 Immer aktuell im Gespräch
 
-**Stand:** 01.12.2026 · von Salem gemeldet und entschieden
+**Stand:** 30.11.2026 · von Salem gemeldet und entschieden
 
 ## Anlass
 
@@ -44,7 +44,7 @@ seinen Takt-Lauf an und liefert sein Wissen als Text.
 - Die Seiten der App laden weiter beim Öffnen; sie aktualisieren sich nicht
   von selbst, während man sie ansieht.
 
-## Nachtrag (01.12.2026): Gmail als ganzes Postfach
+## Nachtrag (30.11.2026): Gmail als ganzes Postfach
 
 Obtru liest jetzt auch ein Gmail-Postfach (Eingang und Gesendet), bewertet die
 Mails wie bei Outlook, kennt sie im Gespräch und im Briefing, liest für eine

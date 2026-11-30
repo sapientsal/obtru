@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.70.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.70.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -70,7 +70,7 @@ Danach folgt Etappe 6: drei Test-Agenturen.
 3. **Gedächtnis Baustein 6: Prüfsatz** (037).
 4. **Schritt 7 aus 031: Absicherung**, dann die Test-Agenturen.
 
-## Eingeschoben am 01.12.2026: immer aktuell im Gespräch (042)
+## Eingeschoben am 30.11.2026: immer aktuell im Gespräch (042)
 
 Obtru frischt sein Wissen nach jeder Antwort auf, holt beim Start des
 Gesprächs und auf Zuruf („refresh“, „schau nach neuen Mails“) alle Bereiche
@@ -83,7 +83,7 @@ kennen, antworten. Nur, wenn die Person unter Anbindungen → Gmail den Haken
 „Obtru darf mein Gmail-Postfach lesen“ setzt (Omar wird nicht ungefragt
 mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
 
-## Kleinere Punkte vom 01.12.2026 (0.70.0)
+## Kleinere Punkte vom 30.11.2026 (0.70.0)
 
 - **Admin-Seite:** Grenzen je Firma ändern (Sprechminuten, KI-Aufrufe, Kosten;
   leer = keine Grenze).
@@ -96,11 +96,23 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
   Trefferquote messen können (ein Zwischenspeicher, der nicht wieder gelesen
   wird, kostet mehr statt weniger); kleines Modell für einfache Aufgaben erst
   nach dem Prüfsatz (Baustein 6); Stimme nur nach Hörtest.
-- **Salem:** Sein echtes Outlook hängt an **Testfirma Nord**, in die jeder
-  ohne Passwort kommt. Lösung ohne Bau: Admin-Seite → unten „Einladen“ →
-  „Testfirma Nord übergeben, mit allen Daten“ → Firma, Name, E-Mail → Link
-  öffnen, Passwort setzen (Entscheidung 039). Danach sind die Testkonten
-  dieser Firma abgeschaltet und die Grenzen angehoben.
+- **Salem:** Die eigene Arbeitsfirma über die Admin-Seite an sich selbst
+  übergeben (Entscheidung 039), bevor weiter mit echten Daten gearbeitet
+  wird. Danach als Nächstes die Absicherung der Admin-Seite (Schritt 7).
+
+## Vermarktung (besprochen am 30.11.2026, nicht entschieden)
+
+Salem testet nur im Direktvertrieb und sieht dort selbst nicht den größten
+Nutzen. Drei Richtungen stehen im Raum:
+1. Angebote aus Lieferantenlisten an einen Kundenstamm (der Weg der
+   Händler-Angebote; der einzige echte Beleg von außen, seit 031 eingefroren).
+2. Büro-Assistenz für Inhaber kleiner Firmen, per Sprache (dort ist Obtru am
+   weitesten und dorthin zeigen Salems Wünsche; größter Wettbewerb).
+3. Direktvertrieb, aber am Geld: Provisions-, Reklamations- und Negativlisten
+   gegen das CRM prüfen (Vermutung, nicht bestätigt).
+Vorschlag: zwei Wochen testen statt entscheiden (bisherige Nutzer fragen,
+eigene Nutzung ehrlich ansehen, je Richtung fünf Gespräche mit Vorführung).
+Absicherung, Chrome-Erweiterung und geführte Einrichtung braucht jede Richtung.
 
 ## Fertig seit der Fokus-Entscheidung 031
 
@@ -131,7 +143,7 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
   einschalten.
 - Kostenschätzung der Stufen am ersten echten Lauf prüfen.
 
-**Anbindungen und Browser (besprochen am 01.12., steht in `docs/konzept.md` unter „Ideen für später“; kommt nach dem Gedächtnis)**
+**Anbindungen und Browser (besprochen am 30.11., steht in `docs/konzept.md` unter „Ideen für später“; kommt nach dem Gedächtnis)**
 - Branch `stealth-browser` (Browser-Tarnung, Wohnungs-Proxy) ist **nicht**
   gemergt: Er widerspricht den Entscheidungen 022, 023 und 038. Stattdessen
   geplant: „Obtru im eigenen Chrome“ (Erweiterung, eigener Tab, Aufträge

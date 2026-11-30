@@ -140,7 +140,7 @@ Entscheidung 025.
 ## Ideen für später
 
 - **Anbindungen: Schnittstelle zuerst, Erweiterung für den Rest**
-  (mit Salem besprochen am 01.12.2026, noch nicht entschieden und nicht gebaut):
+  (mit Salem besprochen am 30.11.2026, noch nicht entschieden und nicht gebaut):
   - Reihenfolge der Wege: 1. offizielle Schnittstelle, 2. Obtrus Browser auf
     dem Server, 3. Erweiterung im Chrome der Person („Obtru im eigenen
     Chrome“, eigener markierter Tab, nutzt die bestehende Anmeldung, läuft
@@ -164,10 +164,10 @@ Entscheidung 025.
   - Offen: Welche Programme nutzen Salem und die Test-Agenturen täglich
     (Google oder Microsoft, CRM, Buchhaltung)? Gibt es das Google-Projekt
     schon?
-- **Mails im Augenblick des Eintreffens** (01.12.2026): Der Mail-Anbieter
+- **Mails im Augenblick des Eintreffens** (30.11.2026): Der Mail-Anbieter
   meldet neue Mails von sich aus (Push bei Outlook und Gmail), statt dass
   Obtru abholt. Siehe 042.
-- **App-Seiten aktualisieren sich von selbst** (01.12.2026), während man sie
+- **App-Seiten aktualisieren sich von selbst** (30.11.2026), während man sie
   ansieht.
 - **Hörfehler bei Namen** (28.11.2026): bekannte Namen (Team, Auftraggeber,
   Kontakte, Gedächtnis) als Begriffe an die Spracherkennung geben (Deepgram

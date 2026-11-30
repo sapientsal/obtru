@@ -89,10 +89,31 @@ Gespräch. Es fehlen fünf Dinge:
    - Wer schreibt, nutzt die Karte: Mails an jemanden und Mails an Händler.
    - Im Gedächtnis gibt es den Reiter „Menschen“: suchen, Karte ansehen,
      Vorschläge annehmen, Fakten ändern, beenden, vergessen, Karte vergessen.
-5. **Nächtliches Aufräumen:** zusammenführen, Widersprüche finden, gegen das
-   Archiv prüfen, Unsicheres morgens im Briefing kurz abfragen.
+5. **Nächtliches Aufräumen** (pausiert am 30.11.2026 für die Lead-Recherche,
+   Entwurf 041; kommt direkt danach):
+   - Ein Hintergrundlauf in der Nacht (wie `lektionen` um 3 Uhr, über
+     `auftraege`), je Person und je Firma.
+   - **Zusammenführen:** doppelte oder fast gleiche Einträge zu einem machen
+     (das Ältere löst ab, Herkunft bleibt sichtbar).
+   - **Widersprüche finden:** zwei Einträge, die nicht beide stimmen können.
+     Ist klar, was neuer ist, löst das Neue ab; sonst wird gefragt.
+   - **Gegen das Archiv prüfen:** Einträge mit dem Wortlaut im Gesprächsarchiv
+     vergleichen (stimmt das so?), und Dauerhaftes aus dem Archiv übernehmen,
+     **bevor** der Wortlaut nach 12 Monaten gelöscht wird.
+   - **Veraltetes erkennen:** lange nicht bestätigt, oder abgelaufene Zeiträume.
+   - **Unsicheres morgens im Briefing kurz abfragen** („Stimmt noch, dass …?“),
+     wenige Fragen pro Tag; die Antwort per Sprache oder Knopf bestätigt,
+     ändert oder beendet den Eintrag.
+   - **Chronik je Monat:** eine kurze Zusammenfassung, was in dem Monat
+     wichtig war; sie bleibt, solange jemand Kunde ist.
+   - Nie still löschen: Was das Aufräumen ändert, ist sichtbar und
+     rückgängig zu machen. Firmenwissen ändert es nur mit Bestätigung der
+     Leitung. Alles im Protokoll.
 6. **Messen:** Prüfsatz nach dem Vorbild von LongMemEval, vor und nach jedem
-   Umbau.
+   Umbau: Faktenabruf, Verknüpfen über mehrere Gespräche, Zeitfragen
+   („was galt im März?“), Änderungen (das Neue zählt) und ehrliches „weiß ich
+   nicht“. Als feste Testfälle mit erwarteten Antworten, die Kosten werden
+   mitgemessen.
 
 Der Kern, der in jedes Gespräch geht, bleibt klein, damit die Sprache schnell
 bleibt.

@@ -147,3 +147,61 @@ def test_mails_von_einem_der_haendler():
     assert FalschesImap.gesucht[1].count("FROM") == 5                                     # 30 verschiedene, ohne die kaputten
     assert [m["uid"] for m in ergebnis] == ["9", "8", "7"] and "antwort_auf" in ergebnis[0]
     assert gmail.mails_von("omar@2trde.test", "pw", date(2026, 11, 1), []) == []
+
+
+class GanzesPostfach:
+    """Ein Postfach mit Eingang (UIDs 7, 8) und Gesendet (UID 3). Merkt sich, was heruntergeladen wurde."""
+    geholt, gewaehlt = [], []
+
+    def __init__(self, host, port, ssl_context=None, timeout=None):
+        self.ordner = ""
+
+    def login(self, adresse, passwort):
+        pass
+
+    def list(self):
+        return "OK", [b'(\\HasNoChildren) "/" "INBOX"', b'(\\HasNoChildren \\Sent) "/" "[Gmail]/Gesendet"', b'(\\HasNoChildren \\Trash) "/" "[Gmail]/Papierkorb"']
+
+    def select(self, ordner, readonly=False):
+        assert readonly
+        self.ordner = ordner.strip('"')
+        GanzesPostfach.gewaehlt.append(self.ordner)
+        return ("OK", [b"1"]) if self.ordner in ("INBOX", "[Gmail]/Gesendet") else ("NO", [b""])
+
+    def uid(self, befehl, *werte):
+        if befehl == "SEARCH":
+            return "OK", [b"7 8" if self.ordner == "INBOX" else b"3"]
+        uid = werte[0].decode()
+        if uid == "99":
+            return "OK", [None]
+        GanzesPostfach.geholt.append((self.ordner, uid, werte[1]))
+        return "OK", [(b"1 (X-GM-THRID 1791 UID " + werte[0] + b" BODY[] {10}", roh_mail(betreff=f"Mail {uid}", von="Dirk <dirk@firma.test>"))]
+
+    def logout(self):
+        pass
+
+
+def test_ganzes_postfach_nur_neues_wird_geholt(monkeypatch):
+    monkeypatch.setattr(gmail.imaplib, "IMAP4_SSL", GanzesPostfach)
+    GanzesPostfach.geholt.clear()
+    gefragt = []
+
+    def bekannte(kennungen):
+        gefragt.append(kennungen)
+        return {"gmail:eingang:7"}
+
+    neue = gmail.neue_mails("ich@gmail.com", "passwort", date(2026, 12, 1), bekannte)
+    assert gefragt == [["gmail:eingang:8", "gmail:eingang:7"], ["gmail:gesendet:3"]]
+    assert [(m["kennung"], m["ordner"], m["faden"], m["von_name"], m["betreff"]) for m in neue] == [
+        ("gmail:eingang:8", "eingang", "1791", "Dirk", "Mail 8"), ("gmail:gesendet:3", "gesendet", "1791", "Dirk", "Mail 3")]
+    assert GanzesPostfach.geholt == [("INBOX", "8", "(X-GM-THRID BODY.PEEK[])"), ("[Gmail]/Gesendet", "3", "(X-GM-THRID BODY.PEEK[])")]
+    assert len(gmail.neue_mails("ich@gmail.com", "passwort", date(2026, 12, 1), lambda k: set(), hoechstens=1)) == 1
+
+
+def test_text_und_anhang_einer_mail_aus_beiden_ordnern(monkeypatch):
+    monkeypatch.setattr(gmail.imaplib, "IMAP4_SSL", GanzesPostfach)
+    assert gmail.kennung("eingang", "8") == "gmail:eingang:8" and "anbei die Liste" in gmail.mail_text("ich@gmail.com", "p", "gmail:gesendet:3")
+    assert gmail.anhang_aus("ich@gmail.com", "p", "gmail:eingang:8", "2trde_KW47_Opel_Frontera_used.xlsx") == b"PK-excel"
+    for kennung, name in (("AAMk-outlook", "x"), ("gmail:eingang:99", "x"), ("gmail:eingang:8", "fehlt.pdf")):
+        with pytest.raises(AnbieterFehler):
+            gmail.anhang_aus("ich@gmail.com", "p", kennung, name)

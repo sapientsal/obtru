@@ -10,6 +10,7 @@ import email
 import email.utils
 import html
 import imaplib
+import re
 import smtplib
 import ssl
 from datetime import date, datetime, timezone
@@ -200,3 +201,84 @@ def anhang(adresse: str, passwort: str, uid: str, name: str) -> bytes:
         raise AnbieterFehler("Gmail: Diesen Anhang gibt es in der Mail nicht")
     finally:
         verbindung.logout()
+
+
+# --- Das ganze Postfach lesen (Entscheidung 042): Eingang und Gesendet, nur was neu ist ---
+
+KENNUNG = re.compile(r"^gmail:(eingang|gesendet):(\d+)$")
+_FADEN = re.compile(rb"X-GM-THRID (\d+)")
+
+
+def kennung(ordner: str, uid: str) -> str:
+    """Wie eine Gmail-Mail bei uns heißt, etwa „gmail:eingang:4711“. So lässt sie sich von Outlook-Mails unterscheiden."""
+    return f"gmail:{ordner}:{uid}"
+
+
+def _ordner(verbindung: imaplib.IMAP4_SSL) -> dict[str, str]:
+    """Die Ordner für Eingang und Gesendet. „Gesendet“ heißt je nach Sprache des Kontos anders; Gmail kennzeichnet ihn mit \\Sent."""
+    ordner = {"eingang": "INBOX"}
+    status, zeilen = verbindung.list()
+    for zeile in zeilen if status == "OK" else []:
+        if isinstance(zeile, bytes) and b"\\Sent" in zeile and (name := re.search(rb'"([^"]+)"\s*$', zeile)):
+            ordner["gesendet"] = name.group(1).decode("ascii", "replace")      # so, wie Gmail ihn nennt (auch mit Umlauten kodiert)
+    return ordner
+
+
+def _waehle(verbindung: imaplib.IMAP4_SSL, name: str) -> bool:
+    return verbindung.select(f'"{name}"', readonly=True)[0] == "OK"
+
+
+def neue_mails(adresse: str, passwort: str, seit: date, bekannte, hoechstens: int = 150) -> list[dict]:
+    """Mails aus Eingang und Gesendet seit einem Tag, die wir noch nicht kennen. bekannte(kennungen) sagt, welche schon gespeichert
+    sind; nur die übrigen werden heruntergeladen. Jede Mail wie bei deute(), dazu kennung, ordner und faden. Bleiben ungelesen."""
+    verbindung = _imap(adresse, passwort)
+    try:
+        ergebnis: list[dict] = []
+        for ordner, name in _ordner(verbindung).items():
+            if not _waehle(verbindung, name):
+                continue
+            status, treffer = verbindung.uid("SEARCH", None, "SINCE", seit.strftime("%d-%b-%Y"))
+            if status != "OK":
+                raise AnbieterFehler("Gmail: Suche im Postfach hat nicht geklappt")
+            uids = [uid.decode() for uid in treffer[0].split()][::-1]
+            schon = bekannte([kennung(ordner, uid) for uid in uids])
+            for uid in [uid for uid in uids if kennung(ordner, uid) not in schon][:max(hoechstens - len(ergebnis), 0)]:
+                status, daten = verbindung.uid("FETCH", uid.encode(), "(X-GM-THRID BODY.PEEK[])")
+                if status == "OK" and daten and isinstance(daten[0], tuple):
+                    faden = _FADEN.search(daten[0][0])
+                    mail = deute(daten[0][1], uid)
+                    ergebnis.append({**mail, "kennung": kennung(ordner, uid), "ordner": ordner,
+                                     "faden": faden.group(1).decode() if faden else mail["message_id"]})
+        return ergebnis
+    finally:
+        verbindung.logout()
+
+
+def _hole_roh(adresse: str, passwort: str, kennung_: str) -> bytes:
+    treffer = KENNUNG.match(kennung_)
+    if not treffer:
+        raise AnbieterFehler("Gmail: Diese Mail gibt es nicht mehr")
+    verbindung = _imap(adresse, passwort)
+    try:
+        name = _ordner(verbindung).get(treffer.group(1))
+        if not name or not _waehle(verbindung, name):
+            raise AnbieterFehler("Gmail: Diese Mail gibt es nicht mehr")
+        status, daten = verbindung.uid("FETCH", treffer.group(2).encode(), "(BODY.PEEK[])")
+        if status != "OK" or not daten or not isinstance(daten[0], tuple):
+            raise AnbieterFehler("Gmail: Diese Mail gibt es nicht mehr")
+        return daten[0][1]
+    finally:
+        verbindung.logout()
+
+
+def mail_text(adresse: str, passwort: str, kennung_: str) -> str:
+    """Der Text einer Mail, frisch aus dem Postfach. Wird bei uns nicht gespeichert."""
+    return deute(_hole_roh(adresse, passwort, kennung_), "")["text"]
+
+
+def anhang_aus(adresse: str, passwort: str, kennung_: str, name: str) -> bytes:
+    """Der Inhalt eines Anhangs einer Mail aus Eingang oder Gesendet."""
+    for teil in email.message_from_bytes(_hole_roh(adresse, passwort, kennung_)).walk():
+        if teil.get_filename() and _lesbar(teil.get_filename()) == name:
+            return teil.get_payload(decode=True) or b""
+    raise AnbieterFehler("Gmail: Diesen Anhang gibt es in der Mail nicht")

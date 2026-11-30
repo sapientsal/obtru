@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.kern import admin, einladungen, kostenbericht
+from server.kern import admin, einladungen, kostenbericht, protokoll
 from server.kern.einstellungen import demo_anmeldung
 from server.kern.zugang import schluessel_aus_kopf
 
@@ -74,4 +74,17 @@ def einladen(eingabe: Einladung, _: str = Depends(admin_zugang)) -> dict:
         ergebnis = einladungen.lade_ein(eingabe.firma, eingabe.name, eingabe.email)
     except ValueError as fehler:
         raise HTTPException(422, str(fehler)) from None
+    return {"schluessel": ergebnis["schluessel"], "gueltig_tage": einladungen.GUELTIG_TAGE}
+
+
+@router.post("/admin/firmen/{firma_id}/uebergeben", status_code=201)
+def uebergeben(firma_id: UUID, eingabe: Einladung, _: str = Depends(admin_zugang)) -> dict:
+    """Aus einer Testfirma wird eine echte: Das Inhaber-Konto mit allen Daten geht an die Person, sie legt ihr Passwort selbst fest."""
+    try:
+        ergebnis = einladungen.uebergib(firma_id, eingabe.name, eingabe.email, eingabe.firma)
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    except LookupError as fehler:
+        raise HTTPException(404, str(fehler)) from None
+    protokoll.protokolliere(firma_id, "kern", "testfirma_uebergeben", ergebnis["konto_id"])
     return {"schluessel": ergebnis["schluessel"], "gueltig_tage": einladungen.GUELTIG_TAGE}

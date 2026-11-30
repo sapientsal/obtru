@@ -20,6 +20,7 @@ export type Messwert = { wert: number; grenze: number | null; bewertung: string 
 export type AdminFirma = {
   id: string;
   name: string;
+  testfirma?: boolean;
   status: string;
   laeuft_ab_am: string | null;
   zugang_erlaubt: boolean;

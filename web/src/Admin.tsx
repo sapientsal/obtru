@@ -85,7 +85,7 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
           );
         })}
       </div>
-      <Einladen schluessel={schluessel} geaendert={lade} />
+      <Einladen schluessel={schluessel} geaendert={lade} testfirmen={(firmen ?? []).filter((f) => f.testfirma)} />
       <Kosten schluessel={schluessel} />
     </main>
   );

@@ -26,6 +26,34 @@ def lade_ein(firmenname: str, name: str, email: str) -> dict:
     return {"firma_id": firma_id, "konto_id": konto_id, "schluessel": erneuere(firma_id, konto_id)}
 
 
+def uebergib(firma_id, name: str, email: str, firmenname: str) -> dict:
+    """Macht aus einer Testfirma eine echte: Das Inhaber-Konto bekommt Name, E-Mail und später ein eigenes Passwort.
+
+    Alles bleibt (Anbindungen wie Gmail, Listen, Gedächtnis). Die übrigen Testkonten der Firma werden abgeschaltet,
+    alle Anmeldungen beendet. Damit kommt niemand mehr über die Testkonten an die Daten, und Senden ist erlaubt.
+    Beim nächsten Start legt der Server eine frische Testfirma mit dem alten Namen an.
+    """
+    firmenname, name, email = firmenname.strip(), name.strip(), email.strip().lower()
+    if not firmenname or not name or "@" not in email:
+        raise ValueError("Firma, Name und E-Mail-Adresse fehlen")
+    if konten.finde_fuer_anmeldung(email) is not None:
+        raise ValueError("Für diese E-Mail-Adresse gibt es schon ein Konto")
+    with system_verbindung() as verbindung:
+        inhaber = verbindung.execute("SELECT id FROM konten WHERE firma_id = %s AND rolle = 'inhaber' AND demo_konto "
+                                     "ORDER BY erstellt_am LIMIT 1", (firma_id,)).fetchone()
+        if inhaber is None:
+            raise LookupError("Diese Firma hat kein Test-Inhaberkonto mehr")
+        verbindung.execute("UPDATE konten SET email = %s, name = %s, demo_konto = false, passwort_hash = %s WHERE id = %s",
+                           (email, name[:120], hash_passwort(neuer_schluessel()), inhaber["id"]))
+        verbindung.execute("UPDATE konten SET aktiv = false, demo_konto = false, email = 'abgeschaltet-' || id || '@obtru.test' "
+                           "WHERE firma_id = %s AND demo_konto", (firma_id,))
+        verbindung.execute("DELETE FROM sitzungen WHERE firma_id = %s", (firma_id,))
+        verbindung.execute("UPDATE firmen SET name = %s, grenze_sprachminuten = greatest(coalesce(grenze_sprachminuten, 0), 300), "
+                           "grenze_ki_aufrufe = greatest(coalesce(grenze_ki_aufrufe, 0), 3000), "
+                           "grenze_kosten_cent = greatest(coalesce(grenze_kosten_cent, 0), 5000) WHERE id = %s", (firmenname[:120], firma_id))
+    return {"firma_id": firma_id, "konto_id": inhaber["id"], "schluessel": erneuere(firma_id, inhaber["id"])}
+
+
 def erneuere(firma_id, konto_id) -> str:
     """Ein neuer Einladungslink für ein Konto, zum Beispiel wenn der alte abgelaufen ist."""
     schluessel = neuer_schluessel()

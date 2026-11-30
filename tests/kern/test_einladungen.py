@@ -45,3 +45,29 @@ def test_ueber_die_admin_seite_und_den_link(personen, monkeypatch):
     assert web.post("/einladung", json={"schluessel": schluessel, "passwort": "mein-eigenes-passwort"}).status_code == 410
     assert web.post("/anmelden", json={"email": "o@b.test", "passwort": "mein-eigenes-passwort"}).status_code == 200
     assert web.post("/admin/einladungen", json={"firma": "X", "name": "Y", "email": "o@b.test"}, headers=admin).status_code == 422
+
+
+def test_testfirma_mit_daten_uebergeben(db, monkeypatch):
+    monkeypatch.setenv("DEMO_ANMELDUNG", "1")
+    demo.richte_ein()
+    web = TestClient(app)
+    admin = {"Authorization": f"Bearer {web.post('/demo/admin-anmelden').json()['schluessel']}"}
+    firma = next(f for f in web.get("/admin/firmen", headers=admin).json() if f["name"] == "Testfirma Autohandel")
+    assert firma["testfirma"]
+    alt = web.post("/demo/anmelden", json={"email": "inhaber@autohandel.obtru.test"}).json()["schluessel"]
+    with system_verbindung() as verbindung:
+        konto_id = verbindung.execute("SELECT id FROM konten WHERE email = 'inhaber@autohandel.obtru.test'").fetchone()["id"]
+    daten = {"firma": "2trde", "name": "Omar", "email": "Omar@2trde.test"}
+    antwort = web.post(f"/admin/firmen/{firma['id']}/uebergeben", json=daten, headers=admin)
+    assert antwort.status_code == 201
+    assert web.get("/ich", headers={"Authorization": f"Bearer {alt}"}).status_code == 401            # alte Anmeldungen enden
+    drin = web.post("/einladung", json={"schluessel": antwort.json()["schluessel"], "passwort": "omars-eigenes-passwort"}).json()
+    assert drin["konto"]["id"] == str(konto_id) and drin["konto"]["name"] == "Omar"
+    assert not konten.finde_fuer_anmeldung("omar@2trde.test")["demo_konto"]
+    emails = [k["email"] for k in demo.demo_konten()]
+    assert not any(e.endswith("@autohandel.obtru.test") for e in emails)                             # nicht mehr über Testkonten erreichbar
+    assert web.post(f"/admin/firmen/{firma['id']}/uebergeben", json={**daten, "email": "x@y.test"}, headers=admin).status_code == 404
+    demo.richte_ein()                                                                                  # beim nächsten Start: frische Testfirma
+    assert "inhaber@autohandel.obtru.test" in [k["email"] for k in demo.demo_konten()]
+    namen = {f["name"]: f for f in web.get("/admin/firmen", headers=admin).json()}
+    assert not namen["2trde"]["testfirma"] and namen["2trde"]["verbrauch"]["sprachminuten"]["grenze"] == 300

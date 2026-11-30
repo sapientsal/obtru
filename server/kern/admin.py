@@ -46,6 +46,7 @@ def firmen_uebersicht(heute: date | None = None) -> list[dict]:
         zeilen = verbindung.execute(
             "SELECT f.*, "
             "(SELECT count(*) FROM konten k WHERE k.firma_id = f.id) AS konten, "
+            "EXISTS (SELECT 1 FROM konten k WHERE k.firma_id = f.id AND k.demo_konto AND k.rolle = 'inhaber') AS testfirma, "
             "(SELECT max(p.zeit) FROM protokoll p WHERE p.firma_id = f.id) AS letzte_aktion, "
             "coalesce(v.sprachminuten, 0) AS sprachminuten, coalesce(v.ki_aufrufe, 0) AS ki_aufrufe, "
             "coalesce(v.kosten_mikro, 0) / 10000.0 AS kosten_cent "
@@ -58,7 +59,7 @@ def firmen_uebersicht(heute: date | None = None) -> list[dict]:
         ergebnis.append({
             "id": zeile["id"], "name": zeile["name"], "status": zeile["status"],
             "laeuft_ab_am": zeile["laeuft_ab_am"], "zugang_erlaubt": zugang.erlaubt,
-            "zugang_grund": zugang.grund, "konten": zeile["konten"], "module": zeile["module"],
+            "zugang_grund": zugang.grund, "konten": zeile["konten"], "testfirma": zeile["testfirma"], "module": zeile["module"],
             "letzte_aktion": zeile["letzte_aktion"],
             "verbrauch": {
                 art: {"wert": float(zeile[art]), "grenze": zeile[f"grenze_{art}"],

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from server.kern.tuer import aktuelles_konto, braucht_rolle, protokolliere
-from server.leads import ablage, anrufe, funde, gespraech, kontakt, lauf, quellen
+from server.leads import ablage, anrufe, funde, gespraech, kontakt, lauf, quellen, telefon
 
 router = APIRouter(prefix="/leads")
 
@@ -25,6 +25,16 @@ class Anruf(BaseModel):
     ergebnis: str = Field(pattern="^(" + "|".join(anrufe.ERGEBNISSE) + ")$")
     notiz: str = Field(default="", max_length=1000)
     wiedervorlage: date | None = None
+
+
+class Telefonanlage(BaseModel):
+    schluessel_id: str = Field(min_length=4, max_length=200)
+    geheimnis: str = Field(min_length=4, max_length=200)
+    agent_id: str = Field(min_length=1, max_length=20)
+
+
+class Nummer(BaseModel):
+    nummer: str = Field(default="", max_length=60)
 
 
 class AufListe(BaseModel):
@@ -47,7 +57,7 @@ def fuer_app(satz: str) -> str:
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     return {"auftraege": ablage.liste(konto), "funde": funde.liste(konto), "profil": ablage.profil(konto), "kontakt_kosten": kontakt.KOSTEN_TEXT,
             "anrufliste": anrufe.liste(konto), "ergebnisse": {kurz: name for kurz, (name, _) in anrufe.ERGEBNISSE.items()},
-            "gesperrt": anrufe.gesperrte(konto),
+            "gesperrt": anrufe.gesperrte(konto), "telefonanlage": telefon.stand(konto),
             **quellen.uebersicht()}
 
 
@@ -163,3 +173,28 @@ def entsperren(sperre_id: UUID, konto: dict = Depends(braucht_rolle("inhaber", "
         raise HTTPException(404, "Diesen Eintrag gibt es nicht (mehr)")
     protokolliere(konto["firma_id"], "leads", "sperre_aufgehoben", konto["id"], einzelheiten={"sperre": str(sperre_id)})
     return {"status": "entsperrt"}
+
+
+@router.put("/telefonanlage")
+def telefonanlage_verbinden(eingabe: Telefonanlage, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Verbindet die eigene CloudTalk-Nebenstelle. Die Zugangsdaten liegen danach nur verschlüsselt vor."""
+    try:
+        return telefon.verbinde(konto, eingabe.schluessel_id, eingabe.geheimnis, eingabe.agent_id)
+    except telefon.NichtMoeglich as fehler:
+        raise HTTPException(422, str(fehler)) from fehler
+
+
+@router.delete("/telefonanlage")
+def telefonanlage_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not telefon.trenne(konto):
+        raise HTTPException(404, "Es ist keine Telefonanlage verbunden")
+    return {"status": "getrennt"}
+
+
+@router.post("/funde/{fund_id}/anrufen")
+async def anrufen(fund_id: UUID, eingabe: Nummer, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Der Tipp der Person: Die Telefonanlage klingelt bei ihr und wählt dann die Nummer."""
+    try:
+        return await telefon.rufe_an(konto, fund_id, eingabe.nummer)
+    except telefon.NichtMoeglich as fehler:
+        raise HTTPException(409, str(fehler)) from fehler

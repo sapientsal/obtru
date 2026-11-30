@@ -105,3 +105,28 @@ def test_anrufliste_ergebnis_und_sperrliste(personen):
     assert web.delete(f"/leads/sperren/{gesperrt[0]['id']}", headers=kollege).status_code == 403
     assert web.delete(f"/leads/sperren/{gesperrt[0]['id']}", headers=fremd).status_code == 404
     assert web.delete(f"/leads/sperren/{gesperrt[0]['id']}", headers=ich).json() == {"status": "entsperrt"}
+
+
+def test_telefonanlage_ueber_die_adressen(personen, monkeypatch):
+    from server.kern import tresor
+    from server.leads import telefon
+
+    monkeypatch.setenv("OBTRU_TRESOR_SCHLUESSEL", tresor.neuer_schluessel())
+    web, chef, gewaehlt = TestClient(app), personen["nord_inhaber"], []
+
+    async def rufe_an(schluessel_id, geheimnis, agent_id, nummer):
+        gewaehlt.append(nummer)
+
+    monkeypatch.setattr(telefon.anbieter.cloudtalk, "rufe_an", rufe_an)
+    ich = kopf(web, "inhaber@nord.test")
+    nummer = ablage.lege_an(chef, "x", {"ziel": "Partner finden"}, {"sucher": []}, [])["id"]
+    funde.speichere(chef, nummer, fund())
+    firma = funde.liste(chef)[0]["id"]
+    funde.speichere_kontakt(chef, firma, {"zentrale": "0551 3010", "zentrale_geprueft": True, "gespraechseinstieg": "", "personen": []})
+    assert web.post(f"/leads/funde/{firma}/anrufen", json={}, headers=ich).status_code == 409
+    assert web.put("/leads/telefonanlage", json={"schluessel_id": "kennung", "geheimnis": "geheim", "agent_id": "x1"}, headers=ich).status_code == 422
+    assert web.put("/leads/telefonanlage", json={"schluessel_id": "kennung", "geheimnis": "geheim", "agent_id": "4711"}, headers=ich).json()["verbunden"]
+    stand = web.get("/leads", headers=ich).json()
+    assert stand["telefonanlage"] == {"verbunden": True, "name": "CloudTalk", "agent": "Agent 4711"} and "geheim" not in str(stand)
+    assert web.post(f"/leads/funde/{firma}/anrufen", json={}, headers=ich).json()["status"] == "klingelt" and gewaehlt == ["0551 3010"]
+    assert web.delete("/leads/telefonanlage", headers=ich).json() == {"status": "getrennt"} and web.delete("/leads/telefonanlage", headers=ich).status_code == 404

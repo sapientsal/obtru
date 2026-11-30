@@ -85,7 +85,11 @@ def setze_status(konto: dict, auftrag_id: UUID, status: str, ergebnis: str = "",
 
 
 def laeuft(konto: dict) -> bool:
-    return any(a["status"] == "laeuft" for a in liste(konto))
+    """Ob für die Person gerade eine Suche läuft: nach Leads oder nach Kontakten."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute("SELECT EXISTS (SELECT 1 FROM lead_auftraege WHERE konto_id = %(k)s AND status = 'laeuft') OR "
+                                  "EXISTS (SELECT 1 FROM lead_funde WHERE konto_id = %(k)s AND kontakt_stand = 'laeuft') AS ja",
+                                  {"k": konto["id"]}).fetchone()["ja"]
 
 
 def halte_alle_an() -> int:

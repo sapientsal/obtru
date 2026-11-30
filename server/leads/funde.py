@@ -13,7 +13,9 @@ from psycopg.types.json import Jsonb
 
 from server.kern.tuer import firmen_verbindung, system_verbindung
 
-SPALTEN = "id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe, status, erstellt_am"
+SPALTEN = ("id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe, status, erstellt_am, zentrale, "
+           "zentrale_geprueft, gespraechseinstieg, kontakt_stand, kontakt_geprueft_am")
+KONTAKT_SPALTEN = "id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, name_geprueft, quelle_url, zitat"
 AUFBEWAHREN_TAGE = 30                 # Funde ohne Kontakt werden danach gelöscht (Entscheidung 041)
 HOECHSTENS_QUELLEN = 6
 _ZUSATZ = re.compile(r"\b(gmbh|mbh|ag|se|kg|ohg|ug|e\.?\s?v\.?|co|&|und|stadt|gemeinde|landkreis)\b\.?", re.IGNORECASE)
@@ -64,10 +66,49 @@ def speichere(konto: dict, auftrag_id: UUID, fund: dict) -> bool:
 def liste(konto: dict, auftrag_id: UUID | None = None) -> list[dict]:
     """Die eigenen Funde, die Besten zuerst: belegt vor einfach vor vermutet, dann das Neueste."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute(
+        zeilen = verbindung.execute(
             f"SELECT {SPALTEN} FROM lead_funde WHERE konto_id = %s AND status = 'neu' AND (%s::uuid IS NULL OR auftrag_id = %s) "
             "ORDER BY array_position(ARRAY['belegt', 'einfach', 'vermutet'], stufe), datum DESC NULLS LAST, erstellt_am LIMIT 300",
             (konto["id"], auftrag_id, auftrag_id)).fetchall()
+        personen = verbindung.execute(f"SELECT {KONTAKT_SPALTEN} FROM lead_kontakte WHERE konto_id = %s ORDER BY name_geprueft DESC, erstellt_am",
+                                      (konto["id"],)).fetchall()
+    for zeile in zeilen:
+        zeile["kontakte"] = [p for p in personen if p["fund_id"] == zeile["id"]]
+    return zeilen
+
+
+def hole(konto: dict, fund_id: UUID) -> dict | None:
+    return next((f for f in liste(konto) if f["id"] == fund_id), None)
+
+
+def setze_kontakt_stand(konto: dict, fund_ids: list[UUID], stand: str) -> None:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE lead_funde SET kontakt_stand = %s WHERE id = ANY(%s) AND konto_id = %s", (stand, fund_ids, konto["id"]))
+
+
+def speichere_kontakt(konto: dict, fund_id: UUID, ergebnis: dict) -> str:
+    """Ersetzt die Kontaktdaten eines Funds durch das neue Ergebnis der Recherche. Gibt den Stand zurück: gefunden oder nichts."""
+    stand = "gefunden" if ergebnis["personen"] or ergebnis["zentrale"] else "nichts"
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        if verbindung.execute(
+                "UPDATE lead_funde SET zentrale = %s, zentrale_geprueft = %s, gespraechseinstieg = %s, kontakt_stand = %s, kontakt_geprueft_am = now() "
+                "WHERE id = %s AND konto_id = %s", (ergebnis["zentrale"], ergebnis["zentrale_geprueft"], ergebnis["gespraechseinstieg"], stand,
+                                                    fund_id, konto["id"])).rowcount != 1:
+            return "nichts"
+        verbindung.execute("DELETE FROM lead_kontakte WHERE fund_id = %s AND konto_id = %s", (fund_id, konto["id"]))
+        for p in ergebnis["personen"]:
+            verbindung.execute(
+                "INSERT INTO lead_kontakte (firma_id, konto_id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, "
+                "name_geprueft, quelle_url, zitat) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (konto["firma_id"], konto["id"], fund_id, p["name"], p["rolle"], p["abteilung"], p["telefon"], p["telefon_geprueft"], p["email"],
+                 p["email_stufe"], p["name_geprueft"], p["quelle_url"], p["zitat"]))
+    return stand
+
+
+def halte_kontaktsuche_an() -> int:
+    """Beim Start des Servers: Eine Kontakt-Recherche, die lief, endete mit dem Neustart."""
+    with system_verbindung() as verbindung:
+        return verbindung.execute("UPDATE lead_funde SET kontakt_stand = '' WHERE kontakt_stand = 'laeuft'").rowcount
 
 
 def verwirf(konto: dict, fund_id: UUID) -> bool:

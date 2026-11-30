@@ -101,3 +101,24 @@ async def test_fehler_kontingent_und_stopp(personen, monkeypatch, gemeldet):
     assert stand["status"] == "gestoppt" and stand["ergebnis"] == "Gestoppt. 1 Firma gefunden, 0 davon doppelt belegt."
     assert [g for g in gemeldet if g[0] != "fehler"] == [] and len(gemeldet) == 2      # die zwei Fehler meldet der Agent, das Stoppen nicht
     assert protokoll.lies(chef)[0]["aktion"] == "recherche_gestoppt"
+
+
+async def test_kontakte_fuer_mehrere_firmen(personen, monkeypatch, gemeldet):
+    chef = personen["nord_inhaber"]
+    eintrag = bestaetigt(chef, "schnell")
+    for name in ("Gute GmbH", "Leere GmbH", "Kaputte GmbH"):
+        funde.speichere(chef, eintrag["id"], fund(name=name, website=f"{name.split()[0].lower()}.de"))
+    funde.speichere(chef, eintrag["id"], fund(art="ort", name="Rosdorf", website=""))
+
+    async def suche(konto, f, auftrag, profil):
+        assert auftrag["ziel"] == AUFTRAG["ziel"] and funde.hole(chef, f["id"])["kontakt_stand"] == "laeuft"
+        if f["name"].startswith("Kaputte"):
+            raise RuntimeError("weg")
+        return {"zentrale": "0551 3010" if f["name"].startswith("Gute") else "", "zentrale_geprueft": True, "gespraechseinstieg": "", "personen": [],
+                "kosten_mikro": 100_000}
+
+    monkeypatch.setattr(lauf.kontakt, "suche", suche)
+    satz = await lauf.suche_kontakte(chef, funde.liste(chef), {eintrag["id"]: eintrag["auftrag"]})
+    assert satz == "Kontakt für 1 von 3 Firmen gefunden. 1 hat nicht geklappt."
+    assert {f["name"]: f["kontakt_stand"] for f in funde.liste(chef)} == {"Gute GmbH": "gefunden", "Leere GmbH": "nichts", "Kaputte GmbH": "fehler", "Rosdorf": ""}
+    assert not ablage.laeuft(chef) and protokoll.lies(chef)[0]["aktion"] == "kontakte_gesucht"

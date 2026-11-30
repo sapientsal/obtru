@@ -10,10 +10,12 @@ import logging
 
 from server.agenten import tuer as agenten
 from server.kern.tuer import protokolliere
-from server.leads import ablage, finder, funde, quellen
+from server.leads import ablage, finder, funde, kontakt, quellen
 from server.mitteilungen import tuer as mitteilungen
 from server.recherche import tuer as recherche
 
+KONTAKTE_HOECHSTENS = 15              # so viele Firmen auf einmal
+KONTAKTE_GLEICHZEITIG = 3
 WENIG_NEUES = 2                       # bringt eine Lückenrunde weniger neue Funde, ist Schluss
 LUECKE = ("Lückenrunde: Such gezielt nach Firmen und Orten, die noch fehlen. Nimm andere Suchwörter, andere Teile des Gebiets und "
           "andere Seiten als bisher.")
@@ -94,6 +96,56 @@ async def fuehre_aus(konto: dict, eintrag: dict) -> str:
     if status == "fertig":
         await asyncio.to_thread(mitteilungen.melde, konto, "antworten", "Lead-Recherche fertig", ergebnis, "leads", f"leads:{nummer}:{kosten}")
     return status
+
+
+async def suche_kontakte(konto: dict, gesucht: list[dict], auftraege: dict) -> str:
+    """Kontakt-Recherche für eine oder mehrere Firmen als Lauf des Recherche-Agenten. Gibt das Ergebnis in einem Satz zurück."""
+    gesucht = [f for f in gesucht if f["art"] == "firma"][:KONTAKTE_HOECHSTENS]
+    nummern, stand, schranke = [f["id"] for f in gesucht], {"fertig": 0, "kosten": 0, "gefunden": 0, "fehler": 0}, asyncio.Semaphore(KONTAKTE_GLEICHZEITIG)
+    profil = await asyncio.to_thread(ablage.profil, konto)
+    await asyncio.to_thread(funde.setze_kontakt_stand, konto, nummern, "laeuft")
+    aufgabe = f"Kontakt suchen: {gesucht[0]['name']}" if len(gesucht) == 1 else f"Kontakte für {len(gesucht)} Firmen suchen"
+    ergebnis = ""
+
+    async def eine(fund: dict, lauf) -> None:
+        async with schranke:
+            try:
+                gefunden = await kontakt.suche(konto, fund, auftraege[fund["auftrag_id"]], profil)
+                wie = await asyncio.to_thread(funde.speichere_kontakt, konto, fund["id"], gefunden)
+                stand["kosten"] += gefunden["kosten_mikro"]           # erst nach dem Warten zählen: mehrere Firmen laufen gleichzeitig
+                stand["gefunden"] += wie == "gefunden"
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("Kontakt-Recherche für eine Firma gescheitert")
+                stand["fehler"] += 1
+                await asyncio.to_thread(funde.setze_kontakt_stand, konto, [fund["id"]], "fehler")
+            stand["fertig"] += 1
+            lauf.schritt(f"Firma {stand['fertig']} von {len(gesucht)}: {fund['name']}", stand["fertig"], len(gesucht))
+
+    try:
+        async with agenten.lauf(konto, "recherche", aufgabe[:200]) as lauf:
+            await asyncio.gather(*(eine(f, lauf) for f in gesucht))
+            ergebnis = lauf.ergebnis = (f"Kontakt für {stand['gefunden']} von {len(gesucht)} Firmen gefunden."
+                                        + (f" {stand['fehler']} hat nicht geklappt." if stand["fehler"] else ""))
+    except asyncio.CancelledError:
+        ergebnis = "Gestoppt."
+    offen = [f["id"] for f in await asyncio.to_thread(funde.liste, konto) if f["id"] in nummern and f["kontakt_stand"] == "laeuft"]
+    await asyncio.to_thread(funde.setze_kontakt_stand, konto, offen, "")
+    await asyncio.to_thread(protokolliere, konto["firma_id"], "leads", "kontakte_gesucht", konto["id"],
+                            einzelheiten={"firmen": len(gesucht), "gefunden": stand["gefunden"], "kosten_mikro": stand["kosten"]})
+    return ergebnis
+
+
+def _im_hintergrund(ablauf) -> None:
+    aufgabe = asyncio.get_running_loop().create_task(ablauf)
+    _laufend.add(aufgabe)
+    aufgabe.add_done_callback(_laufend.discard)
+
+
+def starte_kontakte(konto: dict, gesucht: list[dict], auftraege: dict) -> None:
+    """Startet die Kontakt-Recherche im Hintergrund. Muss in laufender Server-Arbeit gerufen werden."""
+    _im_hintergrund(suche_kontakte(konto, gesucht, auftraege))
 
 
 def starte(konto: dict, eintrag: dict) -> None:

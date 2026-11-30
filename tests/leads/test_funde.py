@@ -42,3 +42,23 @@ def test_alte_funde_werden_geloescht(personen):
     funde.speichere(chef, auftrag, fund())
     assert funde.raeume_auf() == 0 and funde.raeume_auf(date.today() + timedelta(days=29)) == 0
     assert funde.raeume_auf(date.today() + timedelta(days=32)) == 1 and funde.liste(chef) == []
+
+
+def test_kontakt_speichern_ersetzen_und_neustart(personen):
+    chef, kollege = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    auftrag = ablage.lege_an(chef, "x", AUFTRAG, PLAN, [])["id"]
+    funde.speichere(chef, auftrag, fund())
+    nummer = funde.liste(chef)[0]["id"]
+    mensch = {"name": "Maria Muster", "rolle": "Leiterin Partnervertrieb", "abteilung": "Vertrieb", "telefon": "0551 3010-25", "telefon_geprueft": True,
+              "email": "m.muster@stadtwerke-beispiel.de", "email_stufe": "belegt", "name_geprueft": True, "quelle_url": "https://stadtwerke-beispiel.de/kontakt", "zitat": "…"}
+    ergebnis = {"zentrale": "0551 3010", "zentrale_geprueft": True, "gespraechseinstieg": "Guten Tag.", "personen": [mensch, {**mensch, "name": "Zweiter Mensch"}]}
+    funde.setze_kontakt_stand(chef, [nummer], "laeuft")
+    assert ablage.laeuft(chef) and not ablage.laeuft(kollege)
+    assert funde.halte_kontaktsuche_an() == 1 and funde.hole(chef, nummer)["kontakt_stand"] == ""
+    assert funde.speichere_kontakt(kollege, nummer, ergebnis) == "nichts" and funde.speichere_kontakt(chef, nummer, ergebnis) == "gefunden"
+    stand = funde.hole(chef, nummer)
+    assert (stand["zentrale"], stand["kontakt_stand"], len(stand["kontakte"])) == ("0551 3010", "gefunden", 2) and stand["kontakt_geprueft_am"]
+    assert funde.speichere_kontakt(chef, nummer, {**ergebnis, "personen": [mensch]}) == "gefunden" and len(funde.hole(chef, nummer)["kontakte"]) == 1
+    leer = {"zentrale": "", "zentrale_geprueft": False, "gespraechseinstieg": "", "personen": []}
+    assert funde.speichere_kontakt(chef, nummer, leer) == "nichts" and funde.hole(chef, nummer)["kontakte"] == []
+    assert funde.hole(kollege, nummer) is None

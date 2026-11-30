@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from server.kern.tuer import aktuelles_konto, braucht_rolle, protokolliere
-from server.leads import ablage, funde, gespraech, lauf, quellen
+from server.leads import ablage, funde, gespraech, kontakt, lauf, quellen
 
 router = APIRouter(prefix="/leads")
 
@@ -34,7 +34,8 @@ def fuer_app(satz: str) -> str:
 
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
-    return {"auftraege": ablage.liste(konto), "funde": funde.liste(konto), "profil": ablage.profil(konto), **quellen.uebersicht()}
+    return {"auftraege": ablage.liste(konto), "funde": funde.liste(konto), "profil": ablage.profil(konto), "kontakt_kosten": kontakt.KOSTEN_TEXT,
+            **quellen.uebersicht()}
 
 
 @router.put("/profil")
@@ -78,6 +79,30 @@ async def starten(auftrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> d
     protokolliere(konto["firma_id"], "leads", "recherche_gestartet", konto["id"], einzelheiten={"auftrag": str(auftrag_id), "stufe": eintrag["stufe"]})
     lauf.starte(konto, eintrag)
     return {**eintrag, "status": "laeuft"}
+
+
+async def _suche_kontakte(konto: dict, gesucht: list[dict]) -> dict:
+    await _frei(konto)
+    gesucht = [f for f in gesucht if f["art"] == "firma"][:lauf.KONTAKTE_HOECHSTENS]
+    if not gesucht:
+        raise HTTPException(404, "Hier gibt es keine Firma, für die ich einen Kontakt suchen kann")
+    auftraege = {a["id"]: a["auftrag"] for a in await asyncio.to_thread(ablage.liste, konto, 200)}
+    lauf.starte_kontakte(konto, gesucht, auftraege)
+    return {"status": "laeuft", "firmen": len(gesucht)}
+
+
+@router.post("/funde/{fund_id}/kontakt")
+async def kontakt_suchen(fund_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Sucht für eine Firma, wer zuständig ist. Läuft als Recherche-Agent im Hintergrund."""
+    fund = await asyncio.to_thread(funde.hole, konto, fund_id)
+    return await _suche_kontakte(konto, [fund] if fund else [])
+
+
+@router.post("/auftraege/{auftrag_id}/kontakte")
+async def kontakte_suchen(auftrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Sucht die Kontakte für alle Firmen eines Auftrags, die noch keinen haben (höchstens 15 auf einmal)."""
+    alle = await asyncio.to_thread(funde.liste, konto, auftrag_id)
+    return await _suche_kontakte(konto, [f for f in alle if f["kontakt_stand"] in ("", "fehler")])
 
 
 @router.post("/funde/{fund_id}/verwerfen")

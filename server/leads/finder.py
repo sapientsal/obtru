@@ -78,15 +78,19 @@ def auftrag_text(auftrag: dict, sucher: dict, stufe: str, bekannt: list[str], he
         anfragen="\n".join(f"- {a} {heute.year}" for a in sucher["anfragen"]), schon=schon, hoechstens=FUNDE_JE_SUCHER[stufe])
 
 
-def lies_antwort(text: str) -> Funde | None:
-    """Liest das JSON aus der Antwort der Suche. None, wenn es sich nicht lesen lässt."""
+def lies_json(text: str, form: type[BaseModel]):
+    """Liest das JSON aus der Antwort einer Suche in die verlangte Form. None, wenn es sich nicht lesen lässt."""
     anfang, ende = text.find("{"), text.rfind("}")
     if anfang < 0 or ende <= anfang:
         return None
     try:
-        return Funde.model_validate(json.loads(text[anfang:ende + 1]))
+        return form.model_validate(json.loads(text[anfang:ende + 1]))
     except (ValueError, ValidationError):
         return None
+
+
+def lies_antwort(text: str) -> Funde | None:
+    return lies_json(text, Funde)
 
 
 def tag(text: str) -> date | None:

@@ -62,3 +62,23 @@ def test_rueckfrage_und_profil(personen, monkeypatch):
     assert web.put("/leads/profil", json={"angebot": "Glasfaser"}, headers=kollege).status_code == 403
     assert web.put("/leads/profil", json={"angebot": "Glasfaser", "gebiet": "Niedersachsen"}, headers=ich).json()["gebiet"] == "Niedersachsen"
     assert web.get("/leads", headers=kollege).json()["profil"]["angebot"] == "Glasfaser"
+
+
+def test_kontakte_suchen_lassen(personen, monkeypatch):
+    web, chef = TestClient(app), personen["nord_inhaber"]
+    ich, kollege = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    nummer = ablage.lege_an(chef, "x", {"ziel": "Partner finden"}, {"sucher": []}, [])["id"]
+    funde.speichere(chef, nummer, fund())
+    funde.speichere(chef, nummer, fund(art="ort", name="Rosdorf", website=""))
+    firma, ort = funde.liste(chef)
+    gestartet = []
+    monkeypatch.setattr(lauf, "starte_kontakte", lambda konto, gesucht, auftraege: gestartet.append(([f["name"] for f in gesucht], auftraege[nummer])))
+    assert web.post(f"/leads/funde/{firma['id']}/kontakt", headers=kollege).status_code == 404
+    assert web.post(f"/leads/funde/{ort['id']}/kontakt", headers=ich).status_code == 404
+    assert web.post(f"/leads/funde/{firma['id']}/kontakt", headers=ich).json() == {"status": "laeuft", "firmen": 1}
+    assert web.post(f"/leads/auftraege/{nummer}/kontakte", headers=ich).json()["firmen"] == 1
+    assert gestartet == [(["Stadtwerke Beispiel GmbH"], {"ziel": "Partner finden"})] * 2
+    funde.setze_kontakt_stand(chef, [firma["id"]], "laeuft")
+    assert web.post(f"/leads/auftraege/{nummer}/kontakte", headers=ich).status_code == 409
+    stand = web.get("/leads", headers=ich).json()
+    assert stand["kontakt_kosten"].startswith("geschätzt") and stand["funde"][0]["kontakt_stand"] == "laeuft" and stand["funde"][0]["kontakte"] == []

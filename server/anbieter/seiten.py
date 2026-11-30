@@ -22,6 +22,7 @@ HOECHSTENS_BYTES = 1_500_000
 WEITERLEITUNGEN = 3
 _OHNE = re.compile(r"<(script|style|noscript)\b.*?</\1>", re.IGNORECASE | re.DOTALL)
 _MARKE = re.compile(r"<[^>]+>")
+_VERWEIS = re.compile(r"""href\s*=\s*["'](?:mailto|tel):([^"'?]+)""", re.IGNORECASE)
 
 
 def oeffentlich(adresse: str) -> bool:
@@ -37,8 +38,10 @@ def oeffentlich(adresse: str) -> bool:
 
 
 def als_text(seite: str) -> str:
-    """Aus HTML wird lesbarer Text: ohne Skripte und Marken, Leerraum zusammengezogen."""
-    return " ".join(html.unescape(_MARKE.sub(" ", _OHNE.sub(" ", seite))).split())
+    """Aus HTML wird lesbarer Text: ohne Skripte und Marken, Leerraum zusammengezogen. Mail- und Telefon-Verweise
+    (mailto:, tel:) stehen am Ende dabei, weil die Adresse oft nur im Verweis steht."""
+    verweise = " ".join(dict.fromkeys(html.unescape(v) for v in _VERWEIS.findall(seite)))
+    return " ".join(f"{html.unescape(_MARKE.sub(' ', _OHNE.sub(' ', seite)))} {verweise}".split())
 
 
 def erlaubt_laut_robots(robots: str | None, adresse: str) -> bool:

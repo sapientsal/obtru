@@ -18,6 +18,7 @@ def test_nur_oeffentliche_adressen(monkeypatch):
 
 def test_text_und_robots():
     assert seiten.als_text("<html><script>x=1</script><p>Wir suchen&nbsp;<b>Vertriebspartner</b>.</p><style>p{}</style></html>") == "Wir suchen Vertriebspartner ."
+    assert seiten.als_text('<a href="mailto:m.muster@firma.de?subject=x">Mail</a> <a href="tel:+495511234">Anruf</a>') == "Mail Anruf m.muster@firma.de +495511234"
     robots = "User-agent: *\nDisallow: /intern/\n\nUser-agent: ObtruBot\nDisallow: /presse/geheim"
     assert seiten.erlaubt_laut_robots(None, "https://firma.de/x") and seiten.erlaubt_laut_robots(robots, "https://firma.de/presse/neu")
     assert not seiten.erlaubt_laut_robots(robots, "https://firma.de/presse/geheim") and "ObtruBot" in seiten.KOPF["User-Agent"]

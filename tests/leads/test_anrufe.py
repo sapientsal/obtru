@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -57,7 +57,8 @@ def test_sechs_versuche_in_vierzehn_tagen_dann_ruhe(lage):
     for _ in range(5):
         assert not anrufe.halte_fest(chef, n["erste"], "nicht_erreicht", heute=MO)["ruht"]
     sechster = anrufe.halte_fest(chef, n["erste"], "besetzt", heute=MO)
-    assert sechster["ruht"] and sechster["wiedervorlage"] == date.today() + timedelta(days=15)
+    heute_in_berlin = datetime.now(anrufe.ORT).date()            # wie das Programm: deutsche Zeit, nicht die Zeit des Rechners
+    assert sechster["ruht"] and sechster["wiedervorlage"] == heute_in_berlin + timedelta(days=15)
     assert [e["name"] for e in anrufe.liste(chef)["spaeter"]] == ["Erste GmbH"] and anrufe.liste(chef)["heute"] == []
 
 

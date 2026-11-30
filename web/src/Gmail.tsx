@@ -6,7 +6,12 @@ import { vorKurzem } from "./texte";
 
 type Eigenschaften = { schluessel: string; verbindung: Verbindung | undefined; geaendert: () => void };
 
-/** Gmail mit App-Passwort: verbinden, Probe-Mail an sich selbst, trennen. */
+/** Der Satz am Schalter für das ganze Postfach. */
+export function postfachText(an: boolean): string {
+  return an ? "Obtru liest mein Gmail-Postfach" : "Obtru darf mein Gmail-Postfach lesen";
+}
+
+/** Gmail mit App-Passwort: verbinden, das ganze Postfach lesen lassen, Probe-Mail an sich selbst, trennen. */
 export function Gmail({ schluessel, verbindung, geaendert }: Eigenschaften) {
   const [email, setEmail] = useState("");
   const [passwort, setPasswort] = useState("");
@@ -61,6 +66,16 @@ export function Gmail({ schluessel, verbindung, geaendert }: Eigenschaften) {
         <dt>Zuletzt genutzt</dt><dd>{verbindung.zuletzt_abgerufen_am ? vorKurzem(verbindung.zuletzt_abgerufen_am) : "noch nicht"}</dd>
       </dl>
       {verbindung.status === "fehler" && <span className="fehler" role="alert">{verbindung.fehler}</span>}
+      <label className="schalterzeile">
+        <input type="checkbox" checked={Boolean(verbindung.postfach)} disabled={beschaeftigt}
+          onChange={(e) => void tue(async () => {
+            await frage("/anbindungen/gmail/postfach", { methode: "PUT", daten: { an: e.target.checked }, schluessel });
+            return e.target.checked ? "Eingeschaltet. Ich hole jetzt die Mails der letzten zwei Wochen." : "Ausgeschaltet. Was ich aus Gmail gelesen hatte, ist gelöscht.";
+          })} />
+        <span><strong>{postfachText(Boolean(verbindung.postfach))}</strong>
+          <span className="leise">Eingang und Gesendet. Ich merke mir nur eine kurze Zusammenfassung je Mail, nicht den ganzen Text.
+            Ohne den Haken nutze ich Gmail nur für die Bereiche, die du eingerichtet hast.</span></span>
+      </label>
       <div className="knopfreihe zwei">
         <button type="button" className={sicher ? "gefahr" : ""} disabled={beschaeftigt}
           onClick={() => (sicher ? void tue(async () => {

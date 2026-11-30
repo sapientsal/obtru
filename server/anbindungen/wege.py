@@ -131,6 +131,23 @@ async def gmail_verbinden(eingabe: GmailZugang, konto: dict = Depends(aktuelles_
     return {"status": "verbunden"}
 
 
+class Postfach(BaseModel):
+    an: bool
+
+
+@router.put("/gmail/postfach")
+def gmail_postfach(eingabe: Postfach, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Person schaltet ein oder aus, ob Obtru ihr ganzes Gmail-Postfach liest. Beim Ausschalten verschwindet das Gelesene."""
+    if not verbindung.setze_postfach(konto, gmail.ADAPTER, eingabe.an):
+        raise HTTPException(404, "Gmail ist nicht verbunden")
+    protokolliere(konto["firma_id"], "anbindungen", "gmail_postfach_an" if eingabe.an else "gmail_postfach_aus", konto["id"])
+    for danach in (_bei_verbinden if eingabe.an else []):
+        danach(konto)
+    for aufraeumen in ([] if eingabe.an else _bei_trennen):
+        aufraeumen(konto, "gmail_postfach")
+    return {"postfach": eingabe.an}
+
+
 @router.post("/gmail/probe")
 async def gmail_probe(konto: dict = Depends(aktuelles_konto)) -> dict:
     """Eine Probe-Mail an die eigene Adresse."""

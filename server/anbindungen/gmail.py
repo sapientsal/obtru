@@ -29,6 +29,12 @@ def zugang(konto: dict) -> tuple[str, str] | None:
     return (stand["email"], marken["passwort"]) if stand and marken else None
 
 
+def postfach_zugang(konto: dict) -> tuple[str, str] | None:
+    """Wie zugang(), aber nur, wenn die Person erlaubt hat, dass Obtru ihr ganzes Postfach liest (Eingang und Gesendet)."""
+    stand = verbindung.stand(konto).get(ADAPTER)
+    return zugang(konto) if stand and stand["postfach"] else None
+
+
 async def probe_mail(konto: dict) -> str:
     """Schickt eine kurze Probe an die eigene Adresse, damit die Person sieht, dass das Senden klappt."""
     gefunden = await asyncio.to_thread(zugang, konto)

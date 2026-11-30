@@ -40,9 +40,15 @@ def stand(konto: dict) -> dict[str, dict]:
     """Die eigenen Verbindungen, ohne Marken: adapter -> name, email, status, fehler, Zeitpunkte."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeilen = verbindung.execute(
-            "SELECT adapter, name, email, status, fehler, verbunden_am, zuletzt_abgerufen_am FROM verbindungen WHERE konto_id = %s",
+            "SELECT adapter, name, email, status, fehler, verbunden_am, zuletzt_abgerufen_am, postfach FROM verbindungen WHERE konto_id = %s",
             (konto["id"],)).fetchall()
     return {zeile.pop("adapter"): zeile for zeile in zeilen}
+
+
+def setze_postfach(konto: dict, adapter: str, an: bool) -> bool:
+    """Ob Obtru das ganze Postfach dieser Verbindung lesen darf. Das entscheidet die Person selbst."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute("UPDATE verbindungen SET postfach = %s WHERE konto_id = %s AND adapter = %s", (an, konto["id"], adapter)).rowcount == 1
 
 
 def trenne(konto: dict, adapter: str) -> bool:

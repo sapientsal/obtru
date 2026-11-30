@@ -53,3 +53,28 @@ def test_verbinden_probe_trennen(web, personen):
     assert web.gesehen["gesendet"] == [("omar@2trde.test", "abcdefghijklmnop", "omar@2trde.test", "Obtru: Probe")]
     assert web.delete("/anbindungen/gmail", headers=ich).json() == {"status": "getrennt"} and gmail.zugang(chef) is None
     assert web.delete("/anbindungen/gmail", headers=ich).status_code == 404
+
+
+def test_postfach_lesen_schaltet_die_person_selbst_ein_und_aus(web, personen, monkeypatch):
+    from server.post import ablage as post_ablage
+    from server.post import gmailfach
+    from server.post import tuer as post
+    from server.anbindungen import wege
+
+    chef, gestartet = personen["nord_inhaber"], []
+    ich, kollege = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    monkeypatch.setattr(wege, "_bei_verbinden", [lambda konto: gestartet.append(konto["id"])])
+    monkeypatch.setattr(wege, "_bei_trennen", [post.bei_trennen])
+    assert web.put("/anbindungen/gmail/postfach", json={"an": True}, headers=ich).status_code == 404        # noch nicht verbunden
+    assert web.post("/anbindungen/gmail", json={"email": "omar@2trde.test", "passwort": "abcd efgh ijkl mnop"}, headers=ich).status_code == 200
+    assert web.get("/anbindungen", headers=ich).json()["verbindungen"]["gmail"]["postfach"] is False and not gmailfach.an(chef)
+    assert gmail.zugang(chef) and gmail.postfach_zugang(chef) is None                   # verbunden für die Angebote, aber das Postfach bleibt zu
+    assert web.put("/anbindungen/gmail/postfach", json={"an": True}, headers=kollege).status_code == 404
+    assert web.put("/anbindungen/gmail/postfach", json={"an": True}, headers=ich).json() == {"postfach": True}
+    assert gmailfach.an(chef) and post.verbunden(chef) and len(gestartet) == 2 and protokoll.lies(chef)[0]["aktion"] == "gmail_postfach_an"
+    post_ablage.speichere_mails(chef, [{"fremd_id": "gmail:eingang:8", "ordner": "eingang", "faden": "1", "betreff": "Vertrag", "von_name": "Dirk",
+                                        "von_email": "dirk@firma.test", "an": [], "zeit": "2026-12-01T10:00:00+00:00"},
+                                       {"fremd_id": "outlook-1", "ordner": "eingang", "faden": "2", "betreff": "Bleibt", "von_name": "Tim",
+                                        "von_email": "tim@firma.test", "an": [], "zeit": "2026-12-01T10:00:00+00:00"}])
+    assert web.put("/anbindungen/gmail/postfach", json={"an": False}, headers=ich).json() == {"postfach": False}
+    assert not gmailfach.an(chef) and post_ablage.bekannte(chef, ["gmail:eingang:8", "outlook-1"]) == {"outlook-1"}      # das aus Gmail Gelesene ist weg

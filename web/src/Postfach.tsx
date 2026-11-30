@@ -3,7 +3,7 @@ import { useState } from "react";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
 
-export type Verbindung = { name: string; email: string; status: string; fehler: string; zuletzt_abgerufen_am: string | null };
+export type Verbindung = { name: string; email: string; status: string; fehler: string; zuletzt_abgerufen_am: string | null; postfach?: boolean };
 type Eigenschaften = { schluessel: string; verbindung: Verbindung | undefined; eingerichtet: boolean; geaendert: () => void };
 
 /** Das eigene Outlook-Postfach: verbinden, Stand ansehen, jetzt abrufen, trennen. */

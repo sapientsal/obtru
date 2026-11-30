@@ -86,3 +86,37 @@ def test_admin_setzt_grenzen_und_sie_gelten_sofort(web):
     assert web.post("/admin/firmen/00000000-0000-0000-0000-000000000000/grenzen", json={}, headers=admin).status_code == 404
     assert web.post(f"/admin/firmen/{nord}/grenzen", json={}, headers=firmen_kopf(web, "inhaber@nord.test")).status_code == 401
 
+
+def test_mit_admin_passwort_gibt_es_keinen_zugang_ohne(web, monkeypatch):
+    from server.kern import admin_wege
+
+    admin_wege.admin_bremse.leere()
+    assert web.get("/admin/zugang").json() == {"mit_passwort": False, "ohne_passwort": True}
+    assert web.post("/admin/anmelden", json={"passwort": "egal"}).status_code == 404           # kein Passwort gesetzt: diesen Weg gibt es nicht
+    monkeypatch.setenv("OBTRU_ADMIN_PASSWORT", "ein-sehr-langes-passwort")
+    assert web.get("/admin/zugang").json() == {"mit_passwort": True, "ohne_passwort": False}
+    assert web.post("/demo/admin-anmelden").status_code == 404                                   # der Knopf ohne Passwort ist zu
+    assert web.post("/admin/anmelden", json={"passwort": "falsch"}).status_code == 401
+    schluessel = web.post("/admin/anmelden", json={"passwort": "ein-sehr-langes-passwort"}).json()["schluessel"]
+    assert web.get("/admin/firmen", headers={"Authorization": f"Bearer {schluessel}"}).status_code == 200
+    assert web.get("/admin/firmen", headers=firmen_kopf(web, "inhaber@nord.test")).status_code == 401
+    monkeypatch.setenv("DEMO_ANMELDUNG", "0")                                                    # in der echten Umgebung genauso erreichbar
+    assert web.get("/admin/zugang").json() == {"mit_passwort": True, "ohne_passwort": False}
+    assert web.post("/admin/anmelden", json={"passwort": "ein-sehr-langes-passwort"}).status_code == 200
+    monkeypatch.setenv("OBTRU_ADMIN_PASSWORT", "kurz")
+    assert web.post("/admin/anmelden", json={"passwort": "kurz"}).status_code == 503 and web.post("/demo/admin-anmelden").status_code == 404
+
+
+def test_fehlversuche_am_admin_passwort_werden_je_herkunft_gebremst(web, monkeypatch):
+    from server.kern import admin_wege
+
+    admin_wege.admin_bremse.leere()
+    monkeypatch.setenv("OBTRU_ADMIN_PASSWORT", "ein-sehr-langes-passwort")
+    fremd, ich = {"X-Forwarded-For": "erfunden, 203.0.113.9"}, {"X-Forwarded-For": "198.51.100.7"}
+    for _ in range(5):
+        assert web.post("/admin/anmelden", json={"passwort": "geraten"}, headers=fremd).status_code == 401
+    assert web.post("/admin/anmelden", json={"passwort": "ein-sehr-langes-passwort"}, headers=fremd).status_code == 429      # auch das richtige: Pause
+    assert web.post("/admin/anmelden", json={"passwort": "geraten"}, headers={"X-Forwarded-For": "anders, 203.0.113.9"}).status_code == 429
+    assert web.post("/admin/anmelden", json={"passwort": "ein-sehr-langes-passwort"}, headers=ich).status_code == 200        # andere Herkunft: nicht ausgesperrt
+    admin_wege.admin_bremse.leere()
+

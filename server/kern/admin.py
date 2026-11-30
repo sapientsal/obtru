@@ -2,8 +2,13 @@
 
 Das ist die einzige Stelle, die über Firmengrenzen hinweg liest. Sie ist
 nur für Obtru selbst, nie für Kunden.
+
+Zugang: mit dem Passwort aus der Umgebung des Servers (OBTRU_ADMIN_PASSWORT). Es steht nie im Code, im Repo
+oder in der Datenbank. Ist es gesetzt, gibt es keinen Zugang ohne Passwort mehr (Entscheidung 005).
 """
 
+import hmac
+import os
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
@@ -13,6 +18,26 @@ from server.kern.firmenstatus import STATUS, pruefe_zugang
 from server.kern.passwort import neuer_schluessel, schluessel_hash
 
 GUELTIG = timedelta(hours=12)
+PASSWORT_MINDESTENS = 12
+
+
+def _passwort() -> str:
+    return os.environ.get("OBTRU_ADMIN_PASSWORT", "").strip()
+
+
+def passwort_verlangt() -> bool:
+    """Ob für die Admin-Seite ein Passwort gesetzt ist. Dann kommt niemand mehr ohne hinein."""
+    return bool(_passwort())
+
+
+def passwort_tauglich() -> bool:
+    """Ein gesetztes Passwort muss lang genug sein. Ist es zu kurz, bleibt die Admin-Seite zu, bis es geändert ist."""
+    return len(_passwort()) >= PASSWORT_MINDESTENS
+
+
+def pruefe_admin_passwort(eingabe: str) -> bool:
+    """Vergleicht in gleichbleibender Zeit, damit sich aus der Dauer nichts ablesen lässt."""
+    return passwort_tauglich() and hmac.compare_digest(_passwort().encode(), eingabe.strip().encode())
 
 
 def eroeffne_sitzung() -> str:

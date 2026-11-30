@@ -61,3 +61,15 @@ def test_unbekannte_firma_und_unbekannter_status(db):
     assert admin.setze_status(uuid.uuid4(), "gesperrt") is False
     with pytest.raises(ValueError):
         admin.setze_status(uuid.uuid4(), "kaputt")
+
+
+def test_admin_passwort_aus_der_umgebung(monkeypatch):
+    monkeypatch.delenv("OBTRU_ADMIN_PASSWORT", raising=False)
+    assert not admin.passwort_verlangt() and not admin.passwort_tauglich() and not admin.pruefe_admin_passwort("")
+    monkeypatch.setenv("OBTRU_ADMIN_PASSWORT", "  ein-sehr-langes-passwort \n")
+    assert admin.passwort_verlangt() and admin.passwort_tauglich()
+    assert admin.pruefe_admin_passwort("ein-sehr-langes-passwort") and admin.pruefe_admin_passwort(" ein-sehr-langes-passwort ")
+    assert not admin.pruefe_admin_passwort("ein-sehr-langes-passwor") and not admin.pruefe_admin_passwort("")
+    monkeypatch.setenv("OBTRU_ADMIN_PASSWORT", "zu-kurz")
+    assert admin.passwort_verlangt() and not admin.passwort_tauglich() and not admin.pruefe_admin_passwort("zu-kurz")
+

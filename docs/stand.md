@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.70.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.71.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -124,7 +124,8 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
 ## Offene Punkte, die nicht vergessen werden dürfen
 
 **Sicherheit (vor weiteren echten Kunden, Schritt 7)**
-- Die Admin-Seite ist über den Knopf bei den Testkonten für jeden erreichbar.
+- Admin-Seite: Anmeldung mit Passwort gebaut (0.71.0, Entscheidung 005,
+  Einrichtung in `docs/coolify.md`).
 - Die Testkonten-Knöpfe geben Zugang zu Testfirmen. Omars Daten liegen in der
   übergebenen Firma; prüfen, dass die Übergabe gemacht wurde.
 

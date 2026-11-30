@@ -14,6 +14,11 @@ const minuten = (zahl: number) => `${zahl.toLocaleString("de-DE")} Min.`;
 export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
   const [firmen, setFirmen] = useState<AdminFirma[] | null>(null);
   const [fehler, setFehler] = useState("");
+  const [ohnePasswort, setOhnePasswort] = useState(false);
+
+  useEffect(() => {
+    frage<{ ohne_passwort: boolean }>("/admin/zugang").then((zugang) => setOhnePasswort(zugang.ohne_passwort), () => undefined);
+  }, []);
 
   const lade = useCallback(() => {
     frage<AdminFirma[]>("/admin/firmen", { schluessel }).then(setFirmen, (grund: Error) =>
@@ -45,6 +50,12 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
         <button className="schlicht" type="button" onClick={() => void abmelden()}>ABMELDEN</button>
       </div>
       <h1>Firmen</h1>
+      {ohnePasswort && (
+        <p className="fehler" role="alert">
+          Diese Seite hat noch kein Passwort. Trag in Coolify beim Server die Variable OBTRU_ADMIN_PASSWORT ein (mindestens 12 Zeichen)
+          und starte den Server neu. Danach kommt man nur noch mit dem Passwort hierher.
+        </p>
+      )}
       {fehler && <p className="fehler" role="alert">{fehler}</p>}
       <div className="raster">
         {(firmen ?? []).map((firma) => {

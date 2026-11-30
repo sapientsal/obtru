@@ -7,16 +7,28 @@ import { ROLLEN, STATUS } from "./texte";
 
 type Eigenschaften = { fertig: (ergebnis: Ergebnis) => void; alsAdmin: (schluessel: string) => void };
 
+export type AdminZugang = { mit_passwort: boolean; ohne_passwort: boolean };
+
+/** Wie man zur Admin-Seite kommt: mit Passwort, über den Knopf der Test-Umgebung oder gar nicht. */
+export function adminWeg(zugang: AdminZugang | null): "passwort" | "knopf" | "keiner" {
+  return zugang?.mit_passwort ? "passwort" : zugang?.ohne_passwort ? "knopf" : "keiner";
+}
+
 export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
   const [email, setEmail] = useState("");
   const [passwort, setPasswort] = useState("");
   const [fehler, setFehler] = useState("");
   const [laeuft, setLaeuft] = useState(false);
   const [demo, setDemo] = useState<DemoKonto[]>([]);
+  const [adminZugang, setAdminZugang] = useState<AdminZugang | null>(null);
+  const [adminOffen, setAdminOffen] = useState(false);
+  const [adminPasswort, setAdminPasswort] = useState("");
+  const [adminFehler, setAdminFehler] = useState("");      // eigene Meldung, damit sie nicht auch beim normalen Login erscheint
   const einladung = new URLSearchParams(window.location.search).get("einladung");
 
   useEffect(() => {
     frage<DemoKonto[]>("/demo/konten").then(setDemo, () => setDemo([]));
+    frage<AdminZugang>("/admin/zugang").then(setAdminZugang, () => setAdminZugang(null));
   }, []);
 
   async function melde(pfad: string, daten: unknown) {
@@ -31,12 +43,19 @@ export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
     }
   }
 
-  async function oeffneAdmin() {
+  async function oeffneAdmin(passwort?: string) {
     setFehler("");
+    setAdminFehler("");
     try {
-      alsAdmin((await frage<{ schluessel: string }>("/demo/admin-anmelden", { methode: "POST" })).schluessel);
+      const antwort = passwort === undefined
+        ? await frage<{ schluessel: string }>("/demo/admin-anmelden", { methode: "POST" })
+        : await frage<{ schluessel: string }>("/admin/anmelden", { methode: "POST", daten: { passwort } });
+      setAdminPasswort("");
+      alsAdmin(antwort.schluessel);
     } catch (grund) {
-      setFehler(grund instanceof ServerFehler ? grund.message : "Das hat nicht geklappt");
+      const meldung = grund instanceof ServerFehler ? grund.message : "Das hat nicht geklappt";
+      if (passwort === undefined) setFehler(meldung);
+      else setAdminFehler(meldung);
     }
   }
 
@@ -88,13 +107,35 @@ export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
               </div>
             );
           })}
-          <div className="karte">
-            <div className="kartenkopf">
-              <span>Obtru Admin</span>
-              <span className="etikett">ALLE FIRMEN</span>
+          {adminWeg(adminZugang) === "knopf" && (
+            <div className="karte">
+              <div className="kartenkopf">
+                <span>Obtru Admin</span>
+                <span className="etikett">ALLE FIRMEN</span>
+              </div>
+              <button type="button" onClick={() => void oeffneAdmin()}>Admin-Seite öffnen</button>
             </div>
-            <button type="button" onClick={() => void oeffneAdmin()}>Admin-Seite öffnen</button>
-          </div>
+          )}
+        </section>
+      )}
+
+      {adminWeg(adminZugang) === "passwort" && !einladung && (
+        <section className="spalte">
+          {adminOffen ? (
+            <form className="karte" onSubmit={(e) => { e.preventDefault(); void oeffneAdmin(adminPasswort); }}>
+              <div className="kartenkopf">
+                <span>Obtru Admin</span>
+                <span className="etikett">ALLE FIRMEN</span>
+              </div>
+              <label>
+                Admin-Passwort
+                <input type="password" autoComplete="off" required autoFocus value={adminPasswort}
+                  onChange={(e) => setAdminPasswort(e.target.value)} />
+              </label>
+              {adminFehler && <p className="fehler" role="alert">{adminFehler}</p>}
+              <button type="submit">Admin-Seite öffnen</button>
+            </form>
+          ) : <button className="schlicht" type="button" onClick={() => { setAdminFehler(""); setAdminOffen(true); }}>ADMIN</button>}
         </section>
       )}
     </main>

@@ -64,6 +64,12 @@ Beim Server unter **Environment Variables** zwei Einträge anlegen:
 |---|---|
 | `DATABASE_URL` | die kopierte interne Adresse |
 | `DEMO_ANMELDUNG` | `1` (nur in der Test-Umgebung, nie in der echten) |
+| `OBTRU_ADMIN_PASSWORT` | ein eigenes, langes Passwort für die Admin-Seite (mindestens 12 Zeichen) |
+
+Das Admin-Passwort denkst du dir selbst aus oder lässt es von einem
+Passwort-Manager erzeugen. Es gehört nur in Coolify, nie in den Chat, ins Repo
+oder auf einen Screenshot. Sobald es gesetzt ist, kommt man nur noch damit auf
+die Admin-Seite (auf der Anmeldeseite unten „ADMIN“).
 
 Dann den Server **Redeploy**. Prüfung:
 `https://obtru-api.unfovia.com/gesund` zeigt `"datenbank":"verbunden"`, und

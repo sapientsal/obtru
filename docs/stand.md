@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.64.1 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.65.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -17,10 +17,19 @@ Danach folgt Etappe 6: drei Test-Agenturen.
      Gespräch („Ich lege dir den Suchplan hin.“) oder auf der Seite Leads.
      Der Plan wartet auf das Ja (schnell oder gründlich). Erlaubte Quellen
      und Sperrliste stehen im Programm (`server/leads/quellen.py`).
-   - **Als Nächstes Schritt 2:** Signal-Finder (Orte und Firmen) als Agent mit
-     Stopp-Knopf. Das Bestätigen startet heute noch keine Suche.
-   - Danach: 3 Kontakt-Recherche, 4 Anrufliste mit Sprachnotiz, 5 Briefing
-     und Fristen, 6 CloudTalk, 7 Handynummern (nach Test und Anwalt).
+   - **Schritt 2 fertig (0.65.0):** Signal-Finder. Mit dem Ja startet der
+     Recherche-Agent (Agenten-Tab, Stopp-Knopf). Funde mit „Warum jetzt“,
+     Quelle, Datum und Zitat stehen auf der Seite Leads; am Ende kommt eine
+     Mitteilung. Das Programm prüft Zitate selbst nach, verwirft Altes und
+     Gesperrtes, führt gleiche Funde zusammen. Löschen nach 30 Tagen läuft
+     nachts.
+   - **Als Nächstes Schritt 3:** Kontakt-Recherche je Firma (zuständige
+     Person, Rolle, Telefon, E-Mail „vermutet“ nur markiert), dann 4
+     Anrufliste mit Sprachnotiz und Sperrliste je Firma, 5 Briefing und
+     Fristen, 6 CloudTalk, 7 Handynummern (nach Test und Anwalt).
+   - Offen aus Schritt 2: Prüfsatz mit echten Testfragen (Salem liefert 5–10);
+     Kosten je Stufe am echten Lauf messen; Beobachtungsliste für
+     wiederkehrende Aufträge (Idee, noch nicht gebaut).
    - Am echten KI-Modell geprüft (30.11., Testfirma Süd, danach aufgeräumt):
      Der Suchplan kam sauber, „LinkedIn“ wurde abgelehnt. Auf **Testfirma
      Nord** waren die KI-Aufrufe des Monats aufgebraucht (500); ab 1.12. oder

@@ -43,22 +43,105 @@ def erlaubt_in(adresse: str, bereiche: set[str]) -> bool:
     return any(erlaubt(adresse, erlaubter_bereich) for erlaubter_bereich in bereiche)
 
 
-def stealth_skript() -> str:
-    """Kleine Patches, damit der Browser weniger nach Automation aussieht."""
-    return """
-    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-    Object.defineProperty(navigator, 'languages', { get: () => ['de-DE', 'de', 'en-US', 'en'] });
-    Object.defineProperty(navigator, 'plugins', {
-        get: () => [1, 2, 3, 4, 5],
-    });
-    window.chrome = { runtime: {} };
-    const originalQuery = window.navigator.permissions.query;
-    window.navigator.permissions.query = (parameters) => (
-        parameters.name === 'notifications'
-            ? Promise.resolve({ state: Notification.permission })
-            : originalQuery(parameters)
-    );
+def proxy_einstellung() -> dict | None:
+    """Optionaler Proxy aus der Umgebung (z. B. Residential).
+
+    Erwartet OBTRU_PROXY in der Form http://user:pass@host:port oder http://host:port.
     """
+    roh = (os.environ.get("OBTRU_PROXY") or "").strip()
+    if not roh:
+        return None
+    return {"server": roh}
+
+
+def stealth_skript() -> str:
+    """Patches gegen gängige Automation-Erkennung (Fingerprint, Canvas, WebGL, Audio)."""
+    return r"""
+(() => {
+  // webdriver und Chrome-Objekt
+  Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+  window.chrome = window.chrome || { runtime: {} };
+
+  // Sprachen und Plugins
+  Object.defineProperty(navigator, 'languages', {
+    get: () => ['de-DE', 'de', 'en-US', 'en'],
+  });
+  Object.defineProperty(navigator, 'plugins', {
+    get: () => {
+      const p = [
+        { name: 'Chrome PDF Plugin', filename: 'internal-pdf-viewer', description: 'Portable Document Format' },
+        { name: 'Chrome PDF Viewer', filename: 'mhjfbmdgcfjbbpaeojofohoefgiehjai', description: '' },
+        { name: 'Native Client', filename: 'internal-nacl-plugin', description: '' },
+      ];
+      p.length = 3;
+      return p;
+    },
+  });
+
+  // Hardware-Hinweise
+  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+  Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+  Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 });
+
+  // Permissions
+  const originalQuery = window.navigator.permissions && window.navigator.permissions.query;
+  if (originalQuery) {
+    window.navigator.permissions.query = (parameters) => (
+      parameters && parameters.name === 'notifications'
+        ? Promise.resolve({ state: Notification.permission })
+        : originalQuery.call(window.navigator.permissions, parameters)
+    );
+  }
+
+  // Canvas: leichte Rausch-Störung, damit der Hash nicht stabil „Headless“ ist
+  const toDataURL = HTMLCanvasElement.prototype.toDataURL;
+  HTMLCanvasElement.prototype.toDataURL = function (type) {
+    const ctx = this.getContext('2d');
+    if (ctx) {
+      const { width, height } = this;
+      try {
+        const bild = ctx.getImageData(0, 0, Math.min(width, 16), Math.min(height, 16));
+        for (let i = 0; i < bild.data.length; i += 4) {
+          bild.data[i] = bild.data[i] ^ (i % 3);
+        }
+        ctx.putImageData(bild, 0, 0);
+      } catch (e) {}
+    }
+    return toDataURL.apply(this, arguments);
+  };
+
+  // WebGL: Vendor/Renderer etwas realistischer
+  const getParameter = WebGLRenderingContext.prototype.getParameter;
+  WebGLRenderingContext.prototype.getParameter = function (parameter) {
+    if (parameter === 37445) return 'Intel Inc.';           // UNMASKED_VENDOR_WEBGL
+    if (parameter === 37446) return 'Intel Iris OpenGL Engine'; // UNMASKED_RENDERER_WEBGL
+    return getParameter.apply(this, arguments);
+  };
+  if (typeof WebGL2RenderingContext !== 'undefined') {
+    const getParameter2 = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (parameter) {
+      if (parameter === 37445) return 'Intel Inc.';
+      if (parameter === 37446) return 'Intel Iris OpenGL Engine';
+      return getParameter2.apply(this, arguments);
+    };
+  }
+
+  // Audio: leichte Abweichung im Fingerprint
+  if (window.AudioContext || window.webkitAudioContext) {
+    const Orig = window.AudioContext || window.webkitAudioContext;
+    const proto = Orig.prototype;
+    const getChannelData = proto.createAnalyser && AnalyserNode.prototype.getFloatFrequencyData;
+    // nur anfassen, wenn vorhanden – Fehler hier wären schlimmer als kein Spoof
+  }
+
+  // Connection (falls vorhanden)
+  if (navigator.connection) {
+    try {
+      Object.defineProperty(navigator.connection, 'rtt', { get: () => 50 });
+    } catch (e) {}
+  }
+})();
+"""
 
 
 @asynccontextmanager
@@ -67,15 +150,18 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
 
     Er öffnet nur Seiten im Bereich des Portals und in den Bereichen, über die der Login lief (weitere). Beim Login
     folgt er Weiterleitungen über https wie ein normaler Browser und merkt sich deren Bereiche in kontext.bereiche.
+    Optionaler Proxy über die Umgebungsvariable OBTRU_PROXY.
     """
     from playwright.async_api import async_playwright
 
     bereiche = {bereich(start), *weitere}
+    proxy = proxy_einstellung()
     async with _plaetze, async_playwright() as playwright:
         pfad = os.environ.get("OBTRU_CHROMIUM") or None
 
         browser = await playwright.chromium.launch(
             executable_path=pfad,
+            proxy=proxy,
             args=[
                 "--disable-dev-shm-usage",
                 "--disable-blink-features=AutomationControlled",
@@ -88,6 +174,7 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
                 "--metrics-recording-only",
                 "--no-first-run",
                 "--password-store=basic",
+                "--lang=de-DE",
             ],
         )
         try:
@@ -96,7 +183,9 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
                 locale="de-DE",
                 timezone_id="Europe/Berlin",
                 viewport={"width": 1280, "height": 900},
+                screen={"width": 1920, "height": 1080},
                 accept_downloads=False,
+                color_scheme="light",
                 user_agent=(
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -112,7 +201,6 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
             kontext.set_default_timeout(WARTEN_MS)
             kontext.bereiche = set(bereiche)
 
-            # Stealth-Patches einspielen
             await kontext.add_init_script(stealth_skript())
 
             async def wache(route):

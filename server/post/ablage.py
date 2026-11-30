@@ -101,6 +101,14 @@ def ich_warte_auf(konto: dict, hoechstens: int = 12) -> list[dict]:
         return verbindung.execute(_OFFEN, {"ich": konto["id"], "ordner": "gesendet", "ab": WARTET_AB_TAGEN, "hoechstens": hoechstens}).fetchall()
 
 
+def neueste(konto: dict, stunden: int = 24, hoechstens: int = 6) -> list[dict]:
+    """Die zuletzt eingegangenen Mails, die neueste zuerst, egal ob sie eine Antwort brauchen."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            "SELECT id, betreff, von_name, von_email, zeit, zusammenfassung, art, antwort_offen FROM post_mails WHERE konto_id = %s AND "
+            "ordner = 'eingang' AND zeit > now() - make_interval(hours => %s) ORDER BY zeit DESC LIMIT %s", (konto["id"], stunden, hoechstens)).fetchall()
+
+
 def loesche_alles(konto: dict) -> None:
     """Beim Trennen des Postfachs: alles Gelesene dieser Person entfernen."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:

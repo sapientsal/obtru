@@ -25,3 +25,18 @@ def test_ueberblick_und_text_fuer_das_gespraech(personen):
     assert "- heute 10:00 bis 11:00 Uhr: Jour fixe (Besprechungsraum)" in text and "- morgen ganztägig: Messe" in text and "Später" not in text
     assert "- von Herr Brandt am " in text and "Fragt, ob die Laufzeit im Vertrag passt." in text
     assert "- an tim@unfold.test seit " in text and ueberblick.als_text(personen["nord_mitarbeiter"]) == ""
+
+
+def test_neueste_mails_stehen_im_wissen_auch_ohne_offene_antwort(personen):
+    chef = personen["nord_inhaber"]
+    ablage.speichere_mails(chef, [
+        mail("dirk", von_name="Dirk", zusammenfassung="Schickt den Vertragsentwurf.", vor_tagen=0.005),
+        mail("werbung", von_name="Newsletter", zusammenfassung="Angebote der Woche.", vor_tagen=0.1, art="rundschreiben"),
+        mail("frage", von_name="Frau Sommer", zusammenfassung="Fragt nach dem Termin.", vor_tagen=0.2, offen=True),
+        mail("alt", von_name="Alt", vor_tagen=3), mail("meine", "gesendet", vor_tagen=0.01),
+    ])
+    assert [m["von_name"] for m in ablage.neueste(chef)] == ["Dirk", "Newsletter", "Frau Sommer"] and ablage.neueste(personen["nord_mitarbeiter"]) == []
+    text = ueberblick.als_text(chef)
+    assert "Neueste Mails im Postfach (letzte 24 Stunden, neueste zuerst):" in text and " von Dirk: Schickt den Vertragsentwurf." in text
+    assert "von Newsletter: Angebote der Woche. (Rundschreiben)" in text and "Fragt nach dem Termin. – braucht eine Antwort" in text
+    assert "von Alt" not in text

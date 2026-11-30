@@ -47,6 +47,11 @@ def als_text(konto: dict) -> str:
             uhr = "ganztägig" if termin["ganztag"] else f"{termin['beginn'][11:16]} bis {termin['ende'][11:16]} Uhr"
             zeilen.append(f"- {wann} {uhr}: {termin['titel']}" + (f" ({termin['ort']})" if termin["ort"] else ""))
         teile.append("Termine heute und morgen:\n" + "\n".join(zeilen))
+    if (neue := ablage.neueste(konto)):
+        zusatz = {"rundschreiben": " (Rundschreiben)", "automatisch": " (automatisch)"}
+        teile.append("Neueste Mails im Postfach (letzte 24 Stunden, neueste zuerst):\n" + "\n".join(
+            f"- {'heute' if m['zeit'].astimezone(ORT).date() == tag else 'gestern'} {m['zeit'].astimezone(ORT):%H:%M} von {m['von_name'] or m['von_email']}: "
+            f"{m['zusammenfassung'] or m['betreff']}{zusatz.get(m['art'], '')}{' – braucht eine Antwort' if m['antwort_offen'] else ''}" for m in neue))
     if blick["mails_warten_auf_antwort"]:
         teile.append("Mails, die auf eine Antwort der Person warten:\n" + "\n".join(
             f"- von {mail['von']} am {mail['am']}: {mail['worum'] or mail['betreff']}" for mail in blick["mails_warten_auf_antwort"][:8]))

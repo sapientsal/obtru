@@ -43,6 +43,24 @@ def erlaubt_in(adresse: str, bereiche: set[str]) -> bool:
     return any(erlaubt(adresse, erlaubter_bereich) for erlaubter_bereich in bereiche)
 
 
+def stealth_skript() -> str:
+    """Kleine Patches, damit der Browser weniger nach Automation aussieht."""
+    return """
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+    Object.defineProperty(navigator, 'languages', { get: () => ['de-DE', 'de', 'en-US', 'en'] });
+    Object.defineProperty(navigator, 'plugins', {
+        get: () => [1, 2, 3, 4, 5],
+    });
+    window.chrome = { runtime: {} };
+    const originalQuery = window.navigator.permissions.query;
+    window.navigator.permissions.query = (parameters) => (
+        parameters.name === 'notifications'
+            ? Promise.resolve({ state: Notification.permission })
+            : originalQuery(parameters)
+    );
+    """
+
+
 @asynccontextmanager
 async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ...] = (), beim_login: bool = False):
     """Ein frischer Browser mit der gespeicherten Anmeldung (zustand).
@@ -55,12 +73,47 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
     bereiche = {bereich(start), *weitere}
     async with _plaetze, async_playwright() as playwright:
         pfad = os.environ.get("OBTRU_CHROMIUM") or None
-        browser = await playwright.chromium.launch(executable_path=pfad, args=["--disable-dev-shm-usage"])
+
+        browser = await playwright.chromium.launch(
+            executable_path=pfad,
+            args=[
+                "--disable-dev-shm-usage",
+                "--disable-blink-features=AutomationControlled",
+                "--no-sandbox",
+                "--disable-infobars",
+                "--disable-background-networking",
+                "--disable-default-apps",
+                "--disable-extensions",
+                "--disable-sync",
+                "--metrics-recording-only",
+                "--no-first-run",
+                "--password-store=basic",
+            ],
+        )
         try:
-            kontext = await browser.new_context(storage_state=zustand, locale="de-DE", timezone_id="Europe/Berlin",
-                                                viewport={"width": 1280, "height": 900}, accept_downloads=False)
+            kontext = await browser.new_context(
+                storage_state=zustand,
+                locale="de-DE",
+                timezone_id="Europe/Berlin",
+                viewport={"width": 1280, "height": 900},
+                accept_downloads=False,
+                user_agent=(
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/131.0.0.0 Safari/537.36"
+                ),
+                extra_http_headers={
+                    "Accept-Language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+                    "sec-ch-ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+                    "sec-ch-ua-mobile": "?0",
+                    "sec-ch-ua-platform": '"Windows"',
+                },
+            )
             kontext.set_default_timeout(WARTEN_MS)
             kontext.bereiche = set(bereiche)
+
+            # Stealth-Patches einspielen
+            await kontext.add_init_script(stealth_skript())
 
             async def wache(route):
                 anfrage = route.request

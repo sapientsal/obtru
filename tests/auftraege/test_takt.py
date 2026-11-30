@@ -87,3 +87,37 @@ async def test_takt_lauf_wiederholt_sich_nach_der_frist(personen):
     finally:
         plan.leere()
         takt._zuletzt.clear()
+
+
+async def test_auf_zuruf_laeuft_alles_sofort_und_langsames_im_hintergrund(personen):
+    chef, gelaufen, tor = personen["nord_inhaber"], [], asyncio.Event()
+
+    async def schnell(konto):
+        gelaufen.append("post")
+
+    async def langsam(konto):
+        await tor.wait()
+        gelaufen.append("portale")
+
+    async def kaputt(konto):
+        raise RuntimeError("weg")
+
+    plan.leere()
+    takt._zuletzt.clear()
+    plan.registriere_takt("post", 5, schnell)
+    plan.registriere_takt("portale", 60, langsam)
+    plan.registriere_takt("vertrieb", 60, kaputt)
+    try:
+        takt._zuletzt.clear()
+        takt._zuletzt[("post", chef["id"])] = 2_000_000_000.0 - 600                    # lief vor Minuten: wird trotzdem neu geholt
+        ergebnis = await takt.frische_auf(chef, frist_sekunden=0.2, jetzt=2_000_000_000.0)
+        assert sorted(ergebnis["gelaufen"]) == ["post", "vertrieb"] and ergebnis["laeuft_noch"] == ["portale"] and gelaufen == ["post"]
+        assert await takt.frische_auf(chef, jetzt=2_000_000_010.0) == {"gelaufen": [], "laeuft_noch": []}       # eben erst gelaufen
+        assert (await takt.frische_auf(chef, frist_sekunden=0.2, jetzt=2_000_000_100.0, aelter_als_sekunden=180))["gelaufen"] == []    # zu frisch für den Gesprächsstart
+        tor.set()
+        await asyncio.sleep(0.05)
+        assert gelaufen == ["post", "portale"] and not takt._auf_zuruf
+        assert (await asyncio.to_thread(protokoll.lies, chef))[0]["aktion"] == "vertrieb"                # der Fehler steht im Protokoll
+    finally:
+        plan.leere()
+        takt._zuletzt.clear()

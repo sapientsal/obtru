@@ -1,6 +1,7 @@
 """Der Taktgeber: schaut regelmäßig, welche Läufe fällig sind, und führt sie aus."""
 
 import asyncio
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -13,6 +14,8 @@ ORT = ZoneInfo("Europe/Berlin")
 
 _aufgabe: asyncio.Task | None = None
 _zuletzt: dict[tuple[str, object], float] = {}       # wann ein Takt-Lauf für ein Konto zuletzt begann
+_auf_zuruf: set[asyncio.Task] = set()                # Läufe, die jemand sofort wollte und die noch arbeiten
+FRISCH_SEKUNDEN = 45                                 # was vor so kurzer Zeit lief, gilt als frisch und läuft nicht noch einmal
 
 
 async def _fuehre_aus(auftrag: plan.Auftrag, konto: dict, stichtag) -> bool:
@@ -41,6 +44,28 @@ async def _fuehre_im_takt_aus(auftrag: plan.Taktauftrag, konto: dict, jetzt: flo
         await asyncio.to_thread(protokolliere, konto["firma_id"], "auftraege", auftrag.art, konto["id"], "fehler", None, 0,
                                 {"fehler": str(grund)[:300] or type(grund).__name__})
     return True
+
+
+async def frische_auf(konto: dict, frist_sekunden: float = 25.0, jetzt: float | None = None, aelter_als_sekunden: float = FRISCH_SEKUNDEN) -> dict:
+    """Holt für ein Konto sofort alles neu, was sonst im Takt läuft (Postfach, Kalender, Portale …), statt auf die nächste Runde
+    zu warten. Wartet höchstens frist_sekunden; was länger braucht, arbeitet im Hintergrund weiter. Was vor weniger als
+    aelter_als_sekunden lief, gilt als frisch und läuft nicht noch einmal.
+    Gibt {gelaufen, laeuft_noch} zurück: die Namen der Läufe."""
+    jetzt = jetzt or time.time()
+    laeufe: dict[str, asyncio.Task] = {}
+    for auftrag in plan.alle_im_takt():
+        marke = (auftrag.art, konto["id"])
+        if jetzt - _zuletzt.get(marke, 0) < aelter_als_sekunden:
+            continue
+        _zuletzt.pop(marke, None)                      # sonst hielte der Takt den Lauf für noch nicht fällig
+        laeufe[auftrag.art] = asyncio.get_running_loop().create_task(_fuehre_im_takt_aus(auftrag, konto, jetzt))
+    if not laeufe:
+        return {"gelaufen": [], "laeuft_noch": []}
+    _auf_zuruf.update(laeufe.values())
+    for aufgabe in laeufe.values():
+        aufgabe.add_done_callback(_auf_zuruf.discard)
+    fertig, _ = await asyncio.wait(laeufe.values(), timeout=frist_sekunden)
+    return {"gelaufen": [art for art, a in laeufe.items() if a in fertig], "laeuft_noch": [art for art, a in laeufe.items() if a not in fertig]}
 
 
 async def runde(jetzt: datetime | None = None) -> int:

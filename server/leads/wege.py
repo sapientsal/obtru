@@ -26,6 +26,11 @@ class Profil(BaseModel):
     ausschluesse: str = Field(default="", max_length=600)
 
 
+def fuer_app(satz: str) -> str:
+    """Die Sätze sind für den Gesprächskopf geschrieben. Für die App fallen die Regieanweisungen weg."""
+    return satz.replace(" Sag das kurz.", "").replace("Frag kurz: ", "").strip()
+
+
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     return {"auftraege": ablage.liste(konto), "profil": ablage.profil(konto), **quellen.uebersicht()}
@@ -43,7 +48,7 @@ async def neuer_auftrag(eingabe: Wunsch, konto: dict = Depends(aktuelles_konto))
     """Ein Auftrag als Text aus der App. Gibt den Suchplan zurück oder, wenn etwas fehlt, die Rückfrage."""
     gesagt: list[str] = []
     eintrag = await gespraech.plane(konto, [eingabe.text], gesagt.append)
-    return {"auftrag": eintrag, "meldung": "" if eintrag else (gesagt[-1] if gesagt else "")}
+    return {"auftrag": eintrag, "meldung": "" if eintrag else fuer_app(gesagt[-1] if gesagt else "")}
 
 
 @router.post("/auftraege/{auftrag_id}/bestaetigen")

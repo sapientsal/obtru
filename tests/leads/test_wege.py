@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from server.app import app
-from server.leads import auftrag
+from server.leads import auftrag, gespraech
 from tests.leads.test_gespraech import stelle, vorschlag
 
 
@@ -38,6 +38,11 @@ def test_rueckfrage_und_profil(personen, monkeypatch):
     stelle(monkeypatch, auftrag.Entwurf(rueckfrage="Was bietet deine Firma an?"))
     antwort = web.post("/leads/auftraege", json={"text": "Such mir neue Kunden"}, headers=ich).json()
     assert antwort["auftrag"] is None and "Was bietet deine Firma an?" in antwort["meldung"]
+    assert antwort["meldung"] == "Für den Suchplan fehlt noch etwas. Was bietet deine Firma an?"
+    monkeypatch.setattr(gespraech, "grenze_erreicht", lambda firma, art: True)
+    leer = web.post("/leads/auftraege", json={"text": "Such mir neue Kunden"}, headers=ich).json()
+    assert leer["meldung"].endswith("gerade nicht vorbereiten.") and "Sag das" not in leer["meldung"]
+    monkeypatch.undo()
     assert web.put("/leads/profil", json={"angebot": "Glasfaser"}, headers=kollege).status_code == 403
     assert web.put("/leads/profil", json={"angebot": "Glasfaser", "gebiet": "Niedersachsen"}, headers=ich).json()["gebiet"] == "Niedersachsen"
     assert web.get("/leads", headers=kollege).json()["profil"]["angebot"] == "Glasfaser"

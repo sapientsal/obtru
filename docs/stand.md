@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.64.0 (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.64.1 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -21,8 +21,11 @@ Danach folgt Etappe 6: drei Test-Agenturen.
      Stopp-Knopf. Das Bestätigen startet heute noch keine Suche.
    - Danach: 3 Kontakt-Recherche, 4 Anrufliste mit Sprachnotiz, 5 Briefing
      und Fristen, 6 CloudTalk, 7 Handynummern (nach Test und Anwalt).
-   - Noch nicht am echten KI-Modell geprüft: In der Bau-Umgebung gibt es
-     keinen Schlüssel. Salem probiert Schritt 1 live auf Testfirma Nord aus.
+   - Am echten KI-Modell geprüft (30.11., Testfirma Süd, danach aufgeräumt):
+     Der Suchplan kam sauber, „LinkedIn“ wurde abgelehnt. Auf **Testfirma
+     Nord** waren die KI-Aufrufe des Monats aufgebraucht (500); ab 1.12. oder
+     nach Anheben der Grenze auf der Admin-Seite dort ausprobieren. Das Profil
+     „unfold sales“ ist auf Testfirma Nord schon eingetragen.
 2. **Gedächtnis Baustein 5: nächtliches Aufräumen** (Entscheidung 037, genau
    beschrieben). Pausiert, kommt direkt nach der Lead-Recherche.
 3. **Gedächtnis Baustein 6: Prüfsatz** (037).

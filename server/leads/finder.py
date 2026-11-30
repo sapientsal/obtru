@@ -33,7 +33,9 @@ Beginne mit diesen Suchanfragen, erst breit, dann enger, und öffne die besten T
 {schon}
 Melde höchstens {hoechstens} Funde. Ein Fund ist eine Firma oder ein Ort, bei dem ein Signal von oben gerade zutrifft.
 Regeln:
-- Melde nur, was du auf einer Seite selbst gelesen hast. Erfinde nichts. Lieber wenige sichere Funde als viele unsichere.
+- Melde nur, was du in einem Suchergebnis oder auf einer geöffneten Seite selbst gelesen hast. Erfinde nichts.
+- Nutze deine Suchen und das Öffnen von Seiten aus und melde jeden Fund, der passt, nicht nur den besten. Eine Seite, die mehrere \
+Firmen oder Orte nennt, ergibt mehrere Funde.
 - zitat: ein Satz, wörtlich von der Seite kopiert, der das Signal belegt. Nichts umformulieren, nichts kürzen.
 - datum: wann die Meldung erschien oder das Signal begann, als JJJJ-MM-TT. Steht kein Datum auf der Seite, leer lassen.
 - Zu alte Signale lässt du weg. Keine Angaben über Privatpersonen.
@@ -152,7 +154,8 @@ async def suche(konto: dict, auftrag: dict, sucher: dict, stufe: str, bekannt: l
     """Ein Sucher: sucht, sichtet, prüft. Gibt {funde, verworfen, kosten_mikro} zurück. Wirft GrenzeErreicht, wenn das Kontingent leer ist."""
     heute = heute or date.today()
     ergebnis = await recherche.recherchiere(konto, auftrag_text(auftrag, sucher, stufe, bekannt, heute), "Such jetzt und melde die Funde als JSON.",
-                                            quellen.STUFEN[stufe]["suchen_je_sucher"], "leads", 8000, quellen.GESPERRT)
+                                            quellen.STUFEN[stufe]["suchen_je_sucher"], "leads", 8000, quellen.GESPERRT,
+                                            quellen.STUFEN[stufe]["lesen_je_sucher"])
     roh = lies_antwort(ergebnis["text"])
     if roh is None:                                # die Antwort war kein sauberes JSON: der Arbeitskopf ordnet sie
         roh, verbrauch = await anbieter.arbeite(ORDNEN, {"ergebnis_der_suche": ergebnis["text"][:20000]}, Funde)

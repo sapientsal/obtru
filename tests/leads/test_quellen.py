@@ -10,8 +10,8 @@ def test_gesperrte_quellen_werden_erkannt():
 
 
 def test_stufen_und_kosten():
-    assert quellen.kosten_text("schnell") == "geschätzt 20 bis 60 Cent"
-    assert quellen.kosten_text("gruendlich") == "geschätzt 1 bis 3 Euro"
+    assert quellen.kosten_text("schnell") == "geschätzt 0,50 bis 1,50 Euro"
+    assert quellen.kosten_text("gruendlich") == "geschätzt 2 bis 5 Euro"
     assert quellen.STUFEN["gruendlich"]["sucher"] > quellen.STUFEN["schnell"]["sucher"]
 
 

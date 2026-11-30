@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.65.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.65.1 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem

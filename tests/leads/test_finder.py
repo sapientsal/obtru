@@ -52,8 +52,8 @@ def test_sichten_wirft_gesperrtes_altes_und_unvollstaendiges_weg():
 async def test_ein_sucher_sucht_prueft_und_ordnet_notfalls(monkeypatch):
     gesehen, antworten = {}, [json.dumps({"funde": [roh(), roh(name="Unbelegt AG", website="unbelegt.de", url="https://unbelegt.de/x")]}), "Gefunden: Stadtwerke Beispiel …"]
 
-    async def recherchiere(konto, auftrag, frage, hoechstens, wozu, max_tokens, gesperrt):
-        gesehen.update(hoechstens=hoechstens, wozu=wozu, gesperrt=gesperrt)
+    async def recherchiere(konto, auftrag, frage, hoechstens, wozu, max_tokens, gesperrt, lesen):
+        gesehen.update(hoechstens=hoechstens, wozu=wozu, gesperrt=gesperrt, lesen=lesen)
         return {"text": antworten.pop(0), "quellen": [], "kosten_mikro": 50_000}
 
     async def lies(url):
@@ -69,6 +69,6 @@ async def test_ein_sucher_sucht_prueft_und_ordnet_notfalls(monkeypatch):
     monkeypatch.setattr(finder, "buche_verbrauch", lambda firma, **k: None)
     ergebnis = await finder.suche({"firma_id": 1}, AUFTRAG, SUCHER, "gruendlich", [], HEUTE)
     assert [(f["name"], f["quellen"][0]["geprueft"]) for f in ergebnis["funde"]] == [("Stadtwerke Beispiel GmbH", True), ("Unbelegt AG", False)]
-    assert ergebnis["kosten_mikro"] == 50_000 and gesehen == {"hoechstens": 8, "wozu": "leads", "gesperrt": quellen.GESPERRT}
+    assert ergebnis["kosten_mikro"] == 50_000 and gesehen == {"hoechstens": 8, "wozu": "leads", "gesperrt": quellen.GESPERRT, "lesen": 16}
     assert finder.schluessel(ergebnis["funde"][0]) == "stadtwerke-beispiel.de"
     assert [f["name"] for f in (await finder.suche({"firma_id": 1}, AUFTRAG, SUCHER, "schnell", [], HEUTE))["funde"]] == ["Stadtwerke Beispiel GmbH"]

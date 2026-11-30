@@ -34,11 +34,12 @@ PFLICHTFELDER = {"firma": "Firma", "warum_jetzt": "Warum jetzt", "quelle": "Quel
                  "gespraechseinstieg": "Gesprächseinstieg"}
 IMMER = ("firma", "warum_jetzt", "quelle")
 
-# Wie viel eine Stufe sucht. cent: grobe Schätzung der Kosten je Auftrag (von, bis), noch nicht an einem echten Lauf gemessen.
+# Wie viel eine Stufe sucht und liest. cent: grobe Schätzung der Kosten je Auftrag (von, bis). Bisher ein echter Lauf gemessen
+# (30.11.2026, schnell, 3 Stellen: 0,66 Dollar); die Spanne bleibt eine Schätzung.
 STUFEN = {
-    "schnell": {"name": "Schnell", "sucher": 3, "suchen_je_sucher": 4, "lueckenrunden": 0, "cent": (20, 60),
+    "schnell": {"name": "Schnell", "sucher": 3, "suchen_je_sucher": 4, "lesen_je_sucher": 10, "lueckenrunden": 0, "cent": (50, 150),
                 "kurz": "Ein grober Überblick in wenigen Minuten."},
-    "gruendlich": {"name": "Gründlich", "sucher": 5, "suchen_je_sucher": 8, "lueckenrunden": 2, "cent": (100, 300),
+    "gruendlich": {"name": "Gründlich", "sucher": 5, "suchen_je_sucher": 8, "lesen_je_sucher": 16, "lueckenrunden": 2, "cent": (200, 500),
                    "kurz": "Mehr Quellen, zwei Runden „Was fehlt noch?“, jede Angabe doppelt geprüft."},
 }
 ANFRAGEN_JE_SUCHER = 4
@@ -59,9 +60,11 @@ def gesperrt(text: str) -> str:
 def kosten_text(stufe: str) -> str:
     """Etwa „geschätzt 1 bis 3 Euro“."""
     von, bis = STUFEN[stufe]["cent"]
+    def geld(cent: int) -> str:
+        return f"{cent // 100},{cent % 100:02d}".removesuffix(",00")
     if bis < 100:
         return f"geschätzt {von} bis {bis} Cent"
-    return f"geschätzt {von // 100} bis {bis // 100} Euro"
+    return f"geschätzt {geld(von)} bis {geld(bis)} Euro"
 
 
 def als_liste() -> str:

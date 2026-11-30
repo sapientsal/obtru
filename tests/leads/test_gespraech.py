@@ -30,7 +30,7 @@ async def test_suchplan_wird_hingelegt_vorgelesen_und_festgehalten(personen, mon
     assert eintrag["status"] == "entwurf" and [s["quellenart"] for s in eintrag["plan"]["sucher"]] == ["presse", "firmenwebsites"]
     assert eintrag["plan"]["sucher"][0]["anfragen"] == ["Glasfaser Vertriebspartner gesucht"]
     assert "Niedersachsen" in gesagt[0] and "Presse und Lokalnachrichten, Websites der Firmen" in gesagt[0]
-    assert "geschätzt 20 bis 60 Cent" in gesagt[0] and "xing.com gesperrt" in gesagt[0]
+    assert "geschätzt 0,50 bis 1,50 Euro" in gesagt[0] and "xing.com gesperrt" in gesagt[0]
     assert gezeigt == [{"art": "suchplan", "auftrag": str(eintrag["id"])}]
     assert ablage.profil(chef)["angebot"] == "Glasfaser im Haustürvertrieb"
     zeile = protokoll.lies(chef)[0]

@@ -40,7 +40,7 @@ async def test_schnell_sucht_drei_stellen_speichert_und_meldet(personen, monkeyp
         if stelle["quellenart"] == "gemeinden":
             raise RuntimeError("Seite weg")
         return {"funde": [fund(name=f"Firma {stelle['quellenart']}", website=f"{stelle['quellenart']}.de"),
-                          fund(quellen=[quelle(f"https://{stelle['quellenart']}.de/meldung")])], "verworfen": [], "kosten_mikro": 30_000}
+                          fund(quellen=[quelle(f"https://{stelle['quellenart']}.de/meldung")])], "verworfen": ["Alt GmbH: zu alt (01.10.2026)"], "kosten_mikro": 30_000}
 
     monkeypatch.setattr(finder, "suche", suche)
     eintrag = bestaetigt(chef, "schnell")
@@ -48,7 +48,8 @@ async def test_schnell_sucht_drei_stellen_speichert_und_meldet(personen, monkeyp
     assert sorted(g[0] for g in gesucht) == ["firmenwebsites", "gemeinden", "presse"] and all(g[1:] == ("schnell", []) for g in gesucht)
     stand = ablage.hole(chef, eintrag["id"])
     assert stand["status"] == "fertig" and stand["kosten_mikro"] == 60_000
-    assert stand["ergebnis"] == "3 Firmen gefunden, 1 davon doppelt belegt. 1 Stelle hat nicht geklappt."
+    assert stand["ergebnis"] == ("3 Firmen gefunden, 1 davon doppelt belegt. 2 aussortiert (zu alt, gesperrte Quelle oder "
+                                 "unvollständig). 1 Stelle hat nicht geklappt.")
     assert funde.liste(chef, eintrag["id"])[0]["stufe"] == "belegt"                 # dieselbe Firma aus zwei Stellen: zusammengeführt
     assert gemeldet == [("antworten", "Lead-Recherche fertig", stand["ergebnis"], "leads")]
     letzter = agenten_ablage.laeufe(chef)[0]

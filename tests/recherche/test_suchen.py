@@ -15,7 +15,7 @@ def test_zeit_und_kosten():
 async def test_recherchieren_bucht_und_haelt_fest(personen, monkeypatch):
     chef, gesehen = personen["nord_inhaber"], {}
 
-    async def suche(auftrag, frage, hoechstens, max_tokens, gesperrt=()):
+    async def suche(auftrag, frage, hoechstens, max_tokens, gesperrt=(), hoechstens_lesen=None):
         gesehen.update(auftrag=auftrag, frage=frage, hoechstens=hoechstens)
         return {"text": "Morgen 4 Grad.", "quellen": [{"url": "https://wetter.de", "titel": "wetter.de"}],
                 "verbrauch": {"modell": "claude-sonnet-5-5", "eingabe": 10, "ausgabe": 5, "cache_gelesen": 0, "suchen": 2}}

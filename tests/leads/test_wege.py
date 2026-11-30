@@ -19,7 +19,7 @@ def test_suchplan_aus_der_app_bis_zum_ja(personen, monkeypatch):
     nummer = antwort["auftrag"]["id"]
     assert antwort["meldung"] == "" and antwort["auftrag"]["auftrag"]["land"] == "Deutschland"
     stand = web.get("/leads", headers=ich).json()
-    assert [a["id"] for a in stand["auftraege"]] == [nummer] and stand["stufen"]["gruendlich"]["kosten"] == "geschätzt 1 bis 3 Euro"
+    assert [a["id"] for a in stand["auftraege"]] == [nummer] and stand["stufen"]["gruendlich"]["kosten"] == "geschätzt 2 bis 5 Euro"
     assert stand["profil"]["angebot"] == "Glasfaser im Haustürvertrieb" and stand["quellenarten"]["presse"]["ampel"] == "gruen"
     for anderer in (kollege, fremd):
         assert web.get("/leads", headers=anderer).json()["auftraege"] == []

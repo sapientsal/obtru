@@ -21,25 +21,27 @@ log = logging.getLogger(__name__)
 _laufend: set = set()
 
 
-def satz(gefunden: list[dict], gescheitert: int = 0) -> str:
+def satz(gefunden: list[dict], gescheitert: int = 0, aussortiert: int = 0) -> str:
     """Das Ergebnis in einem Satz, etwa „5 Firmen und 2 Orte gefunden, 3 davon doppelt belegt.“"""
     firmen, orte = sum(f["art"] == "firma" for f in gefunden), sum(f["art"] == "ort" for f in gefunden)
     teile = [f"{firmen} {'Firma' if firmen == 1 else 'Firmen'}" if firmen else "", f"{orte} {'Ort' if orte == 1 else 'Orte'}" if orte else ""]
     was = " und ".join(t for t in teile if t)
     text = f"{was} gefunden, {sum(f['stufe'] == 'belegt' for f in gefunden)} davon doppelt belegt." if was \
         else "Nichts gefunden, das zum Auftrag passt und aktuell ist."
+    text += f" {aussortiert} aussortiert (zu alt, gesperrte Quelle oder unvollständig)." if aussortiert else ""
     return text + (f" {gescheitert} {'Stelle hat' if gescheitert == 1 else 'Stellen haben'} nicht geklappt." if gescheitert else "")
 
 
-async def _suche_alles(konto: dict, eintrag: dict, lauf) -> tuple[int, int]:
-    """Arbeitet den Plan ab. Gibt die Kosten und die Zahl der gescheiterten Stellen zurück."""
+async def _suche_alles(konto: dict, eintrag: dict, lauf) -> tuple[int, int, list[str]]:
+    """Arbeitet den Plan ab. Gibt die Kosten, die Zahl der gescheiterten Stellen und das Aussortierte (mit Grund) zurück."""
     stufe, regeln, auftrag = eintrag["stufe"], quellen.STUFEN[eintrag["stufe"]], eintrag["auftrag"]
     sucher = eintrag["plan"]["sucher"][:regeln["sucher"]]
-    gesamt, stand = len(sucher) + regeln["lueckenrunden"], {"fertig": 0, "kosten": 0}
+    gesamt, stand, weg = len(sucher) + regeln["lueckenrunden"], {"fertig": 0, "kosten": 0}, []
 
     async def einer(stelle: dict, bekannt: list[str]) -> int:
         ergebnis = await finder.suche(konto, auftrag, stelle, stufe, bekannt)
         stand["kosten"] += ergebnis["kosten_mikro"]
+        weg.extend(ergebnis["verworfen"])
         return sum([await asyncio.to_thread(funde.speichere, konto, eintrag["id"], fund) for fund in ergebnis["funde"]])
 
     async def gemeldet(stelle: dict) -> int:
@@ -66,17 +68,17 @@ async def _suche_alles(konto: dict, eintrag: dict, lauf) -> tuple[int, int]:
             break
         if neu < WENIG_NEUES:
             break
-    return stand["kosten"], len(fehler)
+    return stand["kosten"], len(fehler), weg
 
 
 async def fuehre_aus(konto: dict, eintrag: dict) -> str:
     """Ein ganzer Lauf vom Start bis zur Mitteilung. Gibt den Status zurück: fertig, fehler oder gestoppt."""
-    nummer, kosten, gescheitert, status, ergebnis = eintrag["id"], 0, 0, "fertig", ""
+    nummer, kosten, gescheitert, weg, status, ergebnis = eintrag["id"], 0, 0, [], "fertig", ""
     await asyncio.to_thread(ablage.setze_status, konto, nummer, "laeuft")
     try:
         async with agenten.lauf(konto, "recherche", f"Leads: {eintrag['auftrag']['ziel']}"[:200]) as lauf:
-            kosten, gescheitert = await _suche_alles(konto, eintrag, lauf)
-            ergebnis = lauf.ergebnis = satz(await asyncio.to_thread(funde.liste, konto, nummer), gescheitert)
+            kosten, gescheitert, weg = await _suche_alles(konto, eintrag, lauf)
+            ergebnis = lauf.ergebnis = satz(await asyncio.to_thread(funde.liste, konto, nummer), gescheitert, len(weg))
     except asyncio.CancelledError:
         status, ergebnis = "gestoppt", "Gestoppt. " + satz(await asyncio.to_thread(funde.liste, konto, nummer))
     except recherche.GrenzeErreicht:
@@ -86,7 +88,7 @@ async def fuehre_aus(konto: dict, eintrag: dict) -> str:
         status, ergebnis = "fehler", f"Die Suche hat nicht geklappt: {str(fehler)[:200] or type(fehler).__name__}"
     await asyncio.to_thread(ablage.setze_status, konto, nummer, status, ergebnis, kosten)
     await asyncio.to_thread(protokolliere, konto["firma_id"], "leads", f"recherche_{status}", konto["id"],
-                            einzelheiten={"auftrag": str(nummer), "stufe": eintrag["stufe"], "kosten_mikro": kosten, "ergebnis": ergebnis})
+                            einzelheiten={"auftrag": str(nummer), "stufe": eintrag["stufe"], "kosten_mikro": kosten, "ergebnis": ergebnis, "aussortiert": weg[:30]})
     if status == "fertig":
         await asyncio.to_thread(mitteilungen.melde, konto, "antworten", "Lead-Recherche fertig", ergebnis, "leads", f"leads:{nummer}:{kosten}")
     return status

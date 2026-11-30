@@ -75,3 +75,4 @@ def test_gesperrte_bereiche_gelten_fuer_suchen_und_lesen():
     offen, zu = websuche.werkzeuge(3), websuche.werkzeuge(3, ("linkedin.com", "xing.com"))
     assert all("blocked_domains" not in w for w in offen)
     assert [w["blocked_domains"] for w in zu] == [["linkedin.com", "xing.com"]] * 2 and zu[0]["max_uses"] == 3
+    assert [w["max_uses"] for w in websuche.werkzeuge(4, hoechstens_lesen=10)] == [4, 10]

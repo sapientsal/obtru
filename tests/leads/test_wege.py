@@ -130,3 +130,25 @@ def test_telefonanlage_ueber_die_adressen(personen, monkeypatch):
     assert stand["telefonanlage"] == {"verbunden": True, "name": "CloudTalk", "agent": "Agent 4711"} and "geheim" not in str(stand)
     assert web.post(f"/leads/funde/{firma}/anrufen", json={}, headers=ich).json()["status"] == "klingelt" and gewaehlt == ["0551 3010"]
     assert web.delete("/leads/telefonanlage", headers=ich).json() == {"status": "getrennt"} and web.delete("/leads/telefonanlage", headers=ich).status_code == 404
+
+
+def test_handynummern_sind_aus_bis_freigeschaltet(personen, monkeypatch):
+    from server.leads import handy
+
+    web, chef = TestClient(app), personen["nord_inhaber"]
+    ich = kopf(web, "inhaber@nord.test")
+    nummer = ablage.lege_an(chef, "x", {"ziel": "Partner finden"}, {"sucher": []}, [])["id"]
+    funde.speichere(chef, nummer, fund())
+    firma = funde.liste(chef)[0]["id"]
+    funde.speichere_kontakt(chef, firma, {"zentrale": "", "zentrale_geprueft": False, "gespraechseinstieg": "", "personen": [
+        {"name": "Maria Muster", "rolle": "", "abteilung": "", "telefon": "", "telefon_geprueft": False, "email": "", "email_stufe": "", "name_geprueft": True,
+         "quelle_url": "", "zitat": ""}]})
+    mensch = funde.liste(chef)[0]["kontakte"][0]["id"]
+    assert web.get("/leads", headers=ich).json()["handynummern"] == {"an": False, "kosten": handy.KOSTEN_TEXT, "anbieter": "FullEnrich", "gefragt": 0, "gefunden": 0}
+    assert web.post(f"/leads/kontakte/{mensch}/handynummer", headers=ich).status_code == 403
+    monkeypatch.setenv("OBTRU_HANDYNUMMERN", "ja")
+    monkeypatch.setenv("FULLENRICH_API_KEY", "geheim")
+    gestartet = []
+    monkeypatch.setattr(handy, "starte", lambda konto, kontakt_id: gestartet.append(kontakt_id))
+    assert web.post(f"/leads/kontakte/{mensch}/handynummer", headers=ich).json() == {"status": "laeuft"} and len(gestartet) == 1
+    assert web.post(f"/leads/kontakte/{mensch}/handynummer", headers=kopf(web, "mitarbeiter@nord.test")).status_code == 409

@@ -4,6 +4,7 @@ import asyncio
 
 from server.leads.ablage import halte_alle_an as _halte_suche_an
 from server.leads.funde import halte_kontaktsuche_an
+from server.leads.handy import halte_an as _halte_handy_an
 from server.leads.funde import raeume_auf
 from server.leads import anrufgespraech
 from server.leads import gespraech as _gespraech
@@ -24,7 +25,7 @@ def aus_gespraech(konto: dict, antwort: str, gesagt: list[str], sprich, zeige) -
 
 def halte_alle_an() -> int:
     """Beim Start des Servers: Was gerade suchte, endete mit dem Neustart."""
-    return _halte_suche_an() + halte_kontaktsuche_an()
+    return _halte_suche_an() + halte_kontaktsuche_an() + _halte_handy_an()
 
 
 async def taeglich(konto: dict) -> int:

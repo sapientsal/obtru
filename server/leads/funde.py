@@ -15,7 +15,8 @@ from server.kern.tuer import firmen_verbindung, system_verbindung
 
 SPALTEN = ("id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe, status, erstellt_am, zentrale, "
            "zentrale_geprueft, gespraechseinstieg, kontakt_stand, kontakt_geprueft_am, auf_liste_seit, wiedervorlage, anruf_stand, frist, frist_was")
-KONTAKT_SPALTEN = "id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, name_geprueft, quelle_url, zitat"
+KONTAKT_SPALTEN = ("id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, name_geprueft, quelle_url, zitat, handy, "
+                   "handy_stand, handy_am")
 SCHLUSS_TAGE = 90                     # Funde mit „kein Interesse“ oder Sperre: so lange nach dem letzten Anruf
 AUFBEWAHREN_TAGE = 30                 # Funde ohne Kontakt werden danach gelöscht (Entscheidung 041)
 HOECHSTENS_QUELLEN = 6
@@ -104,13 +105,16 @@ def speichere_kontakt(konto: dict, fund_id: UUID, ergebnis: dict) -> str:
                 "WHERE id = %s AND konto_id = %s", (ergebnis["zentrale"], ergebnis["zentrale_geprueft"], ergebnis["gespraechseinstieg"], stand,
                                                     fund_id, konto["id"])).rowcount != 1:
             return "nichts"
-        verbindung.execute("DELETE FROM lead_kontakte WHERE fund_id = %s AND konto_id = %s", (fund_id, konto["id"]))
+        # Eine schon bezahlte Handynummer bleibt bei derselben Person, auch wenn die Kontaktdaten neu gesucht werden.
+        handy = {z["name"]: z for z in verbindung.execute(
+            "DELETE FROM lead_kontakte WHERE fund_id = %s AND konto_id = %s RETURNING name, handy, handy_stand, handy_am", (fund_id, konto["id"])).fetchall()}
         for p in ergebnis["personen"]:
+            alt = handy.get(p["name"], {"handy": "", "handy_stand": "", "handy_am": None})
             verbindung.execute(
                 "INSERT INTO lead_kontakte (firma_id, konto_id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, "
-                "name_geprueft, quelle_url, zitat) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "name_geprueft, quelle_url, zitat, handy, handy_stand, handy_am) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (konto["firma_id"], konto["id"], fund_id, p["name"], p["rolle"], p["abteilung"], p["telefon"], p["telefon_geprueft"], p["email"],
-                 p["email_stufe"], p["name_geprueft"], p["quelle_url"], p["zitat"]))
+                 p["email_stufe"], p["name_geprueft"], p["quelle_url"], p["zitat"], alt["handy"], alt["handy_stand"], alt["handy_am"]))
     return stand
 
 

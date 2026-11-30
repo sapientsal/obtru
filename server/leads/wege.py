@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from server.kern.tuer import aktuelles_konto, braucht_rolle, protokolliere
-from server.leads import ablage, anrufe, funde, gespraech, kontakt, lauf, quellen, telefon
+from server.leads import ablage, anrufe, funde, gespraech, handy, kontakt, lauf, quellen, telefon
 
 router = APIRouter(prefix="/leads")
 
@@ -58,6 +58,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     return {"auftraege": ablage.liste(konto), "funde": funde.liste(konto), "profil": ablage.profil(konto), "kontakt_kosten": kontakt.KOSTEN_TEXT,
             "anrufliste": anrufe.liste(konto), "ergebnisse": {kurz: name for kurz, (name, _) in anrufe.ERGEBNISSE.items()},
             "gesperrt": anrufe.gesperrte(konto), "telefonanlage": telefon.stand(konto),
+            "handynummern": {**handy.stand(), **handy.zahlen(konto)},
             **quellen.uebersicht()}
 
 
@@ -198,3 +199,14 @@ async def anrufen(fund_id: UUID, eingabe: Nummer, konto: dict = Depends(aktuelle
         return await telefon.rufe_an(konto, fund_id, eingabe.nummer)
     except telefon.NichtMoeglich as fehler:
         raise HTTPException(409, str(fehler)) from fehler
+
+
+@router.post("/kontakte/{kontakt_id}/handynummer")
+async def handynummer_anfragen(kontakt_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Der Tipp der Person: beim Datenanbieter die Handynummer einer zuständigen Person nachfragen. Aus, bis es freigeschaltet ist."""
+    try:
+        await asyncio.to_thread(handy.pruefe, konto, kontakt_id)
+        handy.starte(konto, kontakt_id)
+    except handy.NichtMoeglich as fehler:
+        raise HTTPException(403 if not handy.freigegeben() else 409, str(fehler)) from fehler
+    return {"status": "laeuft"}

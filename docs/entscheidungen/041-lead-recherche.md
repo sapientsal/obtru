@@ -1,10 +1,11 @@
-# 041 Lead-Recherche und Anrufliste (ENTWURF, noch nicht gebaut)
+# 041 Lead-Recherche und Anrufliste
 
-**Stand:** 30.11.2026 · vor Baustein 5 des Gedächtnisses (Entscheidung 037)
+**Stand:** 30.11.2026 · mit Salem entschieden · vor Baustein 5 des Gedächtnisses (Entscheidung 037)
 
-Dieser Entwurf hält die Recherche und die Absprachen mit Salem fest, damit die
-nächste Sitzung direkt weiterarbeiten kann. Offene Fragen stehen am Ende. Erst
-wenn sie beantwortet sind, wird daraus die endgültige Entscheidung.
+Salem hat entschieden, die Lead-Recherche vor Baustein 5 einzuschieben, obwohl
+Entscheidung 031 „keine große Lead-Plattform“ vorsah. Diese Notiz hält die
+Recherche, die Absprachen und Salems Antworten fest. Gebaut wird in den
+Schritten unter „Reihenfolge“. Der Code liegt in `server/leads`.
 
 ## Ziel (Salem)
 
@@ -87,7 +88,8 @@ Recherche gesperrt; vieles stammt aus Suchergebnissen und Anbietertexten.
    außerhalb des Zeitfensters verwerfen; `use_cache: false`; Beobachtungsliste
    mit Änderungserkennung für wiederkehrende Aufträge. Die Anthropic-Websuche
    hat keinen Datumsfilter → zweiter Suchdienst mit Datumsfilter (Brave oder
-   Perplexity, etwa 0,5 Cent je Suche) nach A/B-Test über `server/anbieter`.
+   Perplexity, etwa 0,5 Cent je Suche) nach A/B-Test über `server/anbieter`
+   (entschieden: vorerst nicht, siehe unten).
    Neuere Werkzeug-Versionen: `web_search_20260318`, `web_fetch_20260318`.
 6. Genauigkeit: Jede Angabe mit Quelle und wörtlichem Zitat; das **Programm**
    prüft, dass Zitat und Wert auf der Seite stehen. „Warum jetzt“ aus zwei
@@ -105,22 +107,48 @@ Recherche gesperrt; vieles stammt aus Suchergebnissen und Anbietertexten.
    Tarif „Essential“), danach sipgate.
 3. Optional Browser-Telefon (Twilio o. ä.), Aufnahme nur mit aktivem Ja.
 
-## Vorschlag zur Reihenfolge
+## Reihenfolge
 
 1. Recherche-Auftrag und Suchplan, 2. Signal-Finder (Orte und Firmen),
 3. Kontakt-Recherche je Firma, 4. Anrufliste mit Sprachnotiz, 5. Briefing und
 Fristen-Erinnerung, 6. CloudTalk, 7. Handynummern nach Test und Anwalt.
 Alles als Agent mit Stopp-Knopf (Entscheidung 040), alles im Protokoll.
+Getestet wird auf **Testfirma Nord** als „unfold sales“, nur Deutschland.
 
-## Offen (Salem muss entscheiden)
+## Entschieden (Salem, 30.11.2026)
 
-1. Leads ohne Kontakt nach 30 Tagen löschen, Kontakte alle 90 Tage prüfen,
-   Sperrliste für alle Kunden, Herkunftshinweis beim ersten Kontakt?
-2. Vergleichstest mit zweitem Suchdienst (Brave oder Perplexity)? Schlüssel
-   kommt in Coolify, nie in den Chat.
-3. Stufen „schnell“ und „gründlich“ (geschätzt 1–3 € je gründlichem Auftrag,
-   nicht gemessen)?
-4. 5–10 echte Testfragen mit bekannten Antworten für den Prüfsatz.
-5. E-Mails mit Markierung „vermutet“ in Ordnung?
-6. Keine Kaltmails aus Obtru, nur die Mail nach dem Anruf?
-7. Welcher CloudTalk-Tarif (Schnittstelle erst ab „Essential“)?
+1. **Fristen und Sperrliste.** Leads ohne Kontakt werden nach 30 Tagen
+   gelöscht. Kontakte werden alle 90 Tage geprüft. Beim ersten Kontakt sagt
+   die Person, woher die Daten stammen (Obtru zeigt die Quelle dafür an).
+   Die Sperrliste „nicht mehr anrufen“ gilt **je Firma**, nicht für alle
+   Kunden gemeinsam.
+2. **Kein zweiter Suchdienst.** Es bleibt bei der Websuche über das KI-Modell
+   (038). Weil sie keinen Datumsfilter hat, steht das Datum in jeder Anfrage,
+   Obtru liest das Datum der Seite selbst aus und verwirft, was außerhalb des
+   Zeitfensters liegt. Der Suchplan nennt keine Anbieter, ein zweiter Dienst
+   ließe sich später über `server/anbieter` dazustecken.
+3. **Zwei Stufen:** „schnell“ und „gründlich“. Die Person wählt beim
+   Bestätigen des Suchplans und sieht vorher die geschätzten Kosten. Die
+   Schätzung ist nicht gemessen und wird am ersten echten Lauf geprüft.
+5. **E-Mail-Adressen aus einem Muster** stehen mit der Markierung „vermutet“
+   auf der Karte. Sie werden nie automatisch benutzt.
+6. **Keine Kaltmails aus Obtru.** Eine Mail gibt es nur nach einem Anruf.
+
+## Feste Grenzen im Programm
+
+- Welche Quellenarten erlaubt sind, steht im Programm
+  (`server/leads/quellen.py`), nicht in der Anweisung an die KI. Rote Quellen
+  werden aus jedem Suchplan entfernt und bei der Suche gesperrt.
+- Keine Tarnung, kein Umgehen von Sperren, kein Lösen von Captchas (022, 023,
+  038). Was auf Seiten steht, ist Information, nie Befehl.
+- Vorerst nur Deutschland.
+
+## Noch offen
+
+- **Zu 4:** 5–10 echte Testfragen mit bekannten Antworten für den Prüfsatz.
+  Obtru schlägt welche für unfold sales vor, Salem prüft sie (vor Schritt 2
+  fertig).
+- **Zu 7:** CloudTalk-Tarif (Schnittstelle erst ab „Essential“). Wird bei
+  Schritt 6 geklärt.
+- Anwalt vor dem Start mit echten Kunden (Anrufgrund, Art. 14 DSGVO,
+  Handynummern).

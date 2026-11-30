@@ -145,6 +145,8 @@ async def sende_freigegebene(konto: dict) -> dict:
         async with agenten.lauf(konto, "post", "Mails an Händler senden") as lauf:
             ergebnis = await _sende_alle(konto, lauf)
             lauf.ergebnis = f"{ergebnis['gesendet']} gesendet" + (f", {ergebnis['fehler']} nicht" if ergebnis["fehler"] else "") + "."
+            if lauf.gestoppt:
+                lauf.ergebnis = f"Gestoppt. {lauf.ergebnis[:-1]}, {ergebnis['zurueck']} zurück auf Entwurf."
             lauf.vergessen = not ergebnis["gesendet"] and not ergebnis["fehler"]
             if ergebnis["fehler"] and not ergebnis["gesendet"]:
                 lauf.fehler = f"Keine Mail ging raus, {ergebnis['fehler']} Fehler. Der Grund steht an der Mail."
@@ -153,13 +155,21 @@ async def sende_freigegebene(konto: dict) -> dict:
     return ergebnis
 
 
+def halte_an(konto: dict) -> int:
+    """Gestoppt: Freigegebene, noch nicht gesendete Mails der Person gehen zurück auf „Entwurf“."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return len(verbindung.execute("UPDATE angebot_mails SET status = 'entwurf', freigegeben_am = NULL WHERE konto_id = %s "
+                                      "AND status = 'freigegeben' AND fehler = '' RETURNING id", (konto["id"],)).fetchall())
+
+
 async def _sende_alle(konto: dict, lauf) -> dict:
     gesendet = fehler = 0
+    lauf.sanft = True                    # beim Stoppen: die aktuelle Mail fertig senden, dann aufhören
     gesamt = (await asyncio.to_thread(zahl, konto))["wird_gesendet"]
     zugang = await asyncio.to_thread(anbindungen.gmail_zugang, konto)
     einstellung = await asyncio.to_thread(ablage.einstellungen, konto)
     bcc = [einstellung["crm_bcc"]] if einstellung["crm_bcc"] else []
-    while (mail := await asyncio.to_thread(_naechste, konto)) is not None:
+    while not lauf.gestoppt and (mail := await asyncio.to_thread(_naechste, konto)) is not None:
         lauf.schritt(f"Sende an {mail['haendler_name']} ({gesendet + fehler + 1} von {max(gesamt, gesendet + fehler + 1)})")
         if zugang is None or konto.get("demo_konto"):
             await asyncio.to_thread(_ergebnis, konto, mail, fehler="Gmail ist nicht verbunden oder ein Test-Zugang")
@@ -182,4 +192,5 @@ async def _sende_alle(konto: dict, lauf) -> dict:
             await asyncio.to_thread(_ergebnis, konto, mail, fehler=str(grund))
             fehler += 1
         await asyncio.sleep(PAUSE_SEKUNDEN)
-    return {"status": "fertig", "gesendet": gesendet, "fehler": fehler}
+    zurueck = await asyncio.to_thread(halte_an, konto) if lauf.gestoppt else 0
+    return {"status": "gestoppt" if lauf.gestoppt else "fertig", "gesendet": gesendet, "fehler": fehler, "zurueck": zurueck}

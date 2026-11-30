@@ -11,6 +11,7 @@ def ohne_aussprache(monkeypatch):
     monkeypatch.setattr(aussprache, "als_text", lambda konto: "")
     monkeypatch.setattr(wissen.termine, "als_text", lambda konto: "")       # die Termine prüft tests/termine
     monkeypatch.setattr(wissen.recherche, "als_text", lambda konto: "")     # die Websuche prüft tests/recherche
+    monkeypatch.setattr(wissen.agenten, "als_text", lambda konto: "")       # das Anhalten prüft tests/agenten/test_stopp.py
 
 
 def test_wissen_ist_gedaechtnis_plus_alter_freitext(personen):

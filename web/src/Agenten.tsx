@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { StoppKnopf } from "./Stopp";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
 
 export type AgentLauf = {
-  id: string; agent: string; aufgabe: string; status: "laeuft" | "fertig" | "fehler"; schritt: string; fortschritt: number | null;
+  id: string; agent: string; aufgabe: string; status: "laeuft" | "fertig" | "fehler" | "gestoppt"; schritt: string; fortschritt: number | null;
   gesamt: number | null; ergebnis: string; fehler: string; begonnen_am: string; beendet_am: string | null;
 };
 export type Agent = { id: string; name: string; beschreibung: string; laeuft: AgentLauf[]; zuletzt: AgentLauf[]; heute?: { fertig: number; fehler: number } };
@@ -102,14 +103,14 @@ export function Agenten({ schluessel }: { schluessel: string }) {
       )}
       <h2 className="etikett">Deine Agenten</h2>
       <div className="agentenraster">
-        {stand?.agenten.map((agent) => <AgentKarte agent={agent} key={agent.id} />)}
+        {stand?.agenten.map((agent) => <AgentKarte agent={agent} key={agent.id} schluessel={schluessel} neu={lade} />)}
       </div>
     </main>
   );
 }
 
 /** Eine Karte je Agent: was er jetzt tut oder zuletzt tat, darunter sein Verlauf. */
-function AgentKarte({ agent }: { agent: Agent }) {
+function AgentKarte({ agent, schluessel, neu }: { agent: Agent; schluessel: string; neu: () => void }) {
   const lauf = agent.laeuft[0];
   const zuletzt = agent.zuletzt[0];
   const kaputt = !lauf && zuletzt?.status === "fehler";
@@ -129,7 +130,8 @@ function AgentKarte({ agent }: { agent: Agent }) {
           <span>{lauf.schritt || "Fängt an …"}</span>
           {prozent(lauf) != null && <div className="balken" role="progressbar" aria-valuenow={prozent(lauf) ?? 0} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${prozent(lauf)}%` }} /></div>}
-          <span className="leise">läuft seit {dauer(lauf.begonnen_am, null)}</span>
+          <span className="knopfzeile"><span className="leise">läuft seit {dauer(lauf.begonnen_am, null)}</span>
+            <StoppKnopf schluessel={schluessel} laufId={lauf.id} fertig={neu} /></span>
         </div>
       ) : zuletzt && (
         <div className="agentjetzt">

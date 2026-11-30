@@ -26,3 +26,5 @@
 .agentjetzt > span.fehler { color: var(--warn); }
 .plan .kartenkopf { flex-wrap: wrap; align-items: flex-start; }
 .plan .kartenkopf .leise { flex: 1 1 260px; font-weight: 400; font-size: 13px; line-height: 1.45; }
+button.stopp { padding: 6px 12px; font-size: 13px; align-self: flex-start; }
+.seitenleiste button.stopp { margin: 6px 12px 0; }

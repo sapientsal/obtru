@@ -25,15 +25,17 @@ def schritt(konto: dict, lauf_id: UUID, text: str, fortschritt: int | None = Non
                            "WHERE id = %s AND status = 'laeuft'", (text[:300], fortschritt, gesamt, lauf_id))
 
 
-def beende(konto: dict, lauf_id: UUID, ergebnis: str = "", fehler: str = "", vergessen: bool = False) -> None:
-    """vergessen: Der Lauf hat nichts bewirkt (etwa stündlich nachgeschaut, nichts Neues). Dann bleibt er nicht stehen."""
+def beende(konto: dict, lauf_id: UUID, ergebnis: str = "", fehler: str = "", vergessen: bool = False, gestoppt: bool = False) -> None:
+    """vergessen: Der Lauf hat nichts bewirkt (etwa stündlich nachgeschaut, nichts Neues). Dann bleibt er nicht stehen.
+    gestoppt: Die Person hat den Lauf angehalten. Das ist kein Fehler."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         if vergessen and not fehler:
             verbindung.execute("DELETE FROM agent_laeufe WHERE id = %s", (lauf_id,))
             return
         verbindung.execute("UPDATE agent_laeufe SET status = %s, ergebnis = %s, fehler = %s, schritt = '', beendet_am = now(), "
                            "geaendert_am = now() WHERE id = %s",
-                           ("fehler" if fehler else "fertig", ergebnis[:500], fehler[:500], lauf_id))
+                           ("gestoppt" if gestoppt else "fehler" if fehler else "fertig", ergebnis[:500],
+                            "" if gestoppt else fehler[:500], lauf_id))
 
 
 def heute(konto: dict) -> dict[str, dict]:

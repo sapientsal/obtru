@@ -55,14 +55,14 @@ def test_ohne_ja_ohne_gmail_und_mit_test_zugang_geht_nichts(entwurf, monkeypatch
     monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "pw"))
     with pytest.raises(senden.NichtErlaubt, match="Test-Zugang"):
         senden.freigeben({**chef, "demo_konto": True}, [mail["id"]])
-    assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 0, "fehler": 0}   # nichts freigegeben
+    assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 0, "fehler": 0, "zurueck": 0}   # nichts freigegeben
 
 
 def test_freigeben_und_senden_mit_anhang_und_bcc(entwurf, gmail):
     chef, nummer = entwurf
     mail = senden.liste(chef)[0]
     assert senden.freigeben(chef, [mail["id"]]) == 1 and senden.freigeben(chef, [mail["id"]]) == 0
-    assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 1, "fehler": 0}
+    assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 1, "fehler": 0, "zurueck": 0}
     nachricht, bcc = gmail[0]
     assert nachricht["To"] == "o@zentrum.test" and "omar@2trde.test" in nachricht["From"] and bcc == ["7986410@bcc.hubspot.com"]
     assert [t.get_filename() for t in nachricht.walk() if t.get_filename()] == ["KW46 Corsa.xlsx"]
@@ -119,3 +119,29 @@ def test_neustart_haelt_den_versand_an(personen):
     assert s.halte_alle_an() == 2
     mails = s.liste(chef)
     assert {m["status"] for m in mails} == {"entwurf"} and any("vielleicht schon gesendet" in m["fehler"] for m in mails)
+
+
+async def test_stoppen_haelt_nach_der_aktuellen_mail_an(personen, monkeypatch):
+    from server.agenten import tuer as agenten_tuer
+    chef = personen["nord_inhaber"]
+    monkeypatch.setattr(senden, "PAUSE_SEKUNDEN", 0)
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "app-passwort"))
+    with senden.firmen_verbindung(chef["firma_id"]) as verbindung:
+        for nr in range(4):
+            verbindung.execute("INSERT INTO angebot_mails (firma_id, konto_id, haendler_name, an, betreff, text, status, freigegeben_am) "
+                               "VALUES (%s, %s, %s, 'h@x.test', 'B', 'T', 'freigegeben', now())", (chef["firma_id"], chef["id"], f"H{nr}"))
+    gesendet = []
+
+    def sende(adresse, passwort, nachricht, bcc=None):
+        gesendet.append(nachricht["To"])
+        if len(gesendet) == 2:                                                   # mitten im Versand drückt jemand „Stoppen“
+            assert agenten_tuer.stoppe_alle(personen["nord_mitarbeiter"]) == 0     # fremde Läufe nie
+            assert agenten_tuer.stoppe_alle(chef) == 1
+        return f"<{len(gesendet)}@x>"
+
+    monkeypatch.setattr(anbieter.gmail, "sende", sende)
+    ergebnis = await senden.sende_freigegebene(chef)
+    assert ergebnis == {"status": "gestoppt", "gesendet": 2, "fehler": 0, "zurueck": 2} and len(gesendet) == 2
+    assert senden.zahl(chef)["entwuerfe"] == 2 and senden.zahl(chef)["wird_gesendet"] == 0
+    lauf = [l for l in agenten.laeufe(chef) if l["agent"] == "post"][0]
+    assert lauf["status"] == "gestoppt" and lauf["ergebnis"] == "Gestoppt. 2 gesendet, 2 zurück auf Entwurf."

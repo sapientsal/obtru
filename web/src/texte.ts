@@ -64,6 +64,7 @@ export const AKTIONEN: Record<string, string> = {
   liste_aufgenommen: "Angebotsliste aufgenommen",
   liste_geloescht: "Angebotsliste gelöscht",
   zugeordnet: "Liste den Händlern zugeordnet",
+  gestoppt: "Agent angehalten",
   gesucht: "Im Internet nachgesehen",
   marktpreis_gestartet: "Marktpreise geprüft",
   mail_verworfen: "Mail an Händler verworfen",

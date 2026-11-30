@@ -141,8 +141,9 @@ async def vergleiche(konto: dict, liste_id: UUID, sprich=None) -> dict:
             if gruppen_ and all(e["urteil"].startswith("nicht ermittelt") for e in ergebnisse):
                 raise anbieter.AnbieterFehler("Die Websuche hat für kein Modell geantwortet")
             lauf.ergebnis = zusammenfassung(liste["name"], ergebnisse)
-    except Exception as fehler:
-        await asyncio.to_thread(_speichere, konto, nummer, "fehler", {**kopf, "gruppen": ergebnisse}, str(fehler))
+    except BaseException as fehler:                      # auch gestoppt: das Bisherige bleibt
+        grund = "gestoppt" if isinstance(fehler, asyncio.CancelledError) else str(fehler)
+        await asyncio.shield(asyncio.to_thread(_speichere, konto, nummer, "fehler", {**kopf, "gruppen": ergebnisse}, grund))
         raise
     satz = zusammenfassung(liste["name"], ergebnisse)
     await asyncio.to_thread(_speichere, konto, nummer, "fertig", {**kopf, "gruppen": ergebnisse, "satz": satz})

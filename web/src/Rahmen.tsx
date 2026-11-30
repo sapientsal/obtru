@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { AgentLauf } from "./Agenten";
 import { prozent } from "./Agenten";
+import { StoppKnopf } from "./Stopp";
 import { frage } from "./server";
 
 /** Ab dieser Breite bekommt Obtru die Seitenleiste wie eine Mac-App; darunter bleibt die Leiste unten wie auf dem Handy. */
@@ -91,6 +92,7 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
             </button>
           );
         })}
+        {jetzt.length > 0 && <StoppKnopf schluessel={schluessel} text={jetzt.length > 1 ? "Alle stoppen" : "Stoppen"} fertig={lade} />}
       </div>
 
       <div className="navgruppe unten">

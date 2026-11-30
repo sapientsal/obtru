@@ -18,6 +18,7 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
 from server.kern import tuer as kern
 from server.kontakte import tuer as kontakte
+from server.leads import tuer as leads
 from server.meetings import tuer as meetings
 from server.mitteilungen import tuer as mitteilungen
 from server.portale import tuer as portale
@@ -32,7 +33,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.63.0"
+VERSION = "0.64.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -130,6 +131,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(termine.router)
     app.include_router(archiv.router)
     app.include_router(kontakte.router)
+    app.include_router(leads.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

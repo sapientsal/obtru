@@ -132,8 +132,7 @@ def ansehen(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
 async def marktpreise_pruefen(listen_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
     """Vergleicht die Preise der Liste mit vergleichbaren Inseraten im Internet. Läuft einige Minuten im Hintergrund."""
     _liste(konto, listen_id)
-    laufend = marktpreis.letzter(konto, listen_id)
-    if laufend and laufend["status"] == "laeuft":
+    if marktpreis.laeuft(konto, listen_id):
         raise HTTPException(409, "Der Vergleich für diese Liste läuft schon")
     marktpreis.starte(konto, listen_id)
     protokolliere(konto["firma_id"], "angebote", "marktpreis_gestartet", konto["id"], einzelheiten={"liste": str(listen_id)})

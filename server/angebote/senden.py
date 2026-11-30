@@ -20,7 +20,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.angebote import ablage
 from server.gedaechtnis import tuer as gedaechtnis
-from server.kern.tuer import firmen_verbindung, protokolliere
+from server.kern.tuer import firmen_verbindung, protokolliere, system_verbindung
 
 PAUSE_SEKUNDEN = 2.0                 # in ruhigem Tempo, damit Gmail es nicht für Massenpost hält
 SPALTEN = ("id, haendler_name, ansprechpartner, an, betreff, text, listen, stueck, status, fehler, bearbeitet, erstellt_am, "
@@ -30,6 +30,20 @@ _sendet: set = set()
 
 class NichtErlaubt(Exception):
     """Die Person darf das so nicht. Die Meldung kann man ihr zeigen."""
+
+
+def halte_alle_an() -> int:
+    """Beim Start des Servers: Freigegebene, noch nicht gesendete Mails gehen zurück auf „Entwurf“.
+
+    Ein Sendelauf endet mit jedem Neustart. Danach geht nichts von selbst weiter raus; die Person gibt neu frei.
+    Mails, die gerade im Versand hingen, bekommen einen Hinweis, dass sie vielleicht schon draußen sind.
+    """
+    with system_verbindung() as verbindung:
+        zeilen = verbindung.execute(
+            "UPDATE angebot_mails SET status = 'entwurf', freigegeben_am = NULL, "
+            "fehler = CASE WHEN fehler = 'wird gesendet' THEN 'Versand unterbrochen, vielleicht schon gesendet. Bitte im Gmail prüfen.' "
+            "ELSE '' END WHERE status = 'freigegeben' RETURNING id").fetchall()
+    return len(zeilen)
 
 
 def liste(konto: dict, status: tuple[str, ...] = ("entwurf", "freigegeben", "fehler")) -> list[dict]:

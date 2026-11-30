@@ -11,7 +11,7 @@ from server.anbieter.arbeitskopf import MODELL
 from server.anbieter.claude import kunde
 from server.anbieter.form import AnbieterFehler
 
-FRIST_SEKUNDEN = 120.0
+FRIST_SEKUNDEN = 300.0           # Suchen und Seiten lesen dauert; 120 Sekunden reichten nicht immer
 WEITER_HOECHSTENS = 3              # so oft wird eine pausierte Suche fortgesetzt
 ORT = {"type": "approximate", "country": "DE", "timezone": "Europe/Berlin"}
 

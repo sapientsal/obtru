@@ -6,7 +6,7 @@ import { vorKurzem } from "./texte";
 export type Gruppe = { marke: string; modell: string; jahr?: number | null; stueck: number; km?: number | null; listenpreis?: number | null;
   anzahl: number; von?: number | null; bis?: number | null; mitte?: number | null; abstand?: number | null; urteil: string;
   quellen?: { url: string; titel: string }[] };
-type Vergleich = { status?: "laeuft" | "fertig" | "fehler"; ergebnis?: { gruppen?: Gruppe[]; hinweis?: string; satz?: string }; fehler?: string;
+type Vergleich = { status?: "laeuft" | "fertig" | "fehler"; ergebnis?: { gruppen?: Gruppe[]; hinweis?: string; satz?: string; gesamt?: number }; fehler?: string;
   fertig_am?: string | null };
 
 const euro = (zahl?: number | null) => (zahl == null ? "–" : `${zahl.toLocaleString("de-DE", { maximumFractionDigits: 0 })} €`);
@@ -50,7 +50,8 @@ export function Marktpreis({ listeId, schluessel }: { listeId: string; schluesse
   const gruppen = stand?.ergebnis?.gruppen ?? [];
   return (
     <div className="spalte">
-      {stand?.status === "laeuft" && <span className="leise" role="status">Ich vergleiche die Preise mit Inseraten im Internet. Das dauert ein paar Minuten.</span>}
+      {stand?.status === "laeuft" && <span className="leise" role="status">Ich vergleiche die Preise mit Inseraten im Internet. Das dauert ein paar Minuten.
+        {stand.ergebnis?.gesamt ? ` Bisher ${gruppen.length} von ${stand.ergebnis.gesamt} Modellen geprüft.` : ""}</span>}
       {stand?.status === "fehler" && <span className="fehler">Der Vergleich hat nicht geklappt: {stand.fehler}</span>}
       {stand?.ergebnis?.satz && <span><strong>{stand.ergebnis.satz}</strong>{stand.fertig_am ? <span className="leise"> · {vorKurzem(stand.fertig_am)}</span> : null}</span>}
       {gruppen.length > 0 && (

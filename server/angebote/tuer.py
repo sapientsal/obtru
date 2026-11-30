@@ -9,6 +9,7 @@ from server.angebote.haendler import lies as lies_haendler
 from server.angebote.karten import namen as karten_namen
 from server.angebote.karten import saetze as karten_saetze
 from server.angebote.planschritte import PLANSCHRITTE
+from server.angebote.senden import halte_alle_an
 from server.angebote.wege import router
 
-__all__ = ["briefing", "karten_namen", "karten_saetze", "PLANSCHRITTE", "begriffe", "als_text", "aus_gespraech", "hole_ab", "hole_antworten", "lies_haendler", "router"]
+__all__ = ["briefing", "halte_alle_an", "karten_namen", "karten_saetze", "PLANSCHRITTE", "begriffe", "als_text", "aus_gespraech", "hole_ab", "hole_antworten", "lies_haendler", "router"]

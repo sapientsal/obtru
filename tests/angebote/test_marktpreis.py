@@ -82,3 +82,55 @@ def test_wege(personen, monkeypatch):
     monkeypatch.setattr(marktpreis, "starte", lambda konto, liste_id, sprich=None: gestartet.append(liste_id))
     assert web.get(f"/angebote/{nummer}/marktpreise", headers=kopf).json() == {}
     assert web.post(f"/angebote/{nummer}/marktpreise", headers=kopf).json() == {"status": "laeuft"} and gestartet == [nummer]
+
+
+async def test_zwischenstand_einzelfehler_und_nie_doppelt(personen, monkeypatch):
+    chef = personen["nord_inhaber"]
+    nummer = await asyncio.to_thread(abholen.nimm_auf, chef, "KW48 Corsa.xlsx", posten(), "hochgeladen")
+    gruppen = marktpreis.gruppen((await asyncio.to_thread(marktpreis.ablage.hole, chef, nummer))["fahrzeuge"])
+    weiter, zwischen = asyncio.Event(), []
+    aufrufe = []
+
+    async def recherchiere(konto, auftrag, frage, *a):
+        aufrufe.append(frage)
+        if len(aufrufe) == 1:
+            raise anbieter.AnbieterFehler("Websuche: Request timed out")
+        if len(aufrufe) == 2:
+            zwischen.append(marktpreis.letzter(chef, nummer))
+            assert not marktpreis.starte(chef, nummer)                 # läuft schon: kein zweiter Vergleich
+            await weiter.wait()
+        return {"text": "x", "quellen": []}
+
+    async def arbeite(auftrag, daten, form):
+        return Inserate(inserate=[Inserat(preis=p) for p in (14000, 15400, 16900)]), {"modell": "claude-sonnet-5-5"}
+
+    monkeypatch.setattr(recherche, "recherchiere", recherchiere)
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(marktpreis.mitteilungen, "melde", lambda *a: None)
+    assert marktpreis.starte(chef, nummer)
+    for _ in range(200):
+        if zwischen:
+            break
+        await asyncio.sleep(0.02)
+    stand = zwischen[0]
+    assert stand["status"] == "laeuft" and stand["ergebnis"]["gesamt"] == len(gruppen) and len(stand["ergebnis"]["gruppen"]) == 1
+    text = marktpreis.stand_text(stand)
+    assert text.startswith("Läuft noch") and f"1 von {len(gruppen)} Modellen" in text and "nicht ermittelt" in text
+    weiter.set()
+    for _ in range(200):
+        if marktpreis.letzter(chef, nummer)["status"] == "fertig":
+            break
+        await asyncio.sleep(0.02)
+    fertig = marktpreis.letzter(chef, nummer)
+    assert fertig["status"] == "fertig" and len(fertig["ergebnis"]["gruppen"]) == len(gruppen)
+    assert "Marktpreis-Vergleiche" in marktpreis.als_text(chef) and "Fertig am" in marktpreis.als_text(chef)
+
+
+def test_haengender_lauf_gilt_als_abgebrochen(personen):
+    chef = personen["nord_inhaber"]
+    nummer = abholen.nimm_auf(chef, "KW48 Corsa.xlsx", posten(), "hochgeladen")
+    with marktpreis.firmen_verbindung(chef["firma_id"]) as verbindung:
+        verbindung.execute("INSERT INTO angebot_marktvergleiche (firma_id, konto_id, liste_id, erstellt_am) VALUES (%s, %s, %s, now() - interval '2 hours')",
+                           (chef["firma_id"], chef["id"], nummer))
+    assert marktpreis.letzter(chef, nummer)["status"] == "fehler" and not marktpreis.laeuft(chef, nummer)
+    assert marktpreis.als_text(personen["nord_mitarbeiter"]) == ""

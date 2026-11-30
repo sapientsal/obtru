@@ -32,7 +32,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.62.0"
+VERSION = "0.62.2"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -45,6 +45,7 @@ def erlaubte_herkunft() -> list[str]:
 @asynccontextmanager
 async def lebenslauf(app: FastAPI):
     kern.starte()
+    angebote.halte_alle_an()           # ein Neustart stoppt jeden Versand; nichts geht von selbst weiter raus
     starte_werkzeuge()
     starte_plaene()
     starte_briefing()

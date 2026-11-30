@@ -71,3 +71,24 @@ def test_ohne_gmail_sagt_obtru_warum(personen, monkeypatch):
 
     asyncio.run(ablauf())
     assert "Gmail ist nicht verbunden" in gesprochen[0]
+
+
+async def test_marktvergleich_stand_statt_neuem_lauf(personen, monkeypatch):
+    from server.angebote import marktpreis
+    chef = personen["nord_inhaber"]
+    gesprochen, gestartet = [], []
+    assert gespraech.aus_gespraech(chef, "Ich schaue nach dem Stand des Marktvergleichs.", [], gesprochen.append, lambda m: None)
+    assert "noch keinen Marktpreis-Vergleich" in gesprochen[-1]
+    nummer = abholen.nimm_auf(chef, "KW48 Corsa.xlsx", posten(), "hochgeladen")
+    with marktpreis.firmen_verbindung(chef["firma_id"]) as verbindung:
+        verbindung.execute("INSERT INTO angebot_marktvergleiche (firma_id, konto_id, liste_id, ergebnis) VALUES (%s, %s, %s, %s)",
+                           (chef["firma_id"], chef["id"], nummer, marktpreis.Jsonb({"liste": "KW48", "gesamt": 6, "gruppen": [
+                               {"marke": "Opel", "modell": "Corsa", "jahr": 2025, "listenpreis": 11400, "mitte": 15400, "von": 14000,
+                                "bis": 16900, "anzahl": 3, "abstand": -26, "urteil": "deutlich unter Markt"}]})))
+    monkeypatch.setattr(marktpreis, "starte", lambda *a: gestartet.append(a))
+    assert gespraech.aus_gespraech(chef, "Ich vergleiche die Preise mit dem Markt.", [], gesprochen.append, lambda m: None)
+    assert not gestartet and "läuft schon" in gesprochen[-1] and "1 von 6 Modellen" in gesprochen[-1]
+    assert gespraech.aus_gespraech(chef, "Ich schaue nach dem Stand des Marktvergleichs.", [], gesprochen.append, lambda m: None)
+    assert "Opel Corsa 2025: Liste 11.400 €, Markt Mitte 15.400 €" in gesprochen[-1] and "26 % unter Markt" in gesprochen[-1]
+    text = gespraech.als_text(chef)
+    assert "Marktpreis-Vergleiche" in text and "Ich schaue nach dem Stand des Marktvergleichs." in text

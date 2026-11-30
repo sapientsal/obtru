@@ -107,3 +107,15 @@ def test_aendern_und_verwerfen_von_hand_werden_korrekturen(entwurf, monkeypatch)
     assert "Wunsch: kürzer und per Sie" in gemerkt[0][4]
     assert senden.verwirf(chef, mail["id"], von_hand=True)
     assert gemerkt[1][:2] == ("haendler_mail", "verworfen") and "Opel Zentrum" in gemerkt[1][4]
+
+
+def test_neustart_haelt_den_versand_an(personen):
+    from server.angebote import senden as s
+    chef = personen["nord_inhaber"]
+    with s.firmen_verbindung(chef["firma_id"]) as verbindung:
+        for fehler in ("", "wird gesendet"):
+            verbindung.execute("INSERT INTO angebot_mails (firma_id, konto_id, haendler_name, an, betreff, text, status, fehler, freigegeben_am) "
+                               "VALUES (%s, %s, 'H', 'h@x.test', 'B', 'T', 'freigegeben', %s, now())", (chef["firma_id"], chef["id"], fehler))
+    assert s.halte_alle_an() == 2
+    mails = s.liste(chef)
+    assert {m["status"] for m in mails} == {"entwurf"} and any("vielleicht schon gesendet" in m["fehler"] for m in mails)

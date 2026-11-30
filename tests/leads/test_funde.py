@@ -18,6 +18,7 @@ def test_schluessel_bereich_und_stufe():
     assert funde.bereich("https://www.Stadtwerke-Beispiel.de/x") == "stadtwerke-beispiel.de" == funde.bereich("stadtwerke-beispiel.de")
     assert funde.schluessel("firma", "Egal", "www.firma.de") == "firma.de"
     assert funde.schluessel("firma", "Stadtwerke Beispiel GmbH & Co. KG") == "stadtwerke beispiel" and funde.schluessel("ort", "Gemeinde Rosdorf") == "rosdorf"
+    assert funde.schluessel("firma", "Stadtwerke Schweinfurt (mit Telekom und RegioNet)") == funde.schluessel("firma", "Stadtwerke Schweinfurt")
     assert funde.stufe([quelle("https://a.de/1"), quelle("https://www.a.de/2")]) == "einfach"
     assert funde.stufe([quelle("https://a.de/1"), quelle("https://b.de/2")]) == "belegt" and funde.stufe([quelle("https://a.de", False)]) == "vermutet"
 

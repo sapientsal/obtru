@@ -32,7 +32,8 @@ def schluessel(art: str, name: str, website: str = "") -> str:
     """Woran derselbe Fund wiedererkannt wird: bei Firmen die Domain, sonst der Name ohne Rechtsform und Satzzeichen."""
     if art == "firma" and (domain := bereich(website)):
         return domain[:200]
-    return (" ".join(re.sub(r"[^\wäöüß ]", " ", _ZUSATZ.sub(" ", name.lower())).split()) or name.lower().strip())[:200]
+    ohne_klammern = re.sub(r"\([^)]*\)", " ", name.lower())            # „Stadtwerke X (mit Telekom)“ ist dieselbe Firma wie „Stadtwerke X“
+    return (" ".join(re.sub(r"[^\wäöüß ]", " ", _ZUSATZ.sub(" ", ohne_klammern)).split()) or name.lower().strip())[:200]
 
 
 def stufe(quellen: list[dict]) -> str:

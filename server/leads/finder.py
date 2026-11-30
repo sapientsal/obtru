@@ -33,6 +33,9 @@ Beginne mit diesen Suchanfragen, erst breit, dann enger, und öffne die besten T
 {schon}
 Melde höchstens {hoechstens} Funde. Ein Fund ist eine Firma oder ein Ort, bei dem ein Signal von oben gerade zutrifft.
 Regeln:
+- name: nur der Name der Firma oder des Ortes, ohne Zusätze in Klammern. Bei art „ort“ der Name des Ortes oder Ortsteils \
+(etwa „Schweinfurt, Gartenstadt“); der Netzbetreiber dort gehört in warum_jetzt. Bei art „firma“ immer die website angeben, \
+wenn du sie kennst. Dieselbe Firma meldest du nur einmal.
 - Melde nur, was du in einem Suchergebnis oder auf einer geöffneten Seite selbst gelesen hast. Erfinde nichts.
 - Nutze deine Suchen und das Öffnen von Seiten aus und melde jeden Fund, der passt, nicht nur den besten. Eine Seite, die mehrere \
 Firmen oder Orte nennt, ergibt mehrere Funde.

@@ -36,8 +36,9 @@ def befund_fuer(daten: bytes, typ: str) -> dict | None:
     return {**befund, "werte": {}, "seiten": formular.seitenzahl(daten)}
 
 
-async def lies(zugang: str | None, bezug: dict | None) -> tuple[list[dict], list[dict]]:
-    """Holt die lesbaren Anhänge der Mail. Gibt (beilagen für den Arbeitskopf, Übersicht aller Anhänge) zurück."""
+async def lies(zugang: str | None, bezug: dict | None, holer=None) -> tuple[list[dict], list[dict]]:
+    """Holt die lesbaren Anhänge der Mail. Gibt (beilagen für den Arbeitskopf, Übersicht aller Anhänge) zurück.
+    holer(anhang): holt den Inhalt aus einem anderen Postfach als Outlook (Gmail). Dann braucht es keinen zugang."""
     if not bezug or not bezug.get("anhaenge"):
         return [], []
     beilagen, uebersicht, zusammen = [], [], 0
@@ -45,16 +46,16 @@ async def lies(zugang: str | None, bezug: dict | None) -> tuple[list[dict], list
         typ = art_von(anhang["name"], anhang["typ"])
         eintrag = {"datei": anhang["name"], "gelesen": False}
         uebersicht.append(eintrag)
-        if not zugang or not anbieter.fuer_arbeitskopf_lesbar(typ):
-            eintrag["warum_nicht"] = "Diese Art Datei kann Obtru nicht lesen" if zugang else "Kein Zugang zum Postfach"
+        if not (zugang or holer) or not anbieter.fuer_arbeitskopf_lesbar(typ):
+            eintrag["warum_nicht"] = "Diese Art Datei kann Obtru nicht lesen" if zugang or holer else "Kein Zugang zum Postfach"
             continue
         if len(beilagen) >= LESEN_HOECHSTENS or anhang["groesse"] > LESEN_JE_DATEI or zusammen + anhang["groesse"] > LESEN_ZUSAMMEN:
             eintrag["warum_nicht"] = "Zu groß oder zu viele Anhänge zum Lesen"
             continue
         try:
-            daten = await anbieter.microsoft.anhang_inhalt(zugang, bezug["fremd_id"], anhang["fremd_id"])
-        except anbieter.AnbieterFehler:
-            eintrag["warum_nicht"] = "Ließ sich bei Microsoft nicht holen"
+            daten = await holer(anhang) if holer else await anbieter.microsoft.anhang_inhalt(zugang, bezug["fremd_id"], anhang["fremd_id"])
+        except (anbieter.AnbieterFehler, ValueError):
+            eintrag["warum_nicht"] = "Ließ sich aus dem Postfach nicht holen"
             continue
         befund = await asyncio.to_thread(befund_fuer, daten, typ)
         if befund and befund["seiten"] > SEITEN_HOECHSTENS:

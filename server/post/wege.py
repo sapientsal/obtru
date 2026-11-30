@@ -11,7 +11,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
-from server.post import abruf, dateien, entwerfen, entwuerfe, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge, wege_dateien
+from server.post import abruf, dateien, entwerfen, entwuerfe, gmailfach, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge, wege_dateien
 from server.post.wege_dateien import zeige_datei
 
 router = APIRouter(prefix="/post")
@@ -22,7 +22,8 @@ _zuletzt: dict[UUID, float] = {}
 
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
-    verbindung = anbindungen.verbindungen(konto).get(abruf.ADAPTER)
+    alle = anbindungen.verbindungen(konto)
+    verbindung = alle.get(abruf.ADAPTER) or (alle.get(gmailfach.ADAPTER) if gmailfach.an(konto) else None)
     if verbindung is None:
         return {"verbunden": False}
     return {"verbunden": True, "email": verbindung["email"], "status": verbindung["status"], "fehler": verbindung["fehler"],
@@ -97,7 +98,7 @@ class Aenderung(BaseModel):
 @router.post("/entwuerfe", status_code=201)
 async def entwurf_anstossen(eingabe: NeuerEntwurf, konto: dict = Depends(aktuelles_konto)) -> dict:
     """Lässt Obtru eine Antwort, ein Nachfassen oder eine neue Mail entwerfen. Geschrieben wird im Hintergrund."""
-    if abruf.ADAPTER not in anbindungen.verbindungen(konto):
+    if abruf.ADAPTER not in anbindungen.verbindungen(konto) and not gmailfach.an(konto):
         raise HTTPException(409, "Es ist kein Postfach verbunden")
     if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
         raise HTTPException(402, "Die KI-Aufrufe dieses Monats sind aufgebraucht")

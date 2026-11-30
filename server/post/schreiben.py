@@ -15,7 +15,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import anlagen, entwuerfe
+from server.post import anlagen, entwuerfe, gmailfach
 from server.kontakte import tuer as kontakte
 
 AUFTRAG = """Du schreibst als Obtru eine Mail im Namen von {name}. Sie wird ihm als Entwurf vorgelegt und geht erst \
@@ -91,6 +91,16 @@ async def _lies_bezug(zugang: str | None, bezug: dict | None) -> dict | None:
     return gelesen
 
 
+async def _lies_gmail(konto: dict, gelesen: dict | None, bezug: dict | None) -> dict | None:
+    """Bei einer Mail aus Gmail kommt der Text frisch von dort."""
+    if gelesen is not None and bezug and gmailfach.ist(bezug["fremd_id"]):
+        try:
+            gelesen["text"] = await gmailfach.mail_text(konto, bezug["fremd_id"])
+        except (anbieter.AnbieterFehler, ValueError):
+            pass
+    return gelesen
+
+
 async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
     """Schreibt einen angelegten Entwurf fertig. Gibt zurück, ob er danach auf das Ja wartet."""
     _schritt[entwurf_id] = "lesen"
@@ -99,10 +109,11 @@ async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
         if entwurf is None or entwurf["status"] != "wird_geschrieben":
             return False
         bezug = await asyncio.to_thread(entwuerfe.bezugsmail, konto, entwurf["bezug_mail_id"]) if entwurf["bezug_mail_id"] else None
-        zugang = await anbindungen.outlook_zugang(konto) if bezug else None
-        beilagen, uebersicht = await anlagen.lies(zugang, bezug)
+        aus_gmail = bool(bezug) and gmailfach.ist(bezug["fremd_id"])
+        zugang = await anbindungen.outlook_zugang(konto) if bezug and not aus_gmail else None
+        beilagen, uebersicht = await anlagen.lies(zugang, bezug, (lambda anhang: gmailfach.anhang_inhalt(konto, bezug["fremd_id"], anhang["name"])) if aus_gmail else None)
         daten = {
-            "anlass": entwurf["anlass"], "bezug": await _lies_bezug(zugang, bezug), "anhaenge": uebersicht,
+            "anlass": entwurf["anlass"], "bezug": await _lies_gmail(konto, await _lies_bezug(zugang, bezug), bezug), "anhaenge": uebersicht,
             "absender": await asyncio.to_thread(_absender, konto),
             "empfaenger": {"name": entwurf["an_name"], "adressen": entwurf["an"],
                            "karte": await asyncio.to_thread(kontakte.karte_fuer, konto, entwurf["an_name"] or "", (entwurf["an"] or [""])[0])},

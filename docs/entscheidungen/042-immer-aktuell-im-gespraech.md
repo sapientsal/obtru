@@ -38,11 +38,28 @@ seinen Takt-Lauf an und liefert sein Wissen als Text.
 
 ## Grenzen
 
-- Ein allgemeines Gmail-Postfach liest Obtru noch nicht (Gmail dient bisher
-  nur den Händler-Angeboten). Mails und Termine kommen aus Outlook, Termine
-  auch aus Google Kalender.
 - „Sofort“ heißt wenige Sekunden nach dem Zuruf, nicht in dem Augenblick, in
   dem eine Mail eintrifft. Eine Zustellung durch den Mail-Anbieter selbst
   (Push) wäre der nächste Schritt und steht unter „Ideen für später“.
 - Die Seiten der App laden weiter beim Öffnen; sie aktualisieren sich nicht
   von selbst, während man sie ansieht.
+
+## Nachtrag (01.12.2026): Gmail als ganzes Postfach
+
+Obtru liest jetzt auch ein Gmail-Postfach (Eingang und Gesendet), bewertet die
+Mails wie bei Outlook, kennt sie im Gespräch und im Briefing, liest für eine
+Antwort den Text und die Anhänge frisch aus Gmail und sendet die Antwort nach
+dem Ja im selben Faden (`server/post/gmailfach.py`, `anbieter/gmail.py`).
+
+- **Nur mit ausdrücklichem Einschalten.** Wer Gmail schon für die
+  Händler-Angebote verbunden hat (Omar), wird nicht ungefragt mitgelesen. Den
+  Haken „Obtru darf mein Gmail-Postfach lesen“ setzt jede Person selbst unter
+  Anbindungen → Gmail. Beim Ausschalten oder Trennen wird alles gelöscht, was
+  aus Gmail gelesen wurde.
+- Gespeichert wird wie bei Outlook nur das Nötige: Absender, Betreff, Zeit,
+  eine kurze Zusammenfassung, Namen der Anhänge.
+- Outlook und Gmail können gleichzeitig verbunden sein. Eine Antwort geht
+  über das Postfach, in dem die Mail liegt. Eine neue Mail geht über Outlook,
+  und über Gmail nur, wenn Outlook nicht verbunden ist.
+- Geprüft nur mit Tests und einem nachgestellten Postfach, nicht mit einem
+  echten Gmail-Konto.

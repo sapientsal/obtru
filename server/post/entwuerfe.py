@@ -122,7 +122,7 @@ def markiere_beantwortet(konto: dict, mail_id: UUID | None) -> None:
 def bezugsmail(konto: dict, mail_id: UUID) -> dict | None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "SELECT id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, zusammenfassung, anhaenge FROM post_mails WHERE id = %s AND konto_id = %s",
+            "SELECT id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, zusammenfassung, anhaenge, nachricht_id FROM post_mails WHERE id = %s AND konto_id = %s",
             (mail_id, konto["id"])).fetchone()
 
 

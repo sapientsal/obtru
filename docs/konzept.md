@@ -141,7 +141,7 @@ Entscheidung 025.
 
 - **Mails im Augenblick des Eintreffens** (01.12.2026): Der Mail-Anbieter
   meldet neue Mails von sich aus (Push bei Outlook und Gmail), statt dass
-  Obtru abholt. Dazu ein allgemeines Gmail-Postfach lesen. Siehe 042.
+  Obtru abholt. Siehe 042.
 - **App-Seiten aktualisieren sich von selbst** (01.12.2026), während man sie
   ansieht.
 - **Hörfehler bei Namen** (28.11.2026): bekannte Namen (Team, Auftraggeber,

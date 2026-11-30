@@ -2,7 +2,7 @@
 
 from server.post.briefing import briefing
 from server.anbindungen import tuer as anbindungen
-from server.post import ablage, entwuerfe, google_termine, senden
+from server.post import ablage, entwuerfe, gmailfach, google_termine, senden
 from server.post.google_termine import gleiche_ab as gleiche_google_ab
 from server.post.google_termine import starte as starte_google_abgleich
 from server.post.abruf import ADAPTER, rufe_ab, starte_abruf
@@ -22,6 +22,8 @@ def bei_trennen(konto: dict, adapter: str) -> None:
         for entwurf in entwuerfe.liste(konto):          # offene Freigaben dazu gleich mit verwerfen
             senden.verwirf(konto, entwurf["id"])
         ablage.loesche_alles(konto)
+    elif adapter in (gmailfach.ADAPTER, "gmail_postfach"):       # Gmail getrennt, oder das Lesen des Postfachs ausgeschaltet
+        ablage.loesche_gmail(konto)
     elif adapter == google_termine.ADAPTER:
         google_termine.bei_trennen(konto)
 
@@ -37,4 +39,4 @@ def kontakte(konto: dict) -> list[dict]:
 
 
 def verbunden(konto: dict) -> bool:
-    return ADAPTER in anbindungen.verbindungen(konto)
+    return ADAPTER in anbindungen.verbindungen(konto) or gmailfach.an(konto)

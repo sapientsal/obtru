@@ -36,9 +36,17 @@ def setze_anhaenge(konto: dict, fremd_id: str, anhaenge: list[dict]) -> None:
                            (Jsonb(anhaenge[:20]), konto["id"], fremd_id))
 
 
-def neueste_zeit(konto: dict) -> datetime | None:
+def neueste_zeit(konto: dict, gmail: bool = False) -> datetime | None:
+    """Die Zeit der jüngsten gespeicherten Mail, getrennt nach Postfach: Outlook und Gmail werden jeweils ab ihrer eigenen geholt."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute("SELECT max(zeit) AS zeit FROM post_mails WHERE konto_id = %s", (konto["id"],)).fetchone()["zeit"]
+        return verbindung.execute("SELECT max(zeit) AS zeit FROM post_mails WHERE konto_id = %s AND (fremd_id LIKE 'gmail:%%') = %s",
+                                  (konto["id"], gmail)).fetchone()["zeit"]
+
+
+def nach_fremd_id(konto: dict, fremd_id: str) -> dict | None:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute("SELECT id, fremd_id, faden, betreff, nachricht_id FROM post_mails WHERE konto_id = %s AND fremd_id = %s",
+                                  (konto["id"], fremd_id)).fetchone()
 
 
 def speichere_mails(konto: dict, mails: list[dict]) -> int:
@@ -48,12 +56,12 @@ def speichere_mails(konto: dict, mails: list[dict]) -> int:
         for mail in mails:
             neu += verbindung.execute(
                 "INSERT INTO post_mails (firma_id, konto_id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, "
-                "zusammenfassung, art, antwort_offen, anhaenge) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "zusammenfassung, art, antwort_offen, anhaenge, nachricht_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (konto_id, fremd_id) DO NOTHING RETURNING id",
                 (konto["firma_id"], konto["id"], mail["fremd_id"], mail["ordner"], mail["faden"], mail["betreff"][:300],
                  mail["von_name"][:120], mail["von_email"][:200], Jsonb(mail["an"][:20]), mail["zeit"],
                  mail.get("zusammenfassung", "")[:300], mail.get("art") if mail.get("art") in ARTEN else "unklar",
-                 bool(mail.get("antwort_offen")), Jsonb(mail.get("anhaenge", [])[:20]))).fetchone() is not None
+                 bool(mail.get("antwort_offen")), Jsonb(mail.get("anhaenge", [])[:20]), mail.get("nachricht_id", "")[:400])).fetchone() is not None
         verbindung.execute("DELETE FROM post_mails WHERE konto_id = %s AND zeit < now() - make_interval(days => %s)",
                            (konto["id"], BEHALTE_TAGE))
     return neu
@@ -109,8 +117,14 @@ def neueste(konto: dict, stunden: int = 24, hoechstens: int = 6) -> list[dict]:
             "ordner = 'eingang' AND zeit > now() - make_interval(hours => %s) ORDER BY zeit DESC LIMIT %s", (konto["id"], stunden, hoechstens)).fetchall()
 
 
+def loesche_gmail(konto: dict) -> int:
+    """Wenn Gmail getrennt oder das Lesen ausgeschaltet wird: alles entfernen, was aus Gmail gelesen wurde."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute("DELETE FROM post_mails WHERE konto_id = %s AND fremd_id LIKE 'gmail:%%'", (konto["id"],)).rowcount
+
+
 def loesche_alles(konto: dict) -> None:
     """Beim Trennen des Postfachs: alles Gelesene dieser Person entfernen."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        verbindung.execute("DELETE FROM post_mails WHERE konto_id = %s", (konto["id"],))
+        verbindung.execute("DELETE FROM post_mails WHERE konto_id = %s AND fremd_id NOT LIKE 'gmail:%%'", (konto["id"],))
         verbindung.execute("DELETE FROM post_termine WHERE konto_id = %s", (konto["id"],))

@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import ablage, bewerten, nachfassen
+from server.post import ablage, bewerten, gmailfach, nachfassen
 
 ADAPTER = "outlook"
 ERSTER_RUECKBLICK_TAGE = 14
@@ -20,21 +20,49 @@ _nachgetragen: set = set()       # Konten, bei denen die Anhänge älterer Mails
 
 
 async def rufe_ab(konto: dict) -> dict | None:
-    """Holt Neues für ein Konto. Gibt None zurück, wenn kein Postfach verbunden ist oder schon ein Abruf läuft."""
+    """Holt Neues für ein Konto, aus Outlook und aus Gmail, je nachdem, was verbunden ist. Gibt None zurück, wenn kein Postfach
+    verbunden ist oder schon ein Abruf läuft. Scheitert ein Postfach, wird das andere trotzdem geholt; der Fehler kommt danach."""
     if konto["id"] in _laeuft:
         return None
     _laeuft.add(konto["id"])
     try:
+        ergebnis, gescheitert = None, None
         zugang = await anbindungen.outlook_zugang(konto)
-        if zugang is None:
-            return None
+        if zugang is not None:
+            try:
+                ergebnis = await _hole(konto, zugang)
+            except anbieter.AnbieterFehler as fehler:
+                await asyncio.to_thread(anbindungen.melde_verbindung, konto, ADAPTER, str(fehler))
+                gescheitert = fehler
         try:
-            return await _hole(konto, zugang)
+            aus_gmail = await _hole_gmail(konto)
         except anbieter.AnbieterFehler as fehler:
-            await asyncio.to_thread(anbindungen.melde_verbindung, konto, ADAPTER, str(fehler))
-            raise
+            aus_gmail, gescheitert = None, gescheitert or fehler
+        if aus_gmail is not None:
+            ergebnis = {"mails": (ergebnis or {}).get("mails", 0) + aus_gmail, "termine": (ergebnis or {}).get("termine", 0)}
+        if gescheitert and ergebnis is None:
+            raise gescheitert
+        return ergebnis
     finally:
         _laeuft.discard(konto["id"])
+
+
+async def _hole_gmail(konto: dict) -> int | None:
+    """Neue Mails aus Gmail bewerten und speichern. None, wenn Gmail nicht verbunden ist. Gibt die Zahl der neuen Mails zurück."""
+    neue = await gmailfach.neue(konto)
+    if neue is None:
+        return None
+    eigene = (await asyncio.to_thread(anbindungen.verbindungen, konto)).get(gmailfach.ADAPTER, {})
+    verbrauch = await bewerten.bewerte(neue, eigene.get("email") or "") if neue else []
+    gespeichert = await asyncio.to_thread(ablage.speichere_mails, konto, neue)
+    await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, 0, gmailfach.ADAPTER)
+    if gespeichert:
+        try:
+            await nachfassen.pruefe(konto)
+        except Exception as fehler:
+            await asyncio.to_thread(protokolliere, konto["firma_id"], "post", "nachfassen", konto["id"], "fehler", None, 0,
+                                    {"fehler": str(fehler)[:300]})
+    return gespeichert
 
 
 async def _hole(konto: dict, zugang: str) -> dict:
@@ -76,12 +104,12 @@ async def _trage_anhaenge_nach(konto: dict, zugang: str) -> None:
     _nachgetragen.add(konto["id"])
 
 
-def _halte_fest(konto: dict, verbrauch: list[dict], mails: int, termine: int) -> None:
-    anbindungen.melde_verbindung(konto, ADAPTER, abgerufen=True)
+def _halte_fest(konto: dict, verbrauch: list[dict], mails: int, termine: int, adapter: str = ADAPTER) -> None:
+    anbindungen.melde_verbindung(konto, adapter, abgerufen=True)
     summe = sum(berechne_kosten({"denken": zaehler, "sprechen": {}})["summe"] for zaehler in verbrauch)
     if mails:                                   # ein Abruf ohne Neues ist keinen Eintrag wert
         protokolliere(konto["firma_id"], "post", "abgerufen", konto["id"], kosten_mikro=summe,
-                      einzelheiten={"mails": mails, "termine": termine, "kosten": {"denken": summe}})
+                      einzelheiten={"mails": mails, "termine": termine, "postfach": adapter, "kosten": {"denken": summe}})
     if verbrauch:
         buche_verbrauch(konto["firma_id"], ki_aufrufe=len(verbrauch), kosten_mikro=summe)
 

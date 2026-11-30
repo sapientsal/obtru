@@ -12,7 +12,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
-from server.post import dateien, entwuerfe
+from server.post import dateien, entwuerfe, gmailfach
 from server.werkzeuge import tuer as werkzeuge
 
 WERKZEUG = "mail_senden"
@@ -39,7 +39,10 @@ async def sende(konto: dict, entwurf_id: UUID) -> dict:
     if grund:
         raise ValueError(grund)
     mit = await asyncio.to_thread(dateien.zum_senden, konto, entwurf_id) if angehaengt else None
-    zugang = await anbindungen.outlook_zugang(konto)
+    zugang = None if gmailfach.ist(entwurf["bezug_fremd_id"]) else await anbindungen.outlook_zugang(konto)
+    if zugang is None and (gmailfach.ist(entwurf["bezug_fremd_id"]) or (not entwurf["bezug_fremd_id"] and await asyncio.to_thread(anbindungen.gmail_postfach_zugang, konto))):
+        await gmailfach.sende(konto, entwurf, mit)      # eine Antwort auf eine Gmail-Mail, oder eine neue Mail, wenn nur Gmail verbunden ist
+        return {"an": entwurf["an"], "betreff": entwurf["betreff"], "dateien": [datei["name"] for datei in mit or []]}
     if zugang is None:
         raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     if entwurf["bezug_fremd_id"]:

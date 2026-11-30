@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.68.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.69.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -76,7 +76,12 @@ Obtru frischt sein Wissen nach jeder Antwort auf, holt beim Start des
 Gesprächs und auf Zuruf („refresh“, „schau nach neuen Mails“) alle Bereiche
 sofort neu und sagt, was sich geändert hat. Neueste Mails stehen im Wissen.
 Postfach im Hintergrund alle 5 Minuten. Nur mit Tests geprüft; Salem probiert
-es im echten Gespräch aus. Offen: allgemeines Gmail-Postfach lesen.
+es im echten Gespräch aus.
+
+**Gmail als ganzes Postfach (0.69.0, Nachtrag in 042):** lesen, im Gespräch
+kennen, antworten. Nur, wenn die Person unter Anbindungen → Gmail den Haken
+„Obtru darf mein Gmail-Postfach lesen“ setzt (Omar wird nicht ungefragt
+mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
 
 ## Fertig seit der Fokus-Entscheidung 031
 

@@ -136,3 +136,24 @@ def test_dateien_gehen_mit_und_eine_fehlende_unterschrift_haelt_auf(personen, po
     assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
     assert [(d["name"], d["typ"], bytes(d["daten"])) for d in postfach["dateien"]] == [("Einwilligung.pdf", "application/pdf", b"%PDF unterschrieben")]
     assert dateien.liste(chef, nummer) == []                                    # nach dem Senden gelöscht
+
+
+def test_antwort_auf_eine_gmail_mail_geht_ueber_gmail_auch_wenn_outlook_verbunden_ist(personen, postfach, monkeypatch):
+    from server.post import gmailfach
+
+    chef, ueber_gmail = personen["nord_inhaber"], []
+
+    async def sende(konto, entwurf, dateien):
+        ueber_gmail.append((entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"]))
+
+    monkeypatch.setattr(gmailfach, "sende", sende)
+    ablage.speichere_mails(chef, [mail("gmail:eingang:8", faden="1791", vor_tagen=1, offen=True)])
+    nummer = fertiger_entwurf(chef, entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"]))
+    assert postfach["gesendet"] == [] and ueber_gmail == []                             # auch hier: erst nach dem Ja
+    assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
+    assert ueber_gmail == [("gmail:eingang:8", ["brandt@wobcom.test"], "Hallo Herr Brandt,\npasst.\nSalem")] and postfach["gesendet"] == []
+    # nur Gmail verbunden (Lesen eingeschaltet): auch eine neue Mail geht über Gmail
+    postfach["zugang"] = None
+    monkeypatch.setattr(anbindungen, "gmail_postfach_zugang", lambda konto: ("ich@gmail.com", "geheim"))
+    assert senden.gib_frei(chef, fertiger_entwurf(chef, an=["tim@unfold.test"], betreff="Preisliste"))["status"] == "gesendet"
+    assert ueber_gmail[-1][0] == "" and postfach["gesendet"] == []

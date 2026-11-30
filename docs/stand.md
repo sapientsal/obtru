@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.65.1 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.65.2 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -27,6 +27,13 @@ Danach folgt Etappe 6: drei Test-Agenturen.
      Person, Rolle, Telefon, E-Mail „vermutet“ nur markiert), dann 4
      Anrufliste mit Sprachnotiz und Sperrliste je Firma, 5 Briefing und
      Fristen, 6 CloudTalk, 7 Handynummern (nach Test und Anwalt).
+   - **Gemessen am echten Modell (30.11., Testfirma Süd, schnell, danach
+     aufgeräumt):** zwei Läufe, je etwa 0,65 Dollar, zusammen 3 Funde
+     (1&1 Berlin, Stadtwerke Schweinfurt als Firma und Ort). Alle Zitate
+     vom Programm geprüft, alle wenige Tage alt. Genau, aber wenig Menge:
+     etwa 0,40 Dollar je Fund. Menge verbessern ist die nächste Stellschraube
+     (je Stelle steht jetzt im Protokoll, wie viel sie meldete); dafür braucht
+     es den Prüfsatz.
    - Offen aus Schritt 2: Prüfsatz mit echten Testfragen (Salem liefert 5–10);
      Kosten je Stufe am echten Lauf messen; Beobachtungsliste für
      wiederkehrende Aufträge (Idee, noch nicht gebaut).

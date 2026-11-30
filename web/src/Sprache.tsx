@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Einstellungen, STANDARD, type Wahl } from "./Einstellungen";
 import { Kern } from "./Kern";
 import { TerminVorschlaege } from "./Termine";
+import { SuchplanImGespraech } from "./Leads";
 import { merke, type Messpunkt, zeichne } from "./kernwirkung";
 import { type Antwort, Messwerte, schnell, sek } from "./Messwerte";
 import { Schublade } from "./Schublade";
@@ -15,7 +16,7 @@ const ZUSTAND: Record<string, string> = {
   aus: "TIPPE ZUM STARTEN", verbindet: "VERBINDE …", bereit: "ICH HÖRE", hoert: "HÖRT ZU",
   denkt: "DENKT NACH", spricht: "SPRICHT",
 };
-type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number; mails?: string[]; vorschlag?: string } & Partial<Antwort>;
+type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number; mails?: string[]; vorschlag?: string; auftrag?: string } & Partial<Antwort>;
 
 /** Was Obtru zeigt, wenn ein Anruf das Mikrofon belegt. */
 export const BELEGT = "Ein Anruf belegt gerade das Mikrofon. Das iPhone gibt es nur einer App. Schreib mir einfach unten, ich antworte hier.";
@@ -36,6 +37,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   const [mailsZeigen, setMailsZeigen] = useState(false);
   const [belegt, setBelegt] = useState(false);
   const [termin, setTermin] = useState<string | null>(null);
+  const [suchplan, setSuchplan] = useState<string | null>(null);
   const [tippen, setTippen] = useState(false);
   const [getippt, setGetippt] = useState("");
   const [freigabe, setFreigabe] = useState<{ mails: string[]; text: string; stand: "frage" | "sendet" | "fehler"; meldung?: string } | null>(null);
@@ -129,6 +131,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
       setZustand((jetzt) => (jetzt === "hoert" ? jetzt : "bereit"));
     } else if (meldung.art === "fehler") setFehler(meldung.text ?? "Fehler");
     else if (meldung.art === "oeffne") setMailsZeigen(true);
+    else if (meldung.art === "suchplan" && meldung.auftrag) setSuchplan(meldung.auftrag);   // ein Suchplan zum Ja
     else if (meldung.art === "termin" && meldung.vorschlag) setTermin(meldung.vorschlag);   // ein Terminvorschlag zum Ja       // Obtru bietet an, die Mails an Händler zu öffnen
     else if (meldung.art === "freigabe" && meldung.mails?.length) setFreigabe({ mails: meldung.mails, text: meldung.text ?? "Senden?", stand: "frage" });
   }
@@ -227,6 +230,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
             {freigabe.stand !== "frage" && <button className="schlicht" type="button" onClick={() => setFreigabe(null)}>Schließen</button>}
           </div>
         )}
+        {suchplan && <div className="terminimgespraech"><SuchplanImGespraech key={suchplan} schluessel={schluessel} id={suchplan} /></div>}
         {termin && <div className="terminimgespraech"><TerminVorschlaege key={termin} schluessel={schluessel} nur={termin} /></div>}
         {mailsZeigen && zuAngeboten && (
           <button className="haupt" type="button" onClick={() => { if (!seitlich) beende(); zuAngeboten(); }}>Mails an Händler ansehen</button>

@@ -9,12 +9,12 @@ import { fasseZusammen } from "./protokoll";
 import { aktionText, datum, ROLLEN, STATUS, uhrzeit } from "./texte";
 
 type Eigenschaften = {
-  schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void; zuAngeboten: () => void;
+  schluessel: string; abgemeldet: (grund?: string) => void; zuSaetzen: () => void; zuAnbindungen: () => void; zuAngeboten: () => void; zuLeads: () => void;
   zumGedaechtnis: () => void;
 };
 
 /** Alles, was nicht jeden Tag gebraucht wird: Konto, Testwerkzeuge, Freigaben, Protokoll. */
-export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeboten, zumGedaechtnis }: Eigenschaften) {
+export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeboten, zuLeads, zumGedaechtnis }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [kollegen, setKollegen] = useState<Konto[]>([]);
   const [protokoll, setProtokoll] = useState<Protokolleintrag[]>([]);
@@ -63,7 +63,8 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
       <Mitteilungen schluessel={schluessel} />
       <div className="karte liste wegweiser">
         {([["Gedächtnis", "Was Obtru über dich und die Firma weiß", zumGedaechtnis], ["Anbindungen", "Postfach, Gmail, Portale und Bereiche", zuAnbindungen],
-          ["Händler-Angebote", "Listen, Händler und Mails", zuAngeboten]] as const).map(([name, was, gehe]) => (
+          ["Händler-Angebote", "Listen, Händler und Mails", zuAngeboten],
+          ["Leads", "Neue Kunden und Partner finden lassen", zuLeads]] as const).map(([name, was, gehe]) => (
           <button className="zeile" type="button" key={name} onClick={gehe}>
             <span><strong>{name}</strong><span className="leise">{was}</span></span><span className="leise" aria-hidden="true">›</span>
           </button>

@@ -60,6 +60,7 @@ details.frueher { align-self: stretch; border-top: 1px solid var(--rand); paddin
 details.frueher summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
 .frueherzeile { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; color: var(--text-2); }
 .frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: #4a505b; }
+.frueherzeile.gilt > span:first-child { text-decoration: none; }
 
 /* Gesprächsarchiv (Entscheidung 037, Baustein 3) */
 .reiter.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }

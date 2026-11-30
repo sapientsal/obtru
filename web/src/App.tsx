@@ -10,6 +10,7 @@ import { Leiste, type Reiter } from "./Leiste";
 import { Meeting } from "./Meeting";
 import { Anbindungen } from "./Anbindungen";
 import { Angebote } from "./Angebote";
+import { Leads } from "./Leads";
 import { Mithoeren, type Quelle } from "./Mithoeren";
 import { Mehr } from "./Mehr";
 import { liesSchluessel, merkeSchluessel } from "./merker";
@@ -20,7 +21,7 @@ import { uebergang } from "./uebergang";
 import { useLage } from "./wartet";
 
 /** Was über den Reitern liegt. Am Mac erscheint es im Gerüst mit Seitenleiste, am Handy füllt es den Bildschirm. */
-type Vorn = null | "saetze" | "anbindungen" | "angebote" | { mithoeren: Quelle } | { meeting: string | null };
+type Vorn = null | "saetze" | "anbindungen" | "angebote" | "leads" | { mithoeren: Quelle } | { meeting: string | null };
 /** Das Gespräch. Am Mac liegt es rechts als Seitenfenster und bleibt offen, während man links weiterklickt. */
 type Gespraech = null | { modus: "gespraech" | "kennenlernen" | "nacherzaehlen"; frage?: string; nr: number };
 
@@ -49,8 +50,8 @@ function liesRueckkehr(aufraeumen = true): string {
 const REITER: Reiter[] = ["heute", "aufgaben", "agenten", "gedaechtnis", "mehr"];
 
 /** Wohin eine Mitteilung oder ein Punkt im Briefing führt: ein Reiter oder eine Seite davor. */
-export function ort(ziel: string): { reiter: Reiter } | { vorn: "angebote" | "anbindungen" } {
-  if (ziel === "angebote" || ziel === "anbindungen") return { vorn: ziel };
+export function ort(ziel: string): { reiter: Reiter } | { vorn: "angebote" | "anbindungen" | "leads" } {
+  if (ziel === "angebote" || ziel === "anbindungen" || ziel === "leads") return { vorn: ziel };
   return { reiter: (REITER as string[]).includes(ziel) ? (ziel as Reiter) : "heute" };
 }
 
@@ -123,6 +124,7 @@ export function App() {
     let vornSeite = null;
     if (vorn === "saetze") vornSeite = <Testsaetze schluessel={schluessel} zurueck={() => oeffne(null)} />;
     else if (vorn === "angebote") vornSeite = <Angebote schluessel={schluessel} zurueck={() => oeffne(null)} />;
+    else if (vorn === "leads") vornSeite = <Leads schluessel={schluessel} zurueck={() => oeffne(null)} />;
     else if (vorn === "anbindungen") vornSeite = <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} hinweis={rueckkehr} />;
     else if (vorn !== null && "mithoeren" in vorn) {
       vornSeite = <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;
@@ -140,7 +142,7 @@ export function App() {
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => rede("kennenlernen")} sprechen={() => sprechen()} />}
         {reiter === "agenten" && <Agenten schluessel={schluessel} />}
         {reiter === "mehr" && <Mehr schluessel={schluessel} abgemeldet={abgemeldet} zuSaetzen={() => oeffne("saetze")} zuAnbindungen={() => oeffne("anbindungen")}
-          zuAngeboten={() => oeffne("angebote")} zumGedaechtnis={() => zeige("gedaechtnis")} />}
+          zuAngeboten={() => oeffne("angebote")} zuLeads={() => oeffne("leads")} zumGedaechtnis={() => zeige("gedaechtnis")} />}
       </>
     );
 
@@ -152,12 +154,12 @@ export function App() {
         </>
       );
     }
-    const ort: Ort | null = vorn === "angebote" || vorn === "anbindungen" ? vorn : vorn === null ? reiter : null;
+    const ort: Ort | null = vorn === "angebote" || vorn === "anbindungen" || vorn === "leads" ? vorn : vorn === null ? reiter : null;
     return (
       <div className="rahmen">
         <Seitenleiste schluessel={schluessel} ort={ort} wartet={lage.wartet} spricht={Boolean(gespraech)}
           sprechen={() => (gespraech ? schliesse() : sprechen())}
-          gehe={(ziel) => (ziel === "angebote" || ziel === "anbindungen" ? oeffne(ziel) : zeige(ziel))} />
+          gehe={(ziel) => (ziel === "angebote" || ziel === "anbindungen" || ziel === "leads" ? oeffne(ziel) : zeige(ziel))} />
         <div className="rahmen-inhalt">{seite}</div>
         {gespraechSeite && <aside className="seitenfenster" aria-label="Gespräch mit Obtru">{gespraechSeite}</aside>}
       </div>

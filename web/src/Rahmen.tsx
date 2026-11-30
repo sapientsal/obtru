@@ -23,7 +23,7 @@ export function useBreit(): boolean {
 }
 
 /** Wo man in der Seitenleiste hingehen kann. */
-export type Ort = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr" | "angebote" | "anbindungen";
+export type Ort = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr" | "angebote" | "leads" | "anbindungen";
 
 type Laufend = { agent: string; lauf: AgentLauf };
 type Stand = { agenten: { name: string; laeuft: AgentLauf[] }[]; arbeitet: boolean };
@@ -76,6 +76,7 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
         {punkt("angebote", "Händler-Angebote", mails.entwuerfe > 0
           ? <span className="zahl gold" aria-label={`${mails.entwuerfe} Mails bereit`}>{mails.entwuerfe}</span>
           : mails.antworten > 0 && <span className="zahl gruen">{mails.antworten} neu</span>)}
+        {punkt("leads", "Leads")}
         <button type="button" className="nav leise" onClick={() => gehe("anbindungen")}><span>+ Bereich hinzufügen</span></button>
       </div>
 

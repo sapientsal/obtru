@@ -14,8 +14,9 @@ from psycopg.types.json import Jsonb
 from server.kern.tuer import firmen_verbindung, system_verbindung
 
 SPALTEN = ("id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe, status, erstellt_am, zentrale, "
-           "zentrale_geprueft, gespraechseinstieg, kontakt_stand, kontakt_geprueft_am")
+           "zentrale_geprueft, gespraechseinstieg, kontakt_stand, kontakt_geprueft_am, auf_liste_seit, wiedervorlage, anruf_stand")
 KONTAKT_SPALTEN = "id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, name_geprueft, quelle_url, zitat"
+SCHLUSS_TAGE = 90                     # Funde mit „kein Interesse“ oder Sperre: so lange nach dem letzten Anruf
 AUFBEWAHREN_TAGE = 30                 # Funde ohne Kontakt werden danach gelöscht (Entscheidung 041)
 HOECHSTENS_QUELLEN = 6
 _ZUSATZ = re.compile(r"\b(gmbh|mbh|ag|se|kg|ohg|ug|e\.?\s?v\.?|co|&|und|stadt|gemeinde|landkreis)\b\.?", re.IGNORECASE)
@@ -42,6 +43,8 @@ def stufe(quellen: list[dict]) -> str:
 def speichere(konto: dict, auftrag_id: UUID, fund: dict) -> bool:
     """Legt einen Fund an oder ergänzt den vorhandenen um neue Quellen. True, wenn er neu ist."""
     kennung = schluessel(fund["art"], fund["name"], fund.get("website", ""))
+    if kennung in gesperrte_schluessel(konto):
+        return False                                   # steht auf der Sperrliste dieser Firma: wird gar nicht erst gespeichert
     quellen = fund["quellen"][:HOECHSTENS_QUELLEN]
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         # Zwei Suchstellen können denselben Fund gleichzeitig melden: erst anlegen versuchen, sonst den vorhandenen ergänzen.
@@ -61,6 +64,11 @@ def speichere(konto: dict, auftrag_id: UUID, fund: dict) -> bool:
         neuestes = max((d for d in (da["datum"], fund.get("datum")) if d), default=None)
         verbindung.execute("UPDATE lead_funde SET quellen = %s, stufe = %s, datum = %s WHERE id = %s", (Jsonb(quellen), stufe(quellen), neuestes, da["id"]))
         return False
+
+
+def gesperrte_schluessel(konto: dict) -> set[str]:
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return {z["schluessel"] for z in verbindung.execute("SELECT schluessel FROM lead_sperren").fetchall()}
 
 
 def liste(konto: dict, auftrag_id: UUID | None = None) -> list[dict]:
@@ -118,7 +126,16 @@ def verwirf(konto: dict, fund_id: UUID) -> bool:
 
 
 def raeume_auf(heute: date | None = None) -> int:
-    """Löscht in allen Firmen Funde, die älter als 30 Tage sind. Läuft nachts."""
+    """Löscht in allen Firmen, was nicht mehr gebraucht wird. Läuft nachts.
+
+    Funde ohne einen einzigen Anruf nach 30 Tagen. Funde, bei denen Schluss ist (kein Interesse, gesperrt), 90 Tage nach dem
+    letzten Anruf. Die Sperrliste selbst bleibt, damit der Wunsch „nicht mehr anrufen“ weiter gilt.
+    """
     with system_verbindung() as verbindung:
-        return verbindung.execute("DELETE FROM lead_funde WHERE erstellt_am < coalesce(%s::date, current_date) - make_interval(days => %s)",
-                                  (heute, AUFBEWAHREN_TAGE)).rowcount
+        ohne = verbindung.execute(
+            "DELETE FROM lead_funde f WHERE f.erstellt_am < coalesce(%s::date, current_date) - make_interval(days => %s) "
+            "AND NOT EXISTS (SELECT 1 FROM lead_anrufe a WHERE a.fund_id = f.id)", (heute, AUFBEWAHREN_TAGE)).rowcount
+        schluss = verbindung.execute(
+            "DELETE FROM lead_funde f WHERE f.anruf_stand IN ('kein_interesse', 'gesperrt') AND NOT EXISTS (SELECT 1 FROM lead_anrufe a "
+            "WHERE a.fund_id = f.id AND a.erstellt_am > coalesce(%s::date, current_date) - make_interval(days => %s))", (heute, SCHLUSS_TAGE)).rowcount
+    return ohne + schluss

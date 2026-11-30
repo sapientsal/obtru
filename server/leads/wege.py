@@ -1,13 +1,14 @@
 """Die Adressen der Lead-Recherche: Profil der Firma, Aufträge mit Suchplan, bestätigen (startet die Suche), Funde."""
 
 import asyncio
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from server.kern.tuer import aktuelles_konto, braucht_rolle, protokolliere
-from server.leads import ablage, funde, gespraech, kontakt, lauf, quellen
+from server.leads import ablage, anrufe, funde, gespraech, kontakt, lauf, quellen
 
 router = APIRouter(prefix="/leads")
 
@@ -18,6 +19,16 @@ class Wunsch(BaseModel):
 
 class Stufe(BaseModel):
     stufe: str = Field(pattern="^(schnell|gruendlich)$")
+
+
+class Anruf(BaseModel):
+    ergebnis: str = Field(pattern="^(" + "|".join(anrufe.ERGEBNISSE) + ")$")
+    notiz: str = Field(default="", max_length=1000)
+    wiedervorlage: date | None = None
+
+
+class AufListe(BaseModel):
+    an: bool = True
 
 
 class Profil(BaseModel):
@@ -35,6 +46,8 @@ def fuer_app(satz: str) -> str:
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     return {"auftraege": ablage.liste(konto), "funde": funde.liste(konto), "profil": ablage.profil(konto), "kontakt_kosten": kontakt.KOSTEN_TEXT,
+            "anrufliste": anrufe.liste(konto), "ergebnisse": {kurz: name for kurz, (name, _) in anrufe.ERGEBNISSE.items()},
+            "gesperrt": anrufe.gesperrte(konto),
             **quellen.uebersicht()}
 
 
@@ -119,3 +132,34 @@ def verwerfen(auftrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
         raise HTTPException(404, "Diesen Suchplan gibt es nicht (mehr)")
     protokolliere(konto["firma_id"], "leads", "suchplan_verworfen", konto["id"], einzelheiten={"auftrag": str(auftrag_id)})
     return {"status": "verworfen"}
+
+
+@router.post("/funde/{fund_id}/liste")
+def auf_liste(fund_id: UUID, eingabe: AufListe, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Nimmt einen Fund auf die Anrufliste oder wieder herunter."""
+    try:
+        if not anrufe.setze_auf_liste(konto, fund_id, eingabe.an):
+            raise HTTPException(404, "Diesen Fund gibt es nicht (mehr)")
+    except anrufe.Gesperrt as fehler:
+        raise HTTPException(409, f"{fehler}. Dort wollte jemand nicht mehr angerufen werden.") from fehler
+    protokolliere(konto["firma_id"], "leads", "auf_anrufliste" if eingabe.an else "von_anrufliste", konto["id"], einzelheiten={"fund": str(fund_id)})
+    return {"status": "auf_liste" if eingabe.an else "herunter"}
+
+
+@router.post("/funde/{fund_id}/anruf")
+def anruf_eintragen(fund_id: UUID, eingabe: Anruf, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """„Wie lief's?“: hält das Ergebnis eines Anrufs fest und setzt die Wiedervorlage."""
+    was = anrufe.halte_fest(konto, fund_id, eingabe.ergebnis, eingabe.notiz, eingabe.wiedervorlage)
+    if was is None:
+        raise HTTPException(404, "Diesen Fund gibt es nicht (mehr)")
+    protokolliere(konto["firma_id"], "leads", "anruf_eingetragen", konto["id"], einzelheiten={"fund": str(fund_id), "ergebnis": eingabe.ergebnis, "weg": "app"})
+    return was
+
+
+@router.delete("/sperren/{sperre_id}")
+def entsperren(sperre_id: UUID, konto: dict = Depends(braucht_rolle("inhaber", "fuehrungskraft"))) -> dict:
+    """Nimmt eine Firma von der Sperrliste. Nur Inhaber und Führungskräfte, und es steht im Protokoll."""
+    if not anrufe.entsperre(konto, sperre_id):
+        raise HTTPException(404, "Diesen Eintrag gibt es nicht (mehr)")
+    protokolliere(konto["firma_id"], "leads", "sperre_aufgehoben", konto["id"], einzelheiten={"sperre": str(sperre_id)})
+    return {"status": "entsperrt"}

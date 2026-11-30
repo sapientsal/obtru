@@ -98,6 +98,7 @@ def starte_briefing() -> None:
 def starte_karten() -> None:
     """Was die Bereiche live zu einem Namen wissen. Ein neuer Bereich meldet hier seine Quelle an."""
     kontakte.registriere_quelle("Händler-Angebote", angebote.karten_saetze, angebote.karten_namen)
+    kontakte.registriere_quelle("Leads", leads.karten_saetze, leads.karten_namen)
 
 
 def starte_werkzeuge() -> None:

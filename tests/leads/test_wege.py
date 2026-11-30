@@ -82,3 +82,26 @@ def test_kontakte_suchen_lassen(personen, monkeypatch):
     assert web.post(f"/leads/auftraege/{nummer}/kontakte", headers=ich).status_code == 409
     stand = web.get("/leads", headers=ich).json()
     assert stand["kontakt_kosten"].startswith("geschätzt") and stand["funde"][0]["kontakt_stand"] == "laeuft" and stand["funde"][0]["kontakte"] == []
+
+
+def test_anrufliste_ergebnis_und_sperrliste(personen):
+    web, chef = TestClient(app), personen["nord_inhaber"]
+    ich, kollege, fremd = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test"), kopf(web, "inhaber@sued.test")
+    nummer = ablage.lege_an(chef, "x", {"ziel": "Partner finden"}, {"sucher": []}, [])["id"]
+    funde.speichere(chef, nummer, fund())
+    firma = funde.liste(chef)[0]["id"]
+    assert web.post(f"/leads/funde/{firma}/liste", json={}, headers=kollege).status_code == 404
+    assert web.post(f"/leads/funde/{firma}/liste", json={}, headers=ich).json() == {"status": "auf_liste"}
+    stand = web.get("/leads", headers=ich).json()
+    assert [e["name"] for e in stand["anrufliste"]["heute"]] == ["Stadtwerke Beispiel GmbH"] and stand["ergebnisse"]["mailbox"] == "Mailbox"
+    assert web.post(f"/leads/funde/{firma}/anruf", json={"ergebnis": "gewonnen"}, headers=ich).status_code == 422
+    assert web.post(f"/leads/funde/{firma}/anruf", json={"ergebnis": "mailbox"}, headers=kollege).status_code == 404
+    antwort = web.post(f"/leads/funde/{firma}/anruf", json={"ergebnis": "rueckruf", "notiz": "Freitag", "wiedervorlage": "2099-01-02"}, headers=ich).json()
+    assert antwort["wiedervorlage"] == "2099-01-02" and web.get("/leads", headers=ich).json()["anrufliste"]["spaeter"][0]["versuche"] == 1
+    assert web.post(f"/leads/funde/{firma}/anruf", json={"ergebnis": "nicht_mehr_anrufen"}, headers=ich).json()["anruf_stand"] == "gesperrt"
+    gesperrt = web.get("/leads", headers=kollege).json()["gesperrt"]
+    assert [s["name"] for s in gesperrt] == ["Stadtwerke Beispiel GmbH"] and web.get("/leads", headers=fremd).json()["gesperrt"] == []
+    assert web.post(f"/leads/funde/{firma}/liste", json={"an": True}, headers=ich).status_code == 409
+    assert web.delete(f"/leads/sperren/{gesperrt[0]['id']}", headers=kollege).status_code == 403
+    assert web.delete(f"/leads/sperren/{gesperrt[0]['id']}", headers=fremd).status_code == 404
+    assert web.delete(f"/leads/sperren/{gesperrt[0]['id']}", headers=ich).json() == {"status": "entsperrt"}

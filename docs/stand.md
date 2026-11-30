@@ -112,7 +112,7 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
   einschalten.
 - Kostenschätzung der Stufen am ersten echten Lauf prüfen.
 
-**Browser (nach der Lead-Recherche besprechen)**
+**Anbindungen und Browser (besprochen am 01.12., steht in `docs/konzept.md` unter „Ideen für später“; kommt nach dem Gedächtnis)**
 - Branch `stealth-browser` (Browser-Tarnung, Wohnungs-Proxy) ist **nicht**
   gemergt: Er widerspricht den Entscheidungen 022, 023 und 038. Stattdessen
   geplant: „Obtru im eigenen Chrome“ (Erweiterung, eigener Tab, Aufträge

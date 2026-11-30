@@ -139,6 +139,31 @@ Entscheidung 025.
 
 ## Ideen für später
 
+- **Anbindungen: Schnittstelle zuerst, Erweiterung für den Rest**
+  (mit Salem besprochen am 01.12.2026, noch nicht entschieden und nicht gebaut):
+  - Reihenfolge der Wege: 1. offizielle Schnittstelle, 2. Obtrus Browser auf
+    dem Server, 3. Erweiterung im Chrome der Person („Obtru im eigenen
+    Chrome“, eigener markierter Tab, nutzt die bestehende Anmeldung, läuft
+    nur bei offenem Chrome, Aufträge warten sonst). Obtru wählt den Weg, der
+    Kunde nicht. Keine Tarnung (022, 023, 038); der Branch `stealth-browser`
+    bleibt ungemergt.
+  - Vorgeschlagene Reihenfolge: Google per Klick (Sheets, Drive-Dateien nach
+    Auswahl), HubSpot über die Schnittstelle statt Browser, Microsoft um Excel
+    und OneDrive erweitern, lexoffice oder sevDesk, dann die Erweiterung für
+    euer CRM, Accountable und Auftraggeber-Portale.
+  - Google: Betrieb als „Extern, in Produktion, ungeprüft“ (bis 100 Personen
+    insgesamt, einmal ein Warnhinweis, Anmeldung läuft nicht ab), nicht im
+    Status „Test“ (läuft nach 7 Tagen ab). Kalender und Tabellen brauchen
+    später die kostenlose Prüfung (eigene Domain, Datenschutzerklärung,
+    Video). Gmail per Klick bräuchte die teure jährliche Sicherheitsprüfung,
+    deshalb bleibt Gmail vorerst beim App-Passwort. Zahlen vor dem Bau bei
+    Google nachprüfen.
+  - Benutzerfreundlich: ein Klick statt Formular, eine Anmeldung für alles
+    mit einzelnen Haken, Verbinden direkt aus dem Gespräch, ehrliche
+    Statuszeile, Mitteilung bei abgelaufener Anmeldung.
+  - Offen: Welche Programme nutzen Salem und die Test-Agenturen täglich
+    (Google oder Microsoft, CRM, Buchhaltung)? Gibt es das Google-Projekt
+    schon?
 - **Mails im Augenblick des Eintreffens** (01.12.2026): Der Mail-Anbieter
   meldet neue Mails von sich aus (Push bei Outlook und Gmail), statt dass
   Obtru abholt. Siehe 042.

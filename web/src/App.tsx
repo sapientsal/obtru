@@ -124,7 +124,7 @@ export function App() {
     let vornSeite = null;
     if (vorn === "saetze") vornSeite = <Testsaetze schluessel={schluessel} zurueck={() => oeffne(null)} />;
     else if (vorn === "angebote") vornSeite = <Angebote schluessel={schluessel} zurueck={() => oeffne(null)} />;
-    else if (vorn === "leads") vornSeite = <Leads schluessel={schluessel} zurueck={() => oeffne(null)} />;
+    else if (vorn === "leads") vornSeite = <Leads schluessel={schluessel} zurueck={() => oeffne(null)} sprechen={() => sprechen()} />;
     else if (vorn === "anbindungen") vornSeite = <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} hinweis={rueckkehr} />;
     else if (vorn !== null && "mithoeren" in vorn) {
       vornSeite = <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;

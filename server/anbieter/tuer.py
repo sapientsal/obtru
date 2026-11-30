@@ -1,6 +1,6 @@
 """Die Tür der Anbieter. KI-Modell, Stimme und Spracherkennung nur über diese Tür."""
 
-from server.anbieter import gmail, google_kalender, microsoft, microsoft_kalender, webpush, websuche
+from server.anbieter import gmail, google_kalender, microsoft, microsoft_kalender, seiten, webpush, websuche
 from server.anbieter.arbeitskopf import arbeite
 from server.anbieter.arbeitskopf import lesbar as fuer_arbeitskopf_lesbar
 from server.anbieter.elevenlabs import bibliothek as stimmen_bibliothek
@@ -22,6 +22,7 @@ __all__ = [
     "microsoft_kalender",
     "google_kalender",
     "websuche",
+    "seiten",
     "microsoft",
     "ABTASTRATE_MIKROFON", "BEGINN", "ENDE", "FAST_ENDE", "WEITER", "ZWISCHEN",
     "AnbieterFehler", "Denker", "arbeite", "fuer_arbeitskopf_lesbar", "bewerte_antworten", "Sprecher", "Zuhoerer", "Zuhoerereignis",

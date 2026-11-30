@@ -16,9 +16,11 @@ WEITER_HOECHSTENS = 3              # so oft wird eine pausierte Suche fortgesetz
 ORT = {"type": "approximate", "country": "DE", "timezone": "Europe/Berlin"}
 
 
-def werkzeuge(hoechstens_suchen: int) -> list[dict]:
-    return [{"type": "web_search_20260209", "name": "web_search", "max_uses": hoechstens_suchen, "user_location": ORT},
-            {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": hoechstens_suchen}]
+def werkzeuge(hoechstens_suchen: int, gesperrt: tuple[str, ...] = ()) -> list[dict]:
+    """gesperrt: Bereiche (etwa „linkedin.com“), die weder gesucht noch gelesen werden."""
+    sperre = {"blocked_domains": list(gesperrt)} if gesperrt else {}
+    return [{"type": "web_search_20260209", "name": "web_search", "max_uses": hoechstens_suchen, "user_location": ORT, **sperre},
+            {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": hoechstens_suchen, **sperre}]
 
 
 def quellen_aus(inhalt: list) -> list[dict]:
@@ -37,14 +39,14 @@ def quellen_aus(inhalt: list) -> list[dict]:
     return [{"url": url, "titel": titel} for url, titel in list(gefunden.items())[:8]]
 
 
-async def suche(auftrag: str, frage: str, hoechstens_suchen: int = 5, max_tokens: int = 4000) -> dict:
+async def suche(auftrag: str, frage: str, hoechstens_suchen: int = 5, max_tokens: int = 4000, gesperrt: tuple[str, ...] = ()) -> dict:
     """Sucht und antwortet: {text, quellen, verbrauch}. verbrauch enthält „suchen“, die Zahl der Websuchen."""
     nachrichten: list[dict] = [{"role": "user", "content": frage}]
     verbrauch = {"modell": MODELL, "geschaetzt": False, "eingabe": 0, "ausgabe": 0, "cache_gelesen": 0, "suchen": 0}
     try:
         for _ in range(WEITER_HOECHSTENS + 1):
             antwort = await kunde().with_options(timeout=FRIST_SEKUNDEN, max_retries=1).messages.create(
-                model=MODELL, max_tokens=max_tokens, system=auftrag, tools=werkzeuge(hoechstens_suchen), messages=nachrichten)
+                model=MODELL, max_tokens=max_tokens, system=auftrag, tools=werkzeuge(hoechstens_suchen, gesperrt), messages=nachrichten)
             verbrauch["eingabe"] += antwort.usage.input_tokens or 0
             verbrauch["ausgabe"] += antwort.usage.output_tokens or 0
             verbrauch["cache_gelesen"] += getattr(antwort.usage, "cache_read_input_tokens", 0) or 0

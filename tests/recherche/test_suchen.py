@@ -15,14 +15,15 @@ def test_zeit_und_kosten():
 async def test_recherchieren_bucht_und_haelt_fest(personen, monkeypatch):
     chef, gesehen = personen["nord_inhaber"], {}
 
-    async def suche(auftrag, frage, hoechstens, max_tokens):
+    async def suche(auftrag, frage, hoechstens, max_tokens, gesperrt=()):
         gesehen.update(auftrag=auftrag, frage=frage, hoechstens=hoechstens)
         return {"text": "Morgen 4 Grad.", "quellen": [{"url": "https://wetter.de", "titel": "wetter.de"}],
                 "verbrauch": {"modell": "claude-sonnet-5-5", "eingabe": 10, "ausgabe": 5, "cache_gelesen": 0, "suchen": 2}}
 
     monkeypatch.setattr(anbieter.websuche, "suche", suche)
     ergebnis = await suchen.frage(chef, "Wetter morgen in Göttingen?", ["Ich fahre morgen nach Göttingen."])
-    assert ergebnis == {"text": "Morgen 4 Grad.", "quellen": [{"url": "https://wetter.de", "titel": "wetter.de"}]}
+    assert ergebnis == {"text": "Morgen 4 Grad.", "quellen": [{"url": "https://wetter.de", "titel": "wetter.de"}],
+                        "kosten_mikro": ergebnis["kosten_mikro"]} and ergebnis["kosten_mikro"] >= 20_000
     assert "Ohne Ortsangabe gilt Deutschland" in gesehen["auftrag"] and "Zuvor im Gespräch" in gesehen["frage"] and gesehen["hoechstens"] == 4
     eintrag = protokoll.lies(chef)[0]
     assert (eintrag["modul"], eintrag["aktion"]) == ("recherche", "gesucht") and eintrag["kosten_mikro"] >= 20_000

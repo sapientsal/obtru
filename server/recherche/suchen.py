@@ -36,16 +36,18 @@ def kosten(verbrauch: dict) -> int:
     return berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"] + verbrauch.get("suchen", 0) * JE_SUCHE_MIKRO
 
 
-async def recherchiere(konto: dict, auftrag: str, frage: str, hoechstens_suchen: int = 5, wozu: str = "frage", max_tokens: int = 4000) -> dict:
-    """Sucht im Internet: {text, quellen}. Bucht die Kosten, hält es fest. GrenzeErreicht, wenn das Monatskontingent leer ist."""
+async def recherchiere(konto: dict, auftrag: str, frage: str, hoechstens_suchen: int = 5, wozu: str = "frage", max_tokens: int = 4000,
+                       gesperrt: tuple[str, ...] = ()) -> dict:
+    """Sucht im Internet: {text, quellen, kosten_mikro}. Bucht die Kosten, hält es fest. GrenzeErreicht, wenn das Monatskontingent leer ist.
+    gesperrt: Bereiche, die weder gesucht noch gelesen werden."""
     if await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "ki_aufrufe"):
         raise GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
-    ergebnis = await anbieter.websuche.suche(auftrag, frage, hoechstens_suchen, max_tokens)
+    ergebnis = await anbieter.websuche.suche(auftrag, frage, hoechstens_suchen, max_tokens, gesperrt)
     betrag = kosten(ergebnis["verbrauch"])
     await asyncio.to_thread(protokolliere, konto["firma_id"], "recherche", "gesucht", konto["id"], kosten_mikro=betrag,
                             einzelheiten={"wozu": wozu, "suchen": ergebnis["verbrauch"]["suchen"], "quellen": [q["url"] for q in ergebnis["quellen"]]})
     await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=betrag)
-    return {"text": ergebnis["text"], "quellen": ergebnis["quellen"]}
+    return {"text": ergebnis["text"], "quellen": ergebnis["quellen"], "kosten_mikro": betrag}
 
 
 async def frage(konto: dict, frage_: str, vorher: list[str] | None = None) -> dict:

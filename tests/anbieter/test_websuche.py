@@ -69,3 +69,9 @@ async def test_fehler(modell, monkeypatch):
     monkeypatch.setattr(websuche, "kunde", lambda: Kaputt())
     with pytest.raises(AnbieterFehler, match="Websuche"):
         await websuche.suche("x", "y")
+
+
+def test_gesperrte_bereiche_gelten_fuer_suchen_und_lesen():
+    offen, zu = websuche.werkzeuge(3), websuche.werkzeuge(3, ("linkedin.com", "xing.com"))
+    assert all("blocked_domains" not in w for w in offen)
+    assert [w["blocked_domains"] for w in zu] == [["linkedin.com", "xing.com"]] * 2 and zu[0]["max_uses"] == 3

@@ -46,16 +46,17 @@ async def _fuehre_im_takt_aus(auftrag: plan.Taktauftrag, konto: dict, jetzt: flo
     return True
 
 
-async def frische_auf(konto: dict, frist_sekunden: float = 25.0, jetzt: float | None = None, aelter_als_sekunden: float = FRISCH_SEKUNDEN) -> dict:
+async def frische_auf(konto: dict, frist_sekunden: float = 25.0, jetzt: float | None = None, beim_start: bool = False) -> dict:
     """Holt für ein Konto sofort alles neu, was sonst im Takt läuft (Postfach, Kalender, Portale …), statt auf die nächste Runde
-    zu warten. Wartet höchstens frist_sekunden; was länger braucht, arbeitet im Hintergrund weiter. Was vor weniger als
-    aelter_als_sekunden lief, gilt als frisch und läuft nicht noch einmal.
+    zu warten. Wartet höchstens frist_sekunden; was länger braucht, arbeitet im Hintergrund weiter.
+    Auf Zuruf läuft alles, was nicht gerade eben lief. beim_start (Beginn eines Gesprächs) schont teure Läufe: Jeder Lauf
+    sagt selbst, ab wann er dann wieder dran ist (beim_start_minuten).
     Gibt {gelaufen, laeuft_noch} zurück: die Namen der Läufe."""
     jetzt = jetzt or time.time()
     laeufe: dict[str, asyncio.Task] = {}
     for auftrag in plan.alle_im_takt():
         marke = (auftrag.art, konto["id"])
-        if jetzt - _zuletzt.get(marke, 0) < aelter_als_sekunden:
+        if jetzt - _zuletzt.get(marke, 0) < (auftrag.beim_start_minuten * 60 if beim_start else FRISCH_SEKUNDEN):
             continue
         _zuletzt.pop(marke, None)                      # sonst hielte der Takt den Lauf für noch nicht fällig
         laeufe[auftrag.art] = asyncio.get_running_loop().create_task(_fuehre_im_takt_aus(auftrag, konto, jetzt))

@@ -16,8 +16,8 @@ def test_was_neu_ist_und_was_obtru_dazu_sagt():
 async def test_alles_holen_gibt_dem_gespraech_frisches_wissen(monkeypatch):
     wissen, gesetzt, geholt = ["alt\n- A"], [], []
 
-    async def frische_auf(konto, frist, aelter_als_sekunden=None):
-        geholt.append(aelter_als_sekunden or frist)
+    async def frische_auf(konto, frist, beim_start=False):
+        geholt.append("start" if beim_start else frist)
         wissen[0] = "alt\n- A\n- B neu"
         return {"gelaufen": ["post"], "laeuft_noch": ["portale"]}
 
@@ -25,7 +25,7 @@ async def test_alles_holen_gibt_dem_gespraech_frisches_wissen(monkeypatch):
     monkeypatch.setattr(frisch.auftraege, "frische_auf", frische_auf)
     assert await frisch.hole_alles({}, gesetzt.append, 3.0) == (["- B neu"], ["portale"]) and gesetzt == ["alt\n- A\n- B neu"] and geholt == [3.0]
     await frisch.hole_alles({}, gesetzt.append, 3.0, beim_start=True)
-    assert geholt[-1] == frisch.BEIM_START_AELTER_ALS and gesetzt.pop()
+    assert geholt[-1] == "start" and gesetzt.pop()
     assert await frisch.erneuere({}, gesetzt.append) == "alt\n- A\n- B neu" and len(gesetzt) == 2
 
 

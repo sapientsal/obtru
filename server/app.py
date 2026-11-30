@@ -33,8 +33,10 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 5            # im Gespräch holt Obtru zusätzlich sofort (sprache/frisch.py)
-VERSION = "0.69.0"
-PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
+VERSION = "0.70.0"
+PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund Angebotslisten, Antworten und Aussprache
+TEUER_ALLE_MINUTEN = 240           # Portale und Vertriebszahlen (Browser und KI) viermal am Tag; im Gespräch zusätzlich auf Zuruf
+TEUER_BEIM_START_MINUTEN = 60      # und beim Start eines Gesprächs höchstens einmal je Stunde
 
 
 def erlaubte_herkunft() -> list[str]:
@@ -62,8 +64,8 @@ def starte_hintergrund() -> None:
     """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
     auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
     auftraege.registriere_takt("google_kalender", POST_ALLE_MINUTEN, post.gleiche_google_ab)
-    auftraege.registriere_takt("portale", PORTALE_ALLE_MINUTEN, portale.hole_ab)
-    auftraege.registriere_takt("vertrieb", PORTALE_ALLE_MINUTEN, vertrieb.erfasse)
+    auftraege.registriere_takt("portale", TEUER_ALLE_MINUTEN, portale.hole_ab, TEUER_BEIM_START_MINUTEN)
+    auftraege.registriere_takt("vertrieb", TEUER_ALLE_MINUTEN, vertrieb.erfasse, TEUER_BEIM_START_MINUTEN)
     auftraege.registriere_takt("angebote", PORTALE_ALLE_MINUTEN, angebote.hole_ab)
     auftraege.registriere_takt("antworten", PORTALE_ALLE_MINUTEN, angebote.hole_antworten)
     auftraege.registriere_takt("aussprache", PORTALE_ALLE_MINUTEN, sprache.lerne_aussprache)

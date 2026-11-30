@@ -16,6 +16,7 @@ class Taktauftrag:
     art: str
     alle_minuten: int                                # so oft läuft er je Konto, den ganzen Tag über
     ablauf: Callable[[dict], Awaitable[object]]
+    beim_start_minuten: int = 3                      # beim Start eines Gesprächs läuft er neu, wenn der letzte Lauf länger her ist
 
 
 _auftraege: dict[str, Auftrag] = {}
@@ -29,11 +30,13 @@ def registriere(art: str, ab_stunde: int, ablauf: Callable[[dict], Awaitable[obj
     _auftraege[art] = Auftrag(art, ab_stunde, ablauf)
 
 
-def registriere_takt(art: str, alle_minuten: int, ablauf: Callable[[dict], Awaitable[object]]) -> None:
-    """Meldet einen Lauf an, der sich den Tag über wiederholt, zum Beispiel das Abrufen neuer Mails."""
-    if alle_minuten < 1:
-        raise ValueError("alle_minuten muss mindestens 1 sein")
-    _taktauftraege[art] = Taktauftrag(art, alle_minuten, ablauf)
+def registriere_takt(art: str, alle_minuten: int, ablauf: Callable[[dict], Awaitable[object]], beim_start_minuten: int = 3) -> None:
+    """Meldet einen Lauf an, der sich den Tag über wiederholt, zum Beispiel das Abrufen neuer Mails.
+    beim_start_minuten: Teure Läufe (etwa ein Portal im Browser lesen) starten nicht bei jedem Gespräch neu, sondern nur,
+    wenn der letzte Lauf so lange her ist. Auf Zuruf der Person laufen trotzdem alle."""
+    if alle_minuten < 1 or beim_start_minuten < 1:
+        raise ValueError("alle_minuten und beim_start_minuten müssen mindestens 1 sein")
+    _taktauftraege[art] = Taktauftrag(art, alle_minuten, ablauf, beim_start_minuten)
 
 
 def alle() -> list[Auftrag]:

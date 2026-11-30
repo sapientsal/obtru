@@ -18,7 +18,6 @@ from server.sprache import wissen
 
 NACHSEHEN = re.compile(r"^\W*ich schaue nach,? was es neues gibt", re.IGNORECASE)
 HOECHSTENS_ZEILEN = 12
-BEIM_START_AELTER_ALS = 180.0      # beim Start eines Gesprächs läuft nur neu, was länger als drei Minuten her ist
 NAMEN = {"post": "Postfach", "google_kalender": "Google Kalender", "portale": "Portale", "vertrieb": "Vertriebszahlen", "angebote": "Angebotslisten",
          "antworten": "Antworten der Händler", "aussprache": "Aussprache"}
 log = logging.getLogger(__name__)
@@ -51,8 +50,7 @@ async def hole_alles(konto: dict, setze: Callable[[str], None], frist_sekunden: 
     """Holt alle Bereiche sofort neu und gibt dem Gespräch das frische Wissen. Gibt (was neu ist, was noch läuft) zurück.
     beim_start: schont die Bereiche, die gerade erst liefen (auf Zuruf wird immer alles geholt)."""
     vorher = await asyncio.to_thread(wissen.fuer, konto)
-    stand = await (auftraege.frische_auf(konto, frist_sekunden, aelter_als_sekunden=BEIM_START_AELTER_ALS) if beim_start
-                   else auftraege.frische_auf(konto, frist_sekunden))
+    stand = await auftraege.frische_auf(konto, frist_sekunden, beim_start=beim_start)
     return neu_in(vorher, await erneuere(konto, setze)), stand["laeuft_noch"]
 
 

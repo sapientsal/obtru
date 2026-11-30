@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.69.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.70.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -82,6 +82,25 @@ es im echten Gespräch aus.
 kennen, antworten. Nur, wenn die Person unter Anbindungen → Gmail den Haken
 „Obtru darf mein Gmail-Postfach lesen“ setzt (Omar wird nicht ungefragt
 mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
+
+## Kleinere Punkte vom 01.12.2026 (0.70.0)
+
+- **Admin-Seite:** Grenzen je Firma ändern (Sprechminuten, KI-Aufrufe, Kosten;
+  leer = keine Grenze).
+- **Übersicht:** Startet ein Mail-Entwurf nicht (etwa KI-Aufrufe aufgebraucht),
+  zeigt die App jetzt den Grund. Neue Liste „Neu im Postfach“ (24 Stunden).
+- **Kosten:** Portale und Vertriebszahlen im Hintergrund alle 4 Stunden statt
+  stündlich, beim Gesprächsstart höchstens einmal je Stunde, auf Zuruf immer.
+- **Noch offen bei den Kosten:** Nachtläufe zum halben Preis (Batch) zusammen
+  mit Baustein 5; Zwischenspeichern beim Arbeitskopf erst, wenn wir die
+  Trefferquote messen können (ein Zwischenspeicher, der nicht wieder gelesen
+  wird, kostet mehr statt weniger); kleines Modell für einfache Aufgaben erst
+  nach dem Prüfsatz (Baustein 6); Stimme nur nach Hörtest.
+- **Salem:** Sein echtes Outlook hängt an **Testfirma Nord**, in die jeder
+  ohne Passwort kommt. Lösung ohne Bau: Admin-Seite → unten „Einladen“ →
+  „Testfirma Nord übergeben, mit allen Daten“ → Firma, Name, E-Mail → Link
+  öffnen, Passwort setzen (Entscheidung 039). Danach sind die Testkonten
+  dieser Firma abgeschaltet und die Grenzen angehoben.
 
 ## Fertig seit der Fokus-Entscheidung 031
 

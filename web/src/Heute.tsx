@@ -148,9 +148,11 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       )}
 
       <Post stand={post} entwirf={async (mailId, art, anlass) => {
-        await frage("/post/entwuerfe", { methode: "POST", daten: { mail_id: mailId, art, anlass }, schluessel }).catch(() => undefined);
+        const meldung = await frage("/post/entwuerfe", { methode: "POST", daten: { mail_id: mailId, art, anlass }, schluessel })
+          .then(() => "", (grund: Error) => grund.message || "Der Entwurf ließ sich nicht starten.");
         lade();
         geaendert();
+        return meldung;
       }} imBlick={async (mailId) => {
         await frage("/post/vorgaenge", { methode: "POST", daten: { mail_id: mailId }, schluessel }).catch(() => undefined);
         lade();

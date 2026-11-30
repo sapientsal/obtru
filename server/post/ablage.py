@@ -113,7 +113,7 @@ def neueste(konto: dict, stunden: int = 24, hoechstens: int = 6) -> list[dict]:
     """Die zuletzt eingegangenen Mails, die neueste zuerst, egal ob sie eine Antwort brauchen."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "SELECT id, betreff, von_name, von_email, zeit, zusammenfassung, art, antwort_offen FROM post_mails WHERE konto_id = %s AND "
+            "SELECT id, faden, betreff, von_name, von_email, an, zeit, zusammenfassung, art, antwort_offen, anhaenge FROM post_mails WHERE konto_id = %s AND "
             "ordner = 'eingang' AND zeit > now() - make_interval(hours => %s) ORDER BY zeit DESC LIMIT %s", (konto["id"], stunden, hoechstens)).fetchall()
 
 

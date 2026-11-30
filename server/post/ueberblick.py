@@ -29,6 +29,8 @@ def fuer(konto: dict, tage: int = 7) -> dict:
     return {
         "termine": [_termin(termin) for termin in ablage.termine(konto, heute(), tage)],
         "mails_warten_auf_antwort": [_mail(mail, "von") for mail in ablage.warten_auf_mich(konto)],
+        "neu_im_postfach": [{**_mail(mail, "von"), "um": mail["zeit"].astimezone(ORT).strftime("%H:%M"), "art": mail["art"],
+                             "antwort_offen": mail["antwort_offen"]} for mail in ablage.neueste(konto, hoechstens=12)],
         "du_wartest_auf_antwort": [{**_mail(mail, "an"), "im_blick": mail["faden"] in im_blick} for mail in ablage.ich_warte_auf(konto)],
         "im_blick": [{"an": v["an_name"], "betreff": v["betreff"], "status": v["status"], "nachgefasst": v["versuche"],
                       "faellig_am": v["faellig_am"].isoformat(), "zuletzt": v["verlauf"][-1]["text"] if v["verlauf"] else ""}

@@ -6,7 +6,7 @@ from tests.post.hilfe import mail, termin
 
 def test_ueberblick_und_text_fuer_das_gespraech(personen):
     chef, tag = personen["nord_inhaber"], ueberblick.heute()
-    assert ueberblick.fuer(chef) == {"termine": [], "mails_warten_auf_antwort": [], "du_wartest_auf_antwort": [], "im_blick": []}
+    assert ueberblick.fuer(chef) == {"termine": [], "mails_warten_auf_antwort": [], "neu_im_postfach": [], "du_wartest_auf_antwort": [], "im_blick": []}
     assert ueberblick.als_text(chef) == ""
     morgen = tag + timedelta(days=1)
     ablage.ersetze_termine(chef, [
@@ -40,3 +40,6 @@ def test_neueste_mails_stehen_im_wissen_auch_ohne_offene_antwort(personen):
     assert "Neueste Mails im Postfach (letzte 24 Stunden, neueste zuerst):" in text and " von Dirk: Schickt den Vertragsentwurf." in text
     assert "von Newsletter: Angebote der Woche. (Rundschreiben)" in text and "Fragt nach dem Termin. – braucht eine Antwort" in text
     assert "von Alt" not in text
+    neu = ueberblick.fuer(chef)["neu_im_postfach"]
+    assert [(m["von"], m["art"], m["antwort_offen"]) for m in neu] == [("Dirk", "persoenlich", False), ("Newsletter", "rundschreiben", False), ("Frau Sommer", "persoenlich", True)]
+    assert len(neu[0]["um"]) == 5 and neu[0]["worum"] == "Schickt den Vertragsentwurf."

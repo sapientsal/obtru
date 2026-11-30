@@ -9,7 +9,7 @@ import asyncio
 import os
 import re
 from contextlib import asynccontextmanager
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 GLEICHZEITIG = 2
 WARTEN_MS = 20_000
@@ -46,44 +46,44 @@ def erlaubt_in(adresse: str, bereiche: set[str]) -> bool:
 def proxy_einstellung() -> dict | None:
     """Optionaler Proxy aus der Umgebung (z. B. Residential).
 
-    Erwartet OBTRU_PROXY in der Form http://user:pass@host:port oder http://host:port.
+    Playwright braucht server und Zugangsdaten getrennt.
+    - OBTRU_PROXY=http://host:port
+    - optional OBTRU_PROXY_USER und OBTRU_PROXY_PASS
+    - oder OBTRU_PROXY=http://user:pass@host:port (wird zerlegt)
     """
     roh = (os.environ.get("OBTRU_PROXY") or "").strip()
     if not roh:
         return None
-    return {"server": roh}
+    teile = urlsplit(roh)
+    if not teile.hostname:
+        return None
+    port = f":{teile.port}" if teile.port else ""
+    server = f"{teile.scheme or 'http'}://{teile.hostname}{port}"
+    user = unquote(teile.username) if teile.username else (os.environ.get("OBTRU_PROXY_USER") or "").strip()
+    passwort = unquote(teile.password) if teile.password else (os.environ.get("OBTRU_PROXY_PASS") or "").strip()
+    eintrag: dict = {"server": server}
+    if user:
+        eintrag["username"] = user
+    if passwort:
+        eintrag["password"] = passwort
+    return eintrag
+
+
+def chrome_version() -> str:
+    """Hauptversion für UA und Client-Hints; über OBTRU_CHROME_VERSION überschreibbar."""
+    roh = (os.environ.get("OBTRU_CHROME_VERSION") or "131").strip()
+    return roh if roh.isdigit() else "131"
 
 
 def stealth_skript() -> str:
-    """Patches gegen gängige Automation-Erkennung (Fingerprint, Canvas, WebGL, Audio)."""
+    """Nur stabile Patches: keine Fake-Platform, kein Canvas/WebGL-Theater."""
     return r"""
 (() => {
-  // webdriver und Chrome-Objekt
   Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
   window.chrome = window.chrome || { runtime: {} };
-
-  // Sprachen und Plugins
   Object.defineProperty(navigator, 'languages', {
     get: () => ['de-DE', 'de', 'en-US', 'en'],
   });
-  Object.defineProperty(navigator, 'plugins', {
-    get: () => {
-      const p = [
-        { name: 'Chrome PDF Plugin', filename: 'internal-pdf-viewer', description: 'Portable Document Format' },
-        { name: 'Chrome PDF Viewer', filename: 'mhjfbmdgcfjbbpaeojofohoefgiehjai', description: '' },
-        { name: 'Native Client', filename: 'internal-nacl-plugin', description: '' },
-      ];
-      p.length = 3;
-      return p;
-    },
-  });
-
-  // Hardware-Hinweise
-  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
-  Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
-  Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 });
-
-  // Permissions
   const originalQuery = window.navigator.permissions && window.navigator.permissions.query;
   if (originalQuery) {
     window.navigator.permissions.query = (parameters) => (
@@ -91,54 +91,6 @@ def stealth_skript() -> str:
         ? Promise.resolve({ state: Notification.permission })
         : originalQuery.call(window.navigator.permissions, parameters)
     );
-  }
-
-  // Canvas: leichte Rausch-Störung, damit der Hash nicht stabil „Headless“ ist
-  const toDataURL = HTMLCanvasElement.prototype.toDataURL;
-  HTMLCanvasElement.prototype.toDataURL = function (type) {
-    const ctx = this.getContext('2d');
-    if (ctx) {
-      const { width, height } = this;
-      try {
-        const bild = ctx.getImageData(0, 0, Math.min(width, 16), Math.min(height, 16));
-        for (let i = 0; i < bild.data.length; i += 4) {
-          bild.data[i] = bild.data[i] ^ (i % 3);
-        }
-        ctx.putImageData(bild, 0, 0);
-      } catch (e) {}
-    }
-    return toDataURL.apply(this, arguments);
-  };
-
-  // WebGL: Vendor/Renderer etwas realistischer
-  const getParameter = WebGLRenderingContext.prototype.getParameter;
-  WebGLRenderingContext.prototype.getParameter = function (parameter) {
-    if (parameter === 37445) return 'Intel Inc.';           // UNMASKED_VENDOR_WEBGL
-    if (parameter === 37446) return 'Intel Iris OpenGL Engine'; // UNMASKED_RENDERER_WEBGL
-    return getParameter.apply(this, arguments);
-  };
-  if (typeof WebGL2RenderingContext !== 'undefined') {
-    const getParameter2 = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (parameter) {
-      if (parameter === 37445) return 'Intel Inc.';
-      if (parameter === 37446) return 'Intel Iris OpenGL Engine';
-      return getParameter2.apply(this, arguments);
-    };
-  }
-
-  // Audio: leichte Abweichung im Fingerprint
-  if (window.AudioContext || window.webkitAudioContext) {
-    const Orig = window.AudioContext || window.webkitAudioContext;
-    const proto = Orig.prototype;
-    const getChannelData = proto.createAnalyser && AnalyserNode.prototype.getFloatFrequencyData;
-    // nur anfassen, wenn vorhanden – Fehler hier wären schlimmer als kein Spoof
-  }
-
-  // Connection (falls vorhanden)
-  if (navigator.connection) {
-    try {
-      Object.defineProperty(navigator.connection, 'rtt', { get: () => 50 });
-    } catch (e) {}
   }
 })();
 """
@@ -150,12 +102,14 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
 
     Er öffnet nur Seiten im Bereich des Portals und in den Bereichen, über die der Login lief (weitere). Beim Login
     folgt er Weiterleitungen über https wie ein normaler Browser und merkt sich deren Bereiche in kontext.bereiche.
-    Optionaler Proxy über die Umgebungsvariable OBTRU_PROXY.
+    Optionaler Proxy über OBTRU_PROXY (Zugangsdaten getrennt an Playwright).
+    UA und Client-Hints passen zu Linux auf dem Server, nicht zu Fake-Windows.
     """
     from playwright.async_api import async_playwright
 
     bereiche = {bereich(start), *weitere}
     proxy = proxy_einstellung()
+    version = chrome_version()
     async with _plaetze, async_playwright() as playwright:
         pfad = os.environ.get("OBTRU_CHROMIUM") or None
 
@@ -166,12 +120,6 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
                 "--disable-dev-shm-usage",
                 "--disable-blink-features=AutomationControlled",
                 "--no-sandbox",
-                "--disable-infobars",
-                "--disable-background-networking",
-                "--disable-default-apps",
-                "--disable-extensions",
-                "--disable-sync",
-                "--metrics-recording-only",
                 "--no-first-run",
                 "--password-store=basic",
                 "--lang=de-DE",
@@ -187,15 +135,18 @@ async def oeffne(start: str, zustand: dict | None = None, weitere: tuple[str, ..
                 accept_downloads=False,
                 color_scheme="light",
                 user_agent=(
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "Mozilla/5.0 (X11; Linux x86_64) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/131.0.0.0 Safari/537.36"
+                    f"Chrome/{version}.0.0.0 Safari/537.36"
                 ),
                 extra_http_headers={
                     "Accept-Language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
-                    "sec-ch-ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+                    "sec-ch-ua": (
+                        f'"Chromium";v="{version}", "Google Chrome";v="{version}", '
+                        '"Not_A Brand";v="24"'
+                    ),
                     "sec-ch-ua-mobile": "?0",
-                    "sec-ch-ua-platform": '"Windows"',
+                    "sec-ch-ua-platform": '"Linux"',
                 },
             )
             kontext.set_default_timeout(WARTEN_MS)

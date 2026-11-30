@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.65.2 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.66.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -23,10 +23,19 @@ Danach folgt Etappe 6: drei Test-Agenturen.
      Mitteilung. Das Programm prüft Zitate selbst nach, verwirft Altes und
      Gesperrtes, führt gleiche Funde zusammen. Löschen nach 30 Tagen läuft
      nachts.
-   - **Als Nächstes Schritt 3:** Kontakt-Recherche je Firma (zuständige
-     Person, Rolle, Telefon, E-Mail „vermutet“ nur markiert), dann 4
-     Anrufliste mit Sprachnotiz und Sperrliste je Firma, 5 Briefing und
-     Fristen, 6 CloudTalk, 7 Handynummern (nach Test und Anwalt).
+   - **Schritt 3 fertig (0.66.0):** Kontakt-Recherche je Firma (Zentrale,
+     zuständige Personen, Gesprächseinstieg), vom Programm gegen die Seite
+     geprüft; E-Mail aus Muster nur „vermutet“.
+   - **Schritt 4 fertig (0.66.0):** Anrufliste (Reiter auf der Seite Leads):
+     Anrufen per Antippen, „Wie lief's?“ per Tipp oder Sprache,
+     Wiedervorlage, höchstens 6 Versuche in 14 Tagen, Sperrliste je Firma,
+     Löschfristen, Herkunftshinweis beim ersten Gespräch.
+   - **Schritt 5 fertig (0.66.0):** Leads im Briefing; Fristen an Funden mit
+     Erinnerung aufs Handy 7 Tage und 1 Tag vorher.
+   - **Als Nächstes:** 6 CloudTalk, 7 Handynummern (bleibt aus bis nach Test
+     und Anwalt).
+   - Schritte 3 bis 5 sind noch **nicht am echten KI-Modell** ausprobiert
+     (nur mit Tests). Salem probiert sie auf Testfirma Nord aus.
    - **Gemessen am echten Modell (30.11., Testfirma Süd, schnell, danach
      aufgeräumt):** zwei Läufe, je etwa 0,65 Dollar, zusammen 3 Funde
      (1&1 Berlin, Stadtwerke Schweinfurt als Firma und Ort). Alle Zitate

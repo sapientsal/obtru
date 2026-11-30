@@ -19,5 +19,22 @@ zusammengeführt; die Stufe rechnet das Programm: belegt (zwei geprüfte
 Seiten), einfach, vermutet. Nach 30 Tagen werden Funde gelöscht. Es läuft
 immer nur eine Recherche je Person; sie lässt sich stoppen (040).
 
-Noch nicht gebaut: Kontakt-Recherche je Firma, Anrufliste, Briefing und
-Fristen, Sperrliste, Prüfsatz.
+**Schritt 3: Kontakt-Recherche je Firma** (`kontakt.py`, Lauf in `lauf.py`).
+Zentrale, bis zu drei zuständige Personen und ein Gesprächseinstieg, nur aus
+dem, was die Firma selbst veröffentlicht. Das Programm prüft Name, Nummer und
+E-Mail gegen die gelesene Seite. Ein Name, der dort fehlt, wird verworfen.
+Eine abgeleitete E-Mail ist „vermutet“ und wird nie automatisch benutzt.
+
+**Schritt 4: Anrufliste** (`anrufe.py`, `anrufgespraech.py`). Die Person ruft
+selbst an (Antippen). Ergebnis per Tipp oder Sprache („Ich trage das
+Anrufergebnis ein.“), daraus die Wiedervorlage. Höchstens 6 Versuche in 14
+Tagen. „Nicht mehr anrufen“ setzt die Firma auf die Sperrliste, die für alle
+Personen dieser Firma gilt (`lead_sperren`), auch für künftige Recherchen.
+Löschen: ohne Anruf nach 30 Tagen, nach „kein Interesse“ oder Sperre 90 Tage
+nach dem letzten Anruf. Kontaktdaten älter als 90 Tage werden zum Prüfen
+markiert. Die Karten unter Gedächtnis → Menschen zeigen live, was die
+Anrufliste weiß.
+
+**Schritt 5: Briefing und Fristen** (`briefing.py`). Der Finder liest Fristen
+mit (etwa Ende der Vorvermarktung). Im Briefing: wer heute dran ist, Fristen
+der nächsten 14 Tage, neue Funde. Aufs Handy: 7 Tage und 1 Tag vor einer Frist.

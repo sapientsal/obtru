@@ -22,7 +22,7 @@ server/              Python, FastAPI
   archiv/            Gesprächsarchiv: Gespräche und Meetings im Wortlaut, durchsuchbar, 12 Monate
   kontakte/          Karten für Menschen und Firmen: Fakten mit Zeit und Quelle, Bereiche liefern live dazu
   recherche/         im Internet nachsehen: Websuche über das KI-Modell, mit Quellen und Kosten
-  leads/             Lead-Recherche: Suchplan, Signal-Finder (Recherche-Agent), Funde mit geprüften Quellen
+  leads/             Lead-Recherche: Suchplan, Signal-Finder, Kontakt-Recherche, Anrufliste, Sperrliste, Fristen
   auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
   hinweise/          was Obtru von sich aus auffällt
   post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige

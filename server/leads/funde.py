@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 from server.kern.tuer import firmen_verbindung, system_verbindung
 
 SPALTEN = ("id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe, status, erstellt_am, zentrale, "
-           "zentrale_geprueft, gespraechseinstieg, kontakt_stand, kontakt_geprueft_am, auf_liste_seit, wiedervorlage, anruf_stand")
+           "zentrale_geprueft, gespraechseinstieg, kontakt_stand, kontakt_geprueft_am, auf_liste_seit, wiedervorlage, anruf_stand, frist, frist_was")
 KONTAKT_SPALTEN = "id, fund_id, name, rolle, abteilung, telefon, telefon_geprueft, email, email_stufe, name_geprueft, quelle_url, zitat"
 SCHLUSS_TAGE = 90                     # Funde mit „kein Interesse“ oder Sperre: so lange nach dem letzten Anruf
 AUFBEWAHREN_TAGE = 30                 # Funde ohne Kontakt werden danach gelöscht (Entscheidung 041)
@@ -49,11 +49,11 @@ def speichere(konto: dict, auftrag_id: UUID, fund: dict) -> bool:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         # Zwei Suchstellen können denselben Fund gleichzeitig melden: erst anlegen versuchen, sonst den vorhandenen ergänzen.
         if verbindung.execute(
-                "INSERT INTO lead_funde (firma_id, konto_id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (auftrag_id, art, schluessel) DO NOTHING RETURNING id",
+                "INSERT INTO lead_funde (firma_id, konto_id, auftrag_id, art, schluessel, name, ort, website, signal, warum_jetzt, datum, quellen, stufe, "
+                "frist, frist_was) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (auftrag_id, art, schluessel) DO NOTHING RETURNING id",
                 (konto["firma_id"], konto["id"], auftrag_id, fund["art"], kennung, fund["name"][:200], fund.get("ort", "")[:120],
                  bereich(fund.get("website", ""))[:200], fund.get("signal", "")[:200], fund["warum_jetzt"][:500], fund.get("datum"),
-                 Jsonb(quellen), stufe(quellen))).fetchone():
+                 Jsonb(quellen), stufe(quellen), fund.get("frist"), fund.get("frist_was", "")[:200])).fetchone():
             return True
         da = verbindung.execute("SELECT id, quellen, datum FROM lead_funde WHERE auftrag_id = %s AND art = %s AND schluessel = %s AND konto_id = %s "
                                 "FOR UPDATE", (auftrag_id, fund["art"], kennung, konto["id"])).fetchone()

@@ -33,7 +33,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.65.2"
+VERSION = "0.66.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -71,7 +71,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
     auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
     auftraege.registriere("lektionen", LEKTIONEN_AB_STUNDE, gedaechtnis.werte_korrekturen_aus)
-    auftraege.registriere("leads_aufraeumen", LEKTIONEN_AB_STUNDE, leads.raeume_nachts_auf)
+    auftraege.registriere("leads", HAENDLER_AB_STUNDE, leads.taeglich)       # aufräumen und an Fristen erinnern, vor dem Briefing
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_verbinden(post.starte_google_abgleich)
     anbindungen.bei_trennen(post.bei_trennen)
@@ -90,7 +90,8 @@ def starte_briefing() -> None:
     Rang: kleiner zuerst, was dein Ja braucht vor dem, was nur gut zu wissen ist."""
     for name, bereich, rang, lies, ziel in (
             ("aufgaben", "Aufgaben", 10, aufgaben.briefing, "aufgaben"), ("meetings", "Meetings", 15, meetings.briefing, "heute"),
-            ("post", "Termine und Mails", 20, post.briefing, "heute"), ("angebote", "Händler-Angebote", 30, angebote.briefing, "angebote"),
+            ("post", "Termine und Mails", 20, post.briefing, "heute"), ("leads", "Leads", 25, leads.briefing, "leads"),
+            ("angebote", "Händler-Angebote", 30, angebote.briefing, "angebote"),
             ("hinweise", "Aufgefallen", 40, hinweise.briefing, "heute"), ("agenten", "Agenten", 50, agenten.briefing, "agenten")):
         briefing.registriere_quelle(name, bereich, rang, lies, ziel)
 

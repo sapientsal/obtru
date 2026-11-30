@@ -8,6 +8,7 @@ from server.leads.funde import raeume_auf
 from server.leads import anrufgespraech
 from server.leads import gespraech as _gespraech
 from server.leads.anrufgespraech import karten_namen, karten_saetze
+from server.leads.briefing import briefing, erinnere
 from server.leads.wege import router
 
 
@@ -26,9 +27,11 @@ def halte_alle_an() -> int:
     return _halte_suche_an() + halte_kontaktsuche_an()
 
 
-async def raeume_nachts_auf(konto: dict) -> int:
-    """Für den nächtlichen Lauf: löscht Funde, die älter als 30 Tage sind (in allen Firmen; mehrfaches Rufen schadet nicht)."""
-    return await asyncio.to_thread(raeume_auf)
+async def taeglich(konto: dict) -> int:
+    """Der tägliche Lauf vor dem Briefing: löscht, was die Fristen aus 041 verlangen (in allen Firmen; mehrfaches Rufen schadet
+    nicht), und erinnert die Person an Fristen ihrer Funde."""
+    await asyncio.to_thread(raeume_auf)
+    return await asyncio.to_thread(erinnere, konto)
 
 
-__all__ = ["als_text", "aus_gespraech", "halte_alle_an", "karten_namen", "karten_saetze", "raeume_nachts_auf", "router"]
+__all__ = ["als_text", "aus_gespraech", "halte_alle_an", "briefing", "karten_namen", "karten_saetze", "router", "taeglich"]

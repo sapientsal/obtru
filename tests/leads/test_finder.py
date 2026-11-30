@@ -41,11 +41,14 @@ def test_sichten_wirft_gesperrtes_altes_und_unvollstaendiges_weg():
     alle = finder.Funde(funde=[
         roh(), roh(name="Alt GmbH", signal="Vorvermarktung läuft", datum="2026-10-01"), roh(name="Alt aber ok", datum="2026-10-01"),
         roh(name="Netzwerk AG", url="https://www.linkedin.com/company/x"), roh(name=""), roh(name="Ohne Adresse", url="steht in der Zeitung"),
-        roh(name="Gemeinde Rosdorf", art="Ort", datum="", website=""), roh(name="Zukunft GmbH", datum="2031-01-01")])
+        roh(name="Gemeinde Rosdorf", art="Ort", datum="", website="", frist="2027-02-25", frist_was="Vorvermarktung  endet"),
+        roh(name="Zukunft GmbH", datum="2031-01-01"), roh(name="Vorbei GmbH", frist="2026-11-01")])
     gut, weg = finder.sichte(alle, AUFTRAG, HEUTE)
     assert [f["name"] for f in gut] == ["Stadtwerke Beispiel GmbH", "Alt aber ok", "Gemeinde Rosdorf", "Zukunft GmbH"]
     assert gut[2]["art"] == "ort" and gut[2]["datum"] is None and gut[3]["datum"] is None and gut[0]["quellen"][0]["geprueft"] is False
-    assert weg == ["Alt GmbH: zu alt (01.10.2026)", "Netzwerk AG: Quelle gesperrt", "Ohne Namen: unvollständig", "Ohne Adresse: unvollständig"]
+    assert weg == ["Alt GmbH: zu alt (01.10.2026)", "Netzwerk AG: Quelle gesperrt", "Ohne Namen: unvollständig", "Ohne Adresse: unvollständig",
+                   "Vorbei GmbH: Frist vorbei (01.11.2026)"]
+    assert (gut[2]["frist"], gut[2]["frist_was"], gut[0]["frist"]) == (date(2027, 2, 25), "Vorvermarktung endet", None)
     assert finder.zeitfenster(AUFTRAG, "etwas anderes") == 90 and finder.zeitfenster({"signale": []}, "") == quellen.ZEITFENSTER_UEBLICH
 
 

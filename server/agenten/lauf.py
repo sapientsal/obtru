@@ -26,6 +26,7 @@ AGENTEN = {
     "post": ("Post-Agent", "Holt Listen aus Gmail, sendet freigegebene Mails und liest Antworten."),
     "browser": ("Browser-Agent", "Liest HubSpot und die anderen Portale im Browser."),
     "schreib": ("Schreib-Agent", "Ordnet Listen den Händlern zu, schreibt und ändert Entwürfe."),
+    "recherche": ("Recherche-Agent", "Sucht im Internet nach Leads und prüft die Quellen."),
 }
 TAKT_SEKUNDEN = 1.0                   # Zwischenstände höchstens einmal je Sekunde festhalten
 VON = re.compile(r"(\d+) von (\d+)")       # „Öffne Zeile 25 von 101 …“: daraus wird der Fortschrittsbalken

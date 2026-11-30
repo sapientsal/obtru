@@ -4,9 +4,9 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
-from server.kern.tuer import firmen_verbindung
+from server.kern.tuer import firmen_verbindung, system_verbindung
 
-SPALTEN = "id, frage, auftrag, plan, hinweise, stufe, status, erstellt_am, bestaetigt_am"
+SPALTEN = "id, frage, auftrag, plan, hinweise, stufe, status, erstellt_am, bestaetigt_am, ergebnis, kosten_mikro, fertig_am"
 PROFILFELDER = {"angebot": 600, "zielkunden": 600, "gebiet": 300, "ausschluesse": 600}
 
 
@@ -67,6 +67,29 @@ def bestaetige(konto: dict, auftrag_id: UUID, stufe: str) -> dict | None:
 
 
 def verwirf(konto: dict, auftrag_id: UUID) -> bool:
+    """Verwirft einen Suchplan oder räumt einen erledigten Auftrag samt seinen Funden weg. Nicht, solange er sucht."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
-        return verbindung.execute("UPDATE lead_auftraege SET status = 'verworfen' WHERE id = %s AND konto_id = %s AND status IN "
-                                  "('entwurf', 'bestaetigt')", (auftrag_id, konto["id"])).rowcount == 1
+        weg = verbindung.execute("UPDATE lead_auftraege SET status = 'verworfen' WHERE id = %s AND konto_id = %s AND status NOT IN "
+                                 "('laeuft', 'verworfen')", (auftrag_id, konto["id"])).rowcount == 1
+        if weg:
+            verbindung.execute("DELETE FROM lead_funde WHERE auftrag_id = %s AND konto_id = %s", (auftrag_id, konto["id"]))
+        return weg
+
+
+def setze_status(konto: dict, auftrag_id: UUID, status: str, ergebnis: str = "", kosten_mikro: int = 0) -> None:
+    """Hält fest, wie weit die Suche ist. Kosten zählen dazu (ein Auftrag kann mehrmals gesucht werden)."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        verbindung.execute("UPDATE lead_auftraege SET status = %s, ergebnis = %s, kosten_mikro = kosten_mikro + %s, "
+                           "fertig_am = CASE WHEN %s = 'laeuft' THEN NULL ELSE now() END WHERE id = %s AND konto_id = %s",
+                           (status, ergebnis[:500], kosten_mikro, status, auftrag_id, konto["id"]))
+
+
+def laeuft(konto: dict) -> bool:
+    return any(a["status"] == "laeuft" for a in liste(konto))
+
+
+def halte_alle_an() -> int:
+    """Beim Start des Servers: Eine Suche, die lief, endete mit dem Neustart. Sie steht als gestoppt da und lässt sich neu starten."""
+    with system_verbindung() as verbindung:
+        return verbindung.execute("UPDATE lead_auftraege SET status = 'gestoppt', fertig_am = now(), ergebnis = 'Durch einen Neustart "
+                                  "unterbrochen. Was bis dahin gefunden wurde, steht hier.' WHERE status = 'laeuft'").rowcount

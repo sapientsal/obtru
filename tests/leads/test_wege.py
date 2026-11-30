@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
 from server.app import app
-from server.leads import auftrag, gespraech
+from server.leads import ablage, auftrag, funde, gespraech, lauf
+from tests.leads.test_funde import fund
 from tests.leads.test_gespraech import stelle, vorschlag
 
 
@@ -25,11 +26,26 @@ def test_suchplan_aus_der_app_bis_zum_ja(personen, monkeypatch):
         assert web.post(f"/leads/auftraege/{nummer}/bestaetigen", json={"stufe": "schnell"}, headers=anderer).status_code == 404
         assert web.post(f"/leads/auftraege/{nummer}/verwerfen", headers=anderer).status_code == 404
     assert web.post(f"/leads/auftraege/{nummer}/bestaetigen", json={"stufe": "teuer"}, headers=ich).status_code == 422
+    gestartet = []
+    monkeypatch.setattr(lauf, "starte", lambda konto, eintrag: gestartet.append((eintrag["id"], eintrag["stufe"])))
     fertig = web.post(f"/leads/auftraege/{nummer}/bestaetigen", json={"stufe": "schnell"}, headers=ich).json()
-    assert (fertig["status"], fertig["stufe"]) == ("bestaetigt", "schnell")
+    assert (fertig["status"], fertig["stufe"]) == ("laeuft", "schnell") and len(gestartet) == 1
     assert web.post(f"/leads/auftraege/{nummer}/bestaetigen", json={"stufe": "schnell"}, headers=ich).status_code == 404
+    assert web.post(f"/leads/auftraege/{nummer}/starten", headers=kollege).status_code == 404
+    assert web.post(f"/leads/auftraege/{nummer}/starten", headers=ich).json()["status"] == "laeuft" and len(gestartet) == 2
+    ablage.setze_status(personen["nord_inhaber"], nummer, "laeuft")
+    assert web.post(f"/leads/auftraege/{nummer}/starten", headers=ich).status_code == 409
+    ablage.setze_status(personen["nord_inhaber"], nummer, "fertig", "1 Firma gefunden.")
+    funde.speichere(personen["nord_inhaber"], nummer, fund())
+    gefunden = web.get("/leads", headers=ich).json()["funde"]
+    assert [f["name"] for f in gefunden] == ["Stadtwerke Beispiel GmbH"] and web.get("/leads", headers=kollege).json()["funde"] == []
+    assert web.post(f"/leads/funde/{gefunden[0]['id']}/verwerfen", headers=kollege).status_code == 404
+    funde.speichere(personen["nord_inhaber"], nummer, fund(name="Zweite GmbH", website="zweite.de"))
+    assert web.post(f"/leads/funde/{gefunden[0]['id']}/verwerfen", headers=ich).json() == {"status": "verworfen"}
+    assert [f["name"] for f in web.get("/leads", headers=ich).json()["funde"]] == ["Zweite GmbH"]
     assert web.post(f"/leads/auftraege/{nummer}/verwerfen", headers=ich).json() == {"status": "verworfen"}
-    assert web.get("/leads", headers=ich).json()["auftraege"] == []
+    leer = web.get("/leads", headers=ich).json()
+    assert leer["auftraege"] == [] and leer["funde"] == []          # mit dem Auftrag gehen seine Funde
 
 
 def test_rueckfrage_und_profil(personen, monkeypatch):

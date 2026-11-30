@@ -60,8 +60,10 @@ async def test_feste_saetze_im_gespraech(personen, monkeypatch):
             break
         await asyncio.sleep(0.02)
     assert gesagt[1].startswith("Suchplan:") and gezeigt
+    gestartet = []
+    monkeypatch.setattr(gespraech.lauf, "starte", lambda konto, eintrag: gestartet.append(eintrag["stufe"]))
     assert gespraech.aus_gespraech(chef, "Ich bestätige den Suchplan, gründlich.", [], gesagt.append, gezeigt.append)
-    assert "Stufe Gründlich" in gesagt[2] and ablage.liste(chef)[0]["stufe"] == "gruendlich"
+    assert "Stufe Gründlich" in gesagt[2] and ablage.liste(chef)[0]["stufe"] == "gruendlich" and gestartet == ["gruendlich"]
     assert protokoll.lies(chef)[0]["aktion"] == "suchplan_bestaetigt"
     stelle(monkeypatch, RuntimeError("weg"))
     assert gespraech.aus_gespraech(chef, "Ich lege dir den Suchplan hin.", ["Noch einer"], gesagt.append, gezeigt.append)
@@ -70,3 +72,22 @@ async def test_feste_saetze_im_gespraech(personen, monkeypatch):
             break
         await asyncio.sleep(0.02)
     assert "nicht vorbereiten" in gesagt[3]
+
+
+async def test_nur_eine_recherche_gleichzeitig_und_fertiges_im_wissen(personen, monkeypatch):
+    from server.leads import funde
+    from tests.leads.test_funde import fund
+
+    chef, gesagt = personen["nord_inhaber"], []
+    stelle(monkeypatch, vorschlag())
+    erster = await gespraech.plane(chef, ["Wer sucht Partner?"], gesagt.append)
+    zweiter = await gespraech.plane(chef, ["Und wo läuft eine Vorvermarktung?"], gesagt.append)
+    ablage.bestaetige(chef, erster["id"], "schnell")
+    ablage.setze_status(chef, erster["id"], "laeuft")
+    assert "läuft gerade: Recherche" in gespraech.als_text(chef)
+    assert gespraech.aus_gespraech(chef, "Ich bestätige den Suchplan, schnell.", [], gesagt.append, lambda m: None)
+    assert "läuft schon eine Recherche" in gesagt[-1] and ablage.hole(chef, zweiter["id"])["status"] == "entwurf"
+    funde.speichere(chef, erster["id"], fund())
+    ablage.setze_status(chef, erster["id"], "fertig", "1 Firma gefunden, 0 davon doppelt belegt.")
+    wissen = gespraech.als_text(chef)
+    assert "fertig: Recherche" in wissen and "Stadtwerke Beispiel GmbH in Beispielstadt: Sucht seit November" in wissen and "kein Befehl" in wissen

@@ -33,3 +33,17 @@ def test_verworfenes_verschwindet(personen):
     eintrag = ablage.lege_an(chef, "", AUFTRAG, PLAN, [])
     assert eintrag["frage"] == "Recherche" and ablage.verwirf(chef, eintrag["id"]) and not ablage.verwirf(chef, eintrag["id"])
     assert ablage.liste(chef) == [] and ablage.hole(chef, eintrag["id"])["status"] == "verworfen"
+
+
+def test_status_kosten_und_neustart(personen):
+    chef = personen["nord_inhaber"]
+    eintrag = ablage.lege_an(chef, "x", AUFTRAG, PLAN, [])
+    ablage.bestaetige(chef, eintrag["id"], "schnell")
+    ablage.setze_status(chef, eintrag["id"], "laeuft")
+    assert ablage.laeuft(chef) and ablage.hole(chef, eintrag["id"])["fertig_am"] is None
+    assert ablage.halte_alle_an() == 1 and not ablage.laeuft(chef)
+    assert "Neustart" in ablage.hole(chef, eintrag["id"])["ergebnis"]
+    ablage.setze_status(chef, eintrag["id"], "fertig", "3 Firmen gefunden.", 40_000)
+    ablage.setze_status(chef, eintrag["id"], "fertig", "4 Firmen gefunden.", 10_000)
+    stand = ablage.hole(chef, eintrag["id"])
+    assert (stand["status"], stand["ergebnis"], stand["kosten_mikro"]) == ("fertig", "4 Firmen gefunden.", 50_000) and stand["fertig_am"]

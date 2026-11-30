@@ -33,7 +33,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 15
-VERSION = "0.64.1"
+VERSION = "0.65.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund den Stand der verbundenen Portale
 
 
@@ -47,6 +47,7 @@ def erlaubte_herkunft() -> list[str]:
 async def lebenslauf(app: FastAPI):
     kern.starte()
     angebote.halte_alle_an()           # ein Neustart stoppt jeden Versand; nichts geht von selbst weiter raus
+    leads.halte_alle_an()              # eine Recherche, die lief, steht danach als gestoppt da
     starte_werkzeuge()
     starte_plaene()
     starte_briefing()
@@ -70,6 +71,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
     auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
     auftraege.registriere("lektionen", LEKTIONEN_AB_STUNDE, gedaechtnis.werte_korrekturen_aus)
+    auftraege.registriere("leads_aufraeumen", LEKTIONEN_AB_STUNDE, leads.raeume_nachts_auf)
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_verbinden(post.starte_google_abgleich)
     anbindungen.bei_trennen(post.bei_trennen)

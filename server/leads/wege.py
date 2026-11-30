@@ -1,12 +1,13 @@
-"""Die Adressen der Lead-Recherche: Profil der Firma, Aufträge mit Suchplan, bestätigen und verwerfen."""
+"""Die Adressen der Lead-Recherche: Profil der Firma, Aufträge mit Suchplan, bestätigen (startet die Suche), Funde."""
 
+import asyncio
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from server.kern.tuer import aktuelles_konto, braucht_rolle, protokolliere
-from server.leads import ablage, gespraech, quellen
+from server.leads import ablage, funde, gespraech, lauf, quellen
 
 router = APIRouter(prefix="/leads")
 
@@ -33,7 +34,7 @@ def fuer_app(satz: str) -> str:
 
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
-    return {"auftraege": ablage.liste(konto), "profil": ablage.profil(konto), **quellen.uebersicht()}
+    return {"auftraege": ablage.liste(konto), "funde": funde.liste(konto), "profil": ablage.profil(konto), **quellen.uebersicht()}
 
 
 @router.put("/profil")
@@ -51,12 +52,40 @@ async def neuer_auftrag(eingabe: Wunsch, konto: dict = Depends(aktuelles_konto))
     return {"auftrag": eintrag, "meldung": "" if eintrag else fuer_app(gesagt[-1] if gesagt else "")}
 
 
+async def _frei(konto: dict) -> None:
+    if await asyncio.to_thread(ablage.laeuft, konto):
+        raise HTTPException(409, "Es läuft schon eine Recherche. Warte, bis sie fertig ist, oder stoppe sie unter Agenten.")
+
+
 @router.post("/auftraege/{auftrag_id}/bestaetigen")
-def bestaetigen(auftrag_id: UUID, eingabe: Stufe, konto: dict = Depends(aktuelles_konto)) -> dict:
-    eintrag = gespraech.bestaetige(konto, auftrag_id, eingabe.stufe)
+async def bestaetigen(auftrag_id: UUID, eingabe: Stufe, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Das Ja zum Suchplan: Die Suche startet im Hintergrund."""
+    await _frei(konto)
+    eintrag = await asyncio.to_thread(gespraech.bestaetige, konto, auftrag_id, eingabe.stufe)
     if eintrag is None:
         raise HTTPException(404, "Dieser Suchplan wartet nicht (mehr) auf ein Ja")
-    return eintrag
+    lauf.starte(konto, eintrag)
+    return {**eintrag, "status": "laeuft"}
+
+
+@router.post("/auftraege/{auftrag_id}/starten")
+async def starten(auftrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Noch einmal suchen: für einen bestätigten Auftrag, der gestoppt wurde, scheiterte oder schon fertig ist."""
+    await _frei(konto)
+    eintrag = await asyncio.to_thread(ablage.hole, konto, auftrag_id)
+    if eintrag is None or not eintrag["stufe"] or eintrag["status"] not in ("bestaetigt", "gestoppt", "fehler", "fertig"):
+        raise HTTPException(404, "Diesen Auftrag kann ich nicht starten")
+    protokolliere(konto["firma_id"], "leads", "recherche_gestartet", konto["id"], einzelheiten={"auftrag": str(auftrag_id), "stufe": eintrag["stufe"]})
+    lauf.starte(konto, eintrag)
+    return {**eintrag, "status": "laeuft"}
+
+
+@router.post("/funde/{fund_id}/verwerfen")
+def fund_verwerfen(fund_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not funde.verwirf(konto, fund_id):
+        raise HTTPException(404, "Diesen Fund gibt es nicht (mehr)")
+    protokolliere(konto["firma_id"], "leads", "fund_verworfen", konto["id"], einzelheiten={"fund": str(fund_id)})
+    return {"status": "verworfen"}
 
 
 @router.post("/auftraege/{auftrag_id}/verwerfen")

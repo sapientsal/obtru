@@ -12,7 +12,7 @@ def test_agenten_uebersicht(personen):
     web = TestClient(app)
     ich = kopf(web, "inhaber@nord.test")
     leer = web.get("/agenten", headers=ich).json()
-    assert [a["id"] for a in leer["agenten"]] == ["post", "browser", "schreib"] and not leer["arbeitet"]
+    assert [a["id"] for a in leer["agenten"]] == ["post", "browser", "schreib", "recherche"] and not leer["arbeitet"]
     chef = personen["nord_inhaber"]
     fertig = ablage.beginne(chef, "post", "Mails senden")
     ablage.beende(chef, fertig, "26 gesendet.")

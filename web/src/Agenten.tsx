@@ -42,6 +42,7 @@ const SYMBOL: Record<string, JSX.Element> = {
   post: <><path d="M3 7h18v12H3z" /><path d="M3 7l9 6 9-6" /></>,
   browser: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>,
   schreib: <path d="M4 20h4L19 9l-4-4L4 16z" />,
+  recherche: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></>,
 };
 
 /** Die Agenten: wer gerade was tut und was zuletzt geschah. Alles hier kommt aus den echten Arbeitsschritten. */

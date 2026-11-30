@@ -90,7 +90,7 @@ Gespräch. Es fehlen fünf Dinge:
    - Im Gedächtnis gibt es den Reiter „Menschen“: suchen, Karte ansehen,
      Vorschläge annehmen, Fakten ändern, beenden, vergessen, Karte vergessen.
 5. **Nächtliches Aufräumen** (pausiert am 30.11.2026 für die Lead-Recherche,
-   Entwurf 041; kommt direkt danach):
+   Entscheidung 041; kommt direkt danach):
    - Ein Hintergrundlauf in der Nacht (wie `lektionen` um 3 Uhr, über
      `auftraege`), je Person und je Firma.
    - **Zusammenführen:** doppelte oder fast gleiche Einträge zu einem machen

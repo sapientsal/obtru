@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.63.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.64.0 (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -11,9 +11,18 @@ größeren Schritt aktualisiert.
 Wir sind in **Etappe 5c** (erste vermarktbare Version, `docs/konzept.md` → Etappen).
 Danach folgt Etappe 6: drei Test-Agenturen.
 
-1. **Lead-Recherche und Anrufliste** (Entwurf 041). Salem hat entschieden,
-   das vor Baustein 5 einzuschieben, obwohl Entscheidung 031 „keine große
-   Lead-Plattform“ vorsah. Erst die offenen Fragen in 041 klären, dann bauen.
+1. **Lead-Recherche und Anrufliste** (Entscheidung 041, endgültig, mit Salems
+   Antworten). Code in `server/leads`, App-Seite „Leads“.
+   - **Schritt 1 fertig (0.64.0):** Recherche-Auftrag und Suchplan. Im
+     Gespräch („Ich lege dir den Suchplan hin.“) oder auf der Seite Leads.
+     Der Plan wartet auf das Ja (schnell oder gründlich). Erlaubte Quellen
+     und Sperrliste stehen im Programm (`server/leads/quellen.py`).
+   - **Als Nächstes Schritt 2:** Signal-Finder (Orte und Firmen) als Agent mit
+     Stopp-Knopf. Das Bestätigen startet heute noch keine Suche.
+   - Danach: 3 Kontakt-Recherche, 4 Anrufliste mit Sprachnotiz, 5 Briefing
+     und Fristen, 6 CloudTalk, 7 Handynummern (nach Test und Anwalt).
+   - Noch nicht am echten KI-Modell geprüft: In der Bau-Umgebung gibt es
+     keinen Schlüssel. Salem probiert Schritt 1 live auf Testfirma Nord aus.
 2. **Gedächtnis Baustein 5: nächtliches Aufräumen** (Entscheidung 037, genau
    beschrieben). Pausiert, kommt direkt nach der Lead-Recherche.
 3. **Gedächtnis Baustein 6: Prüfsatz** (037).
@@ -39,6 +48,18 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
 - Nach dem Versand-Stopp am 30.11.: In Omars Gmail prüfen, wie viele Mails an
   Händler wirklich rausgingen; der Rest liegt als Entwurf.
 - mobile.de Händler-Schnittstelle, sobald 2trde einen Händlerzugang hat (038).
+
+**Lead-Recherche (041)**
+- Testfragen mit bekannten Antworten für den Prüfsatz (Obtru schlägt vor,
+  Salem prüft), vor Schritt 2 fertig.
+- CloudTalk-Tarif klären (bei Schritt 6). Anwalt vor echten Kunden.
+- Kostenschätzung der Stufen am ersten echten Lauf prüfen.
+
+**Browser (nach der Lead-Recherche besprechen)**
+- Branch `stealth-browser` (Browser-Tarnung, Wohnungs-Proxy) ist **nicht**
+  gemergt: Er widerspricht den Entscheidungen 022, 023 und 038. Stattdessen
+  geplant: „Obtru im eigenen Chrome“ (Erweiterung, eigener Tab, Aufträge
+  warten, bis Chrome offen ist). Salem will das modern und einfach.
 
 **Einrichtung durch Salem**
 - Google Kalender: `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` in Coolify

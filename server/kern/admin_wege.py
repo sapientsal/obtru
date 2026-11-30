@@ -61,6 +61,25 @@ def status_setzen(firma_id: UUID, eingabe: StatusEingabe, _: str = Depends(admin
     return {"status": eingabe.status}
 
 
+class Grenzen(BaseModel):
+    sprachminuten: int | None = None       # leer: keine Grenze
+    ki_aufrufe: int | None = None
+    kosten_cent: int | None = None
+
+
+@router.post("/admin/firmen/{firma_id}/grenzen")
+def grenzen_setzen(firma_id: UUID, eingabe: Grenzen, _: str = Depends(admin_zugang)) -> dict:
+    """Wie viel eine Firma im Monat verbrauchen darf. Gilt sofort; der Verbrauch des laufenden Monats bleibt stehen."""
+    try:
+        gefunden = admin.setze_grenzen(firma_id, eingabe.model_dump())
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    if not gefunden:
+        raise HTTPException(404, "Diese Firma gibt es nicht")
+    protokoll.protokolliere(firma_id, "kern", "grenzen_geaendert", None, einzelheiten=eingabe.model_dump())
+    return eingabe.model_dump()
+
+
 class Einladung(BaseModel):
     firma: str
     name: str

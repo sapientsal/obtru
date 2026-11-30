@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Einladen } from "./Einladen";
+import { Grenzen } from "./Grenzen";
 import { type AdminFirma, frage } from "./server";
 import { Kosten } from "./Kosten";
 import { datum, dollar, mitGrenze, STATUS } from "./texte";
@@ -81,6 +82,7 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
                   {gesperrt ? "Entsperren" : "Sperren"}
                 </button>
               </div>
+              <Grenzen key={`${v.sprachminuten.grenze}-${v.ki_aufrufe.grenze}-${v.kosten_cent.grenze}`} schluessel={schluessel} firma={firma} geaendert={lade} />
             </article>
           );
         })}

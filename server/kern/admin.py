@@ -82,3 +82,18 @@ def setze_status(firma_id: UUID, status: str) -> bool:
     protokoll.protokolliere(firma_id, "admin", "status_gesetzt",
                             einzelheiten={"von": alt["status"], "auf": status})
     return True
+
+
+GRENZEN = ("sprachminuten", "ki_aufrufe", "kosten_cent")
+
+
+def setze_grenzen(firma_id: UUID, grenzen: dict) -> bool:
+    """Setzt die Grenzen einer Firma für den Monat: sprachminuten, ki_aufrufe, kosten_cent. None heißt: keine Grenze.
+    Nur für Obtru selbst (Admin-Seite). Gibt False zurück, wenn es die Firma nicht gibt."""
+    werte = {art: grenzen.get(art) for art in GRENZEN}
+    if any(wert is not None and (wert < 0 or wert > 10_000_000) for wert in werte.values()):
+        raise ValueError("Eine Grenze ist eine Zahl ab 0, oder leer für keine Grenze")
+    with system_verbindung() as verbindung:
+        return verbindung.execute("UPDATE firmen SET grenze_sprachminuten = %(sprachminuten)s, grenze_ki_aufrufe = %(ki_aufrufe)s, "
+                                  "grenze_kosten_cent = %(kosten_cent)s WHERE id = %(id)s", {**werte, "id": firma_id}).rowcount == 1
+

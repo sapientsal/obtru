@@ -68,3 +68,21 @@ def test_admin_abmelden(web):
     admin = admin_kopf(web)
     assert web.post("/admin/abmelden", headers=admin).status_code == 200
     assert web.get("/admin/firmen", headers=admin).status_code == 401
+
+
+def test_admin_setzt_grenzen_und_sie_gelten_sofort(web):
+    from server.kern import verbrauch
+
+    admin = admin_kopf(web)
+    nord = web.get("/admin/firmen", headers=admin).json()[0]["id"]
+    verbrauch.buche(nord, ki_aufrufe=600, sprachminuten=10)
+    assert web.post(f"/admin/firmen/{nord}/grenzen", json={"ki_aufrufe": 500, "sprachminuten": 60, "kosten_cent": 2000}, headers=admin).status_code == 200
+    assert verbrauch.grenze_erreicht(nord, "ki_aufrufe") and not verbrauch.grenze_erreicht(nord, "sprachminuten")
+    antwort = web.post(f"/admin/firmen/{nord}/grenzen", json={"ki_aufrufe": None, "sprachminuten": 300, "kosten_cent": 5000}, headers=admin)
+    assert antwort.json() == {"sprachminuten": 300, "ki_aufrufe": None, "kosten_cent": 5000} and not verbrauch.grenze_erreicht(nord, "ki_aufrufe")
+    v = web.get("/admin/firmen", headers=admin).json()[0]["verbrauch"]
+    assert (v["ki_aufrufe"]["grenze"], v["sprachminuten"]["grenze"], v["kosten_cent"]["grenze"]) == (None, 300, 5000)
+    assert web.post(f"/admin/firmen/{nord}/grenzen", json={"kosten_cent": -1}, headers=admin).status_code == 422
+    assert web.post("/admin/firmen/00000000-0000-0000-0000-000000000000/grenzen", json={}, headers=admin).status_code == 404
+    assert web.post(f"/admin/firmen/{nord}/grenzen", json={}, headers=firmen_kopf(web, "inhaber@nord.test")).status_code == 401
+

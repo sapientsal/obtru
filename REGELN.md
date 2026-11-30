@@ -23,6 +23,7 @@ server/              Python, FastAPI
   kontakte/          Karten für Menschen und Firmen: Fakten mit Zeit und Quelle, Bereiche liefern live dazu
   recherche/         im Internet nachsehen: Websuche über das KI-Modell, mit Quellen und Kosten
   leads/             Lead-Recherche: Suchplan, Signal-Finder, Kontakt-Recherche, Anrufliste, Sperrliste, Fristen
+  erweiterung/       Server-Teil der Chrome-Erweiterung: koppeln, Leitung, Seiten im Chrome der Person öffnen
   auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
   hinweise/          was Obtru von sich aus auffällt
   post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige
@@ -38,6 +39,7 @@ server/              Python, FastAPI
   branchen/
     direktvertrieb/
 web/                 Web-App, React mit TypeScript, zuerst fürs Handy
+chrome/              Chrome-Erweiterung „Obtru für Chrome“ (Entscheidung 043)
 tests/               Tests für den Server
 pruefung/            das Prüfprogramm
 ```

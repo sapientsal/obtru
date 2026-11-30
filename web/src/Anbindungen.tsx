@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Chrome } from "./Chrome";
 import { Gmail } from "./Gmail";
 import { GoogleKalender } from "./GoogleKalender";
 import { Portal } from "./Portal";
@@ -43,6 +44,7 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
       <p className="leise breit">{stand?.darf_schalten === false
         ? "Hier siehst du, was an Obtru angehängt ist. Ein- und ausschalten kann die Leitung."
         : "Was du hier einschaltest, steht allen in der Firma zur Verfügung."}</p>
+      <Chrome schluessel={schluessel} />
       {hinweis && <p className="lernt" role="status">{hinweis}</p>}
       {meldung && <p className="fehler" role="alert">{meldung}</p>}
       {bereiche.map((bereich) => (

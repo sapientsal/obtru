@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.71.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 30.11.2026, Version 0.72.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -99,6 +99,20 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
 - **Salem:** Die eigene Arbeitsfirma über die Admin-Seite an sich selbst
   übergeben (Entscheidung 039), bevor weiter mit echten Daten gearbeitet
   wird. Danach als Nächstes die Absicherung der Admin-Seite (Schritt 7).
+
+## Chrome-Erweiterung (Entscheidung 043)
+
+- **Scheibe 1 fertig (0.72.0):** Erweiterung im Ordner `chrome/`, Server-Teil
+  `server/erweiterung`. Koppeln per Knopf unter Anbindungen, „Öffne Porsche“
+  im Gespräch öffnet die Seite in der Tab-Gruppe „Obtru“. Ohne Erweiterung
+  liegt ein Link im Gespräch. Ist Chrome zu, wartet der Auftrag bis 24 Stunden.
+  In einem Test-Chrome von Ende zu Ende geprüft; in Salems echtem Chrome noch
+  nicht.
+- **Als Nächstes Scheibe 2:** Seite lesen, mit Erlaubnis je Seite. Danach
+  klicken, ausfüllen mit Ja, eigene Systeme kennenlernen.
+- **Salem:** im Chrome-Store als Entwickler registrieren; eigene Domain für
+  Obtru entscheiden (die Erweiterung ist an die Adresse gebunden);
+  Datenschutzerklärung.
 
 ## Vermarktung (besprochen am 30.11.2026, nicht entschieden)
 

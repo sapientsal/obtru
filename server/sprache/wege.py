@@ -22,6 +22,7 @@ from server.angebote import tuer as angebote
 from server.archiv import tuer as archiv
 from server.kontakte import tuer as kontakte
 from server.leads import tuer as leads
+from server.erweiterung import tuer as erweiterung
 from server.recherche import tuer as recherche
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
@@ -171,6 +172,7 @@ async def gespraech(leitung: WebSocket) -> None:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]
             if not frisch.aus_gespraech(konto, bericht["antwort"], setze_wissen, ablauf.melde_dich) and \
+                    not erweiterung.aus_gespraech(konto, bericht["antwort"], ablauf.melde_dich, zeige) and \
                     not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \

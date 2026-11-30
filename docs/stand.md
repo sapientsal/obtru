@@ -8,6 +8,9 @@ größeren Schritt aktualisiert.
 
 ## Reihenfolge jetzt
 
+Wir sind in **Etappe 5c** (erste vermarktbare Version, `docs/konzept.md` → Etappen).
+Danach folgt Etappe 6: drei Test-Agenturen.
+
 1. **Lead-Recherche und Anrufliste** (Entwurf 041). Salem hat entschieden,
    das vor Baustein 5 einzuschieben, obwohl Entscheidung 031 „keine große
    Lead-Plattform“ vorsah. Erst die offenen Fragen in 041 klären, dann bauen.

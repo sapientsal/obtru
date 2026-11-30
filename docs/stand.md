@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.67.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.68.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -69,6 +69,14 @@ Danach folgt Etappe 6: drei Test-Agenturen.
    beschrieben). Pausiert, kommt direkt nach der Lead-Recherche.
 3. **Gedächtnis Baustein 6: Prüfsatz** (037).
 4. **Schritt 7 aus 031: Absicherung**, dann die Test-Agenturen.
+
+## Eingeschoben am 01.12.2026: immer aktuell im Gespräch (042)
+
+Obtru frischt sein Wissen nach jeder Antwort auf, holt beim Start des
+Gesprächs und auf Zuruf („refresh“, „schau nach neuen Mails“) alle Bereiche
+sofort neu und sagt, was sich geändert hat. Neueste Mails stehen im Wissen.
+Postfach im Hintergrund alle 5 Minuten. Nur mit Tests geprüft; Salem probiert
+es im echten Gespräch aus. Offen: allgemeines Gmail-Postfach lesen.
 
 ## Fertig seit der Fokus-Entscheidung 031
 

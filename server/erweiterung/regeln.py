@@ -1,0 +1,41 @@
+"""Was Obtru auf einer Website allein tun darf und wofür er das Ja der Person braucht (Entscheidung 043, Scheibe 4).
+
+Das entscheidet dieses Programm, nicht die KI. Ansehen (Link, aufklappen, blättern) und Felder ausfüllen geht ohne Ja:
+Es ist sichtbar und noch nichts ist abgeschickt. Alles, was etwas abschickt oder verändert, braucht ein Ja. Hat die
+Person eine Website auf „allein“ gestellt, entfällt das Ja dort für Unverfängliches (suchen, filtern, weiter); für
+Heikles (kaufen, bezahlen, senden, löschen, veröffentlichen …) bleibt es immer.
+"""
+
+import re
+
+MODI = ("fragen", "allein")
+HEIKEL = re.compile(
+    r"kauf|bestell|buchen|buchung|reservier|bezahl|zahlungspflichtig|kasse|checkout|buy|order|pay|purchase|book|überweis|transfer|"
+    r"lösch|delete|entfern|remove|kündig|stornier|cancel|send|abschick|absend|submit|einreich|veröffentlich|publish|posten|\bpost\b|teilen|share|"
+    r"abmeld|log ?out|sign ?out|anmeld|log ?in|sign ?in|registrier|sign ?up|konto erstellen|abonnier|subscribe|zustimm|akzeptier|accept|agree|"
+    r"einlad|invite|unterschreib|\bsign\b|anfrag|nachricht|bewerb|antwort|reply|kommentier|comment|bewert|review|speicher|save|"
+    r"ändern|change|update|hochlad|upload|bestätig|confirm", re.IGNORECASE)
+
+
+def heikel(text: str) -> bool:
+    """Ob eine Beschriftung nach etwas klingt, das nach außen geht oder sich schwer zurücknehmen lässt."""
+    return bool(HEIKEL.search(text))
+
+
+def braucht_ja(auftrag: dict, stelle: dict | None, modus: str) -> bool:
+    """Ob dieser Schritt erst nach dem Ja der Person laufen darf. auftrag: was an die Erweiterung ginge; stelle: worauf."""
+    if auftrag["art"] in ("gehe", "blaettere", "zurueck") or stelle is None:
+        return False
+    if stelle["art"] == "aktion":
+        return modus != "allein" or heikel(stelle["text"])
+    if stelle["art"] == "feld" and auftrag.get("absenden"):
+        return modus != "allein" or not stelle.get("suche") or heikel(stelle["text"])
+    return False                                      # Link, Aufklapper, Feld ausfüllen ohne Absenden
+
+
+def frage_zum_ja(auftrag: dict, stelle: dict, ausgefuellt: dict[str, str]) -> str:
+    """Der Satz, mit dem Obtru um das Ja bittet: was er tun will und was er dafür ausgefüllt hat."""
+    was = (f"„{auftrag['wert']}“ in „{stelle['text']}“ eintragen und abschicken" if stelle["art"] == "feld"
+           else f"auf „{stelle['text']}“ klicken")
+    felder = "; ".join(f"{name}: {wert}" for name, wert in list(ausgefuellt.items())[-8:])
+    return f"Soll ich {was}?" + (f" Ausgefüllt habe ich: {felder}." if felder else "")

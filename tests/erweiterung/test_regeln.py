@@ -1,0 +1,28 @@
+from server.erweiterung import regeln
+
+
+def test_heikel_erkennt_was_nach_aussen_geht():
+    for wort in ("Jetzt kaufen", "Zahlungspflichtig bestellen", "Nachricht senden", "Absenden", "Konto löschen", "Veröffentlichen", "Buchung abschließen",
+                 "Submit", "Pay now", "Anfrage stellen", "Speichern", "Abmelden"):
+        assert regeln.heikel(wort), wort
+    for wort in ("Suchen", "Weiter", "Filter anwenden", "Mehr anzeigen", "Nächste Seite"):
+        assert not regeln.heikel(wort), wort
+
+
+def test_wann_ein_ja_noetig_ist():
+    link, knopf = {"art": "link", "text": "911"}, {"art": "knopf", "text": "Mehr anzeigen"}
+    suchen, kaufen = {"art": "aktion", "text": "Suchen"}, {"art": "aktion", "text": "Jetzt kaufen"}
+    ort, text = {"art": "feld", "text": "Wohin?", "suche": True}, {"art": "feld", "text": "Deine Mitteilung", "suche": False}
+    for modus in regeln.MODI:
+        assert not regeln.braucht_ja({"art": "gehe"}, link, modus) and not regeln.braucht_ja({"art": "klicke"}, knopf, modus)
+        assert not regeln.braucht_ja({"art": "blaettere"}, None, modus) and not regeln.braucht_ja({"art": "tippe", "absenden": False}, text, modus)
+        assert regeln.braucht_ja({"art": "klicke"}, kaufen, modus)                                   # Heikles immer
+        assert regeln.braucht_ja({"art": "tippe", "absenden": True}, text, modus)                    # abschicken aus einem Feld, das keine Suche ist
+    assert regeln.braucht_ja({"art": "klicke"}, suchen, "fragen") and not regeln.braucht_ja({"art": "klicke"}, suchen, "allein")
+    assert regeln.braucht_ja({"art": "tippe", "absenden": True}, ort, "fragen") and not regeln.braucht_ja({"art": "tippe", "absenden": True}, ort, "allein")
+
+
+def test_frage_zum_ja_nennt_was_ausgefuellt_ist():
+    satz = regeln.frage_zum_ja({"art": "klicke"}, {"art": "aktion", "text": "Suchen"}, {"Wohin?": "Hamburg", "Anreise": "12.12."})
+    assert satz == "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg; Anreise: 12.12.."
+    assert regeln.frage_zum_ja({"art": "tippe", "wert": "Hamburg"}, {"art": "feld", "text": "Wohin?"}, {}) == "Soll ich „Hamburg“ in „Wohin?“ eintragen und abschicken?"

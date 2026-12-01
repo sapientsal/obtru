@@ -77,6 +77,8 @@ def test_lesen_ueber_die_app(personen, monkeypatch):
         return {"stand": "gelesen", "seite": {"adresse": "https://porsche.com/911", "titel": "911", "text": "ab 128.700 €" if adresse else ""}}
 
     async def beantworte(konto, frage, seite, vorher=None):
+        if "Panne" in frage:
+            raise wege.anbieter.AnbieterFehler("Arbeitskopf: aus")
         if "Grenze" in frage:
             raise wege.lesen.GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
         return {"antwort": f"{frage} Ab 128.700 Euro.", "steht_auf_der_seite": True}
@@ -89,3 +91,4 @@ def test_lesen_ueber_die_app(personen, monkeypatch):
     assert "128.700 €" not in str(antwort)                                                           # der Seitentext selbst geht nicht an die App
     assert web.post("/erweiterung/lesen", json={}, headers=ich).json()["antwort"] == "Die Seite zeigt keinen lesbaren Text."
     assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Grenze"}, headers=ich).status_code == 429
+    assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Panne"}, headers=ich).status_code == 502

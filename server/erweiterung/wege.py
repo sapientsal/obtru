@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from server.anbieter import tuer as anbieter
 from server.erweiterung import ablage, adressen, kopplung, leitung, lesen
 from server.kern.tuer import Bremse, aktuelles_konto, protokolliere
 
@@ -91,6 +92,8 @@ async def lesen_lassen(eingabe: Lesen, konto: dict = Depends(aktuelles_konto)) -
         return {**kopf, **await lesen.beantworte(konto, eingabe.frage, seite)}
     except lesen.GrenzeErreicht as grund:
         raise HTTPException(429, str(grund)) from grund
+    except anbieter.AnbieterFehler as grund:
+        raise HTTPException(502, "Die Seite ist gelesen, ließ sich aber gerade nicht auswerten. Versuch es gleich noch einmal.") from grund
 
 
 @router.websocket("/leitung")

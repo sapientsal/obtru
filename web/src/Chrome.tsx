@@ -8,9 +8,18 @@ type Stand = { geraete: Geraet[]; verbunden: boolean; wartet: number };
 
 /** In einem Satz, wie es um die Verbindung zu Chrome steht. */
 export function chromeStand(installiert: boolean, stand: Pick<Stand, "geraete" | "verbunden"> | null): string {
-  if (stand?.verbunden) return "Verbunden. Obtru öffnet Seiten in der Tab-Gruppe „Obtru“.";
+  if (stand?.verbunden) return "Verbunden. Obtru öffnet Seiten in der Tab-Gruppe „Obtru“ und liest sie mit deiner Erlaubnis.";
   if (stand?.geraete.length) return "Gekoppelt, aber Chrome ist gerade nicht verbunden. Aufträge warten, bis Chrome offen ist.";
   return installiert ? "Die Erweiterung ist da. Ein Tipp verbindet sie mit deinem Konto." : "Die Erweiterung ist in diesem Browser noch nicht eingerichtet.";
+}
+
+/** Was nach einem Lese-Versuch auf der Karte steht. */
+export function leseMeldung(antwort: { stand: string; antwort?: string }): string {
+  if (antwort.stand === "gelesen") return antwort.antwort ?? "Gelesen.";
+  if (antwort.stand === "abgelehnt") return "Ohne deine Erlaubnis liest Obtru diese Website nicht.";
+  if (antwort.stand === "keine_seite") return "Im Obtru-Tab ist keine Seite offen. Gib oben eine Adresse ein.";
+  if (antwort.stand === "getrennt") return "Chrome ist gerade nicht verbunden.";
+  return "Die Seite ließ sich nicht lesen.";
 }
 
 /** Fragt die Erweiterung über die Seite, ob sie da ist, und schickt ihr Nachrichten. Sie antwortet nur auf der Obtru-App. */
@@ -65,15 +74,21 @@ export function Chrome({ schluessel }: { schluessel: string }) {
     return antwort.stand === "geoeffnet" ? "Geöffnet." : antwort.stand === "wartet" ? "Chrome ist nicht verbunden. Die Seite geht auf, sobald er offen ist." : "Chrome konnte die Seite nicht öffnen.";
   });
 
+  const lies = () => tue(async () => {
+    setMeldung("Lese … Fragt Chrome nach der Erlaubnis, antworte dort.");
+    const antwort = await frage<{ stand: string; antwort?: string }>("/erweiterung/lesen", { methode: "POST", daten: { adresse: adresse.trim() }, schluessel });
+    return leseMeldung(antwort);
+  });
+
   const gekoppelt = Boolean(stand?.geraete.length);
   return (
     <section className="spalte eng">
       <h2 className="etikett">OBTRU FÜR CHROME</h2>
       <div className="karte">
-        <div className="kartenkopf"><span>Seiten im eigenen Chrome öffnen</span>
+        <div className="kartenkopf"><span>Seiten im eigenen Chrome öffnen und lesen</span>
           <span className={`chip ${stand?.verbunden ? "gruen" : "grau"}`}>{stand?.verbunden ? "verbunden" : gekoppelt ? "wartet auf Chrome" : "nicht verbunden"}</span></div>
         <span className="leise">{chromeStand(installiert, stand)}</span>
-        <span className="leise">Sag im Gespräch „Öffne Porsche“, dann geht die Seite in einem eigenen Tab auf. Obtru fasst deine anderen Tabs nicht an und liest noch keine Seiten.</span>
+        <span className="leise">Sag im Gespräch „Öffne Porsche“, dann geht die Seite in einem eigenen Tab auf. Frag danach „Was steht da?“, dann liest Obtru sie. Vor dem ersten Lesen einer Website fragt Chrome dich um Erlaubnis. Deine anderen Tabs fasst Obtru nicht an.</span>
         {!installiert && !stand?.verbunden && (
           <details className="leise">
             <summary>So richtest du die Erweiterung ein</summary>
@@ -83,9 +98,12 @@ export function Chrome({ schluessel }: { schluessel: string }) {
         )}
         {installiert && !stand?.verbunden && <button className="haupt klein" type="button" onClick={() => void kopple()}>{gekoppelt ? "Neu verbinden" : "Chrome verbinden"}</button>}
         {gekoppelt && (
-          <form className="knopfreihe zwei" onSubmit={(e) => { e.preventDefault(); void oeffne(); }}>
+          <form className="spalte eng" onSubmit={(e) => { e.preventDefault(); void oeffne(); }}>
             <input value={adresse} placeholder="porsche.com" aria-label="Seite zur Probe öffnen" onChange={(e) => setAdresse(e.target.value)} />
-            <button type="submit" disabled={adresse.trim().length < 3}>Öffnen</button>
+            <div className="knopfreihe zwei">
+              <button type="submit" disabled={adresse.trim().length < 3}>Öffnen</button>
+              <button type="button" disabled={!stand?.verbunden} onClick={() => void lies()}>Lesen</button>
+            </div>
           </form>
         )}
         {(stand?.geraete ?? []).map((g) => (

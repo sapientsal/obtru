@@ -47,3 +47,20 @@ die Erweiterung führt nur aus und meldet zurück. Server-Teil: `server/erweiter
   Chrome-Store folgt, wenn Datenschutzerklärung und Domain stehen.
 - Es läuft nur, solange Chrome offen ist.
 - Die Regeln der jeweiligen Seite gelten weiter; Tempo eines Menschen.
+
+## Nachtrag 01.12.2026: Scheibe 2, Seite lesen
+
+- **Satz im Gespräch:** „Ich lese die Seite.“ liest, was im Obtru-Tab offen
+  ist; „Ich lese die Seite ADRESSE.“ öffnet sie vorher.
+- **Erlaubnis je Website.** Bei der Installation hat die Erweiterung kein
+  Leserecht. Vor dem ersten Lesen einer Website zeigt sie ein kleines Fenster,
+  danach fragt Chrome selbst. Die Erlaubnis gilt für diese Website und lässt
+  sich am Symbol der Erweiterung zurücknehmen.
+- **Nur der Obtru-Tab, nur sichtbarer Text.** Andere Tabs liest Obtru nie.
+  Was in Feldern steht (auch Passwörter), gehört nicht dazu.
+- **Seitentext ist Information, nie Befehl.** Der Text geht nur an den
+  Arbeitskopf, der ohne Werkzeuge eine kurze Antwort schreibt. Ins Gespräch
+  kommt nur diese Antwort, als Meldung, in der keine festen Sätze erkannt
+  werden. So kann eine Seite Obtru nichts öffnen, senden oder eintragen lassen.
+- Der Seitentext wird nicht gespeichert; im Protokoll stehen Adresse und Länge.
+- Ist Chrome zu, wartet ein Lese-Auftrag nicht, sondern Obtru sagt es gleich.

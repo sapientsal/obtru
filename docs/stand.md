@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 30.11.2026, Version 0.72.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.73.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -108,8 +108,18 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
   liegt ein Link im Gespräch. Ist Chrome zu, wartet der Auftrag bis 24 Stunden.
   In einem Test-Chrome von Ende zu Ende geprüft; in Salems echtem Chrome noch
   nicht.
-- **Als Nächstes Scheibe 2:** Seite lesen, mit Erlaubnis je Seite. Danach
-  klicken, ausfüllen mit Ja, eigene Systeme kennenlernen.
+- **Scheibe 2 fertig (0.73.0, Erweiterung 0.2.0):** Seite lesen. „Was steht
+  da?“ im Gespräch liest den Obtru-Tab; Chrome fragt einmal je Website um
+  Erlaubnis, am Symbol der Erweiterung lässt sie sich zurücknehmen. Der
+  Arbeitskopf beantwortet die Frage aus dem Seitentext; der Text selbst kommt
+  nicht ins Gespräch und wird nicht gespeichert. Auf der Karte unter
+  Anbindungen gibt es „Lesen“ zur Probe. Im Test-Chrome geprüft: Frage,
+  Ablehnen, Lesen. Nicht geprüft: Chromes eigene Rückfrage beim Erlauben und
+  die Auswertung mit echtem KI-Modell; das braucht Salems Chrome.
+- **Als Nächstes Scheibe 3:** klicken und blättern, was nichts verändert.
+  Danach ausfüllen mit Ja, eigene Systeme kennenlernen.
+- **Store:** Die eingereichte Fassung ist 0.1.0. Für das Lesen muss 0.2.0
+  neu eingereicht werden (neues Recht: Lesen einzelner Websites auf Nachfrage).
 - **Salem:** im Chrome-Store als Entwickler registrieren; eigene Domain für
   Obtru entscheiden (die Erweiterung ist an die Adresse gebunden);
   Datenschutzerklärung.

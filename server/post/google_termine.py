@@ -31,7 +31,7 @@ async def gleiche_ab(konto: dict) -> dict | None:
     except anbieter.AnbieterFehler as fehler:
         await asyncio.to_thread(anbindungen.melde_verbindung, konto, ADAPTER, str(fehler))
         raise
-    await asyncio.to_thread(ablage.ersetze_termine, konto, termine)
+    await asyncio.to_thread(ablage.ersetze_termine, konto, termine, verbunden[ADAPTER].get("id"))
     await asyncio.to_thread(anbindungen.melde_verbindung, konto, ADAPTER, abgerufen=True)
     return {"termine": len(termine)}
 
@@ -47,9 +47,3 @@ def starte(konto: dict) -> None:
     aufgabe = asyncio.get_running_loop().create_task(sicher())
     _hintergrund.add(aufgabe)
     aufgabe.add_done_callback(_hintergrund.discard)
-
-
-def bei_trennen(konto: dict) -> None:
-    """Wird der Google Kalender getrennt, verschwinden seine Termine (wenn nicht Outlook sie bringt)."""
-    if "outlook" not in anbindungen.verbindungen(konto):
-        ablage.ersetze_termine(konto, [])

@@ -5,14 +5,15 @@ from server.anbindungen import tuer as anbindungen
 from server.freigaben import ablage as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.post import ablage, dateien, entwuerfe, senden
-from tests.post.hilfe import mail
+from tests.post.hilfe import mail, verbinde
 
 
 @pytest.fixture
 def postfach(personen, mit_vorlage, monkeypatch):
     teile = {"gesendet": [], "zugang": "zu", "kaputt": False}
+    teile["fach"] = verbinde(monkeypatch, personen["nord_inhaber"])
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return teile["zugang"]
 
     async def antworte(zugang, fremd_id, an, text, dateien=None):
@@ -139,21 +140,47 @@ def test_dateien_gehen_mit_und_eine_fehlende_unterschrift_haelt_auf(personen, po
 
 
 def test_antwort_auf_eine_gmail_mail_geht_ueber_gmail_auch_wenn_outlook_verbunden_ist(personen, postfach, monkeypatch):
+    from server.anbindungen import verbindung
     from server.post import gmailfach
 
     chef, ueber_gmail = personen["nord_inhaber"], []
+    gmail = verbinde(monkeypatch, chef, "gmail", "ich@gmail.com", lesen=True)
 
-    async def sende(konto, entwurf, dateien):
-        ueber_gmail.append((entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"]))
+    async def sende(konto, entwurf, dateien, fach=None):
+        ueber_gmail.append((entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"], fach["email"]))
 
     monkeypatch.setattr(gmailfach, "sende", sende)
-    ablage.speichere_mails(chef, [mail("gmail:eingang:8", faden="1791", vor_tagen=1, offen=True)])
+    ablage.speichere_mails(chef, [mail("gmail:eingang:8", faden="1791", vor_tagen=1, offen=True)], gmail["id"])
     nummer = fertiger_entwurf(chef, entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"]))
     assert postfach["gesendet"] == [] and ueber_gmail == []                             # auch hier: erst nach dem Ja
     assert senden.gib_frei(chef, nummer)["status"] == "gesendet"
-    assert ueber_gmail == [("gmail:eingang:8", ["brandt@wobcom.test"], "Hallo Herr Brandt,\npasst.\nSalem")] and postfach["gesendet"] == []
+    assert ueber_gmail == [("gmail:eingang:8", ["brandt@wobcom.test"], "Hallo Herr Brandt,\npasst.\nSalem", "ich@gmail.com")] and postfach["gesendet"] == []
     # nur Gmail verbunden (Lesen eingeschaltet): auch eine neue Mail geht über Gmail
-    postfach["zugang"] = None
-    monkeypatch.setattr(anbindungen, "gmail_postfach_zugang", lambda konto: ("ich@gmail.com", "geheim"))
+    verbindung.trenne(chef, "outlook")
     assert senden.gib_frei(chef, fertiger_entwurf(chef, an=["tim@unfold.test"], betreff="Preisliste"))["status"] == "gesendet"
     assert ueber_gmail[-1][0] == "" and postfach["gesendet"] == []
+
+
+def test_bei_mehreren_postfaechern_geht_jede_mail_aus_dem_richtigen(personen, postfach, monkeypatch):
+    """Entscheidung 044: Die Antwort geht aus dem Postfach, in dem die Mail ankam; eine neue Mail aus dem gewählten,
+    sonst aus dem ersten, das nicht privat ist."""
+    chef, benutzt = personen["nord_inhaber"], []
+    zweites = verbinde(monkeypatch, chef, email="vertrieb@unfold.test", fach="zwei", bezeichnung="Vertrieb")
+    privat = verbinde(monkeypatch, chef, email="salem@privat.test", fach="drei", bezeichnung="Privat", privat=True)
+
+    async def zugang(konto, fach=""):
+        benutzt.append(fach)
+        return f"zu-{fach or 'haupt'}"
+
+    monkeypatch.setattr(anbindungen, "outlook_zugang", zugang)
+    ablage.speichere_mails(chef, [mail("m-vertrieb", faden="f1", vor_tagen=1, offen=True)], zweites["id"])
+    antwort = fertiger_entwurf(chef, entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"]))
+    assert entwuerfe.hole(chef, antwort)["verbindung_id"] == zweites["id"]
+    assert not entwuerfe.setze_postfach(chef, antwort, privat["id"])                    # eine Antwort bleibt in ihrem Postfach
+    assert senden.gib_frei(chef, antwort)["status"] == "gesendet" and benutzt == ["zwei"]
+    neu = fertiger_entwurf(chef, an=["tim@unfold.test"], betreff="Preisliste")
+    assert senden.gib_frei(chef, neu)["status"] == "gesendet" and benutzt[-1] == ""      # ohne Wahl: das Hauptpostfach
+    gewaehlt = fertiger_entwurf(chef, an=["mama@privat.test"], betreff="Sonntag")
+    assert entwuerfe.setze_postfach(chef, gewaehlt, privat["id"])
+    assert senden.gib_frei(chef, gewaehlt)["status"] == "gesendet" and benutzt[-1] == "drei"
+    assert [g[0] for g in postfach["gesendet"]] == ["antwort", "neu", "neu"]

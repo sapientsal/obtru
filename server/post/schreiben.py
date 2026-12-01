@@ -15,7 +15,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.gedaechtnis import tuer as gedaechtnis
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import anlagen, entwuerfe, gmailfach
+from server.post import anlagen, entwuerfe, faecher, gmailfach
 from server.kontakte import tuer as kontakte
 
 AUFTRAG = """Du schreibst als Obtru eine Mail im Namen von {name}. Sie wird ihm als Entwurf vorgelegt und geht erst \
@@ -110,11 +110,12 @@ async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
             return False
         bezug = await asyncio.to_thread(entwuerfe.bezugsmail, konto, entwurf["bezug_mail_id"]) if entwurf["bezug_mail_id"] else None
         aus_gmail = bool(bezug) and gmailfach.ist(bezug["fremd_id"])
-        zugang = await anbindungen.outlook_zugang(konto) if bezug and not aus_gmail else None
+        fach = await asyncio.to_thread(faecher.fuer_entwurf, konto, entwurf, bezug)
+        zugang = await faecher.outlook_zugang(konto, fach) if bezug and not aus_gmail else None
         beilagen, uebersicht = await anlagen.lies(zugang, bezug, (lambda anhang: gmailfach.anhang_inhalt(konto, bezug["fremd_id"], anhang["name"])) if aus_gmail else None)
         daten = {
             "anlass": entwurf["anlass"], "bezug": await _lies_gmail(konto, await _lies_bezug(zugang, bezug), bezug), "anhaenge": uebersicht,
-            "absender": await asyncio.to_thread(_absender, konto),
+            "absender": _absender(konto, fach),
             "empfaenger": {"name": entwurf["an_name"], "adressen": entwurf["an"],
                            "karte": await asyncio.to_thread(kontakte.karte_fuer, konto, entwurf["an_name"] or "", (entwurf["an"] or [""])[0])},
             "heute": heute.isoformat(), "gedaechtnis": await asyncio.to_thread(gedaechtnis.als_text, konto),
@@ -135,10 +136,11 @@ async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
         _schritt.pop(entwurf_id, None)
 
 
-def _absender(konto: dict) -> dict:
-    """In wessen Namen geschrieben wird: der Name aus Obtru und der aus dem verbundenen Postfach."""
-    postfach = anbindungen.verbindungen(konto).get("outlook") or {}
-    return {"name_in_obtru": konto["name"], "name_im_postfach": postfach.get("name", ""), "email": postfach.get("email", "")}
+def _absender(konto: dict, fach: dict | None) -> dict:
+    """In wessen Namen geschrieben wird: der Name aus Obtru und Name und Adresse des Postfachs, aus dem die Mail hinausgeht."""
+    fach = fach or {}
+    return {"name_in_obtru": konto["name"], "name_im_postfach": fach.get("name", ""), "email": fach.get("email", ""),
+            "postfach": faecher.name(fach) if fach else "", "privates_postfach": bool(fach.get("privat"))}
 
 
 def _halte_fest(konto: dict, entwurf_id: UUID, verbrauch: dict) -> None:

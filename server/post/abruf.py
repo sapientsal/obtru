@@ -1,4 +1,4 @@
-"""Der Abruf: neue Mails und die Termine der nächsten Tage aus dem verbundenen Postfach holen."""
+"""Der Abruf: neue Mails und die Termine der nächsten Tage aus den verbundenen Postfächern holen."""
 
 import asyncio
 from datetime import UTC, datetime, timedelta
@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import ablage, bewerten, gmailfach, nachfassen
+from server.post import ablage, bewerten, faecher, gmailfach, nachfassen
 
 ADAPTER = "outlook"
 ERSTER_RUECKBLICK_TAGE = 14
@@ -16,57 +16,59 @@ HOECHSTENS_JE_ORDNER = 300
 ORT = ZoneInfo("Europe/Berlin")
 
 _laeuft: set = set()
-_nachgetragen: set = set()       # Konten, bei denen die Anhänge älterer Mails schon nachgetragen sind
+_nachgetragen: set = set()       # Postfächer, bei denen die Anhänge älterer Mails schon nachgetragen sind
 
 
 async def rufe_ab(konto: dict) -> dict | None:
-    """Holt Neues für ein Konto, aus Outlook und aus Gmail, je nachdem, was verbunden ist. Gibt None zurück, wenn kein Postfach
-    verbunden ist oder schon ein Abruf läuft. Scheitert ein Postfach, wird das andere trotzdem geholt; der Fehler kommt danach."""
+    """Holt Neues für ein Konto aus allen verbundenen Postfächern (Outlook und Gmail, auch mehrere). Gibt None zurück, wenn
+    kein Postfach verbunden ist oder schon ein Abruf läuft. Scheitert ein Postfach, werden die anderen trotzdem geholt; der
+    Fehler steht dann an seiner Verbindung und kommt nur hoch, wenn gar nichts gelang."""
     if konto["id"] in _laeuft:
         return None
     _laeuft.add(konto["id"])
     try:
         ergebnis, gescheitert = None, None
-        zugang = await anbindungen.outlook_zugang(konto)
-        if zugang is not None:
+        for fach in await asyncio.to_thread(faecher.alle, konto):
             try:
-                ergebnis = await _hole(konto, zugang)
+                if fach["adapter"] == gmailfach.ADAPTER:
+                    geholt = {"mails": await _hole_gmail(konto, fach), "termine": 0}
+                else:
+                    zugang = await anbindungen.outlook_zugang(konto, fach["fach"])
+                    if zugang is None:
+                        continue                       # die Anmeldung gilt nicht mehr; das steht schon an der Verbindung
+                    geholt = await _hole(konto, zugang, fach)
             except anbieter.AnbieterFehler as fehler:
-                await asyncio.to_thread(anbindungen.melde_verbindung, konto, ADAPTER, str(fehler))
-                gescheitert = fehler
-        try:
-            aus_gmail = await _hole_gmail(konto)
-        except anbieter.AnbieterFehler as fehler:
-            aus_gmail, gescheitert = None, gescheitert or fehler
-        if aus_gmail is not None:
-            ergebnis = {"mails": (ergebnis or {}).get("mails", 0) + aus_gmail, "termine": (ergebnis or {}).get("termine", 0)}
+                await asyncio.to_thread(anbindungen.melde_verbindung, konto, fach["adapter"], str(fehler), False, fach["fach"])
+                gescheitert = gescheitert or fehler
+                continue
+            ergebnis = {"mails": (ergebnis or {}).get("mails", 0) + geholt["mails"], "termine": (ergebnis or {}).get("termine", 0) + geholt["termine"]}
         if gescheitert and ergebnis is None:
             raise gescheitert
+        if ergebnis is not None:
+            await _fasse_nach(konto)                 # neue Antworten erledigen Vorgänge, fällige werden nachgefasst
         return ergebnis
     finally:
         _laeuft.discard(konto["id"])
 
 
-async def _hole_gmail(konto: dict) -> int | None:
-    """Neue Mails aus Gmail bewerten und speichern. None, wenn Gmail nicht verbunden ist. Gibt die Zahl der neuen Mails zurück."""
-    neue = await gmailfach.neue(konto)
-    if neue is None:
-        return None
-    eigene = (await asyncio.to_thread(anbindungen.verbindungen, konto)).get(gmailfach.ADAPTER, {})
-    verbrauch = await bewerten.bewerte(neue, eigene.get("email") or "") if neue else []
-    gespeichert = await asyncio.to_thread(ablage.speichere_mails, konto, neue)
-    await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, 0, gmailfach.ADAPTER)
-    if gespeichert:
-        try:
-            await nachfassen.pruefe(konto)
-        except Exception as fehler:
-            await asyncio.to_thread(protokolliere, konto["firma_id"], "post", "nachfassen", konto["id"], "fehler", None, 0,
-                                    {"fehler": str(fehler)[:300]})
+async def _fasse_nach(konto: dict) -> None:
+    try:
+        await nachfassen.pruefe(konto)
+    except Exception as fehler:
+        await asyncio.to_thread(protokolliere, konto["firma_id"], "post", "nachfassen", konto["id"], "fehler", None, 0, {"fehler": str(fehler)[:300]})
+
+
+async def _hole_gmail(konto: dict, fach: dict) -> int:
+    """Neue Mails aus einem Gmail-Postfach bewerten und speichern. Gibt die Zahl der neuen Mails zurück."""
+    neue = await gmailfach.neue(konto, fach)
+    verbrauch = await bewerten.bewerte(neue, fach["email"] or "") if neue else []
+    gespeichert = await asyncio.to_thread(ablage.speichere_mails, konto, neue, fach["id"])
+    await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, 0, fach)
     return gespeichert
 
 
-async def _hole(konto: dict, zugang: str) -> dict:
-    zuletzt = await asyncio.to_thread(ablage.neueste_zeit, konto)
+async def _hole(konto: dict, zugang: str, fach: dict) -> dict:
+    zuletzt = await asyncio.to_thread(ablage.neueste_zeit, konto, fach["id"])
     seit = (zuletzt - timedelta(minutes=5) if zuletzt else datetime.now(UTC) - timedelta(days=ERSTER_RUECKBLICK_TAGE))
     seit_text = seit.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     gefunden = []
@@ -76,40 +78,35 @@ async def _hole(konto: dict, zugang: str) -> dict:
     neue = [mail for mail in gefunden if mail["fremd_id"] not in schon_da and mail["zeit"]]
     for mail in neue:                              # nur Name, Art und Größe der Anhänge, nicht der Inhalt
         mail["anhaenge"] = await anbieter.microsoft.anhaenge(zugang, mail["fremd_id"]) if mail.get("hat_anhaenge") else []
-    eigene = (await asyncio.to_thread(anbindungen.verbindungen, konto)).get(ADAPTER, {})
-    verbrauch = await bewerten.bewerte(neue, eigene.get("email") or eigene.get("name") or "") if neue else []
-    gespeichert = await asyncio.to_thread(ablage.speichere_mails, konto, neue)
+    verbrauch = await bewerten.bewerte(neue, fach["email"] or fach["name"] or "") if neue else []
+    gespeichert = await asyncio.to_thread(ablage.speichere_mails, konto, neue, fach["id"])
 
     heute = datetime.now(ORT).replace(hour=0, minute=0, second=0, microsecond=0)
     termine = await anbieter.microsoft.termine(zugang, (heute - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S"),
                                                (heute + timedelta(days=TERMINE_VORAUS_TAGE)).strftime("%Y-%m-%dT%H:%M:%S"))
-    await asyncio.to_thread(ablage.ersetze_termine, konto, termine)
-    await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, len(termine))
-    if konto["id"] not in _nachgetragen:
-        await _trage_anhaenge_nach(konto, zugang)
-    try:
-        await nachfassen.pruefe(konto)                # neue Antworten erledigen Vorgänge, fällige werden nachgefasst
-    except Exception as fehler:
-        await asyncio.to_thread(protokolliere, konto["firma_id"], "post", "nachfassen", konto["id"], "fehler", None, 0,
-                                {"fehler": str(fehler)[:300]})
+    await asyncio.to_thread(ablage.ersetze_termine, konto, termine, fach["id"])
+    await asyncio.to_thread(_halte_fest, konto, verbrauch, gespeichert, len(termine), fach)
+    if fach["id"] not in _nachgetragen:
+        await _trage_anhaenge_nach(konto, zugang, fach)
     return {"mails": gespeichert, "termine": len(termine)}
 
 
-async def _trage_anhaenge_nach(konto: dict, zugang: str) -> None:
-    """Einmal je Konto: Mails, die vor dem Erkennen von Anhängen gespeichert wurden, bekommen ihre Anhänge nachgetragen."""
+async def _trage_anhaenge_nach(konto: dict, zugang: str, fach: dict) -> None:
+    """Einmal je Postfach: Mails, die vor dem Erkennen von Anhängen gespeichert wurden, bekommen ihre Anhänge nachgetragen."""
     seit = (datetime.now(UTC) - timedelta(days=ERSTER_RUECKBLICK_TAGE)).strftime("%Y-%m-%dT%H:%M:%SZ")
     mit_anhang = [mail["fremd_id"] for mail in await anbieter.microsoft.mails(zugang, "eingang", seit, HOECHSTENS_JE_ORDNER) if mail.get("hat_anhaenge")]
     for fremd_id in await asyncio.to_thread(ablage.ohne_anhang_angaben, konto, mit_anhang):
         await asyncio.to_thread(ablage.setze_anhaenge, konto, fremd_id, await anbieter.microsoft.anhaenge(zugang, fremd_id))
-    _nachgetragen.add(konto["id"])
+    _nachgetragen.add(fach["id"])
 
 
-def _halte_fest(konto: dict, verbrauch: list[dict], mails: int, termine: int, adapter: str = ADAPTER) -> None:
-    anbindungen.melde_verbindung(konto, adapter, abgerufen=True)
+def _halte_fest(konto: dict, verbrauch: list[dict], mails: int, termine: int, fach: dict) -> None:
+    anbindungen.melde_verbindung(konto, fach["adapter"], abgerufen=True, fach=fach["fach"])
     summe = sum(berechne_kosten({"denken": zaehler, "sprechen": {}})["summe"] for zaehler in verbrauch)
     if mails:                                   # ein Abruf ohne Neues ist keinen Eintrag wert
         protokolliere(konto["firma_id"], "post", "abgerufen", konto["id"], kosten_mikro=summe,
-                      einzelheiten={"mails": mails, "termine": termine, "postfach": adapter, "kosten": {"denken": summe}})
+                      einzelheiten={"mails": mails, "termine": termine, "postfach": fach["adapter"], "weiteres": bool(fach["fach"]),
+                                    "kosten": {"denken": summe}})
     if verbrauch:
         buche_verbrauch(konto["firma_id"], ki_aufrufe=len(verbrauch), kosten_mikro=summe)
 

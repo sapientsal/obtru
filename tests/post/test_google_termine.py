@@ -2,7 +2,9 @@ import pytest
 
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
-from server.post import ablage, google_termine, ueberblick
+from uuid import uuid4
+
+from server.post import ablage, google_termine, tuer, ueberblick
 
 TERMIN = {"fremd_id": "g1", "titel": "Jour fixe", "beginn": "2026-12-03T09:00:00", "ende": "2026-12-03T10:00:00", "ganztag": False,
           "ort": "", "online": False, "teilnehmer": [], "abgesagt": False}
@@ -12,7 +14,7 @@ TERMIN = {"fremd_id": "g1", "titel": "Jour fixe", "beginn": "2026-12-03T09:00:00
 def google(monkeypatch):
     teile = {"verbunden": {"google_kalender": {"status": "verbunden"}}, "gemeldet": [], "kaputt": False}
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def termine(z, von, bis):
@@ -35,7 +37,7 @@ async def test_termine_landen_bei_den_anderen(personen, google):
     assert (bis - von).days == 15 and google["gemeldet"] == [("", True)]
     gespeichert = ablage.termine(chef, von.date(), 16)
     assert [t["titel"] for t in gespeichert] == ["Jour fixe"]
-    google_termine.bei_trennen(chef)
+    tuer.bei_trennen(chef, "google_kalender", uuid4())
     assert ablage.termine(chef, von.date(), 16) == []
 
 

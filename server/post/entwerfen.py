@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import ablage, entwuerfe, schreiben, senden
+from server.post import ablage, entwuerfe, faecher, schreiben, senden
 
 ADAPTER = "outlook"
 beobachte = None            # wird von nachfassen gesetzt: eine gesendete Mail im Blick behalten
@@ -87,13 +87,14 @@ def empfaenger(bezug: dict | None, art: str) -> tuple[list[str], str]:
 
 
 def bereite_vor(konto: dict, anlass: str, mail_id: UUID | None = None, an: list[str] | None = None,
-                an_name: str = "", art: str = "antwort", im_blick: bool = False) -> UUID:
-    """Legt einen Entwurf an, der danach geschrieben wird. Empfänger kommen aus der Mail, auf die er sich bezieht."""
+                an_name: str = "", art: str = "antwort", im_blick: bool = False, verbindung_id: UUID | None = None) -> UUID:
+    """Legt einen Entwurf an, der danach geschrieben wird. Empfänger kommen aus der Mail, auf die er sich bezieht.
+    verbindung_id: aus welchem Postfach eine neue Mail gehen soll (sonst aus dem Hauptpostfach)."""
     bezug = entwuerfe.bezugsmail(konto, mail_id) if mail_id else None
     if mail_id and bezug is None:
         raise LookupError("Diese Mail gibt es nicht mehr")
     an_bezug, name_bezug = empfaenger(bezug, art)
-    return entwuerfe.lege_an(konto, anlass, bezug, an_bezug or an or [], name_bezug or an_name, im_blick)
+    return entwuerfe.lege_an(konto, anlass, bezug, an_bezug or an or [], name_bezug or an_name, im_blick, verbindung_id)
 
 
 def starte_schreiben(konto: dict, entwurf_id: UUID) -> asyncio.Task:
@@ -103,7 +104,7 @@ def starte_schreiben(konto: dict, entwurf_id: UUID) -> asyncio.Task:
 
 async def erkenne_aus_gespraech(konto: dict, gespraech: list[dict]) -> int:
     """Nach einem Gespräch: Bitten um eine Mail finden und Entwürfe dafür anlegen. Gibt ihre Zahl zurück."""
-    if ADAPTER not in await asyncio.to_thread(anbindungen.verbindungen, konto):
+    if not await asyncio.to_thread(faecher.alle, konto):
         return 0
     if not any(n.get("role") == "user" and str(n.get("content", "")).strip() for n in gespraech):
         return 0

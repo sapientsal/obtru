@@ -11,7 +11,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
-from server.post import abruf, dateien, entwerfen, entwuerfe, gmailfach, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge, wege_dateien
+from server.post import abruf, dateien, entwerfen, entwuerfe, faecher, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge, wege_dateien
 from server.post.wege_dateien import zeige_datei
 
 router = APIRouter(prefix="/post")
@@ -20,14 +20,23 @@ PAUSE_SEKUNDEN = 60
 _zuletzt: dict[UUID, float] = {}
 
 
+def _zeige_fach(fach: dict) -> dict:
+    return {"id": fach["id"], "dienst": fach["adapter"], "name": faecher.name(fach), "email": fach["email"], "privat": fach["privat"],
+            "haupt": fach["fach"] == "", "status": fach["status"], "fehler": fach["fehler"], "zuletzt_abgerufen_am": fach["zuletzt_abgerufen_am"]}
+
+
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
-    alle = anbindungen.verbindungen(konto)
-    verbindung = alle.get(abruf.ADAPTER) or (alle.get(gmailfach.ADAPTER) if gmailfach.an(konto) else None)
-    if verbindung is None:
+    eigene = faecher.alle(konto)
+    if not eigene:
         return {"verbunden": False}
-    return {"verbunden": True, "email": verbindung["email"], "status": verbindung["status"], "fehler": verbindung["fehler"],
-            "zuletzt_abgerufen_am": verbindung["zuletzt_abgerufen_am"], "heute": ueberblick.heute(), **ueberblick.fuer(konto),
+    erstes = eigene[0]
+    gestoert = next((fach for fach in eigene if fach["status"] == "fehler"), None)
+    abgerufen = [fach["zuletzt_abgerufen_am"] for fach in eigene if fach["zuletzt_abgerufen_am"]]
+    return {"verbunden": True, "email": erstes["email"], "status": "fehler" if gestoert else "verbunden",
+            "fehler": f"{faecher.name(gestoert)}: {gestoert['fehler']}" if gestoert and len(eigene) > 1 else (gestoert or erstes)["fehler"],
+            "zuletzt_abgerufen_am": max(abgerufen) if abgerufen else None, "postfaecher": [_zeige_fach(fach) for fach in eigene],
+            "heute": ueberblick.heute(), **ueberblick.fuer(konto),
             "entwuerfe": [_zeige(entwurf, konto) for entwurf in entwuerfe.liste(konto)],
             "vorgaenge": [_zeige_vorgang(vorgang) for vorgang in vorgaenge.liste(konto)]}
 
@@ -70,7 +79,15 @@ def _zeige(entwurf: dict, konto: dict) -> dict:
             "im_blick": entwurf["im_blick"], "nachfassen": entwurf["vorgang_id"] is not None,
             "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]), "bezug_id": entwurf["bezug_mail_id"],
             "sendebereit": entwurf["status"] in ("offen", "fehler") and not hindernis, "hindernis": hindernis,
-            "dateien": [zeige_datei(datei) for datei in angehaengt], "anhaenge_der_mail": _anhaenge_der_mail(konto, entwurf)}
+            "dateien": [zeige_datei(datei) for datei in angehaengt], "anhaenge_der_mail": _anhaenge_der_mail(konto, entwurf),
+            **_aus_postfach(konto, entwurf)}
+
+
+def _aus_postfach(konto: dict, entwurf: dict) -> dict:
+    """Aus welchem Postfach der Entwurf hinausgeht, und ob die Person es noch wählen kann (nur bei einer neuen Mail)."""
+    fach = faecher.fuer_entwurf(konto, entwurf)
+    return {"postfach_id": fach["id"] if fach else None, "postfach": faecher.name(fach) if fach else "", "postfach_privat": bool(fach and fach["privat"]),
+            "postfach_waehlbar": not entwurf["bezug_fremd_id"]}
 
 
 def _anhaenge_der_mail(konto: dict, entwurf: dict) -> list[dict]:
@@ -86,9 +103,11 @@ class NeuerEntwurf(BaseModel):
     im_blick: bool = False
     an: list[str] = []
     an_name: str = ""
+    postfach_id: UUID | None = None       # aus welchem Postfach eine neue Mail gehen soll; eine Antwort geht aus dem der Mail
 
 
 class Aenderung(BaseModel):
+    postfach_id: UUID | None = None
     im_blick: bool | None = None
     an: list[str] | None = None
     betreff: str | None = None
@@ -98,13 +117,16 @@ class Aenderung(BaseModel):
 @router.post("/entwuerfe", status_code=201)
 async def entwurf_anstossen(eingabe: NeuerEntwurf, konto: dict = Depends(aktuelles_konto)) -> dict:
     """Lässt Obtru eine Antwort, ein Nachfassen oder eine neue Mail entwerfen. Geschrieben wird im Hintergrund."""
-    if abruf.ADAPTER not in anbindungen.verbindungen(konto) and not gmailfach.an(konto):
+    eigene = faecher.alle(konto)
+    if not eigene:
         raise HTTPException(409, "Es ist kein Postfach verbunden")
+    if eingabe.postfach_id is not None and faecher.nach_id(konto, eingabe.postfach_id, eigene) is None:
+        raise HTTPException(404, "Dieses Postfach gibt es nicht")
     if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
         raise HTTPException(402, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
     try:
         entwurf_id = entwerfen.bereite_vor(konto, eingabe.anlass, eingabe.mail_id, eingabe.an, eingabe.an_name,
-                                           "nachfassen" if eingabe.art == "nachfassen" else "antwort", eingabe.im_blick)
+                                           "nachfassen" if eingabe.art == "nachfassen" else "antwort", eingabe.im_blick, eingabe.postfach_id)
     except LookupError as fehler:
         raise HTTPException(404, str(fehler)) from None
     entwerfen.starte_schreiben(konto, entwurf_id)
@@ -113,6 +135,9 @@ async def entwurf_anstossen(eingabe: NeuerEntwurf, konto: dict = Depends(aktuell
 
 def _uebernimm(konto: dict, entwurf_id: UUID, eingabe: Aenderung) -> None:
     gesetzt = {feld: wert for feld, wert in eingabe.model_dump().items() if wert is not None}
+    neues_fach = gesetzt.pop("postfach_id", None)
+    if neues_fach is not None and (faecher.nach_id(konto, neues_fach) is None or not entwuerfe.setze_postfach(konto, entwurf_id, neues_fach)):
+        raise HTTPException(409, "Das Postfach lässt sich bei diesem Entwurf nicht wählen: Eine Antwort geht immer aus dem Postfach der Mail")
     try:
         if gesetzt and not entwuerfe.aendere(konto, entwurf_id, gesetzt):
             raise HTTPException(404, "Diesen Entwurf gibt es nicht mehr, oder er ist schon gesendet")

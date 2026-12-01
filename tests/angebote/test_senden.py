@@ -25,7 +25,7 @@ def entwurf(personen, monkeypatch):
 @pytest.fixture
 def gmail(monkeypatch):
     gesendet = []
-    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "app-passwort"))
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto, fach="": ("omar@2trde.test", "app-passwort"))
 
     def sende(adresse, passwort, nachricht, bcc=None):
         gesendet.append((nachricht, bcc))
@@ -52,7 +52,7 @@ def test_ohne_ja_ohne_gmail_und_mit_test_zugang_geht_nichts(entwurf, monkeypatch
     mail = senden.liste(chef)[0]
     with pytest.raises(senden.NichtErlaubt, match="Gmail"):
         senden.freigeben(chef, [mail["id"]])
-    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "pw"))
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto, fach="": ("omar@2trde.test", "pw"))
     with pytest.raises(senden.NichtErlaubt, match="Test-Zugang"):
         senden.freigeben({**chef, "demo_konto": True}, [mail["id"]])
     assert asyncio.run(senden.sende_freigegebene(chef)) == {"status": "fertig", "gesendet": 0, "fehler": 0, "zurueck": 0}   # nichts freigegeben
@@ -125,7 +125,7 @@ async def test_stoppen_haelt_nach_der_aktuellen_mail_an(personen, monkeypatch):
     from server.agenten import tuer as agenten_tuer
     chef = personen["nord_inhaber"]
     monkeypatch.setattr(senden, "PAUSE_SEKUNDEN", 0)
-    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "app-passwort"))
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto, fach="": ("omar@2trde.test", "app-passwort"))
     with senden.firmen_verbindung(chef["firma_id"]) as verbindung:
         for nr in range(4):
             verbindung.execute("INSERT INTO angebot_mails (firma_id, konto_id, haendler_name, an, betreff, text, status, freigegeben_am) "

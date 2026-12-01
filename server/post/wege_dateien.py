@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import aktuelles_konto, protokolliere
-from server.post import anlagen, dateien, entwuerfe, formular, gmailfach
+from server.post import anlagen, dateien, entwuerfe, faecher, formular, gmailfach
 
 router = APIRouter(prefix="/entwuerfe/{entwurf_id}/dateien")
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -95,7 +95,7 @@ async def aus_der_mail(entwurf_id: UUID, eingabe: AusDerMail, konto: dict = Depe
     anhang = next((a for a in (bezug or {}).get("anhaenge", []) if a["fremd_id"] == eingabe.anhang), None)
     if anhang is None:
         raise HTTPException(404, "Diesen Anhang hat die Mail nicht")
-    zugang = None if gmailfach.ist(bezug["fremd_id"]) else await anbindungen.outlook_zugang(konto)
+    zugang = None if gmailfach.ist(bezug["fremd_id"]) else await faecher.outlook_zugang(konto, await asyncio.to_thread(faecher.fuer_mail, konto, bezug))
     if zugang is None and not gmailfach.ist(bezug["fremd_id"]):
         raise HTTPException(409, "Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     try:

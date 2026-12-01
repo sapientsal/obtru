@@ -56,7 +56,7 @@ async def test_google_kalender_traegt_genauso_ein(personen, monkeypatch):
 
     chef, gerufen = personen["nord_inhaber"], []
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def lege_an(z, termin):

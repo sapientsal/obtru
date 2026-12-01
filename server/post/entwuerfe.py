@@ -12,7 +12,7 @@ EMAIL = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 PLATZHALTER = "[Bitte ergänzen"
 MAX_TEXT = 8000
 _SPALTEN = ("id, status, anlass, bezug_mail_id, bezug_fremd_id, an, an_name, betreff, text, entwurf_ki, offene_punkte, "
-            "freigabe_id, fehler, erstellt_am, gesendet_am, im_blick, vorgang_id")
+            "freigabe_id, fehler, erstellt_am, gesendet_am, im_blick, vorgang_id, verbindung_id")
 
 
 def gueltige_adressen(adressen: list[str]) -> list[str]:
@@ -25,14 +25,24 @@ def gueltige_adressen(adressen: list[str]) -> list[str]:
     return gesehen[:20]
 
 
-def lege_an(konto: dict, anlass: str, bezug: dict | None, an: list[str], an_name: str, im_blick: bool = False) -> UUID:
-    """Legt einen Entwurf an, der gerade geschrieben wird. bezug ist die Mail, auf die geantwortet wird."""
+def lege_an(konto: dict, anlass: str, bezug: dict | None, an: list[str], an_name: str, im_blick: bool = False,
+            verbindung_id: UUID | None = None) -> UUID:
+    """Legt einen Entwurf an, der gerade geschrieben wird. bezug ist die Mail, auf die geantwortet wird; dann geht die Antwort
+    aus deren Postfach hinaus. verbindung_id: aus welchem Postfach eine neue Mail gehen soll."""
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "INSERT INTO post_entwuerfe (firma_id, konto_id, anlass, bezug_mail_id, bezug_fremd_id, an, an_name, im_blick) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO post_entwuerfe (firma_id, konto_id, anlass, bezug_mail_id, bezug_fremd_id, an, an_name, im_blick, verbindung_id) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (konto["firma_id"], konto["id"], anlass.strip()[:600], bezug["id"] if bezug else None,
-             bezug["fremd_id"] if bezug else "", Jsonb(gueltige_adressen(an)), an_name.strip()[:120], im_blick)).fetchone()["id"]
+             bezug["fremd_id"] if bezug else "", Jsonb(gueltige_adressen(an)), an_name.strip()[:120], im_blick,
+             (bezug or {}).get("verbindung_id") or verbindung_id)).fetchone()["id"]
+
+
+def setze_postfach(konto: dict, entwurf_id: UUID, verbindung_id: UUID) -> bool:
+    """Wählt das Postfach, aus dem eine neue Mail hinausgeht. Bei einer Antwort steht es fest: das der ursprünglichen Mail."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute("UPDATE post_entwuerfe SET verbindung_id = %s WHERE id = %s AND konto_id = %s AND bezug_fremd_id = '' "
+                                  "AND status IN ('wird_geschrieben', 'offen', 'fehler')", (verbindung_id, entwurf_id, konto["id"])).rowcount == 1
 
 
 def hole(konto: dict, entwurf_id: UUID) -> dict | None:
@@ -122,7 +132,8 @@ def markiere_beantwortet(konto: dict, mail_id: UUID | None) -> None:
 def bezugsmail(konto: dict, mail_id: UUID) -> dict | None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute(
-            "SELECT id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, zusammenfassung, anhaenge, nachricht_id FROM post_mails WHERE id = %s AND konto_id = %s",
+            "SELECT id, fremd_id, ordner, faden, betreff, von_name, von_email, an, zeit, zusammenfassung, anhaenge, nachricht_id, verbindung_id "
+            "FROM post_mails WHERE id = %s AND konto_id = %s",
             (mail_id, konto["id"])).fetchone()
 
 

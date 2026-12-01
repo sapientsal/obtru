@@ -32,13 +32,23 @@ def test_offene_antworten_in_beide_richtungen(personen):
     assert ablage.warten_auf_mich(personen["nord_mitarbeiter"]) == []
 
 
-def test_alte_mails_fallen_heraus_und_trennen_loescht_alles(personen):
+def test_alte_mails_fallen_heraus_und_trennen_loescht_nur_das_eigene_postfach(personen, monkeypatch):
+    from tests.post.hilfe import verbinde
     chef = personen["nord_inhaber"]
-    ablage.speichere_mails(chef, [mail("alt", vor_tagen=40), mail("neu")])
-    assert ablage.bekannte(chef, ["alt", "neu"]) == {"neu"}
-    ablage.ersetze_termine(chef, [termin("t1", "2026-11-27T10:00:00", "2026-11-27T11:00:00")])
-    ablage.loesche_alles(chef)
-    assert ablage.bekannte(chef, ["neu"]) == set() and ablage.termine(chef, date(2026, 11, 27)) == []
+    haupt, zweites = verbinde(monkeypatch, chef), verbinde(monkeypatch, chef, email="vertrieb@unfold.test", fach="zwei")
+    ablage.speichere_mails(chef, [mail("alt", vor_tagen=40), mail("neu")], haupt["id"])
+    ablage.speichere_mails(chef, [mail("ohne-eintrag")])                                  # Älteres, noch ohne Postfach
+    ablage.speichere_mails(chef, [mail("vertrieb")], zweites["id"])
+    assert ablage.bekannte(chef, ["alt", "neu", "vertrieb"]) == {"neu", "vertrieb"}
+    assert ablage.neueste_zeit(chef, zweites["id"]) is not None and ablage.neueste_zeit(chef, haupt["id"]) is not None
+    ablage.ersetze_termine(chef, [termin("t1", "2026-11-27T10:00:00", "2026-11-27T11:00:00")], haupt["id"])
+    ablage.ersetze_termine(chef, [termin("t2", "2026-11-27T12:00:00", "2026-11-27T13:00:00", "Vertriebsrunde")], zweites["id"])
+    assert [t["titel"] for t in ablage.termine(chef, date(2026, 11, 27))] == ["Jour fixe", "Vertriebsrunde"]
+    ablage.ersetze_termine(chef, [], haupt["id"])                                          # ein Kalender leert den anderen nicht
+    assert [t["titel"] for t in ablage.termine(chef, date(2026, 11, 27))] == ["Vertriebsrunde"]
+    assert ablage.loesche_postfach(chef, zweites["id"], "outlook", False) == 1
+    assert ablage.bekannte(chef, ["neu", "ohne-eintrag", "vertrieb"]) == {"neu", "ohne-eintrag"} and ablage.termine(chef, date(2026, 11, 27)) == []
+    assert ablage.loesche_postfach(chef, haupt["id"], "outlook", True) == 2 and ablage.bekannte(chef, ["neu", "ohne-eintrag"]) == set()
 
 
 def test_termine_eines_tages_und_mehrerer_tage(personen):

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -6,6 +8,7 @@ from server.anbindungen import verbindung
 from server.app import app
 from server.kern import tresor
 from server.post import ablage, abruf, probe, wege
+from server.post import entwuerfe as entwuerfe_ablage
 from tests.post.hilfe import mail
 
 
@@ -72,7 +75,7 @@ def test_entwuerfe_anstossen_aendern_senden_verwerfen(web, personen, mit_vorlage
     monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: gestartet.append(nummer))
     monkeypatch.setattr(senden, "lerne_aus_korrektur", lambda konto, alt, neu, worum="": gelernt.append(neu))
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def antworte(zugang, fremd_id, an, text, dateien=None):
@@ -118,3 +121,32 @@ def test_im_blick_behalten_und_beenden(web, personen):
     assert web.post(f"/post/vorgaenge/{nummer}/beenden", headers=ich).json() == {"status": "beendet"}
     assert web.post(f"/post/vorgaenge/{nummer}/beenden", headers=ich).status_code == 404
     assert web.get("/post", headers=ich).json()["vorgaenge"][0]["status"] == "beendet"
+
+
+def test_postfaecher_in_der_uebersicht_und_am_entwurf(web, personen, mit_vorlage, monkeypatch):
+    """Entscheidung 044: Die App sieht alle Postfächer; bei einer neuen Mail lässt sich das Postfach wählen, bei einer Antwort nicht."""
+    from server.post import entwerfen
+    from tests.post.hilfe import verbinde
+    ich, chef = kopf(web, "inhaber@nord.test"), personen["nord_inhaber"]
+    firma = verbinde(monkeypatch, chef, bezeichnung="Geschäftlich")
+    privat = verbinde(monkeypatch, chef, email="salem@privat.test", fach="zwei", bezeichnung="Privat", privat=True)
+    verbindung.melde(chef, "outlook", "Anmeldung gilt nicht mehr", fach="zwei")
+    stand = web.get("/post", headers=ich).json()
+    assert [(f["name"], f["privat"], f["haupt"], f["status"]) for f in stand["postfaecher"]] == [("Geschäftlich", False, True, "verbunden"), ("Privat", True, False, "fehler")]
+    assert stand["status"] == "fehler" and stand["fehler"] == "Privat: Anmeldung gilt nicht mehr" and stand["email"] == "salem@unfold.test"
+    monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: None)
+    ablage.speichere_mails(chef, [mail("p1", vor_tagen=1, offen=True)], privat["id"])
+    mail_id = str(ablage.warten_auf_mich(chef)[0]["id"])
+    antwort = web.post("/post/entwuerfe", json={"mail_id": mail_id}, headers=ich).json()["id"]
+    neu = web.post("/post/entwuerfe", json={"anlass": "Preisliste", "an": ["tim@unfold.test"]}, headers=ich).json()["id"]
+    gewaehlt = web.post("/post/entwuerfe", json={"anlass": "Sonntag", "an": ["mama@privat.test"], "postfach_id": str(privat["id"])}, headers=ich).json()["id"]
+    assert web.post("/post/entwuerfe", json={"anlass": "x", "postfach_id": "00000000-0000-0000-0000-000000000001"}, headers=ich).status_code == 404
+    for nummer in (antwort, neu, gewaehlt):
+        entwuerfe_ablage.ist_fertig(chef, UUID(nummer), "Betreff", "Text", [])
+    je = {e["id"]: e for e in web.get("/post", headers=ich).json()["entwuerfe"]}
+    assert (je[antwort]["postfach"], je[antwort]["postfach_privat"], je[antwort]["postfach_waehlbar"]) == ("Privat", True, False)
+    assert (je[neu]["postfach"], je[neu]["postfach_waehlbar"]) == ("Geschäftlich", True) and je[gewaehlt]["postfach"] == "Privat"
+    assert web.patch(f"/post/entwuerfe/{neu}", json={"postfach_id": str(privat["id"])}, headers=ich).status_code == 200
+    assert web.patch(f"/post/entwuerfe/{antwort}", json={"postfach_id": str(firma["id"])}, headers=ich).status_code == 409   # die Antwort bleibt, wo die Mail ankam
+    assert web.patch(f"/post/entwuerfe/{neu}", json={"postfach_id": "00000000-0000-0000-0000-000000000001"}, headers=ich).status_code == 409
+    assert {e["id"]: e["postfach"] for e in web.get("/post", headers=ich).json()["entwuerfe"]}[neu] == "Privat"

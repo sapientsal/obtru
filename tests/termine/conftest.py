@@ -18,7 +18,7 @@ def outlook(mit_vorlage, monkeypatch):
     """Ein verbundener Outlook-Kalender, der nur festhält, was eingetragen würde."""
     teile = {"gerufen": [], "kaputt": False}
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def lege_an(z, termin):

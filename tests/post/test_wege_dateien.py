@@ -19,7 +19,7 @@ def lage(web, personen, monkeypatch):  # noqa: F811
     nummer = entwuerfe.lege_an(chef, "", bezug, [bezug["von_email"]], "Herr Brandt")
     entwuerfe.ist_fertig(chef, nummer, "AW: Einwilligung", "Hallo,\nanbei das Formular.\nSalem", [])
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def anhang_inhalt(zugang, fremd_id, anhang_id):

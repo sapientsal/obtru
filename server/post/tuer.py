@@ -2,7 +2,7 @@
 
 from server.post.briefing import briefing
 from server.anbindungen import tuer as anbindungen
-from server.post import ablage, entwuerfe, gmailfach, google_termine, senden
+from server.post import ablage, entwuerfe, faecher, gmailfach, google_termine, senden
 from server.post.google_termine import gleiche_ab as gleiche_google_ab
 from server.post.google_termine import starte as starte_google_abgleich
 from server.post.abruf import ADAPTER, rufe_ab, starte_abruf
@@ -16,16 +16,23 @@ __all__ = ["briefing", "als_text", "gleiche_google_ab", "kontakte", "starte_goog
            "ueberblick", "verbunden"]
 
 
-def bei_trennen(konto: dict, adapter: str) -> None:
-    """Wird das Postfach getrennt, verschwindet alles, was daraus gelesen wurde."""
-    if adapter == ADAPTER:
-        for entwurf in entwuerfe.liste(konto):          # offene Freigaben dazu gleich mit verwerfen
+def bei_trennen(konto: dict, adapter: str, verbindung_id=None) -> None:
+    """Wird ein Postfach getrennt (oder bei Gmail das Lesen ausgeschaltet), verschwindet alles, was daraus gelesen wurde.
+    Offene Entwürfe, die aus diesem Postfach hinausgehen sollten, werden verworfen, samt ihrer Freigabe."""
+    dienst = gmailfach.ADAPTER if adapter == "gmail_postfach" else adapter
+    if dienst not in (ADAPTER, gmailfach.ADAPTER, google_termine.ADAPTER) or verbindung_id is None:
+        return
+    if dienst == google_termine.ADAPTER:
+        ablage.ersetze_termine(konto, [], verbindung_id)
+        ablage.ersetze_termine(konto, [])               # Älteres ohne Eintrag
+        return
+    fach = anbindungen.postfach(konto, verbindung_id)
+    haupt = bool(fach) and fach["fach"] == ""
+    for entwurf in entwuerfe.liste(konto):
+        eigenes = faecher.fuer_entwurf(konto, entwurf)
+        if eigenes is not None and eigenes["id"] == verbindung_id:
             senden.verwirf(konto, entwurf["id"])
-        ablage.loesche_alles(konto)
-    elif adapter in (gmailfach.ADAPTER, "gmail_postfach"):       # Gmail getrennt, oder das Lesen des Postfachs ausgeschaltet
-        ablage.loesche_gmail(konto)
-    elif adapter == google_termine.ADAPTER:
-        google_termine.bei_trennen(konto)
+    ablage.loesche_postfach(konto, verbindung_id, dienst, haupt)
 
 
 def termine(konto: dict, von, tage: int = 1) -> list[dict]:
@@ -39,4 +46,4 @@ def kontakte(konto: dict) -> list[dict]:
 
 
 def verbunden(konto: dict) -> bool:
-    return ADAPTER in anbindungen.verbindungen(konto) or gmailfach.an(konto)
+    return bool(faecher.alle(konto))

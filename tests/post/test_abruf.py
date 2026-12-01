@@ -1,3 +1,4 @@
+from datetime import date
 import asyncio
 
 import pytest
@@ -17,7 +18,7 @@ def postfach(personen, monkeypatch):
     teile = {"eingang": [mail("m1", offen=False), mail("m2", hat_anhaenge=True)], "gesendet": [mail("s1", "gesendet")], "seit": [], "bewertet": [],
              "termine": [termin("t1", "2026-11-27T10:00:00", "2026-11-27T11:00:00")], "zugang": "zu"}
 
-    async def outlook_zugang(konto):
+    async def outlook_zugang(konto, fach=""):
         return teile["zugang"]
 
     async def mails(zugang, ordner, seit, hoechstens):
@@ -94,7 +95,39 @@ async def test_anhaenge_aelterer_mails_werden_einmal_nachgetragen(personen, post
     await asyncio.to_thread(ablage.speichere_mails, chef, [mail("m2", vor_tagen=1, offen=True)])  # schon da, aber ohne Anhänge
     await abruf.rufe_ab(chef)
     zeile = next(m for m in await asyncio.to_thread(ablage.warten_auf_mich, chef) if m["betreff"] == "Betreff m2")
-    assert zeile["anhaenge"][0]["name"] == "Einwilligung.pdf" and chef["id"] in abruf._nachgetragen
+    assert zeile["anhaenge"][0]["name"] == "Einwilligung.pdf" and (await asyncio.to_thread(verbindung.stand, chef))["outlook"]["id"] in abruf._nachgetragen
     abgefragt = len(postfach["anhang_abgefragt"])
     await abruf.rufe_ab(chef)
     assert len(postfach["anhang_abgefragt"]) == abgefragt                                      # nur einmal
+
+
+async def test_mehrere_postfaecher_werden_einzeln_geholt_und_ein_gestoertes_haelt_die_anderen_nicht_auf(personen, postfach, monkeypatch):
+    """Entscheidung 044: Jedes Postfach wird ab seiner eigenen letzten Mail geholt und unter seiner eigenen Adresse bewertet."""
+    from tests.post.hilfe import verbinde
+    chef, geholt = personen["nord_inhaber"], []
+    haupt = (await asyncio.to_thread(verbindung.stand, chef))["outlook"]
+    zweites = await asyncio.to_thread(verbinde, monkeypatch, chef, "outlook", "vertrieb@unfold.test", "zwei", "Vertrieb")
+    je_fach = {"zu-": [mail("m1")], "zu-zwei": [mail("v1"), mail("v2")]}
+
+    async def outlook_zugang(konto, fach=""):
+        return None if fach == postfach.get("abgemeldet") else f"zu-{fach}"
+
+    async def mails(zugang, ordner, seit, hoechstens):
+        geholt.append((zugang, ordner))
+        if zugang == postfach.get("gestoert"):
+            raise anbieter.AnbieterFehler("Microsoft 503")
+        return [dict(m) for m in je_fach[zugang]] if ordner == "eingang" else []
+
+    monkeypatch.setattr(anbindungen, "outlook_zugang", outlook_zugang)
+    monkeypatch.setattr(anbieter.microsoft, "mails", mails)
+    assert await abruf.rufe_ab(chef) == {"mails": 3, "termine": 2}
+    nach_fach = {m["betreff"]: m["verbindung_id"] for m in await asyncio.to_thread(ablage.warten_auf_mich, chef)}
+    assert nach_fach == {"Betreff m1": haupt["id"], "Betreff v1": zweites["id"], "Betreff v2": zweites["id"]}
+    assert len(await asyncio.to_thread(ablage.termine, chef, date(2026, 11, 27))) == 2                       # je Kalender einer
+    je_fach["zu-zwei"].append(mail("v3"))
+    postfach["gestoert"] = "zu-"                                                                            # das Hauptpostfach ist gestört
+    assert await abruf.rufe_ab(chef) == {"mails": 1, "termine": 1}
+    faecher = {f["fach"]: f for f in await asyncio.to_thread(verbindung.postfaecher, chef)}
+    assert faecher[""]["status"] == "fehler" and "503" in faecher[""]["fehler"] and faecher["zwei"]["status"] == "verbunden"
+    postfach["gestoert"], postfach["abgemeldet"] = None, "zwei"                                             # Anmeldung des zweiten gilt nicht mehr
+    assert await abruf.rufe_ab(chef) == {"mails": 0, "termine": 1}

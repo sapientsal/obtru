@@ -59,19 +59,42 @@ def test_form_und_erkennen():
 
 async def test_gelesen_wird_erst_wenn_die_person_es_einschaltet(gmail, personen):
     chef, teile = gmail
-    assert await gmailfach.neue(chef) is None and not gmailfach.an(chef) and await abruf.rufe_ab(chef) is None and teile["gefragt"] == []
+    fach = verbindung.postfaecher(chef)[0]
+    assert await gmailfach.neue(chef, fach) == [] and not gmailfach.an(chef) and await abruf.rufe_ab(chef) is None and teile["gefragt"] == []
     assert verbindung.setze_postfach(chef, "gmail", True) and gmailfach.an(chef) and not gmailfach.an(personen["nord_mitarbeiter"])
     assert await abruf.rufe_ab(chef) == {"mails": 2, "termine": 0}
     gespeichert = ablage.neueste(chef)
-    assert [(m["von_name"], m["zusammenfassung"], m["antwort_offen"]) for m in gespeichert] == [("Dirk", "Schickt den Vertragsentwurf.", True)]
-    assert ablage.nach_fremd_id(chef, "gmail:eingang:8")["nachricht_id"] == "<8@mail.gmail.com>" and ablage.neueste_zeit(chef, True) and ablage.neueste_zeit(chef) is None
+    assert [(m["von_name"], m["zusammenfassung"], m["antwort_offen"], m["verbindung_id"]) for m in gespeichert] == [("Dirk", "Schickt den Vertragsentwurf.", True, fach["id"])]
+    assert ablage.nach_fremd_id(chef, "gmail:eingang:8")["nachricht_id"] == "<8@mail.gmail.com>" and ablage.neueste_zeit(chef, fach["id"])
     assert await abruf.rufe_ab(chef) == {"mails": 0, "termine": 0}                    # nichts doppelt
     assert anbindungen.verbindungen(chef)["gmail"]["zuletzt_abgerufen_am"] is not None
     teile["kaputt"] = True
     with pytest.raises(anbieter.AnbieterFehler):
         await abruf.rufe_ab(chef)
     assert anbindungen.verbindungen(chef)["gmail"]["status"] == "fehler"
-    assert ablage.loesche_gmail(chef) == 2 and ablage.neueste(chef) == []
+    assert ablage.loesche_postfach(chef, fach["id"], "gmail", True) == 2 and ablage.neueste(chef) == []
+
+
+async def test_zwei_gmail_postfaecher_mit_denselben_nummern_bleiben_getrennt(gmail, personen, monkeypatch):
+    """Entscheidung 044: Gmail zählt seine Mails je Postfach. Das weitere Postfach hängt deshalb ein Kürzel an die Kennung."""
+    from tests.post.hilfe import verbinde
+    chef, teile = gmail
+    verbindung.setze_postfach(chef, "gmail", True)
+    privat = verbinde(monkeypatch, chef, "gmail", "privat@gmail.com", fach="zwei", bezeichnung="Privat", privat=True, lesen=True)
+    haupt = next(f for f in verbindung.postfaecher(chef) if f["fach"] == "")
+    assert await abruf.rufe_ab(chef) == {"mails": 4, "termine": 0}                    # dieselben Nummern 8 und 3 aus beiden Postfächern
+    assert sorted(a for a, _ in teile["gefragt"]) == ["ich@gmail.com", "privat@gmail.com"]
+    kuerzel = "@" + privat["id"].hex[:8]
+    assert ablage.nach_fremd_id(chef, "gmail:eingang:8")["verbindung_id"] == haupt["id"]
+    assert ablage.nach_fremd_id(chef, "gmail:eingang:8" + kuerzel)["verbindung_id"] == privat["id"] and gmailfach.roh("gmail:eingang:8" + kuerzel) == "gmail:eingang:8"
+    assert await abruf.rufe_ab(chef) == {"mails": 0, "termine": 0}                    # auch mit Kürzel nichts doppelt
+    gesehen = []
+    monkeypatch.setattr(anbieter.gmail, "mail_text", lambda adresse, passwort, kennung: gesehen.append((adresse, kennung)) or "Text")
+    await gmailfach.mail_text(chef, "gmail:eingang:8" + kuerzel)
+    await gmailfach.mail_text(chef, "gmail:eingang:8")
+    assert gesehen == [("privat@gmail.com", "gmail:eingang:8"), ("ich@gmail.com", "gmail:eingang:8")]
+    await gmailfach.sende(chef, {"bezug_fremd_id": "gmail:eingang:8" + kuerzel, "an": ["mama@privat.test"], "betreff": "", "text": "Hallo."}, None, privat)
+    assert teile["gesendet"][-1]["From"] == "privat@gmail.com" and teile["gesendet"][-1]["In-Reply-To"] == "<8@mail.gmail.com>"
 
 
 async def test_text_anhang_und_antwort_ueber_gmail(gmail):

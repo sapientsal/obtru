@@ -9,10 +9,9 @@ import asyncio
 from uuid import UUID
 
 from server.anbieter import tuer as anbieter
-from server.anbindungen import tuer as anbindungen
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
-from server.post import dateien, entwuerfe, gmailfach
+from server.post import dateien, entwuerfe, faecher, gmailfach
 from server.werkzeuge import tuer as werkzeuge
 
 WERKZEUG = "mail_senden"
@@ -39,17 +38,21 @@ async def sende(konto: dict, entwurf_id: UUID) -> dict:
     if grund:
         raise ValueError(grund)
     mit = await asyncio.to_thread(dateien.zum_senden, konto, entwurf_id) if angehaengt else None
-    zugang = None if gmailfach.ist(entwurf["bezug_fremd_id"]) else await anbindungen.outlook_zugang(konto)
-    if zugang is None and (gmailfach.ist(entwurf["bezug_fremd_id"]) or (not entwurf["bezug_fremd_id"] and await asyncio.to_thread(anbindungen.gmail_postfach_zugang, konto))):
-        await gmailfach.sende(konto, entwurf, mit)      # eine Antwort auf eine Gmail-Mail, oder eine neue Mail, wenn nur Gmail verbunden ist
-        return {"an": entwurf["an"], "betreff": entwurf["betreff"], "dateien": [datei["name"] for datei in mit or []]}
+    fach = await asyncio.to_thread(faecher.fuer_entwurf, konto, entwurf)      # eine Antwort geht aus dem Postfach der Mail, eine neue aus dem gewählten
+    if fach is None:
+        raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
+    gesendet = {"an": entwurf["an"], "betreff": entwurf["betreff"], "dateien": [datei["name"] for datei in mit or []], "aus": fach["email"]}
+    if fach["adapter"] == gmailfach.ADAPTER:
+        await gmailfach.sende(konto, entwurf, mit, fach)
+        return gesendet
+    zugang = await faecher.outlook_zugang(konto, fach)
     if zugang is None:
         raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     if entwurf["bezug_fremd_id"]:
         await anbieter.microsoft.antworte(zugang, entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"], mit)
     else:
         await anbieter.microsoft.sende_neu(zugang, entwurf["an"], entwurf["betreff"], entwurf["text"], mit)
-    return {"an": entwurf["an"], "betreff": entwurf["betreff"], "dateien": [datei["name"] for datei in mit or []]}
+    return gesendet
 
 
 def gib_frei(konto: dict, entwurf_id: UUID) -> dict:

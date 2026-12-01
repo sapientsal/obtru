@@ -32,7 +32,7 @@ def test_mails_ansehen_aendern_freigeben(personen, monkeypatch):
         assert web.put(f"/angebote/mails/{mail['id']}", json={"betreff": "B", "text": "T"}, headers=ich).status_code == 200
         assert web.post("/angebote/mails/freigeben", json={"mails": []}, headers=ich).status_code == 422
         assert web.post("/angebote/mails/freigeben", json={"mails": [mail["id"]]}, headers=ich).status_code == 403   # kein Gmail
-        monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: None)
+        monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto, fach="": None)
         assert web.post(f"/angebote/mails/{mail['id']}/verwerfen", headers=ich).json() == {"status": "verworfen"}
         assert web.get("/angebote/mails/zahl", headers=ich).json()["entwuerfe"] == 0
 

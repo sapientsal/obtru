@@ -9,12 +9,13 @@ from server.gedaechtnis import ablage as gedaechtnis
 from server.kern import protokoll
 from server.post import ablage, entwuerfe, schreiben
 from server.post.schreiben import Entwurf
-from tests.post.hilfe import mail
+from tests.post.hilfe import mail, verbinde
 
 
 @pytest.fixture
-def bezug(personen):
+def bezug(personen, monkeypatch):
     chef = personen["nord_inhaber"]
+    verbinde(monkeypatch, chef)
     ablage.speichere_mails(chef, [mail("m1", faden="f1", vor_tagen=2, offen=True, betreff="Vertrag", zusammenfassung="Fragt nach der Laufzeit.")])
     return entwuerfe.bezugsmail(chef, ablage.warten_auf_mich(chef)[0]["id"])
 
@@ -24,7 +25,7 @@ async def test_schreibt_mit_mailtext_gedaechtnis_und_anlass(personen, bezug, mon
     await asyncio.to_thread(gedaechtnis.lege_an, chef, "ich", "stil", "Du schreibst Mails kurz und per Du.", "gesagt")
     nummer = await asyncio.to_thread(entwuerfe.lege_an, chef, "Laufzeit passt", bezug, [bezug["von_email"]], "Herr Brandt")
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def mail_text(zugang, fremd_id):
@@ -53,7 +54,7 @@ async def test_schreibt_mit_mailtext_gedaechtnis_und_anlass(personen, bezug, mon
 async def test_ohne_zugang_reicht_die_zusammenfassung_und_fehler_steht_am_entwurf(personen, bezug, monkeypatch):
     chef = personen["nord_inhaber"]
 
-    async def kein_zugang(konto):
+    async def kein_zugang(konto, fach=""):
         return None
 
     async def kaputt(auftrag, daten, form, beilagen=None):
@@ -90,7 +91,7 @@ async def test_liest_anhaenge_und_legt_das_ausgefuellte_formular_bei(personen, m
     nummer = await asyncio.to_thread(entwuerfe.lege_an, chef, "", bezug, [bezug["von_email"]], "Herr Brandt")
     geholt = []
 
-    async def zugang(konto):
+    async def zugang(konto, fach=""):
         return "zu"
 
     async def mail_text(zugang, fremd_id):
@@ -115,7 +116,8 @@ async def test_liest_anhaenge_und_legt_das_ausgefuellte_formular_bei(personen, m
     assert await schreiben.schreibe(chef, nummer, date(2026, 11, 26))
     daten = gesehen["daten"]
     assert geholt == ["a1"] and [b["name"] for b in gesehen["beilagen"]] == ["Einwilligung.pdf"] and gesehen["beilagen"][0]["typ"] == "application/pdf"
-    assert daten["absender"] == {"name_in_obtru": "inhaber nord", "name_im_postfach": "Salem Rmeihi", "email": "salem@unfold.test"}
+    assert daten["absender"] == {"name_in_obtru": "inhaber nord", "name_im_postfach": "Salem Rmeihi", "email": "salem@unfold.test",
+                                 "postfach": "salem@unfold.test", "privates_postfach": False}
     uebersicht = daten["anhaenge"]
     assert uebersicht[0]["gelesen"] and uebersicht[0]["nr"] == 0 and uebersicht[0]["formular"]["hat_unterschriftsfeld"]
     assert [eintrag["gelesen"] for eintrag in uebersicht] == [True, False, False] and "nicht lesen" in uebersicht[1]["warum_nicht"]

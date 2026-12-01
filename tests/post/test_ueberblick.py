@@ -43,3 +43,22 @@ def test_neueste_mails_stehen_im_wissen_auch_ohne_offene_antwort(personen):
     neu = ueberblick.fuer(chef)["neu_im_postfach"]
     assert [(m["von"], m["art"], m["antwort_offen"]) for m in neu] == [("Dirk", "persoenlich", False), ("Newsletter", "rundschreiben", False), ("Frau Sommer", "persoenlich", True)]
     assert len(neu[0]["um"]) == 5 and neu[0]["worum"] == "Schickt den Vertragsentwurf."
+
+
+def test_bei_mehreren_postfaechern_steht_dabei_woher_etwas_kommt(personen, monkeypatch):
+    """Entscheidung 044: Mit mehr als einem Postfach steht an Mails und Terminen der Name des Postfachs, und ob es privat ist."""
+    from tests.post.hilfe import verbinde
+    chef, tag = personen["nord_inhaber"], ueberblick.heute()
+    firma = verbinde(monkeypatch, chef, bezeichnung="Geschäftlich")
+    ablage.speichere_mails(chef, [mail("m1", vor_tagen=0.01, offen=True, von_name="Herr Brandt")], firma["id"])
+    assert "[Postfach" not in ueberblick.als_text(chef) and ueberblick.fuer(chef)["neu_im_postfach"][0]["postfach"] == ""   # ein Postfach: kein Zusatz
+    privat = verbinde(monkeypatch, chef, email="salem@privat.test", fach="zwei", bezeichnung="Privat", privat=True)
+    ablage.speichere_mails(chef, [mail("p1", vor_tagen=0.02, offen=True, von_name="Mama", zusammenfassung="Fragt nach Sonntag.")], privat["id"])
+    ablage.ersetze_termine(chef, [termin("t1", f"{tag}T18:00:00", f"{tag}T19:00:00", "Zahnarzt")], privat["id"])
+    blick = ueberblick.fuer(chef)
+    assert {(m["von"], m["postfach"], m["privat"]) for m in blick["neu_im_postfach"]} == {("Herr Brandt", "Geschäftlich", False), ("Mama", "Privat", True)}
+    assert blick["termine"][0]["postfach"] == "Privat" and blick["termine"][0]["privat"] is True
+    assert {(m["von"], m["privat"]) for m in blick["mails_warten_auf_antwort"]} == {("Herr Brandt", False), ("Mama", True)}
+    text = ueberblick.als_text(chef)
+    assert "Fragt nach Sonntag. – braucht eine Antwort [Postfach Privat, privat]" in text and "[Postfach Geschäftlich]" in text
+    assert "Zahnarzt [Postfach Privat, privat]" in text

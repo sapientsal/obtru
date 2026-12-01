@@ -24,7 +24,7 @@ def test_hochgeladene_liste_auch_wenn_sie_nicht_lesbar_ist(personen):
 async def test_aus_gmail_nur_listen_des_absenders(personen, monkeypatch):
     chef, gesucht, geholt = personen["nord_inhaber"], [], []
     assert await abholen.hole_ab(chef) == {"status": "kein_gmail"}
-    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@beispiel.test", "pw"))
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto, fach="": ("omar@beispiel.test", "pw"))
     assert await abholen.hole_ab(chef) == {"status": "kein_absender"}
     ablage.setze_einstellungen(chef, "lieferant.test")
     gemeldet = []

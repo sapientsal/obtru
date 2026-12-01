@@ -26,7 +26,7 @@ def gesendet(personen, monkeypatch):
         verbindung.execute("UPDATE angebot_mails SET status = 'gesendet', gesendet_am = now() - interval '2 days', "
                            "message_id = '<' || id || '@2trde.test>'")
         verbindung.execute("UPDATE angebot_zuordnungen SET status = 'gesendet'")
-    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto: ("omar@2trde.test", "pw"))
+    monkeypatch.setattr(anbindungen, "gmail_zugang", lambda konto, fach="": ("omar@2trde.test", "pw"))
     return chef
 
 

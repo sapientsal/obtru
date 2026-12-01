@@ -30,7 +30,9 @@ def test_zustand_sagt_wer_sich_verbindet_und_laesst_sich_nicht_faelschen(persone
     chef = personen["nord_inhaber"]
     adresse = outlook.anmelde_adresse(chef)
     zustand = __import__("urllib.parse").parse.parse_qs(__import__("urllib.parse").parse.urlsplit(adresse).query)["state"][0]
-    assert outlook.lies_zustand(zustand) == {"id": chef["id"], "firma_id": chef["firma_id"]}
+    assert outlook.lies_zustand(zustand) == {"id": chef["id"], "firma_id": chef["firma_id"], "weiteres": False}
+    weiterer = __import__("urllib.parse").parse.parse_qs(__import__("urllib.parse").parse.urlsplit(outlook.anmelde_adresse(chef, weiteres=True)).query)["state"][0]
+    assert outlook.lies_zustand(weiterer)["weiteres"] is True
     assert str(chef["id"]) not in zustand                                  # verschlüsselt, nicht nur verpackt
     for falsch in ("erfunden", zustand[:-3] + "abc", ""):
         with pytest.raises(anbieter.AnbieterFehler, match="abgelaufen oder ungültig"):

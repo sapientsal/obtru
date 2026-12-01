@@ -37,13 +37,14 @@ def eingerichtet() -> bool:
     return anbieter.microsoft.eingerichtet() and tresor_bereit()
 
 
-def anmelde_adresse(konto: dict) -> str:
-    """Die Adresse bei Microsoft. Der Zustand sagt uns auf dem Rückweg verschlüsselt, wer sich da verbindet."""
+def anmelde_adresse(konto: dict, weiteres: bool = False) -> str:
+    """Die Adresse bei Microsoft. Der Zustand sagt uns auf dem Rückweg verschlüsselt, wer sich da verbindet, und ob es ein
+    weiteres Postfach neben dem Hauptpostfach werden soll."""
     if not eingerichtet():
         raise anbieter.AnbieterFehler("Outlook ist auf diesem Server noch nicht eingerichtet")
     if not ablage.ist_an(konto["firma_id"], ADAPTER):
         raise anbieter.AnbieterFehler("Outlook ist für deine Firma nicht eingeschaltet")
-    zustand = verschliesse(json.dumps({"konto": str(konto["id"]), "firma": str(konto["firma_id"])}))
+    zustand = verschliesse(json.dumps({"konto": str(konto["id"]), "firma": str(konto["firma_id"]), "weiteres": weiteres}))
     return anbieter.microsoft.anmelde_adresse(rueckweg(), zustand)
 
 
@@ -51,7 +52,7 @@ def lies_zustand(zustand: str) -> dict:
     """Wer sich verbindet. Wirft einen Fehler, wenn der Zustand nicht von uns stammt oder zu alt ist."""
     try:
         daten = json.loads(oeffne(zustand, ZUSTAND_GILT_SEKUNDEN))
-        return {"id": UUID(daten["konto"]), "firma_id": UUID(daten["firma"])}
+        return {"id": UUID(daten["konto"]), "firma_id": UUID(daten["firma"]), "weiteres": bool(daten.get("weiteres"))}
     except (TresorFehler, ValueError, KeyError) as fehler:
         raise anbieter.AnbieterFehler("Die Anmeldung ist abgelaufen oder ungültig. Bitte noch einmal verbinden.") from fehler
 
@@ -59,20 +60,23 @@ def lies_zustand(zustand: str) -> dict:
 async def schliesse_ab(code: str, zustand: str) -> dict:
     """Der Rückweg von Microsoft: Code gegen Marken tauschen, Postfach merken. Gibt das Konto (id, firma_id) zurück."""
     konto = lies_zustand(zustand)
+    weiteres = konto.pop("weiteres")
     marken = await anbieter.microsoft.tausche_code(code, rueckweg())
     profil = await anbieter.microsoft.profil(marken["zugang"])
-    verbindung.speichere(konto, ADAPTER, profil["name"], profil["email"], marken)
+    fach = verbindung.fach_fuer(konto, ADAPTER, profil["email"], weiteres)      # dieselbe Adresse noch einmal erneuert ihr Postfach
+    verbindung.speichere(konto, ADAPTER, profil["name"], profil["email"], marken, fach)
     return konto
 
 
-async def zugang(konto: dict) -> str | None:
-    """Eine gültige Zugangsmarke für das Postfach dieser Person, oder None, wenn nichts verbunden ist.
+async def zugang(konto: dict, fach: str = "") -> str | None:
+    """Eine gültige Zugangsmarke für das Postfach dieser Person, oder None, wenn nichts verbunden ist. fach: welches
+    ihrer Outlook-Postfächer, leer ist das Hauptpostfach.
 
     Läuft die Marke bald ab, wird sie erneuert. Gelingt das nicht, wird der Fehler an der Verbindung vermerkt.
     """
     if not ablage.ist_an(konto["firma_id"], ADAPTER):
         return None
-    marken = verbindung.marken(konto, ADAPTER)
+    marken = verbindung.marken(konto, ADAPTER, fach)
     if marken is None:
         return None
     if marken["laeuft_ab"] - time.time() > ERNEUERN_VOR_ABLAUF_SEKUNDEN:
@@ -80,7 +84,7 @@ async def zugang(konto: dict) -> str | None:
     try:
         marken = await anbieter.microsoft.erneuere(marken["erneuerung"])
     except anbieter.AnbieterFehler as fehler:
-        verbindung.melde(konto, ADAPTER, f"Die Anmeldung bei Microsoft gilt nicht mehr. Bitte neu verbinden. ({fehler})")
+        verbindung.melde(konto, ADAPTER, f"Die Anmeldung bei Microsoft gilt nicht mehr. Bitte neu verbinden. ({fehler})", fach=fach)
         return None
-    verbindung.setze_marken(konto, ADAPTER, marken)
+    verbindung.setze_marken(konto, ADAPTER, marken, fach)
     return marken["zugang"]

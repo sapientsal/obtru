@@ -1,6 +1,7 @@
 """Die Adressen der Anbindungen: ansehen und schalten."""
 
 from collections.abc import Callable
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
@@ -11,7 +12,7 @@ from server.anbindungen import ablage, gmail, google_kalender, outlook, verbindu
 from server.kern.tuer import aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/anbindungen")
-_bei_trennen: list[Callable[[dict, str], None]] = []
+_bei_trennen: list[Callable[..., None]] = []
 
 
 _bei_verbinden: list[Callable[[dict], None]] = []
@@ -22,8 +23,9 @@ def bei_verbinden(danach: Callable[[dict], None]) -> None:
     _bei_verbinden.append(danach)
 
 
-def bei_trennen(aufraeumen: Callable[[dict, str], None]) -> None:
-    """Andere Module melden hier an, was sie löschen, wenn jemand eine Verbindung trennt (Konto, Adapter)."""
+def bei_trennen(aufraeumen: Callable[..., None]) -> None:
+    """Andere Module melden hier an, was sie aufräumen, wenn jemand eine Verbindung trennt: (Konto, Adapter, Nummer der
+    Verbindung). Sie werden gerufen, bevor die Verbindung gelöscht wird."""
     _bei_trennen.append(aufraeumen)
 
 
@@ -35,14 +37,69 @@ class Schalter(BaseModel):
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
     return {"anbindungen": ablage.stand(konto["firma_id"]), "darf_schalten": konto["rolle"] in ablage.LEITUNG,
             "verbindungen": verbindung.stand(konto), "outlook_eingerichtet": outlook.eingerichtet(),
-            "google_eingerichtet": google_kalender.eingerichtet()}
+            "google_eingerichtet": google_kalender.eingerichtet(), "postfaecher": verbindung.postfaecher(konto),
+            "hoechstens_postfaecher": verbindung.HOECHSTENS_JE_DIENST}
+
+
+def _trenne(konto: dict, adapter: str, fach: str = "") -> bool:
+    """Trennt eine Verbindung. Vorher räumen die anderen Module auf, was daran hing (Mails, Termine, offene Entwürfe)."""
+    eigene = next((v for v in verbindung.postfaecher(konto) if v["adapter"] == adapter and v["fach"] == fach), None)
+    nummer = eigene["id"] if eigene else (verbindung.stand(konto).get(adapter) or {}).get("id")
+    if nummer is None:
+        return False
+    for aufraeumen in _bei_trennen:
+        aufraeumen(konto, adapter, nummer)
+    getrennt = verbindung.trenne(konto, adapter, fach)
+    protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": adapter, "weiteres": bool(fach)})
+    return getrennt
+
+
+class PostfachAngaben(BaseModel):
+    bezeichnung: str | None = None
+    privat: bool | None = None
+    postfach: bool | None = None
+
+
+@router.patch("/postfaecher/{verbindung_id}")
+def postfach_aendern(verbindung_id: UUID, eingabe: PostfachAngaben, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Person nennt ein Postfach („Geschäftlich“, „Privat“), kennzeichnet es als privat oder schaltet bei Gmail das Lesen."""
+    eigenes = verbindung.postfach(konto, verbindung_id)
+    if eigenes is None:
+        raise HTTPException(404, "Dieses Postfach gibt es nicht")
+    verbindung.benenne(konto, verbindung_id, eingabe.bezeichnung, eingabe.privat)
+    if eingabe.postfach is not None and eigenes["adapter"] == gmail.ADAPTER and eingabe.postfach != eigenes["postfach"]:
+        _schalte_gmail_lesen(konto, eigenes, eingabe.postfach)
+    protokolliere(konto["firma_id"], "anbindungen", "postfach_geaendert", konto["id"],
+                  einzelheiten={k: w for k, w in (("privat", eingabe.privat), ("postfach", eingabe.postfach)) if w is not None})
+    return {"postfach": verbindung.postfach(konto, verbindung_id)}
+
+
+@router.delete("/postfaecher/{verbindung_id}")
+def postfach_trennen(verbindung_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Trennt eines der Postfächer. Zugang und alles, was daraus gelesen wurde, werden gelöscht."""
+    eigenes = verbindung.postfach(konto, verbindung_id)
+    if eigenes is None or not _trenne(konto, eigenes["adapter"], eigenes["fach"]):
+        raise HTTPException(404, "Dieses Postfach gibt es nicht")
+    return {"status": "getrennt"}
+
+
+def _schalte_gmail_lesen(konto: dict, eigenes: dict, an: bool) -> None:
+    """Schaltet ein oder aus, ob Obtru ein Gmail-Postfach liest. Beim Ausschalten verschwindet das Gelesene."""
+    verbindung.setze_postfach(konto, gmail.ADAPTER, an, eigenes["fach"])
+    protokolliere(konto["firma_id"], "anbindungen", "gmail_postfach_an" if an else "gmail_postfach_aus", konto["id"])
+    for danach in (_bei_verbinden if an else []):
+        danach(konto)
+    for aufraeumen in ([] if an else _bei_trennen):
+        aufraeumen(konto, "gmail_postfach", eigenes["id"])
 
 
 @router.post("/outlook/verbinden")
-def outlook_verbinden(konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Gibt die Adresse bei Microsoft zurück, auf der die Person das Lesen erlaubt."""
+def outlook_verbinden(weiteres: bool = False, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Gibt die Adresse bei Microsoft zurück, auf der die Person das Lesen erlaubt. weiteres: ein Postfach zusätzlich zum ersten."""
+    if weiteres and sum(fach["adapter"] == outlook.ADAPTER for fach in verbindung.postfaecher(konto)) >= verbindung.HOECHSTENS_JE_DIENST:
+        raise HTTPException(409, f"Mehr als {verbindung.HOECHSTENS_JE_DIENST} Outlook-Postfächer gehen nicht")
     try:
-        return {"adresse": outlook.anmelde_adresse(konto)}
+        return {"adresse": outlook.anmelde_adresse(konto, weiteres)}
     except anbieter.AnbieterFehler as fehler:
         raise HTTPException(409, str(fehler)) from None
 
@@ -55,7 +112,7 @@ async def outlook_rueckweg(code: str = "", state: str = "", error: str = "") -> 
         return RedirectResponse(f"{ziel}&ergebnis=abgebrochen")
     try:
         konto = await outlook.schliesse_ab(code, state)
-    except anbieter.AnbieterFehler:
+    except (anbieter.AnbieterFehler, verbindung.ZuViele):
         return RedirectResponse(f"{ziel}&ergebnis=fehler")
     protokolliere(konto["firma_id"], "anbindungen", "verbunden", konto["id"], einzelheiten={"adapter": outlook.ADAPTER})
     for danach in _bei_verbinden:
@@ -66,11 +123,8 @@ async def outlook_rueckweg(code: str = "", state: str = "", error: str = "") -> 
 @router.delete("/outlook")
 def outlook_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
     """Trennt das Postfach. Die Zugangsmarken und alles, was daraus gelesen wurde, werden gelöscht."""
-    if not verbindung.trenne(konto, outlook.ADAPTER):
+    if not _trenne(konto, outlook.ADAPTER):
         raise HTTPException(404, "Es ist kein Postfach verbunden")
-    for aufraeumen in _bei_trennen:
-        aufraeumen(konto, outlook.ADAPTER)
-    protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": outlook.ADAPTER})
     return {"status": "getrennt"}
 
 
@@ -102,17 +156,16 @@ async def google_rueckweg(code: str = "", state: str = "", error: str = "") -> R
 @router.delete("/google_kalender")
 def google_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
     """Trennt den Google Kalender. Die Zugangsmarken und die gelesenen Termine werden gelöscht."""
-    if not verbindung.trenne(konto, google_kalender.ADAPTER):
+    if not _trenne(konto, google_kalender.ADAPTER):
         raise HTTPException(404, "Es ist kein Google Kalender verbunden")
-    for aufraeumen in _bei_trennen:
-        aufraeumen(konto, google_kalender.ADAPTER)
-    protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": google_kalender.ADAPTER})
     return {"status": "getrennt"}
 
 
 class GmailZugang(BaseModel):
     email: str
     passwort: SecretStr          # das App-Passwort: wird verschlüsselt gespeichert, nie protokolliert, nie wieder angezeigt
+    weiteres: bool = False       # als weiteres Postfach neben dem ersten Gmail
+    bezeichnung: str = ""
 
 
 @router.post("/gmail")
@@ -120,7 +173,9 @@ async def gmail_verbinden(eingabe: GmailZugang, konto: dict = Depends(aktuelles_
     if not ablage.ist_an(konto["firma_id"], gmail.ADAPTER):
         raise HTTPException(403, "Gmail ist für eure Firma nicht freigeschaltet")
     try:
-        await gmail.verbinde(konto, eingabe.email, eingabe.passwort.get_secret_value())
+        await gmail.verbinde(konto, eingabe.email, eingabe.passwort.get_secret_value(), eingabe.weiteres, eingabe.bezeichnung)
+    except verbindung.ZuViele as fehler:
+        raise HTTPException(409, str(fehler)) from None
     except ValueError as fehler:
         raise HTTPException(422, str(fehler)) from None
     except anbieter.AnbieterFehler as fehler:
@@ -137,14 +192,12 @@ class Postfach(BaseModel):
 
 @router.put("/gmail/postfach")
 def gmail_postfach(eingabe: Postfach, konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Die Person schaltet ein oder aus, ob Obtru ihr ganzes Gmail-Postfach liest. Beim Ausschalten verschwindet das Gelesene."""
-    if not verbindung.setze_postfach(konto, gmail.ADAPTER, eingabe.an):
+    """Die Person schaltet ein oder aus, ob Obtru ihr ganzes Gmail-Postfach liest (das Haupt-Gmail). Beim Ausschalten
+    verschwindet das Gelesene."""
+    eigenes = next((v for v in verbindung.postfaecher(konto) if v["adapter"] == gmail.ADAPTER and v["fach"] == ""), None)
+    if eigenes is None:
         raise HTTPException(404, "Gmail ist nicht verbunden")
-    protokolliere(konto["firma_id"], "anbindungen", "gmail_postfach_an" if eingabe.an else "gmail_postfach_aus", konto["id"])
-    for danach in (_bei_verbinden if eingabe.an else []):
-        danach(konto)
-    for aufraeumen in ([] if eingabe.an else _bei_trennen):
-        aufraeumen(konto, "gmail_postfach")
+    _schalte_gmail_lesen(konto, eigenes, eingabe.an)
     return {"postfach": eingabe.an}
 
 
@@ -164,11 +217,8 @@ async def gmail_probe(konto: dict = Depends(aktuelles_konto)) -> dict:
 @router.delete("/gmail")
 def gmail_trennen(konto: dict = Depends(aktuelles_konto)) -> dict:
     """Trennt Gmail. Das App-Passwort wird gelöscht. In Google löscht die Person es am besten auch."""
-    if not verbindung.trenne(konto, gmail.ADAPTER):
+    if not _trenne(konto, gmail.ADAPTER):
         raise HTTPException(404, "Gmail ist nicht verbunden")
-    for aufraeumen in _bei_trennen:
-        aufraeumen(konto, gmail.ADAPTER)
-    protokolliere(konto["firma_id"], "anbindungen", "getrennt", konto["id"], einzelheiten={"adapter": gmail.ADAPTER})
     return {"status": "getrennt"}
 
 

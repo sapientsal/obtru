@@ -86,3 +86,37 @@ die Erweiterung führt nur aus und meldet zurück. Server-Teil: `server/erweiter
   steht unter Agenten und lässt sich dort und im Gespräch stoppen.
 - Führt ein Link auf eine andere Website, fragt Chrome dort wieder um
   Erlaubnis, bevor Obtru liest.
+
+## Nachtrag 01.12.2026: Scheibe 4, Aufgaben erledigen, Seitenleiste
+
+Salem will, dass Obtru auf Websites handeln kann wie vergleichbare
+Browser-Assistenten: ausfüllen, absenden, lange Aufgaben, Seitenleiste.
+
+- **Was ein Ja braucht, steht im Programm** (`regeln.py`), nicht in der
+  Anweisung an die KI. Ansehen und Felder ausfüllen gehen ohne Ja: Es ist
+  sichtbar und nichts ist abgeschickt. Alles, was abschickt oder verändert
+  (Art „aktion“), braucht ein Ja; die Frage nennt, was ausgefüllt wurde.
+  Das weicht vom ersten Wortlaut „ausfüllen immer mit Ja“ ab: Das Ja steht
+  vor dem Abschicken, nicht vor jedem Feld.
+- **„Hier nicht mehr fragen“ je Website und Person.** Dann laufen
+  unverfängliche Schritte (suchen, filtern, weiter) allein. Heikles nach
+  Wortliste (kaufen, buchen, bezahlen, senden, löschen, anmelden, speichern,
+  veröffentlichen …) braucht immer ein Ja und kann eine Website nie auf
+  „allein“ stellen.
+- **Erst der Plan.** Vor dem ersten Schritt zeigt Obtru drei bis sechs
+  Punkte und wartet auf ein Ja. Bis zu 40 Schritte; nach 20 fragt er nach.
+- **Rückfrage und Übergabe.** Fehlt eine Angabe, fragt Obtru. Anmelden,
+  Passwort, Bestätigungscode, Captcha und Bezahlen macht die Person selbst;
+  Obtru wartet. Passwort- und Kartenfelder zählt die Erweiterung gar nicht
+  erst auf.
+- **Wo das Ja gegeben wird:** Seitenleiste, Fenster am Symbol, App,
+  Gespräch. Nie in der Website selbst, weil eine Seite ein eingeblendetes
+  Feld verdecken oder verfälschen könnte. Im Gespräch prüft das Programm die
+  Worte der Person selbst; der feste Satz des Gesprächskopfs allein reicht
+  nicht.
+- **Kein Bildschirmfoto.** Chrome erlaubt es nur mit dem Recht für alle
+  Websites oder über den Debugger. Stattdessen bekommt der Arbeitskopf den
+  Aufbau der Seite als Text. Ob eine freiwillige Stufe mit breitem Recht
+  dazukommt, entscheidet Salem.
+- Je Person läuft eine Aufgabe. Jeder Schritt steht im Protokoll, mit dem
+  Vermerk, ob ein Ja eingeholt wurde.

@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.74.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.75.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -127,11 +127,38 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
   (Browser-Agent) und im Protokoll. Geprüft: die Regeln an einer Probe-Seite,
   alle Schritte in einem Test-Chrome, die Schleife mit nachgestelltem
   KI-Modell. Nicht geprüft: mit echtem KI-Modell auf echten Websites.
-- **Als Nächstes Scheibe 4:** ausfüllen und absenden, immer mit Ja. Danach
-  eigene Systeme kennenlernen.
-- **Store:** Die eingereichte Fassung ist 0.1.0. Für Lesen und Nachsehen muss
-  0.3.0 neu eingereicht werden (neue Rechte: „scripting“ und das Lesen
-  einzelner Websites auf Nachfrage).
+- **Scheibe 4 fertig (0.75.0, Erweiterung 0.4.0):** Aufgaben erledigen.
+  „Such mir auf Airbnb eine Wohnung in Hamburg“ im Gespräch, in der
+  Seitenleiste von Chrome oder über die App. Obtru zeigt seinen Plan und
+  holt ein Ja, füllt Felder aus, und holt vor allem, was etwas abschickt
+  oder verändert, wieder ein Ja (`server/erweiterung/regeln.py`). Bis zu 40
+  Schritte, nach 20 fragt er, ob er weitermachen soll. Fehlt eine Angabe,
+  fragt er; Anmelden, Passwörter, Codes und Bezahlen übergibt er der Person.
+  Passwort- und Kartenfelder liest und füllt die Erweiterung nie. Je Website
+  kann die Person „nicht mehr fragen“ wählen; Heikles (kaufen, bezahlen,
+  senden, löschen, anmelden …) braucht trotzdem immer ein Ja.
+- **Seitenleiste:** Plan, Schritte, Rückfragen, Ergebnis, Anhalten und ein
+  Feld für neue Aufgaben. Ein Ja gibt es nur in der Leiste, im Fenster am
+  Symbol, in der App oder im Gespräch, nie in der Website selbst (die könnte
+  die Frage verdecken). Im Gespräch zählt ein Ja nur, wenn die Person es
+  selbst eben gesagt hat.
+- **Sehen:** Statt eines Bildschirmfotos bekommt der Arbeitskopf den Aufbau
+  der Seite: jede Stelle mit Art, Beschriftung und wo sie sitzt (Kopf,
+  Navigation, Fenster im Vordergrund, unter welcher Überschrift), dazu die
+  Bildbeschreibungen. Ein echtes Bildschirmfoto verlangt in Chrome das Recht
+  „alle Websites lesen“ oder den Debugger; beides widerspricht der Erlaubnis
+  je Website. **Offen, Salem entscheidet:** ob Obtru dieses breite Recht als
+  freiwillige Zusatzstufe bekommen soll.
+- **Geprüft:** Regeln und Ausfüllen an einer Probe-Seite; eine ganze Aufgabe
+  im Test-Chrome mit Seitenleiste (Plan, Ausfüllen, Ja, Nein, Rückfrage,
+  Ergebnis) mit nachgestelltem KI-Modell. **Nicht geprüft:** mit echtem
+  KI-Modell auf echten Websites, das Öffnen der Seitenleiste in Salems Chrome,
+  Sprache von Ende zu Ende.
+- **Als Nächstes:** Alltagstest durch Salem; danach eigene Systeme
+  kennenlernen (Scheibe 5), mehrere Tabs, gespeicherte Abläufe.
+- **Store:** Die eingereichte Fassung ist 0.1.0. Für alles Weitere muss
+  0.4.0 neu eingereicht werden (neue Rechte: „scripting“, „sidePanel“ und
+  das Lesen einzelner Websites auf Nachfrage).
 - **Salem:** im Chrome-Store als Entwickler registrieren; eigene Domain für
   Obtru entscheiden (die Erweiterung ist an die Adresse gebunden);
   Datenschutzerklärung.

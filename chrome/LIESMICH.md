@@ -17,6 +17,10 @@ aufklappen, blättern, zurück. Nur was nichts verändert; die Regeln stehen in
 `seite.js`. Auf der Seite zeigt ein Schild mit Stopp-Knopf, dass Obtru dort
 arbeitet.
 
+**Scheibe 4 (fertig):** Aufgaben erledigen: Felder ausfüllen, abschicken
+nach dem Ja der Person, Rückfragen, Übergabe bei Anmeldung. Dazu die
+Seitenleiste (`leiste.html`, `leiste.js`) mit Plan, Schritten und Rückfragen.
+
 ## Dateien
 
 - `manifest.json`: Rechte (Tabs, Tab-Gruppen, Speicher, Wecker, Skript im

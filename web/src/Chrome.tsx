@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { type Aufgabe, ChromeAufgabe } from "./ChromeAufgabe";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
 
 type Geraet = { id: string; name: string; gekoppelt_am: string; zuletzt_gesehen_am: string | null };
-type Stand = { geraete: Geraet[]; verbunden: boolean; wartet: number };
+type Stand = { geraete: Geraet[]; verbunden: boolean; wartet: number; aufgabe: Aufgabe | null; allein: string[] };
 
 /** In einem Satz, wie es um die Verbindung zu Chrome steht. */
 export function chromeStand(installiert: boolean, stand: Pick<Stand, "geraete" | "verbunden"> | null): string {
-  if (stand?.verbunden) return "Verbunden. Obtru öffnet Seiten in der Tab-Gruppe „Obtru“ und liest sie mit deiner Erlaubnis.";
+  if (stand?.verbunden) return "Verbunden. Obtru arbeitet in der Tab-Gruppe „Obtru“, nur mit deiner Erlaubnis.";
   if (stand?.geraete.length) return "Gekoppelt, aber Chrome ist gerade nicht verbunden. Aufträge warten, bis Chrome offen ist.";
   return installiert ? "Die Erweiterung ist da. Ein Tipp verbindet sie mit deinem Konto." : "Die Erweiterung ist in diesem Browser noch nicht eingerichtet.";
 }
@@ -87,10 +88,11 @@ export function Chrome({ schluessel }: { schluessel: string }) {
     <section className="spalte eng">
       <h2 className="etikett">OBTRU FÜR CHROME</h2>
       <div className="karte">
-        <div className="kartenkopf"><span>Seiten im eigenen Chrome öffnen und lesen</span>
+        <div className="kartenkopf"><span>Im eigenen Chrome lesen und erledigen</span>
           <span className={`chip ${stand?.verbunden ? "gruen" : "grau"}`}>{stand?.verbunden ? "verbunden" : gekoppelt ? "wartet auf Chrome" : "nicht verbunden"}</span></div>
         <span className="leise">{chromeStand(installiert, stand)}</span>
-        <span className="leise">Sag im Gespräch „Öffne Porsche“, dann geht die Seite in einem eigenen Tab auf. Frag danach „Was steht da?“ oder „Was kostet der 911 dort?“, dann liest Obtru sie und sieht dafür auch auf Unterseiten nach. Er klickt nur, was nichts verändert, und zeigt auf der Seite ein Schild mit Stopp-Knopf. Vor dem ersten Lesen einer Website fragt Chrome dich um Erlaubnis. Deine anderen Tabs fasst Obtru nicht an.</span>
+        {stand?.aufgabe && <ChromeAufgabe aufgabe={stand.aufgabe} schluessel={schluessel} danach={() => void lade()} />}
+        <span className="leise">Sag im Gespräch „Öffne Porsche“, dann geht die Seite in einem eigenen Tab auf. Frag danach „Was steht da?“ oder „Was kostet der 911 dort?“, dann liest Obtru sie. Sag „Such mir auf Airbnb eine Wohnung in Hamburg“, dann erledigt er das dort: Er zeigt erst seinen Plan und fragt vor allem, was etwas abschickt. Alles dazu steht in der Seitenleiste von Chrome (Symbol der Erweiterung, „Seitenleiste öffnen“). Vor dem ersten Lesen einer Website fragt Chrome dich um Erlaubnis. Deine anderen Tabs fasst Obtru nicht an.</span>
         {!installiert && !stand?.verbunden && (
           <details className="leise">
             <summary>So richtest du die Erweiterung ein</summary>
@@ -114,6 +116,13 @@ export function Chrome({ schluessel }: { schluessel: string }) {
               await frage(`/erweiterung/geraete/${g.id}`, { methode: "DELETE", schluessel });
               return "Getrennt.";
             })}>Trennen</button></span>
+        ))}
+        {(stand?.allein ?? []).map((bereich) => (
+          <span className="leise" key={bereich}>Auf {bereich} arbeitet Obtru allein (außer bei Kaufen, Senden, Löschen).{" "}
+            <button className="schlicht" type="button" onClick={() => void tue(async () => {
+              await frage("/erweiterung/websites", { methode: "PUT", daten: { bereich, modus: "fragen" }, schluessel });
+              return "Dort fragt Obtru wieder.";
+            })}>Wieder fragen</button></span>
         ))}
         {meldung && <span className="leise" role="status">{meldung}</span>}
       </div>

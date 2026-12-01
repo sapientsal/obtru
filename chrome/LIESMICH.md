@@ -12,6 +12,11 @@ hat. Chrome fragt einmal je Website; am Symbol der Erweiterung lässt sich
 jede Erlaubnis zurücknehmen. Bei der Installation verlangt die Erweiterung
 kein Leserecht.
 
+**Scheibe 3 (fertig):** nachsehen über mehrere Seiten: Links folgen,
+aufklappen, blättern, zurück. Nur was nichts verändert; die Regeln stehen in
+`seite.js`. Auf der Seite zeigt ein Schild mit Stopp-Knopf, dass Obtru dort
+arbeitet.
+
 ## Dateien
 
 - `manifest.json`: Rechte (Tabs, Tab-Gruppen, Speicher, Wecker, Skript im
@@ -19,7 +24,9 @@ kein Leserecht.
   Leserecht je Website, das erst auf Nachfrage vergeben wird.
 - `einstellung.js`: Adresse des Servers und der App.
 - `hintergrund.js`: hält die Verbindung zu Obtru, öffnet Seiten.
-- `lesen.js`: liest den Obtru-Tab und fragt vorher um Erlaubnis.
+- `lesen.js`: liest den Obtru-Tab, fragt vorher um Erlaubnis, führt Schritte aus.
+- `seite.js`: was in der Seite läuft: Text lesen, erlaubte Stellen aufzählen,
+  eine anklicken, das Schild zeigen.
 - `erlaubnis.html`, `erlaubnis.js`: das kleine Fenster mit der Frage.
 - `bruecke.js`: läuft nur auf der Obtru-App und reicht den Koppel-Code weiter.
 - `fenster.html`, `fenster.js`: das kleine Fenster am Symbol.

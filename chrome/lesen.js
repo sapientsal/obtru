@@ -1,6 +1,7 @@
-// Seiten lesen (Entscheidung 043, Scheibe 2): nur der Tab, den Obtru selbst geöffnet hat, nur der sichtbare Text,
+// Seiten lesen und darin blättern (Entscheidung 043, Scheiben 2 und 3): nur der Tab, den Obtru selbst geöffnet hat, nur der sichtbare Text,
 // und nur auf Websites, die die Person dafür freigegeben hat. Chrome fragt einmal je Website.
 const ERLAUBNIS_SEKUNDEN = 75;
+let gestopptBis = 0; // nach „Stopp“ auf dem Schild nimmt die Erweiterung kurz keine Schritte an
 
 /** Der Tab, den Obtru zuletzt geöffnet hat, solange er noch in der Gruppe „Obtru“ liegt. Andere Tabs fasst Obtru nicht an. */
 async function obtruTab() {
@@ -55,19 +56,46 @@ async function fragErlaubnis(herkunft) {
   });
 }
 
-/** Läuft in der Seite: nur was man sieht. Eingaben in Feldern (auch Passwörter) gehören nicht zum sichtbaren Text. */
-function seitentext() {
-  return { adresse: location.href, titel: document.title, text: (document.body ? document.body.innerText : "").slice(0, 40000) };
+/** Der Obtru-Tab, fertig geladen, auf einer https-Seite. Fehler: keine_seite, gestoppt. */
+async function bereiterTab(tab) {
+  if (Date.now() < gestopptBis) throw new Error("gestoppt");
+  if (!tab) throw new Error("keine_seite");
+  const fertig = await warteAufSeite(tab.id);
+  if (!fertig.url || !fertig.url.startsWith("https://")) throw new Error("keine_seite");
+  return fertig;
 }
 
-async function lies(adresse) {
+async function inSeite(tab, funktion, wert) {
+  const [treffer] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: funktion, args: [wert] });
+  if (!treffer || treffer.result === undefined || treffer.result === null) throw new Error("Die Seite ließ sich nicht lesen");
+  if (treffer.result.fehler) throw new Error(treffer.result.fehler);
+  return treffer.result;
+}
+
+const schild = (tab, text) => chrome.scripting.executeScript({ target: { tabId: tab.id }, func: zeigeHinweis, args: [text] }).catch(() => undefined);
+
+async function lies(adresse, mitStellen) {
   let tab = await obtruTab();
   if (adresse && (!tab || !gleicheSeite(tab.url || "", adresse))) tab = await oeffne(adresse);
-  if (!tab) throw new Error("keine_seite");
-  tab = await warteAufSeite(tab.id);
-  if (!tab.url || !tab.url.startsWith("https://")) throw new Error("keine_seite");
+  tab = await bereiterTab(tab);
   if (!(await fragErlaubnis(new URL(tab.url).origin))) throw new Error("keine_erlaubnis");
-  const [treffer] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: seitentext });
-  if (!treffer || !treffer.result) throw new Error("Die Seite ließ sich nicht lesen");
-  return treffer.result;
+  await schild(tab, "Obtru liest diese Seite.");
+  return inSeite(tab, seitenarbeit, { art: "lies", stellen: Boolean(mitStellen) });
+}
+
+/** Ein Schritt, der nichts verändert: eine erlaubte Stelle anklicken, blättern, einem Link folgen, zurückgehen (Scheibe 3). */
+async function schritt(auftrag) {
+  let tab = await bereiterTab(await obtruTab());
+  if (auftrag.art === "gehe") {
+    if (!erlaubt(auftrag.adresse)) throw new Error("Diese Adresse öffne ich nicht");
+    await chrome.tabs.update(tab.id, { url: auftrag.adresse });
+  } else if (auftrag.art === "zurueck") {
+    await chrome.tabs.goBack(tab.id);
+  } else {
+    if (!(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + "/*"] }))) throw new Error("keine_erlaubnis");
+    await schild(tab, auftrag.art === "klicke" ? "Obtru klickt: " + String(auftrag.text).slice(0, 40) : "Obtru blättert.");
+    await inSeite(tab, seitenarbeit, { art: auftrag.art, stelle: auftrag.stelle, text: auftrag.text });
+  }
+  await new Promise((weiter) => setTimeout(weiter, 600));
+  tab = await warteAufSeite(tab.id);
 }

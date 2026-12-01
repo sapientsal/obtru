@@ -1,6 +1,6 @@
 // Der Hintergrund-Teil der Erweiterung: hält die Verbindung zu Obtru und öffnet Seiten in der Tab-Gruppe „Obtru“.
 // Er fasst keine anderen Tabs an. Lesen (lesen.js) geht nur im Obtru-Tab und nur mit Erlaubnis je Website (Entscheidung 043).
-importScripts("einstellung.js", "lesen.js");
+importScripts("einstellung.js", "seite.js", "lesen.js");
 
 const WACH = "obtru-wach";
 let draht = null;
@@ -39,7 +39,8 @@ async function bearbeite(auftrag) {
   try {
     let ergebnis;
     if (auftrag.art === "oeffne") await oeffne(auftrag.adresse);
-    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse);
+    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse, auftrag.stellen);
+    else if (["klicke", "blaettere", "gehe", "zurueck"].includes(auftrag.art)) await schritt(auftrag);
     else throw new Error("Das kann diese Version der Erweiterung noch nicht");
     draht?.send(JSON.stringify({ nr: auftrag.nr, ok: true, ergebnis }));
   } catch (grund) {
@@ -91,6 +92,10 @@ chrome.runtime.onMessage.addListener((meldung, absender, antworte) => {
     if (!absender.url || new URL(absender.url).origin !== OBTRU.app) return antworte({ fehler: "Nur aus Obtru heraus" });
     kopple(String(meldung.code)).then(() => antworte({}), (grund) => antworte({ fehler: String(grund?.message || grund) }));
     return true;
+  }
+  if (meldung?.art === "stopp") {
+    gestopptBis = Date.now() + 15000; // der Knopf auf dem Schild in der Seite
+    return false;
   }
   if (meldung?.art === "stand") {
     schluessel().then((wert) => antworte({ gekoppelt: Boolean(wert), stand, app: OBTRU.app }));

@@ -8,7 +8,7 @@ function zeige() {
     document.getElementById("oeffnen").onclick = () => chrome.tabs.create({ url: antwort.app });
     trennen.hidden = !antwort.gekoppelt;
     if (!antwort.gekoppelt) zeile.textContent = "Noch nicht verbunden. Öffne Obtru, geh zu Anbindungen und tipp auf „Chrome verbinden“.";
-    else if (antwort.stand === "verbunden") zeile.innerHTML = '<span class="gut">Verbunden.</span> Obtru öffnet Seiten in der Tab-Gruppe „Obtru“ und liest sie nur mit deiner Erlaubnis.';
+    else if (antwort.stand === "verbunden") zeile.innerHTML = '<span class="gut">Verbunden.</span> Obtru öffnet Seiten in der Tab-Gruppe „Obtru“, liest sie nur mit deiner Erlaubnis und klickt nur, was nichts verändert.';
     else zeile.textContent = "Gekoppelt, die Verbindung wird gerade aufgebaut …";
   });
 }

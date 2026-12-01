@@ -6,6 +6,16 @@ const WACH = "obtru-wach";
 let draht = null;
 let herzschlag = null;
 let stand = "getrennt"; // getrennt, verbindet, verbunden
+let aufgabe = null; // was Obtru gerade im Browser tut, für die Seitenleiste
+
+/** Sagt Seitenleiste und Fenster, wie es steht. Wartet eine Rückfrage, zeigt das Symbol ein Fragezeichen. */
+async function meldeLage() {
+  const lage = { art: "lage", gekoppelt: Boolean(await schluessel()), stand, aufgabe, app: OBTRU.app };
+  chrome.action.setBadgeText({ text: aufgabe?.rueckfrage ? "?" : "" });
+  chrome.action.setBadgeBackgroundColor({ color: "#f2b544" });
+  chrome.runtime.sendMessage(lage).catch(() => undefined); // niemand hört zu: Leiste und Fenster sind zu
+  return lage;
+}
 
 const leitungsAdresse = () => OBTRU.server.replace(/^http/, "ws") + "/erweiterung/leitung";
 const schluessel = async () => (await chrome.storage.local.get("schluessel")).schluessel || "";
@@ -61,12 +71,18 @@ async function verbinde() {
       clearInterval(herzschlag);
       // Der Herzschlag hält die Verbindung und damit die Erweiterung wach.
       herzschlag = setInterval(() => neu.readyState === WebSocket.OPEN && neu.send(JSON.stringify({ art: "ping" })), 20000);
-    } else if (meldung.nr) void bearbeite(meldung);
+      void meldeLage();
+    } else if (meldung.art === "stand") {
+      aufgabe = meldung.aufgabe || null;
+      void meldeLage();
+    } else if (meldung.art === "hinweis") chrome.runtime.sendMessage({ art: "hinweis", text: String(meldung.text || "") }).catch(() => undefined);
+    else if (meldung.nr) void bearbeite(meldung);
   };
   neu.onclose = async (ereignis) => {
     clearInterval(herzschlag);
     if (draht === neu) draht = null;
     stand = "getrennt";
+    void meldeLage();
     if (ereignis.code === 4401) await chrome.storage.local.remove("schluessel"); // der Schlüssel gilt nicht mehr: in Obtru neu koppeln
     else setTimeout(() => void verbinde(), 5000);
   };
@@ -97,9 +113,15 @@ chrome.runtime.onMessage.addListener((meldung, absender, antworte) => {
     gestopptBis = Date.now() + 15000; // der Knopf auf dem Schild in der Seite
     return false;
   }
-  if (meldung?.art === "stand") {
-    schluessel().then((wert) => antworte({ gekoppelt: Boolean(wert), stand, app: OBTRU.app }));
+  if (meldung?.art === "stand" || meldung?.art === "lage?") {
+    meldeLage().then(antworte);
     return true;
+  }
+  if (meldung?.art === "an-server") {
+    // Aufgaben, Antworten und Stopp kommen nur aus den eigenen Seiten der Erweiterung (Leiste, Fenster), nie aus einer Website.
+    if (absender.id !== chrome.runtime.id || !String(absender.url || "").startsWith(chrome.runtime.getURL(""))) return false;
+    if (draht?.readyState === WebSocket.OPEN) draht.send(JSON.stringify(meldung.meldung));
+    return false;
   }
   if (meldung?.art === "trennen") {
     chrome.storage.local.remove("schluessel").then(() => {

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Obtru</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; min-height: 100vh; display: flex; flex-direction: column; gap: 12px; background: #0d0f13; color: #e9ebee; font: 14px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; color: #a3abb7; font-weight: 600; }
+  .kugel { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #f2b544 60%, #a8771f); }
+  .leise { color: #a3abb7; margin: 0; }
+  .karte { padding: 12px; border: 1px solid #2a2f38; border-radius: 12px; background: #151920; }
+  .karte.frage { border-color: #f2b544; }
+  .karte p { margin: 0 0 8px; }
+  ol, ul { margin: 0; padding-left: 20px; color: #c9ced6; }
+  ul { list-style: "✓  "; }
+  li.neu { color: #e9ebee; }
+  button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2a2f38; background: #1b2029; color: #e9ebee; font: inherit; cursor: pointer; }
+  button.haupt { background: #f2b544; color: #1a1300; border: none; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .reihe { display: flex; gap: 8px; flex-wrap: wrap; }
+  .reihe button { flex: 1; }
+  textarea, input[type=text] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #2a2f38; background: #0d0f13; color: #e9ebee; font: inherit; resize: vertical; }
+  label.klein { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; color: #a3abb7; font-size: 13px; }
+  #unten { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <h1><span class="kugel"></span>Obtru</h1>
+  <p class="leise" id="lage">Einen Moment …</p>
+
+  <div class="karte" id="aufgabe" hidden>
+    <h2>AUFGABE</h2>
+    <p id="auftrag"></p>
+    <div id="planteil" hidden><h2>PLAN</h2><ol id="plan"></ol></div>
+    <div id="schrittteil" hidden><h2 style="margin-top:10px">SCHRITTE</h2><ul id="schritte"></ul></div>
+    <p class="leise" id="laeuft" style="margin-top:8px" hidden></p>
+    <button id="stopp" style="margin-top:8px;width:100%" hidden>Anhalten</button>
+  </div>
+
+  <div class="karte frage" id="frage" hidden>
+    <h2>OBTRU FRAGT</h2>
+    <p id="fragetext"></p>
+    <input type="text" id="auskunft" placeholder="Deine Antwort" hidden>
+    <div class="reihe" style="margin-top:8px"><button class="haupt" id="ja">Ja</button><button id="nein">Nein</button></div>
+    <label class="klein" id="immerzeile" hidden><input type="checkbox" id="immer"><span id="immertext"></span></label>
+  </div>
+
+  <div class="karte" id="ergebnis" hidden>
+    <h2 id="ergebniskopf">ERGEBNIS</h2>
+    <p id="antwort" style="margin:0"></p>
+  </div>
+
+  <p class="leise" id="hinweis" hidden></p>
+
+  <div id="unten">
+    <textarea id="text" rows="3" placeholder="Was soll ich auf einer Website für dich tun? Zum Beispiel: Such auf airbnb.de eine Wohnung in Hamburg für zwei Personen."></textarea>
+    <input type="text" id="adresse" placeholder="Website (leer: die Seite im Obtru-Tab)">
+    <button class="haupt" id="los">Los</button>
+    <p class="leise" style="font-size:12px">Obtru zeigt erst seinen Plan und fragt vor allem, was etwas abschickt. Anmelden und Bezahlen machst du selbst.</p>
+  </div>
+  <script src="leiste.js"></script>
+</body>
+</html>

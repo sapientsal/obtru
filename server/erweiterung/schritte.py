@@ -53,7 +53,8 @@ async def _hole_ja(konto: dict, auftrag: dict, stelle: dict, bereich: str, frag:
     """Bittet die Person um ihr Ja zu einem Schritt, der etwas abschickt oder verändert. Gibt '' zurück oder warum nicht."""
     if frag is None:
         return "nicht erlaubt"
-    antwort = await frag("ja", regeln.frage_zum_ja(auftrag, stelle, ausgefuellt), bereich)
+    # die Website nennt Obtru nur, wo die Person „hier nicht mehr fragen“ wählen kann: nie bei Heiklem
+    antwort = await frag("ja", regeln.frage_zum_ja(auftrag, stelle, ausgefuellt), "" if regeln.heikel(stelle["text"]) else bereich)
     if antwort == "ja_immer" and not regeln.heikel(stelle["text"]):
         await asyncio.to_thread(websites.setze, konto, bereich, "allein")
     return "" if antwort in ("ja", "ja_immer") else "die Person hat Nein gesagt" if antwort == "nein" else "keine Antwort der Person"
@@ -112,7 +113,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         lauf.schritt(f"Liest {bereich}")
         melde({"liest": bereich})
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
-                "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", bereich) not in ("ja", "ja_immer"):
+                "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
         schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln)
         if schritt.art == "antwort" or uebrig == 0:
@@ -124,7 +125,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
             plan = [" ".join(punkt.split())[:120] for punkt in schritt.plan[:6] if punkt.strip()]
             melde({"plan": plan})
             vorhaben = " ".join(f"{nr}. {punkt}" for nr, punkt in enumerate(plan, 1)) or "Ich fange auf der offenen Seite an."
-            if frag and await frag("ja", f"So gehe ich vor: {vorhaben} Soll ich loslegen?", bereich) not in ("ja", "ja_immer"):
+            if frag and await frag("ja", f"So gehe ich vor: {vorhaben} Soll ich loslegen?", "") not in ("ja", "ja_immer"):
                 return {"stand": "abgesagt", "schritte": bisher}
         if schritt.art in ("frage", "uebergib"):
             ende, eintrag = await _frage_person(schritt, bereich, frag if handeln else None)

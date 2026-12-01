@@ -19,7 +19,14 @@
 <body>
   <h1><span class="kugel"></span>Obtru</h1>
   <p id="stand">Einen Moment …</p>
-  <button class="haupt" id="oeffnen">Obtru öffnen</button>
+  <div id="frage" hidden>
+    <p class="kopf" style="color:#f2b544">Obtru fragt:</p>
+    <p id="fragetext" style="color:#e9ebee"></p>
+    <button class="haupt" id="ja">Ja</button>
+    <button id="nein">Nein</button>
+  </div>
+  <button class="haupt" id="leiste">Seitenleiste öffnen</button>
+  <button id="oeffnen">Obtru öffnen</button>
   <button id="trennen" hidden>Diesen Chrome trennen</button>
   <div id="lesen" hidden>
     <p class="kopf">Diese Websites darf Obtru lesen:</p>

@@ -158,7 +158,7 @@ async def test_aufgabe_mit_plan_ausfuellen_und_ja(personen, kopf):
     assert ergebnis["stand"] == "gelesen" and ergebnis["steht_auf_der_seite"] and "312" in ergebnis["antwort"]
     assert ergebnis["schritte"] == ["„Hamburg“ in „Wohin?“ eingetragen", "„Suchen“ angeklickt"]
     assert [a["art"] for a in gesehen] == ["lies", "tippe", "lies", "klicke", "lies"] and gesehen[0]["handeln"] and gesehen[1]["wert"] == "Hamburg"
-    assert gefragt[0] == ("ja", "So gehe ich vor: 1. Ort eintragen 2. Suchen 3. Ergebnis nennen Soll ich loslegen?", "airbnb.de")
+    assert gefragt[0] == ("ja", "So gehe ich vor: 1. Ort eintragen 2. Suchen 3. Ergebnis nennen Soll ich loslegen?", "")
     assert gefragt[1] == ("ja", "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg.", "airbnb.de") and len(gefragt) == 2
     assert {"plan": ["Ort eintragen", "Suchen", "Ergebnis nennen"]} in gemeldet and {"schritt": "„Suchen“ angeklickt"} in gemeldet
     assert "aktion" in gefragt_kopf[0][0] and gefragt_kopf[0][1]["schritte_uebrig"] == schritte.HOECHSTENS_BEIM_ERLEDIGEN
@@ -180,7 +180,7 @@ async def test_nein_rueckfrage_und_uebergabe(personen, kopf):
         assert ergebnis["stand"] == "gelesen" and not ergebnis["steht_auf_der_seite"] and [a["art"] for a in gesehen if a["art"] != "lies"] == []
         assert ergebnis["schritte"] == ["„Jetzt buchen“ angeklickt (ging nicht: die Person hat Nein gesagt)", "Rückfrage „Für welches Datum?“, Antwort der Person: „am 12. Dezember“",
                                         "Die Person gebeten: „Bitte melde dich an.“. Sie sagt, es ist erledigt."]
-        assert [art for art, _, _ in gefragt] == ["ja", "ja", "text", "uebergabe"] and gefragt_kopf[-1][1]["bisher"] == ergebnis["schritte"]
+        assert [(art, wo) for art, _, wo in gefragt] == [("ja", ""), ("ja", ""), ("text", "airbnb.de"), ("uebergabe", "airbnb.de")]      # bei „Jetzt buchen“ gibt es kein „nicht mehr fragen“ and gefragt_kopf[-1][1]["bisher"] == ergebnis["schritte"]
         plan[:] = [{"art": "frage", "text": "Wohin?"}]
         frag, _ = frager(["ja"])                                                                              # danach antwortet niemand mehr
         assert (await schritte.erledige(chef, "Such was", handeln=True, frag=frag))["stand"] == "keine_antwort"

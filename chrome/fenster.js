@@ -7,11 +7,30 @@ function zeige() {
     if (!antwort) return;
     document.getElementById("oeffnen").onclick = () => chrome.tabs.create({ url: antwort.app });
     trennen.hidden = !antwort.gekoppelt;
+    zeigeFrage(antwort.aufgabe && antwort.aufgabe.rueckfrage);
     if (!antwort.gekoppelt) zeile.textContent = "Noch nicht verbunden. Öffne Obtru, geh zu Anbindungen und tipp auf „Chrome verbinden“.";
     else if (antwort.stand === "verbunden") zeile.innerHTML = '<span class="gut">Verbunden.</span> Obtru öffnet Seiten in der Tab-Gruppe „Obtru“, liest sie nur mit deiner Erlaubnis und klickt nur, was nichts verändert.';
     else zeile.textContent = "Gekoppelt, die Verbindung wird gerade aufgebaut …";
   });
 }
+
+/** Eine Rückfrage, die nur Ja oder Nein braucht, lässt sich gleich hier beantworten; alles andere in der Seitenleiste. */
+function zeigeFrage(frage) {
+  const einfach = Boolean(frage) && frage.art !== "text";
+  document.getElementById("frage").hidden = !einfach;
+  if (!einfach) return;
+  document.getElementById("fragetext").textContent = frage.text;
+  const sende = (wert) => () => {
+    chrome.runtime.sendMessage({ art: "an-server", meldung: { art: "antwort", wert, id: frage.id } });
+    document.getElementById("frage").hidden = true;
+  };
+  document.getElementById("ja").onclick = sende("ja");
+  document.getElementById("nein").onclick = sende("nein");
+}
+
+let fensterNummer; // vorab geholt: Chrome öffnet die Seitenleiste nur unmittelbar auf einen Klick hin
+chrome.windows.getCurrent().then((fenster) => { fensterNummer = fenster.id; });
+document.getElementById("leiste").onclick = () => chrome.sidePanel.open({ windowId: fensterNummer }).then(() => window.close());
 
 /** Die Websites, die Obtru lesen darf, jede mit einem Knopf zum Zurücknehmen. */
 async function zeigeSeiten() {

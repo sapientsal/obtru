@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.76.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.77.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -126,8 +126,19 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
     Archiv gibt es seit November 2026, gelöscht wird frühestens im November
     2027. Zusammenführen und Widersprüche per Stimme gehen nur über die
     Knöpfe; per Stimme gehen „stimmt noch“ und „gilt nicht mehr“.
-- **Als Nächstes Baustein 6:** der Prüfsatz. Salem liefert 5 bis 10 echte
-  Testfragen aus seinem Alltag.
+- **Baustein 6 fertig (0.77.0):** der Prüfsatz (`gedaechtnis/pruefsatz.py`,
+  Fälle in `gedaechtnis/prueffaelle.toml`). Zwölf feste Fälle in fünf
+  Gruppen: Abruf, Verknüpfen, Änderungen, Zeit, ehrliches „weiß ich nicht“.
+  Jeder Fall lässt den Arbeitskopf aus Beispielgesprächen lernen (derselbe
+  Auftrag wie im Betrieb), fragt den Gesprächskopf mit der echten Anweisung
+  und lässt einen Schiedsrichter die Antwort prüfen. Das echte Gedächtnis
+  bleibt unberührt; die Kosten zählen auf die Firma und stehen im Protokoll.
+  Starten: Gedächtnis → Ich → „Prüfsatz“ (nur Leitung).
+  - **Offen:** Salems 5 bis 10 eigene Fragen als weitere Fälle. Der
+    Prüfsatz misst das Lernen und Antworten, nicht das nächtliche Aufräumen.
+  - **Regel ab jetzt:** vor und nach jedem Umbau am Gedächtnis oder an der
+    Anweisung des Gesprächs den Prüfsatz laufen lassen und das Ergebnis hier
+    eintragen.
 
 ## Chrome-Erweiterung (Entscheidung 043)
 

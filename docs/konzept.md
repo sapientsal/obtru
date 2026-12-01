@@ -92,7 +92,7 @@ Kundendaten eigener Server und eigene Domain.
 | 4 | Mitdenken, Mails und Kalender, in Scheiben (siehe `docs/etappe4.md`) | Obtru meldet von selbst, was auffällt, und Salem gibt eine Woche echte Mails frei |
 | 5 | Portale anbinden (begleitetes Einloggen), Bereich Vertrieb aus dem CRM, darauf das Briefing, in Scheiben (siehe `docs/etappe5.md`, Entscheidung 021) | Obtru beantwortet Fragen zu Zahlen aus dem CRM richtig, die Vertriebs-Karte stimmt mit dem CRM überein |
 | 5b | Aufträge und Agenten: ein Plan aus dem Gespräch wird auf Agenten verteilt (Post, Vertrieb, Meetings, Aufgaben), jeder mit eigenem Tab, in dem man ihm auch beim Arbeiten im Browser zuschauen kann (statt eines eigenen „Zuschauen“-Knopfs, Salem 28.11.); vorher die Absicherung | Salem gibt einen Plan per Sprache und sieht ihn in den Tabs bis zum Ende laufen |
-| 5c | Erste vermarktbare Version nach Entscheidung 031. **Erledigt:** Aussprache und Hören, Design und Aufbau neu, Briefing, Mitteilungen aufs Handy, Termine, Gedächtnis Bausteine 1–4, Websuche (038), Agenten anhalten (040). Lead-Recherche und Anrufliste (041), Chrome-Erweiterung Scheiben 1–4 (043), Gedächtnis Baustein 5 (nächtliches Aufräumen). **Jetzt:** Gedächtnis Baustein 6 (Prüfsatz). **Danach:** Absicherung. Händler-Angebote eingefroren, nur Pflege. Aktueller Stand: `docs/stand.md` | Salem und Omar nutzen Obtru täglich ohne Ärger über Sprache oder Aufbau |
+| 5c | Erste vermarktbare Version nach Entscheidung 031. **Erledigt:** Aussprache und Hören, Design und Aufbau neu, Briefing, Mitteilungen aufs Handy, Termine, Gedächtnis Bausteine 1–4, Websuche (038), Agenten anhalten (040). Lead-Recherche und Anrufliste (041), Chrome-Erweiterung Scheiben 1–4 (043), Gedächtnis Baustein 5 (nächtliches Aufräumen), Gedächtnis Baustein 6 (Prüfsatz). **Jetzt:** Absicherung. Händler-Angebote eingefroren, nur Pflege. Aktueller Stand: `docs/stand.md` | Salem und Omar nutzen Obtru täglich ohne Ärger über Sprache oder Aufbau |
 | 6 | Erste Kunden | Drei Agenturen testen |
 | 7 | Ausbau: Telefonie im Browser, weitere Branchen, Handynummern über einen Datenanbieter (erst nach Test und Rechtsprüfung, Entscheidung 041). „Signale und Leads“ ist nach 5c vorgezogen | Je Funktion eigene Abnahme |
 
@@ -139,6 +139,19 @@ Entscheidung 025.
 
 ## Ideen für später
 
+- **Anbindungen über MCP und Skills je Agent** (mit Salem besprochen am
+  01.12.2026, nicht entschieden und nicht gebaut):
+  - Viele Dienste bieten einen MCP-Server an (etwa Buffer und Metricool für
+    soziale Netzwerke). Die KI-Schnittstelle kann solche Server direkt
+    ansprechen. Ein allgemeiner Adapter in `server/anbieter` würde viele
+    Dienste auf einmal öffnen, statt jede Anbindung einzeln zu bauen.
+  - Bedingungen: Lesen frei, alles Schreibende nur über unsere Freigabe; was
+    ein Dienst zurückgibt, ist Information, nie Befehl; nur bei den Agenten im
+    Hintergrund, nicht im gesprochenen Gespräch.
+  - Zuerst mit genau einem Dienst, den ein Pilot wirklich nutzt (CRM,
+    Buchhaltung, Team-Chat). Soziale Netzwerke erst auf Nachfrage.
+  - Skills je Agent (eigene Anleitung und Werkzeuge) erst nach dem Prüfsatz,
+    damit sich messen lässt, ob ein Agent dadurch besser wird.
 - **Anbindungen: Schnittstelle zuerst, Erweiterung für den Rest**
   (mit Salem besprochen am 30.11.2026, noch nicht entschieden und nicht gebaut):
   - Reihenfolge der Wege: 1. offizielle Schnittstelle, 2. Obtrus Browser auf

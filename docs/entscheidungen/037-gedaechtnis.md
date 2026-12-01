@@ -162,3 +162,15 @@ bleibt.
   Rückfrage; sie ist sichtbar und löschbar.
 - Aufgeschoben: der Abgleich mit dem Wortlaut im Archiv und die Übernahme
   vor dem Löschen nach 12 Monaten (frühestens im November 2027 nötig).
+
+## Nachtrag 01.12.2026: Baustein 6 gebaut, der Prüfsatz
+
+- Zwölf feste Fälle in fünf Gruppen, jeder mit erwarteter Antwort und, wo
+  nötig, mit dem, was nicht behauptet werden darf.
+- Der Lauf benutzt den Lern-Auftrag und die Gesprächs-Anweisung des
+  Betriebs, damit er misst, was Kunden erleben. Das Gedächtnis des Laufs
+  lebt nur im Speicher.
+- Der Fall „Was galt früher“ prüft bewusst etwas, das der Gesprächskopf
+  heute nur aus dem Archiv beantworten könnte: Er bekommt nur, was gilt.
+- Ergebnisse stehen im Protokoll (bestanden je Gruppe, Kosten, welche Fälle
+  falsch waren), so lassen sich Läufe vor und nach einem Umbau vergleichen.

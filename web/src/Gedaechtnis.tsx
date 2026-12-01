@@ -4,6 +4,7 @@ import { Archiv } from "./Archiv";
 import { Aufraeumen, type Aufraeumvorschlag } from "./Aufraeumen";
 import { Aussprache } from "./Aussprache";
 import { Kontakte } from "./Kontakte";
+import { Pruefsatz } from "./Pruefsatz";
 import { Eintrag, type GedaechtnisEintrag } from "./Eintrag";
 import { frage } from "./server";
 import { vorWann } from "./texte";
@@ -161,6 +162,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
           ))}
         </details>
       )}
+      {reiter === "ich" && stand.darf_entscheiden && <Pruefsatz schluessel={schluessel} />}
       <p className="leise fuss">Alles hier kannst du ändern, beenden oder vergessen lassen. Geändertes bleibt unter „Früher“ sichtbar.</p>
       </>)}
       <Aussprache schluessel={schluessel} />

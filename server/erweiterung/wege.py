@@ -1,4 +1,4 @@
-"""Die Adressen der Chrome-Erweiterung: Stand, koppeln, trennen, eine Seite öffnen und die Leitung zur Erweiterung."""
+"""Die Adressen der Chrome-Erweiterung: Stand, koppeln, trennen, eine Seite öffnen oder lesen und die Leitung zur Erweiterung."""
 
 import asyncio
 import json
@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
-from server.erweiterung import ablage, adressen, kopplung, leitung
+from server.erweiterung import ablage, adressen, kopplung, leitung, lesen
 from server.kern.tuer import Bremse, aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/erweiterung")
@@ -22,6 +22,11 @@ class Koppeln(BaseModel):
 
 class Seite(BaseModel):
     adresse: str = Field(min_length=3, max_length=2000)
+
+
+class Lesen(BaseModel):
+    adresse: str = Field(default="", max_length=2000)
+    frage: str = Field(default="Was steht auf der Seite?", min_length=1, max_length=500)
 
 
 @router.get("")
@@ -69,6 +74,25 @@ async def oeffnen(eingabe: Seite, konto: dict = Depends(aktuelles_konto)) -> dic
     return {"stand": await leitung.oeffne(konto, adresse), "adresse": adresse}
 
 
+@router.post("/lesen")
+async def lesen_lassen(eingabe: Lesen, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Liest die Seite im Obtru-Tab (oder die genannte Adresse) und beantwortet die Frage daraus. Der Seitentext bleibt auf dem Server."""
+    adresse = adressen.bereinige(eingabe.adresse) if eingabe.adresse.strip() else None
+    if eingabe.adresse.strip() and adresse is None:
+        raise HTTPException(422, "Diese Adresse kann ich nicht lesen. Ich öffne nur normale, öffentliche Websites (https).")
+    gelesen = await lesen.hole(konto, adresse)
+    if gelesen["stand"] != "gelesen":
+        return {"stand": gelesen["stand"]}
+    seite = gelesen["seite"]
+    kopf = {"stand": "gelesen", "adresse": seite["adresse"], "titel": seite["titel"], "zeichen": len(seite["text"])}
+    if not seite["text"]:
+        return {**kopf, "antwort": "Die Seite zeigt keinen lesbaren Text.", "steht_auf_der_seite": False}
+    try:
+        return {**kopf, **await lesen.beantworte(konto, eingabe.frage, seite)}
+    except lesen.GrenzeErreicht as grund:
+        raise HTTPException(429, str(grund)) from grund
+
+
 @router.websocket("/leitung")
 async def leitung_zur_erweiterung(draht: WebSocket) -> None:
     """Die offene Verbindung der Erweiterung. Erste Nachricht: ihr Schlüssel. Danach schickt der Server Aufträge, sie bestätigt."""
@@ -94,7 +118,9 @@ async def leitung_zur_erweiterung(draht: WebSocket) -> None:
             if nachricht.get("art") == "ping":
                 await sende({"art": "pong"})
             elif "nr" in nachricht:
-                leitung.bestaetige(str(nachricht["nr"]), "" if nachricht.get("ok") else str(nachricht.get("fehler") or "Hat nicht geklappt")[:300])
+                ergebnis = nachricht.get("ergebnis")
+                leitung.bestaetige(str(nachricht["nr"]), "" if nachricht.get("ok") else str(nachricht.get("fehler") or "Hat nicht geklappt")[:300],
+                                   ergebnis if isinstance(ergebnis, dict) else None)
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
     finally:

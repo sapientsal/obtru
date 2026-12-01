@@ -62,3 +62,30 @@ def test_leitung_ohne_gueltigen_schluessel_wird_geschlossen(personen):
         except Exception:
             geschlossen = True
     assert geschlossen and leitung._verbunden == {}
+
+
+def test_lesen_ueber_die_app(personen, monkeypatch):
+    web = TestClient(app)
+    ich = kopf(web, "inhaber@nord.test")
+    assert web.post("/erweiterung/lesen", json={}).status_code == 401
+    assert web.post("/erweiterung/lesen", json={"adresse": "http://10.0.0.1"}, headers=ich).status_code == 422
+    assert web.post("/erweiterung/lesen", json={}, headers=ich).json() == {"stand": "getrennt"}              # kein Chrome verbunden
+    gewollt = []
+
+    async def hole(konto, adresse=None):
+        gewollt.append(adresse)
+        return {"stand": "gelesen", "seite": {"adresse": "https://porsche.com/911", "titel": "911", "text": "ab 128.700 €" if adresse else ""}}
+
+    async def beantworte(konto, frage, seite, vorher=None):
+        if "Grenze" in frage:
+            raise wege.lesen.GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
+        return {"antwort": f"{frage} Ab 128.700 Euro.", "steht_auf_der_seite": True}
+
+    monkeypatch.setattr(wege.lesen, "hole", hole)
+    monkeypatch.setattr(wege.lesen, "beantworte", beantworte)
+    antwort = web.post("/erweiterung/lesen", json={"adresse": "porsche.com/911", "frage": "Preis?"}, headers=ich).json()
+    assert antwort == {"stand": "gelesen", "adresse": "https://porsche.com/911", "titel": "911", "zeichen": 12, "antwort": "Preis? Ab 128.700 Euro.",
+                       "steht_auf_der_seite": True} and gewollt == ["https://porsche.com/911"]
+    assert "128.700 €" not in str(antwort)                                                           # der Seitentext selbst geht nicht an die App
+    assert web.post("/erweiterung/lesen", json={}, headers=ich).json()["antwort"] == "Die Seite zeigt keinen lesbaren Text."
+    assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Grenze"}, headers=ich).status_code == 429

@@ -4,14 +4,14 @@ from server.erweiterung import ablage, leitung
 from server.kern import protokoll
 
 
-def chrome(konto, antwort="", stumm=False):
-    """Ein nachgestellter Chrome: bestätigt jeden Auftrag (oder schweigt) und merkt sich, was er öffnen sollte."""
+def chrome(konto, antwort="", stumm=False, seite=None):
+    """Ein nachgestellter Chrome: bestätigt jeden Auftrag (oder schweigt) und merkt sich, was er öffnen oder lesen sollte."""
     geoeffnet, nummer = [], __import__("uuid").uuid4()
 
     async def sende(auftrag):
         geoeffnet.append((auftrag["art"], auftrag["adresse"]))
         if not stumm:
-            asyncio.get_running_loop().call_soon(leitung.bestaetige, auftrag["nr"], antwort)
+            asyncio.get_running_loop().call_soon(leitung.bestaetige, auftrag["nr"], antwort, seite if auftrag["art"] == "lies" else None)
 
     leitung.melde_an(konto["id"], nummer, sende)
     return geoeffnet, nummer

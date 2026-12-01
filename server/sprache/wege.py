@@ -172,7 +172,7 @@ async def gespraech(leitung: WebSocket) -> None:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]
             if not frisch.aus_gespraech(konto, bericht["antwort"], setze_wissen, ablauf.melde_dich) and \
-                    not erweiterung.aus_gespraech(konto, bericht["antwort"], ablauf.melde_dich, zeige) and \
+                    not erweiterung.aus_gespraech(konto, bericht["antwort"], ablauf.melde_dich, zeige, bericht["frage"], vorher) and \
                     not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not angebote.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \

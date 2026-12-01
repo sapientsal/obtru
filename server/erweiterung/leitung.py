@@ -1,7 +1,7 @@
 """Die Leitung zur Chrome-Erweiterung: wer gerade verbunden ist, und Aufträge dorthin schicken (Entscheidung 043).
 
 Die Erweiterung hält eine Verbindung zum Server offen und weist sich mit ihrem Schlüssel aus. Der Server schickt einen
-Auftrag („öffne diese Adresse“) und wartet kurz auf die Bestätigung. Ist kein Chrome verbunden, bleibt der Auftrag in der
+Auftrag („öffne diese Adresse“, „lies die Seite“) und wartet auf die Antwort. Ist kein Chrome verbunden, bleibt der Auftrag in der
 Ablage liegen und geht hinaus, sobald sich die Erweiterung meldet. Der Stand liegt nur im Speicher dieses Servers.
 """
 
@@ -34,15 +34,15 @@ def melde_ab(konto_id: UUID, geraet_id: UUID) -> None:
         _verbunden.pop(konto_id, None)
 
 
-def bestaetige(nummer: str, fehler: str = "") -> None:
-    """Die Erweiterung meldet, wie ein Auftrag ausging."""
+def bestaetige(nummer: str, fehler: str = "", ergebnis: dict | None = None) -> None:
+    """Die Erweiterung meldet, wie ein Auftrag ausging, und bei „lies“, was sie gelesen hat."""
     wartet = _offen.get(nummer)
     if wartet and not wartet.done():
-        wartet.set_result(fehler)
+        wartet.set_result({"fehler": fehler, "ergebnis": ergebnis})
 
 
-async def _schicke(konto: dict, auftrag: dict) -> str | None:
-    """Schickt einen Auftrag an den zuletzt verbundenen Chrome. Gibt den Fehler zurück ('' wenn es klappte), None ohne Verbindung."""
+async def schicke(konto: dict, auftrag: dict, frist: float | None = None) -> dict | None:
+    """Schickt einen Auftrag an den zuletzt verbundenen Chrome: {fehler ('' wenn es klappte), ergebnis}. None ohne Verbindung."""
     sender = list(_verbunden.get(konto["id"], {}).values())
     if not sender:
         return None
@@ -50,9 +50,9 @@ async def _schicke(konto: dict, auftrag: dict) -> str | None:
     wartet = _offen[nummer] = asyncio.get_running_loop().create_future()
     try:
         await sender[-1]({"nr": nummer, "art": auftrag["art"], "adresse": auftrag["adresse"]})
-        return await asyncio.wait_for(wartet, FRIST_SEKUNDEN)
+        return await asyncio.wait_for(wartet, frist or FRIST_SEKUNDEN)
     except TimeoutError:
-        return "Chrome hat nicht geantwortet"
+        return {"fehler": "Chrome hat nicht geantwortet", "ergebnis": None}
     except Exception:
         log.exception("Auftrag an die Erweiterung ließ sich nicht schicken")
         return None                                   # die Verbindung war weg: der Auftrag wartet weiter
@@ -63,12 +63,12 @@ async def _schicke(konto: dict, auftrag: dict) -> str | None:
 async def oeffne(konto: dict, adresse: str) -> str:
     """Öffnet eine Adresse im Chrome der Person. Gibt zurück: geoeffnet, wartet (Chrome ist zu) oder fehler."""
     nummer = await asyncio.to_thread(ablage.lege_auftrag_an, konto, "oeffne", adresse)
-    ergebnis = await _schicke(konto, {"id": nummer, "art": "oeffne", "adresse": adresse})
+    ergebnis = await schicke(konto, {"id": nummer, "art": "oeffne", "adresse": adresse})
     if ergebnis is None:
         stand = "wartet"
     else:
-        await asyncio.to_thread(ablage.schliesse_ab, konto, nummer, ergebnis)
-        stand = "fehler" if ergebnis else "geoeffnet"
+        await asyncio.to_thread(ablage.schliesse_ab, konto, nummer, ergebnis["fehler"])
+        stand = "fehler" if ergebnis["fehler"] else "geoeffnet"
     await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "oeffne", konto["id"], "ok" if stand != "fehler" else "fehler",
                             einzelheiten={"adresse": adresse, "stand": stand})
     return stand
@@ -78,9 +78,9 @@ async def hole_nach(konto: dict) -> int:
     """Sobald sich ein Chrome meldet: was gewartet hat, geht jetzt hinaus. Gibt zurück, wie viel erledigt wurde."""
     erledigt = 0
     for auftrag in await asyncio.to_thread(ablage.wartende, konto):
-        ergebnis = await _schicke(konto, auftrag)
+        ergebnis = await schicke(konto, auftrag)
         if ergebnis is None:
             break
-        await asyncio.to_thread(ablage.schliesse_ab, konto, auftrag["id"], ergebnis)
-        erledigt += ergebnis == ""
+        await asyncio.to_thread(ablage.schliesse_ab, konto, auftrag["id"], ergebnis["fehler"])
+        erledigt += ergebnis["fehler"] == ""
     return erledigt

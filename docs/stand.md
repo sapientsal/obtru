@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.75.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.76.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -48,8 +48,7 @@ Danach folgt Etappe 6: drei Test-Agenturen.
      vom Programm bestätigt, guter Gesprächseinstieg. Anrufliste und
      Ergebnis eintragen über die Adressen durchgespielt. Sprache („Ich trage
      das Anrufergebnis ein.“) und Briefing nur mit Tests geprüft.
-   - **Die Lead-Recherche (041) ist damit durch.** Als Nächstes: Gedächtnis
-     Baustein 5.
+   - **Die Lead-Recherche (041) ist damit durch.**
    - **Gemessen am echten Modell (30.11., Testfirma Süd, schnell, danach
      aufgeräumt):** zwei Läufe, je etwa 0,65 Dollar, zusammen 3 Funde
      (1&1 Berlin, Stadtwerke Schweinfurt als Firma und Ort). Alle Zitate
@@ -99,6 +98,36 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
 - **Salem:** Die eigene Arbeitsfirma über die Admin-Seite an sich selbst
   übergeben (Entscheidung 039), bevor weiter mit echten Daten gearbeitet
   wird. Danach als Nächstes die Absicherung der Admin-Seite (Schritt 7).
+
+## Gedächtnis (Entscheidung 037)
+
+- **Baustein 5 fertig (0.76.0), mit Salems Antworten vom 01.12.:** höchstens
+  zwei Rückfragen am Morgen; „lange nicht bestätigt“ heißt drei Monate;
+  Obtru räumt **nichts ohne Rückfrage** auf, auch nicht im persönlichen
+  Gedächtnis („bis wir es sehr gut können“).
+  - Nachtlauf um 3 Uhr je Person (`gedaechtnis/pruefen.py`): Veraltetes
+    findet das Programm; Doppeltes, Widersprüche und Abgelaufenes findet der
+    Arbeitskopf, nur wenn sich am Vortag etwas geändert hat und sonntags.
+  - Daraus entstehen nur Vorschläge (`gedaechtnis/aufraeumen.py`). Die Person
+    entscheidet auf der Gedächtnis-Seite per Knopf; Firmenwissen entscheidet
+    die Leitung. Abgelehntes kommt nicht wieder.
+  - Morgens stehen bis zu zwei Fragen im Briefing. Im Gespräch stellt Obtru
+    höchstens eine; die Antwort übernimmt das Lernen nach dem Gespräch.
+  - Was sich ändert, bleibt unter „Früher“ und lässt sich mit „Wieder
+    gültig“ zurückholen.
+  - Chronik je Monat (`gedaechtnis/chronik.py`): am Monatsanfang aus den
+    Kurzfassungen der Gespräche und den Änderungen im Gedächtnis; sichtbar
+    und löschbar auf der Gedächtnis-Seite.
+  - **Geprüft:** nur mit Tests und nachgestelltem KI-Modell, dazu ein Blick
+    auf die Seite. Wie gut der Arbeitskopf Doppeltes und Widersprüche wirklich
+    erkennt, ist nicht gemessen; das gehört in den Prüfsatz (Baustein 6).
+  - **Bewusst noch nicht gebaut:** Einträge gegen den Wortlaut im Archiv
+    prüfen und Dauerhaftes vor dem Löschen nach 12 Monaten übernehmen. Das
+    Archiv gibt es seit November 2026, gelöscht wird frühestens im November
+    2027. Zusammenführen und Widersprüche per Stimme gehen nur über die
+    Knöpfe; per Stimme gehen „stimmt noch“ und „gilt nicht mehr“.
+- **Als Nächstes Baustein 6:** der Prüfsatz. Salem liefert 5 bis 10 echte
+  Testfragen aus seinem Alltag.
 
 ## Chrome-Erweiterung (Entscheidung 043)
 

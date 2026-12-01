@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.gedaechtnis import ablage, aufraeumen, hintergrund, kennenlernen, probe
+from server.gedaechtnis import ablage, aufraeumen, chronik, hintergrund, kennenlernen, probe
 from server.gedaechtnis.arten import FIRMA, ICH
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
 
@@ -50,6 +50,7 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         "frueher": [{**_zeige(e, konto), "aenderbar": False, "abgeloest": e["abgeloest_durch"] is not None,
                      "wiederherstellbar": ablage.darf_aendern(konto, e)} for e in ablage.frueher(konto)],
         "aufraeumen": [_zeige_vorschlag(v) for v in aufraeumen.offene(konto)],
+        "chronik": chronik.liste(konto),
         "arten": {"ich": ICH, "firma": FIRMA},
         "kennenlernen": kennenlernen.stand(eintraege["ich"]),
         "darf_entscheiden": ablage.ist_leitung(konto),
@@ -85,6 +86,14 @@ def wiederherstellen(eintrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -
         raise HTTPException(404, "Diesen früheren Eintrag gibt es nicht oder du darfst ihn nicht zurückholen")
     protokolliere(konto["firma_id"], "gedaechtnis", "wiederhergestellt", konto["id"], einzelheiten={"eintrag": str(eintrag_id)})
     return {"status": "gilt"}
+
+
+@router.delete("/chronik/{chronik_id}")
+def chronik_loeschen(chronik_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not chronik.loesche(konto, chronik_id):
+        raise HTTPException(404, "Diesen Monat gibt es in deiner Chronik nicht")
+    protokolliere(konto["firma_id"], "gedaechtnis", "chronik_geloescht", konto["id"])
+    return {"status": "geloescht"}
 
 
 @router.post("/aufraeumen/{vorschlag_id}")

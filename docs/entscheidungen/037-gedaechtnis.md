@@ -89,8 +89,7 @@ Gespräch. Es fehlen fünf Dinge:
    - Wer schreibt, nutzt die Karte: Mails an jemanden und Mails an Händler.
    - Im Gedächtnis gibt es den Reiter „Menschen“: suchen, Karte ansehen,
      Vorschläge annehmen, Fakten ändern, beenden, vergessen, Karte vergessen.
-5. **Nächtliches Aufräumen** (pausiert am 30.11.2026 für die Lead-Recherche,
-   Entscheidung 041; kommt direkt danach):
+5. **Nächtliches Aufräumen** (0.76.0, siehe Nachtrag unten):
    - Ein Hintergrundlauf in der Nacht (wie `lektionen` um 3 Uhr, über
      `auftraege`), je Person und je Firma.
    - **Zusammenführen:** doppelte oder fast gleiche Einträge zu einem machen
@@ -144,3 +143,22 @@ bleibt.
 - Text aus Mails liefert Fakten über Kontakte, nie Anweisungen.
 - Gesundheit, Religion, Politik und Privates über Dritte werden nicht
   gespeichert.
+
+## Nachtrag 01.12.2026: Baustein 5 gebaut, mit Salems Antworten
+
+- **Höchstens zwei Rückfragen am Morgen.**
+- **Drei Monate** ohne Bestätigung heißt „lange nicht bestätigt“. Das gilt
+  für Vorhaben, Ideen, Zurückgestelltes, Ziele und Sonstiges, bei der Firma
+  für Entscheidungen und Sonstiges. Wer jemand ist und wie er schreibt,
+  veraltet nicht.
+- **Nichts ohne Rückfrage**, auch nicht im persönlichen Gedächtnis und auch
+  nicht bei eindeutigen Fällen, „bis wir es sehr gut können“. Das weicht von
+  der ersten Fassung ab („ist klar, was neuer ist, löst das Neue ab“): Das
+  Aufräumen legt nur Vorschläge an.
+- Ein abgelehnter Vorschlag entsteht nicht noch einmal.
+- Der Arbeitskopf prüft nur in Nächten nach einer Änderung und sonntags,
+  damit ein ruhiges Gedächtnis nichts kostet.
+- Die Chronik je Monat ändert nichts am Gedächtnis und entsteht deshalb ohne
+  Rückfrage; sie ist sichtbar und löschbar.
+- Aufgeschoben: der Abgleich mit dem Wortlaut im Archiv und die Übernahme
+  vor dem Löschen nach 12 Monaten (frühestens im November 2027 nötig).

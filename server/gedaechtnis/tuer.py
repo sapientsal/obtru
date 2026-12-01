@@ -1,16 +1,21 @@
 """Die Tür des Gedächtnisses."""
 
-from server.gedaechtnis import ablage, kennenlernen, lernen, pruefen
+from server.gedaechtnis import ablage, chronik, kennenlernen, lernen, pruefen
 from server.gedaechtnis.hintergrund import starte_lernen
 from server.gedaechtnis.kennenlernen import EROEFFNUNG
 from server.gedaechtnis.lektionen import merke as merke_korrektur
 from server.gedaechtnis.lektionen import nachts as werte_korrekturen_aus
 from server.gedaechtnis.pruefen import briefing
-from server.gedaechtnis.pruefen import nachts as raeume_auf
 from server.gedaechtnis.wege import router
 
 __all__ = ["EROEFFNUNG", "als_text", "briefing", "raeume_auf", "halte_fuer_firma_fest", "kennenlern_auftrag", "lektionen", "merke_korrektur", "router", "starte_lernen",
            "ueberblick", "wartet_text", "werte_korrekturen_aus"]
+
+
+async def raeume_auf(konto: dict) -> dict:
+    """Der nächtliche Lauf: das Gedächtnis prüfen (nur Vorschläge, nichts ändern) und am Monatsanfang die Chronik schreiben."""
+    ergebnis = await pruefen.nachts(konto)
+    return {**ergebnis, "chronik": await chronik.nachts(konto)}
 
 
 def als_text(konto: dict) -> str:

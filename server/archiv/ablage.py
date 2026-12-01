@@ -79,6 +79,14 @@ def liste(konto: dict, suche: str = "", hoechstens: int = 30) -> list[dict]:
             "ORDER BY ts_rank(suchtext, q) DESC, beginn DESC LIMIT %s", (anfrage, konto["id"], hoechstens)).fetchall()
 
 
+def kurzfassungen(konto: dict, von: datetime, bis: datetime, hoechstens: int = 150) -> list[dict]:
+    """Titel und Kurzfassung der eigenen Gespräche eines Zeitraums, die ältesten zuerst (ohne Wortlaut). Für die Chronik."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        return verbindung.execute(
+            "SELECT art, titel, zusammenfassung, beginn FROM archiv_gespraeche WHERE konto_id = %s AND beginn >= %s AND beginn < %s "
+            "AND (titel <> '' OR zusammenfassung <> '') ORDER BY beginn LIMIT %s", (konto["id"], von, bis, hoechstens)).fetchall()
+
+
 def hole(konto: dict, nummer: UUID) -> dict | None:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         return verbindung.execute("SELECT id, art, titel, zusammenfassung, eintraege, beginn, bezug_id FROM archiv_gespraeche "

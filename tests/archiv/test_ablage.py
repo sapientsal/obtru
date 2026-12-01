@@ -45,3 +45,15 @@ def test_altes_verschwindet_und_meetings_haengen_am_bezug(personen):
     assert [g["titel"] for g in ablage.liste(chef)] == ["Jour fixe neu"]                         # das alte von vor 400 Tagen ist weg
     ablage.loesche_bezug(chef, meeting)
     assert ablage.liste(chef) == []
+
+
+def test_kurzfassungen_eines_zeitraums_ohne_wortlaut(personen):
+    from datetime import datetime, timedelta, timezone
+    chef, kollege = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    jetzt = datetime.now(timezone.utc)
+    for konto, tage, titel in ((chef, 3, "Alt"), (chef, 1, "Neu"), (kollege, 1, "Fremd"), (chef, 40, "Zu alt")):
+        nummer = ablage.speichere(konto, "gespraech", [{"wer": "Du", "text": "Geheimer Wortlaut"}], jetzt - timedelta(days=tage))
+        ablage.setze_zusammenfassung(konto, nummer, titel, f"Kurzfassung {titel}")
+    ablage.speichere(chef, "gespraech", [{"wer": "Du", "text": "Noch ohne Kurzfassung"}], jetzt - timedelta(days=2))
+    gefunden = ablage.kurzfassungen(chef, jetzt - timedelta(days=10), jetzt)
+    assert [g["titel"] for g in gefunden] == ["Alt", "Neu"] and "Wortlaut" not in str(gefunden) and gefunden[0]["zusammenfassung"] == "Kurzfassung Alt"

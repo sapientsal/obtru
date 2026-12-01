@@ -12,7 +12,7 @@ type Stand = {
   ich: GedaechtnisEintrag[]; firma: GedaechtnisEintrag[]; vorschlaege: GedaechtnisEintrag[]; frueher?: GedaechtnisEintrag[];
   arten: { ich: Record<string, string>; firma: Record<string, string> };
   kennenlernen: { themen: { id: string; titel: string; erledigt: boolean }[]; erledigt: number; anzahl: number; naechstes: string | null };
-  darf_entscheiden: boolean; lernt: boolean; aufraeumen?: Aufraeumvorschlag[];
+  darf_entscheiden: boolean; lernt: boolean; aufraeumen?: Aufraeumvorschlag[]; chronik?: { id: string; name: string; text: string }[];
 };
 type Eigenschaften = { schluessel: string; kennenlernen: () => void; sprechen: () => void };
 
@@ -145,6 +145,18 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
               <span>{e.text}</span>
               <span className="leise">{e.abgeloest ? "geändert" : "beendet"} {e.galt_bis ? vorWann(e.galt_bis) : ""} · {e.quelle || "ohne Quelle"}
                 {e.wiederherstellbar && <>{" "}<button className="schlicht" type="button" onClick={() => void sende(`/gedaechtnis/${e.id}/wiederherstellen`, "POST")}>Wieder gültig</button></>}</span>
+            </div>
+          ))}
+        </details>
+      )}
+      {reiter === "ich" && (stand.chronik ?? []).length > 0 && (
+        <details className="frueher">
+          <summary>Chronik: was in den Monaten wichtig war</summary>
+          {(stand.chronik ?? []).map((monat) => (
+            <div className="frueherzeile" key={monat.id}>
+              <span><strong>{monat.name}</strong></span>
+              <span>{monat.text}</span>
+              <span className="leise"><button className="schlicht" type="button" onClick={() => void sende(`/gedaechtnis/chronik/${monat.id}`, "DELETE")}>Diesen Monat vergessen</button></span>
             </div>
           ))}
         </details>

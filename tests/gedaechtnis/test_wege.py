@@ -102,3 +102,15 @@ def test_aufraeumen_entscheiden_und_wiederherstellen(web, personen):
     assert web.post(f"/gedaechtnis/{alt}/wiederherstellen", headers=ich).json() == {"status": "gilt"}
     assert web.post(f"/gedaechtnis/{alt}/wiederherstellen", headers=ich).status_code == 404
     assert sorted(e["text"] for e in web.get("/gedaechtnis", headers=ich).json()["ich"]) == ["Du baust einen Webshop.", "Du schreibst Mails kurz."]
+
+
+def test_chronik_in_der_uebersicht_und_loeschen(web, personen):
+    from datetime import date
+
+    from server.gedaechtnis import chronik
+    chef, ich, kollege = personen["nord_inhaber"], kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    chronik._speichere(chef, date(2026, 11, 1), "Du hast den Webshop begonnen.")
+    eintrag = web.get("/gedaechtnis", headers=ich).json()["chronik"][0]
+    assert (eintrag["name"], eintrag["text"]) == ("November 2026", "Du hast den Webshop begonnen.") and web.get("/gedaechtnis", headers=kollege).json()["chronik"] == []
+    assert web.delete(f"/gedaechtnis/chronik/{eintrag['id']}", headers=kollege).status_code == 404
+    assert web.delete(f"/gedaechtnis/chronik/{eintrag['id']}", headers=ich).json() == {"status": "geloescht"}

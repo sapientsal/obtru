@@ -5,7 +5,7 @@ import { HERKUNFT, vorWann } from "./texte";
 export type GedaechtnisEintrag = {
   id: string; art: string; text: string; begruendung: string; herkunft: string; status: string;
   erstellt_am: string; geaendert_am: string; von: string | null; aenderbar: boolean;
-  gilt_seit?: string; galt_bis?: string | null; bestaetigt_am?: string; quelle?: string; abgeloest?: boolean;
+  gilt_seit?: string; galt_bis?: string | null; bestaetigt_am?: string; quelle?: string; abgeloest?: boolean; wiederherstellbar?: boolean;
 };
 
 /** Woher Obtru es weiß und seit wann, etwa „Gespräch vom 28.11.2026 · gilt seit gestern“. */

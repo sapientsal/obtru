@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Archiv } from "./Archiv";
+import { Aufraeumen, type Aufraeumvorschlag } from "./Aufraeumen";
 import { Aussprache } from "./Aussprache";
 import { Kontakte } from "./Kontakte";
 import { Eintrag, type GedaechtnisEintrag } from "./Eintrag";
@@ -11,7 +12,7 @@ type Stand = {
   ich: GedaechtnisEintrag[]; firma: GedaechtnisEintrag[]; vorschlaege: GedaechtnisEintrag[]; frueher?: GedaechtnisEintrag[];
   arten: { ich: Record<string, string>; firma: Record<string, string> };
   kennenlernen: { themen: { id: string; titel: string; erledigt: boolean }[]; erledigt: number; anzahl: number; naechstes: string | null };
-  darf_entscheiden: boolean; lernt: boolean;
+  darf_entscheiden: boolean; lernt: boolean; aufraeumen?: Aufraeumvorschlag[];
 };
 type Eigenschaften = { schluessel: string; kennenlernen: () => void; sprechen: () => void };
 
@@ -50,6 +51,10 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
   const woche = Date.now() - 7 * 24 * 3600 * 1000;
   const neue = [...stand.ich, ...stand.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const k = stand.kennenlernen;
+  const offen = (bereich: string) => {
+    const zahl = (stand.aufraeumen ?? []).filter((v) => v.bereich === bereich).length;
+    return zahl > 0 ? ` · ${zahl}` : "";
+  };
   const eintraege = reiter === "ich" ? stand.ich : reiter === "firma" ? stand.firma : [];
   const arten = reiter === "ich" || reiter === "firma" ? stand.arten[reiter] : {};
 
@@ -60,9 +65,10 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
       </div>
       <h1 className="links">Gedächtnis</h1>
       <div className="reiter vier" role="tablist">
-        <button type="button" role="tab" aria-selected={reiter === "ich"} onClick={() => setReiter("ich")}>Ich</button>
+        <button type="button" role="tab" aria-selected={reiter === "ich"} onClick={() => setReiter("ich")}>Ich{offen("ich")}</button>
         <button type="button" role="tab" aria-selected={reiter === "firma"} onClick={() => setReiter("firma")}>
-          Firma{stand.vorschlaege.length > 0 ? ` · ${stand.vorschlaege.length}` : ""}
+          Firma{stand.vorschlaege.length + (stand.aufraeumen ?? []).filter((v) => v.bereich === "firma").length > 0
+            ? ` · ${stand.vorschlaege.length + (stand.aufraeumen ?? []).filter((v) => v.bereich === "firma").length}` : ""}
         </button>
         <button type="button" role="tab" aria-selected={reiter === "menschen"} onClick={() => setReiter("menschen")}>Menschen</button>
         <button type="button" role="tab" aria-selected={reiter === "gespraeche"} onClick={() => setReiter("gespraeche")}>Gespräche</button>
@@ -112,6 +118,9 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
         </section>
       )}
 
+      <Aufraeumen vorschlaege={(stand.aufraeumen ?? []).filter((v) => v.bereich === reiter)}
+        entscheide={(id, antwort) => void sende(`/gedaechtnis/aufraeumen/${id}`, "POST", { antwort })} />
+
       {Object.entries(arten).map(([art, titel]) => {
         const passend = eintraege.filter((e) => e.art === art);
         if (passend.length === 0) return null;
@@ -134,7 +143,8 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
           {(stand.frueher ?? []).filter((e) => arten[e.art]).map((e) => (
             <div className="frueherzeile" key={e.id}>
               <span>{e.text}</span>
-              <span className="leise">{e.abgeloest ? "geändert" : "beendet"} {e.galt_bis ? vorWann(e.galt_bis) : ""} · {e.quelle || "ohne Quelle"}</span>
+              <span className="leise">{e.abgeloest ? "geändert" : "beendet"} {e.galt_bis ? vorWann(e.galt_bis) : ""} · {e.quelle || "ohne Quelle"}
+                {e.wiederherstellbar && <>{" "}<button className="schlicht" type="button" onClick={() => void sende(`/gedaechtnis/${e.id}/wiederherstellen`, "POST")}>Wieder gültig</button></>}</span>
             </div>
           ))}
         </details>

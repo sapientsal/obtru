@@ -1,11 +1,11 @@
-"""Die Adressen des Gedächtnisses: lesen, ändern, löschen, Vorschläge entscheiden."""
+"""Die Adressen des Gedächtnisses: lesen, ändern, löschen, Vorschläge entscheiden, aufräumen."""
 
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.gedaechtnis import ablage, hintergrund, kennenlernen, probe
+from server.gedaechtnis import ablage, aufraeumen, hintergrund, kennenlernen, probe
 from server.gedaechtnis.arten import FIRMA, ICH
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
 
@@ -22,6 +22,17 @@ class Entscheidung(BaseModel):
     ja: bool
 
 
+class Aufraeumantwort(BaseModel):
+    antwort: str
+
+
+def _zeige_vorschlag(vorschlag: dict) -> dict:
+    """Ein Vorschlag zum Aufräumen, wie die App ihn zeigt: die Frage, die Einträge und welche Antworten es gibt."""
+    return {"id": vorschlag["id"], "bereich": vorschlag["bereich"], "art": vorschlag["art"], "frage": aufraeumen.frage(vorschlag),
+            "vorschlag": vorschlag["vorschlag"], "grund": vorschlag["grund"], "antworten": aufraeumen.ANTWORTEN[vorschlag["art"]],
+            "eintraege": [{"id": e["id"], "text": e["text"], "gilt_seit": e["gilt_seit"], "bestaetigt_am": e["bestaetigt_am"]} for e in vorschlag["eintraege"]]}
+
+
 def _zeige(eintrag: dict, konto: dict) -> dict:
     sicht = {feld: eintrag[feld] for feld in FELDER}
     sicht["von"] = eintrag.get("von_name") if eintrag["bereich"] == "firma" else None
@@ -36,7 +47,9 @@ def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
         "ich": [_zeige(e, konto) for e in eintraege["ich"]],
         "firma": [_zeige(e, konto) for e in eintraege["firma"]],
         "vorschlaege": [_zeige(e, konto) for e in eintraege["vorschlaege"]],
-        "frueher": [{**_zeige(e, konto), "aenderbar": False, "abgeloest": e["abgeloest_durch"] is not None} for e in ablage.frueher(konto)],
+        "frueher": [{**_zeige(e, konto), "aenderbar": False, "abgeloest": e["abgeloest_durch"] is not None,
+                     "wiederherstellbar": ablage.darf_aendern(konto, e)} for e in ablage.frueher(konto)],
+        "aufraeumen": [_zeige_vorschlag(v) for v in aufraeumen.offene(konto)],
         "arten": {"ich": ICH, "firma": FIRMA},
         "kennenlernen": kennenlernen.stand(eintraege["ich"]),
         "darf_entscheiden": ablage.ist_leitung(konto),
@@ -63,6 +76,26 @@ def beenden(eintrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
         raise HTTPException(404, "Diesen Eintrag gibt es nicht oder du darfst ihn nicht ändern")
     protokolliere(konto["firma_id"], "gedaechtnis", "beendet", konto["id"], einzelheiten={"eintrag": str(eintrag_id)})
     return {"status": "beendet"}
+
+
+@router.post("/{eintrag_id}/wiederherstellen")
+def wiederherstellen(eintrag_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Macht einen früheren Eintrag wieder gültig, etwa wenn ein Aufräumen nicht passte."""
+    if not ablage.stelle_wieder_her(konto, eintrag_id):
+        raise HTTPException(404, "Diesen früheren Eintrag gibt es nicht oder du darfst ihn nicht zurückholen")
+    protokolliere(konto["firma_id"], "gedaechtnis", "wiederhergestellt", konto["id"], einzelheiten={"eintrag": str(eintrag_id)})
+    return {"status": "gilt"}
+
+
+@router.post("/aufraeumen/{vorschlag_id}")
+def aufraeumen_entscheiden(vorschlag_id: UUID, eingabe: Aufraeumantwort, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Person entscheidet über einen Vorschlag zum Aufräumen. Erst jetzt ändert sich etwas im Gedächtnis."""
+    geschehen = aufraeumen.entscheide(konto, vorschlag_id, eingabe.antwort)
+    if geschehen is None:
+        raise HTTPException(404, "Diesen Vorschlag gibt es nicht (mehr), oder die Antwort passt nicht dazu")
+    protokolliere(konto["firma_id"], "gedaechtnis", "aufraeumen_entschieden", konto["id"],
+                  einzelheiten={"vorschlag": str(vorschlag_id), "antwort": eingabe.antwort, "geschehen": geschehen})
+    return {"status": geschehen}
 
 
 @router.delete("/{eintrag_id}")

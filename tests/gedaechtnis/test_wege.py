@@ -78,3 +78,27 @@ def test_beenden(web, personen):
     stand = web.get("/gedaechtnis", headers=ich).json()
     assert stand["ich"] == [] and stand["frueher"][0]["abgeloest"] is False and stand["frueher"][0]["galt_bis"]
     assert web.post(f"/gedaechtnis/{nummer}/beenden", headers=ich).status_code == 404
+
+
+def test_aufraeumen_entscheiden_und_wiederherstellen(web, personen):
+    from server.gedaechtnis import aufraeumen
+    chef, ich, kollege = personen["nord_inhaber"], kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    a, b = ablage.lege_an(chef, "ich", "stil", "Du schreibst kurz.", "gesagt"), ablage.lege_an(chef, "ich", "stil", "Du magst kurze Mails.", "gesagt")
+    alt = ablage.lege_an(chef, "ich", "vorhaben", "Du baust einen Webshop.", "gesagt")
+    aufraeumen.schlage_vor(chef, "ich", "doppelt", [a, b], "Du schreibst Mails kurz.")
+    aufraeumen.schlage_vor(chef, "ich", "veraltet", [alt], zusatz="2026-08-01")
+    offen = web.get("/gedaechtnis", headers=ich).json()["aufraeumen"]
+    assert [v["art"] for v in offen] == ["doppelt", "veraltet"] and offen[0]["antworten"] == ["zusammen", "lassen"]
+    assert "Zusammenführen zu „Du schreibst Mails kurz.“?" in offen[0]["frage"] and [e["text"] for e in offen[0]["eintraege"]] == ["Du schreibst kurz.", "Du magst kurze Mails."]
+    assert web.get("/gedaechtnis", headers=kollege).json()["aufraeumen"] == []
+    assert web.post(f"/gedaechtnis/aufraeumen/{offen[0]['id']}", json={"antwort": "zusammen"}, headers=kollege).status_code == 404
+    assert web.post(f"/gedaechtnis/aufraeumen/{offen[0]['id']}", json={"antwort": "stimmt"}, headers=ich).status_code == 404
+    assert web.post(f"/gedaechtnis/aufraeumen/{offen[0]['id']}", json={"antwort": "zusammen"}, headers=ich).json() == {"status": "zusammengefuehrt"}
+    assert web.post(f"/gedaechtnis/aufraeumen/{offen[1]['id']}", json={"antwort": "vorbei"}, headers=ich).json() == {"status": "beendet"}
+    stand = web.get("/gedaechtnis", headers=ich).json()
+    assert [e["text"] for e in stand["ich"]] == ["Du schreibst Mails kurz."] and stand["aufraeumen"] == []
+    assert len(stand["frueher"]) == 3 and all(e["wiederherstellbar"] for e in stand["frueher"])
+    assert web.post(f"/gedaechtnis/{alt}/wiederherstellen", headers=kollege).status_code == 404
+    assert web.post(f"/gedaechtnis/{alt}/wiederherstellen", headers=ich).json() == {"status": "gilt"}
+    assert web.post(f"/gedaechtnis/{alt}/wiederherstellen", headers=ich).status_code == 404
+    assert sorted(e["text"] for e in web.get("/gedaechtnis", headers=ich).json()["ich"]) == ["Du baust einen Webshop.", "Du schreibst Mails kurz."]

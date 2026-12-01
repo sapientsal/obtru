@@ -10,10 +10,14 @@ import logging
 import re
 from collections.abc import Callable
 
-from server.erweiterung import ablage, adressen, leitung, schritte
+from server.erweiterung import ablage, adressen, aufgaben, leitung, rueckfragen, schritte
 
 OEFFNEN = re.compile(r"^\W*ich öffne dir\s+(\S+)", re.IGNORECASE)
 LESEN = re.compile(r"^\W*ich lese die seite\b[\s:]*(\S*)", re.IGNORECASE)
+ERLEDIGEN = re.compile(r"^\W*ich erledige das im chrome\b(?:\s+auf\s+(\S+))?", re.IGNORECASE)
+WEITERGEBEN = re.compile(r"^\W*ich gebe (?:dein|ihr|das) (ja|nein) weiter|^\W*ich gebe (?:deine|ihre|die) antwort weiter", re.IGNORECASE)
+JA = re.compile(r"\b(ja|jo|jep|jawohl|okay|ok|mach|passt|klar|gern|gerne|los|genau|richtig|einverstanden|erledigt|fertig|weiter)\b", re.IGNORECASE)
+NEIN = re.compile(r"\b(nein|nee|nicht|kein|keine|stopp|halt|warte|abbrechen|lass)\b", re.IGNORECASE)
 log = logging.getLogger(__name__)
 _laufend: set = set()
 
@@ -68,6 +72,41 @@ async def lies(konto: dict, adresse: str | None, frage: str, vorher: list[str], 
     return "gelesen"
 
 
+def beginne_aufgabe(konto: dict, wort: str, frage: str, vorher: list[str], sprich: Callable[[str], None]) -> None:
+    """„Ich erledige das im Chrome.“: startet die Aufgabe mit den Worten der Person. Rückfragen und Ergebnis kommen über sprich."""
+    adresse = adressen.bereinige(wort) if "." in wort else None
+    if "." in wort and adresse is None:
+        sprich("Diese Adresse kann ich nicht öffnen. Ich öffne nur normale, öffentliche Websites. Sag das kurz und frag nach der genauen Adresse.")
+        return
+    grund = aufgaben.starte(konto, frage, adresse, vorher, sag=sprich)
+    if grund == "laeuft":
+        sprich("Im Chrome läuft schon eine Aufgabe. Sag das kurz und dass die Person sie in der Seitenleiste von Chrome sieht und anhalten kann.")
+    elif grund:
+        sprich("Chrome ist gerade nicht verbunden. Sag das kurz und bitte die Person, Chrome zu öffnen; die Erweiterung richtet sie unter "
+               "Anbindungen ein.")
+
+
+def gib_weiter(konto: dict, treffer: re.Match, frage: str, sprich: Callable[[str], None]) -> None:
+    """„Ich gebe dein Ja weiter.“: beantwortet die offene Rückfrage aus dem Chrome. Ein Ja zählt nur, wenn die Person selbst
+    eben Ja gesagt hat; das prüft das Programm an ihren Worten, nicht an denen des Gesprächskopfs."""
+    offen = rueckfragen.offene(konto)
+    if offen is None:
+        sprich("Im Chrome ist gerade keine Rückfrage offen. Sag das kurz.")
+        return
+    klares_ja = bool(JA.search(frage)) and not NEIN.search(frage)
+    if offen["art"] == "text" and not treffer.group(1):
+        wert = frage
+    elif (treffer.group(1) or "").lower() == "nein" or (not treffer.group(1) and NEIN.search(frage)):
+        wert = "nein"
+    elif klares_ja:
+        wert = "ja"
+    else:
+        sprich(f"Das war kein klares Ja der Person. Frag sie noch einmal genau das: {offen['text']}")
+        return
+    if not aufgaben.antworte(konto, wert, offen["id"]):
+        sprich("Die Rückfrage ist nicht mehr offen. Sag das kurz.")
+
+
 def _im_hintergrund(ablauf, sprich: Callable[[str], None], panne: str) -> None:
     async def sicher() -> None:
         try:
@@ -84,6 +123,15 @@ def _im_hintergrund(ablauf, sprich: Callable[[str], None], panne: str) -> None:
 def aus_gespraech(konto: dict, antwort: str, sprich: Callable[[str], None], zeige: Callable[[dict], None], frage: str = "",
                   vorher: list[str] | None = None) -> bool:
     """Erkennt „Ich öffne dir ADRESSE.“ und „Ich lese die Seite.“ und handelt im Hintergrund. Muss in laufender Server-Arbeit gerufen werden."""
+    if (weiter := WEITERGEBEN.match(antwort)):
+        gib_weiter(konto, weiter, frage, sprich)
+        return True
+    if (auftrag := ERLEDIGEN.match(antwort)):
+        if not ablage.geraete(konto):
+            sprich("Dafür brauchst du die Chrome-Erweiterung von Obtru. Die Person richtet sie unter Anbindungen ein. Sag das kurz.")
+        else:
+            beginne_aufgabe(konto, (auftrag.group(1) or "").strip("„“\"'.,;!? "), frage, vorher or [], sprich)
+        return True
     lesesatz = LESEN.match(antwort)
     if lesesatz:
         wort = lesesatz.group(1).strip("„“\"'.,;!? ")
@@ -107,11 +155,20 @@ def aus_gespraech(konto: dict, antwort: str, sprich: Callable[[str], None], zeig
 
 def als_text(konto: dict) -> str:
     """Für das Wissen des Gesprächskopfs: dass er Websites öffnen kann und wie."""
+    offen = rueckfragen.offene(konto)
     return ("Websites öffnen: Will die Person, dass du eine Website öffnest (etwa „öffne Porsche“, „mach mal Airbnb auf“), beginne deine "
             "Antwort genau mit „Ich öffne dir ADRESSE.“, mit der Adresse der Seite an der Stelle von ADRESSE (etwa porsche.com), und sag "
             "sonst nichts. Kennst du die Adresse nicht sicher, frag kurz nach.\n"
             "Websites lesen: Fragt die Person, was auf der Seite steht, die du ihr geöffnet hast (etwa „was steht da“, „was kostet das dort“, "
             "„fass die Seite zusammen“), beginne deine Antwort genau mit „Ich lese die Seite.“ und sag sonst nichts. Soll eine bestimmte Seite "
-            "gelesen werden, die noch nicht offen ist, sag „Ich lese die Seite ADRESSE.“ Das geht nur mit der Chrome-Erweiterung von Obtru; "
-            "die Person erlaubt das Lesen einmal je Website. Obtru sieht dafür auch auf Unterseiten nach (ein paar Klicks, die nichts verändern) "
-            "und du bekommst die Antwort gleich. Anmelden, etwas ausfüllen, kaufen oder absenden kannst du auf Websites noch nicht.")
+            "gelesen werden, die noch nicht offen ist, sag „Ich lese die Seite ADRESSE.“ Obtru sieht dafür auch auf Unterseiten nach (ein paar "
+            "Klicks, die nichts verändern) und du bekommst die Antwort gleich.\n"
+            "Auf Websites etwas erledigen: Soll auf einer Website etwas getan werden (suchen, filtern, ein Formular ausfüllen, etwas "
+            "zusammenstellen, etwa „such mir auf Airbnb eine Wohnung in Hamburg“), beginne deine Antwort genau mit „Ich erledige das im "
+            "Chrome.“ oder, wenn die Seite noch nicht offen ist, „Ich erledige das im Chrome auf ADRESSE.“, und sag sonst nichts. Obtru "
+            "zeigt erst seinen Plan und fragt vor allem, was etwas abschickt, nach dem Ja der Person. Anmelden, Passwörter und Bezahlen "
+            "macht die Person selbst. Lesen und Erledigen gehen nur mit der Chrome-Erweiterung von Obtru.\n"
+            "Rückfragen aus dem Chrome: Stellst du der Person eine Rückfrage aus dem Chrome und sie antwortet, beginne deine Antwort genau "
+            "mit „Ich gebe dein Ja weiter.“, „Ich gebe dein Nein weiter.“ oder, bei einer Auskunft wie einem Datum, „Ich gebe deine Antwort "
+            "weiter.“, und sag sonst nichts."
+            + (" Gerade ist im Chrome eine Rückfrage an die Person offen." if offen else ""))

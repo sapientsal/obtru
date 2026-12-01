@@ -1,4 +1,5 @@
-"""Die Adressen der Chrome-Erweiterung: Stand, koppeln, trennen, eine Seite öffnen oder lesen und die Leitung zur Erweiterung."""
+"""Die Adressen der Chrome-Erweiterung: Stand, koppeln, trennen, eine Seite öffnen oder lesen, Aufgaben und Rückfragen,
+und die Leitung zur Erweiterung."""
 
 import asyncio
 import json
@@ -8,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSo
 from pydantic import BaseModel, Field
 
 from server.anbieter import tuer as anbieter
-from server.erweiterung import ablage, adressen, kopplung, leitung, schritte
+from server.erweiterung import ablage, adressen, aufgaben, kopplung, leitung, regeln, schritte, websites
 from server.kern.tuer import Bremse, aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/erweiterung")
@@ -30,9 +31,71 @@ class Lesen(BaseModel):
     frage: str = Field(default="Was steht auf der Seite?", min_length=1, max_length=500)
 
 
+class Aufgabe(BaseModel):
+    text: str = Field(min_length=3, max_length=800)
+    adresse: str = Field(default="", max_length=2000)
+
+
+class Antwort(BaseModel):
+    wert: str = Field(min_length=1, max_length=500)
+    id: str = Field(default="", max_length=60)
+
+
+class Website(BaseModel):
+    bereich: str = Field(min_length=3, max_length=253)
+    modus: str
+
+
+NICHT_GESTARTET = {"laeuft": "Es läuft schon eine Aufgabe im Chrome. Warte, bis sie fertig ist, oder halte sie an.",
+                   "getrennt": "Chrome ist gerade nicht verbunden.", "adresse": "Diese Adresse kann ich nicht öffnen."}
+
+
+def beginne(konto: dict, text: str, adresse: str = "") -> str:
+    """Startet eine Aufgabe im Chrome der Person. Gibt '' zurück oder warum nicht (Schlüssel aus NICHT_GESTARTET)."""
+    sauber = adressen.bereinige(adresse) if adresse.strip() else None
+    if adresse.strip() and sauber is None:
+        return "adresse"
+    return aufgaben.starte(konto, text, sauber)
+
+
 @router.get("")
 def stand(konto: dict = Depends(aktuelles_konto)) -> dict:
-    return {"geraete": ablage.geraete(konto), "verbunden": leitung.verbunden(konto), "wartet": len(ablage.wartende(konto))}
+    return {"geraete": ablage.geraete(konto), "verbunden": leitung.verbunden(konto), "wartet": len(ablage.wartende(konto)),
+            "aufgabe": aufgaben.stand(konto), "allein": websites.allein(konto)}
+
+
+@router.post("/aufgabe")
+async def aufgabe_starten(eingabe: Aufgabe, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Obtru erledigt etwas auf einer Website: mit Plan, sichtbar, und mit Ja vor allem, was etwas abschickt."""
+    grund = beginne(konto, eingabe.text, eingabe.adresse)
+    if grund:
+        raise HTTPException(422 if grund == "adresse" else 409, NICHT_GESTARTET[grund])
+    protokolliere(konto["firma_id"], "erweiterung", "aufgabe", konto["id"], einzelheiten={"woher": "app"})
+    return {"aufgabe": aufgaben.stand(konto)}
+
+
+@router.post("/antwort")
+async def antworten(eingabe: Antwort, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Die Person beantwortet die offene Rückfrage: ja, nein, ja_immer oder ihr Text."""
+    if not aufgaben.antworte(konto, eingabe.wert, eingabe.id):
+        raise HTTPException(409, "Diese Rückfrage ist nicht mehr offen")
+    return {"status": "angekommen"}
+
+
+@router.post("/stopp")
+async def stoppen(konto: dict = Depends(aktuelles_konto)) -> dict:
+    return {"gestoppt": aufgaben.stoppe(konto)}
+
+
+@router.put("/websites")
+def website_einstellen(eingabe: Website, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Stellt eine Website auf „allein“ (nur Heikles braucht ein Ja) oder zurück auf „fragen“."""
+    bereich = adressen.bereich(adressen.bereinige(eingabe.bereich) or "")
+    if not bereich or eingabe.modus not in regeln.MODI:
+        raise HTTPException(422, "Das geht nicht")
+    websites.setze(konto, bereich, eingabe.modus)
+    protokolliere(konto["firma_id"], "erweiterung", "website", konto["id"], einzelheiten={"bereich": bereich, "modus": eingabe.modus})
+    return {"allein": websites.allein(konto)}
 
 
 @router.post("/kopplung")
@@ -92,6 +155,25 @@ async def lesen_lassen(eingabe: Lesen, konto: dict = Depends(aktuelles_konto)) -
     return ergebnis
 
 
+async def von_der_leiste(konto: dict, nachricht: dict, sende) -> None:
+    """Was die Person in der Seitenleiste der Erweiterung tut: Aufgabe geben, Rückfrage beantworten, anhalten."""
+    art = nachricht.get("art")
+    if art == "aufgabe":
+        text = " ".join(str(nachricht.get("text", "")).split())[:800]
+        grund = beginne(konto, text, str(nachricht.get("adresse", ""))[:2000]) if len(text) >= 3 else "kurz"
+        if grund:
+            await sende({"art": "hinweis", "text": NICHT_GESTARTET.get(grund, "Sag mir bitte genauer, was ich tun soll.")})
+        else:
+            await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "aufgabe", konto["id"], einzelheiten={"woher": "leiste"})
+    elif art == "antwort":
+        if not aufgaben.antworte(konto, str(nachricht.get("wert", "")), str(nachricht.get("id", ""))):
+            await sende({"art": "hinweis", "text": "Diese Rückfrage ist nicht mehr offen."})
+    elif art == "stopp":
+        aufgaben.stoppe(konto)
+    elif art == "stand?":
+        await sende({"art": "stand", "aufgabe": aufgaben.stand(konto)})
+
+
 @router.websocket("/leitung")
 async def leitung_zur_erweiterung(draht: WebSocket) -> None:
     """Die offene Verbindung der Erweiterung. Erste Nachricht: ihr Schlüssel. Danach schickt der Server Aufträge, sie bestätigt."""
@@ -112,6 +194,7 @@ async def leitung_zur_erweiterung(draht: WebSocket) -> None:
     nachholen = asyncio.create_task(leitung.hole_nach(konto))
     try:
         await sende({"art": "bereit"})
+        await sende({"art": "stand", "aufgabe": aufgaben.stand(konto)})
         while True:
             nachricht = json.loads(await draht.receive_text())
             if nachricht.get("art") == "ping":
@@ -120,6 +203,8 @@ async def leitung_zur_erweiterung(draht: WebSocket) -> None:
                 ergebnis = nachricht.get("ergebnis")
                 leitung.bestaetige(str(nachricht["nr"]), "" if nachricht.get("ok") else str(nachricht.get("fehler") or "Hat nicht geklappt")[:300],
                                    ergebnis if isinstance(ergebnis, dict) else None)
+            else:
+                await von_der_leiste(konto, nachricht, sende)
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
     finally:

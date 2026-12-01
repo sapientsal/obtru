@@ -15,7 +15,7 @@ def test_koppeln_ohne_abtippen_und_trennen(personen):
     wege.koppel_bremse.leere()
     web, chef = TestClient(app), personen["nord_inhaber"]
     ich, kollege = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
-    assert web.get("/erweiterung", headers=ich).json() == {"geraete": [], "verbunden": False, "wartet": 0}
+    assert web.get("/erweiterung", headers=ich).json() == {"geraete": [], "verbunden": False, "wartet": 0, "aufgabe": None, "allein": []}
     assert web.post("/erweiterung/kopplung").status_code == 401                                   # nur für Angemeldete
     code = web.post("/erweiterung/kopplung", headers=ich).json()["code"]
     assert web.post("/erweiterung/koppeln", json={"code": "erfunden-und-falsch"}).status_code == 401
@@ -43,12 +43,13 @@ def test_leitung_der_erweiterung_oeffnet_seiten_und_holt_wartendes_nach(personen
     with web.websocket_connect("/erweiterung/leitung") as draht:
         draht.send_text(json.dumps({"schluessel": schluessel}))
         assert json.loads(draht.receive_text()) == {"art": "bereit"}
+        assert json.loads(draht.receive_text()) == {"art": "stand", "aufgabe": None}     # die Seitenleiste erfährt gleich, was läuft
         auftrag = json.loads(draht.receive_text())                                       # was gewartet hat, kommt sofort
         assert (auftrag["art"], auftrag["adresse"]) == ("oeffne", "https://porsche.com/")
         draht.send_text(json.dumps({"nr": auftrag["nr"], "ok": True}))
         draht.send_text(json.dumps({"art": "ping"}))
         assert json.loads(draht.receive_text()) == {"art": "pong"}
-        assert web.get("/erweiterung", headers=ich).json() == {"geraete": web.get("/erweiterung", headers=ich).json()["geraete"], "verbunden": True, "wartet": 0}
+        assert web.get("/erweiterung", headers=ich).json() == {"geraete": web.get("/erweiterung", headers=ich).json()["geraete"], "verbunden": True, "wartet": 0, "aufgabe": None, "allein": []}
     assert not leitung.verbunden(chef)
 
 
@@ -90,3 +91,46 @@ def test_lesen_ueber_die_app(personen, monkeypatch):
     assert web.post("/erweiterung/lesen", json={}, headers=ich).json()["antwort"] == "Die Seite zeigt keinen lesbaren Text."
     assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Grenze"}, headers=ich).status_code == 429
     assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Panne"}, headers=ich).status_code == 502
+
+
+def test_aufgabe_antwort_stopp_und_websites(personen, monkeypatch):
+    web = TestClient(app)
+    ich, kollege = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    assert web.post("/erweiterung/aufgabe", json={"text": "Such auf Airbnb"}).status_code == 401
+    assert web.post("/erweiterung/aufgabe", json={"text": "Such auf Airbnb"}, headers=ich).status_code == 409                    # kein Chrome verbunden
+    assert web.post("/erweiterung/aufgabe", json={"text": "Such", "adresse": "http://10.0.0.1"}, headers=ich).status_code == 422
+    gestartet = []
+    monkeypatch.setattr(wege.aufgaben, "starte", lambda konto, text, adresse=None: gestartet.append((text, adresse)) or ("laeuft" if "zwei" in text else ""))
+    assert web.post("/erweiterung/aufgabe", json={"text": "Such auf Airbnb", "adresse": "airbnb.de"}, headers=ich).json() == {"aufgabe": None}
+    assert gestartet == [("Such auf Airbnb", "https://airbnb.de/")]
+    assert web.post("/erweiterung/aufgabe", json={"text": "Aufgabe zwei"}, headers=ich).status_code == 409
+    assert web.post("/erweiterung/antwort", json={"wert": "ja"}, headers=ich).status_code == 409                                  # nichts offen
+    assert web.post("/erweiterung/stopp", headers=ich).json() == {"gestoppt": False}
+    assert web.put("/erweiterung/websites", json={"bereich": "https://www.airbnb.de/s/x", "modus": "allein"}, headers=ich).json() == {"allein": ["airbnb.de"]}
+    assert web.get("/erweiterung", headers=ich).json()["allein"] == ["airbnb.de"] and web.get("/erweiterung", headers=kollege).json()["allein"] == []
+    assert web.put("/erweiterung/websites", json={"bereich": "airbnb.de", "modus": "immer"}, headers=ich).status_code == 422
+    assert web.put("/erweiterung/websites", json={"bereich": "10.0.0.1", "modus": "allein"}, headers=ich).status_code == 422
+    assert web.put("/erweiterung/websites", json={"bereich": "airbnb.de", "modus": "fragen"}, headers=ich).json() == {"allein": []}
+
+
+async def test_seitenleiste_gibt_aufgabe_antwort_und_stopp(personen, monkeypatch):
+    chef, gesendet, rufe = personen["nord_inhaber"], [], []
+
+    async def sende(meldung):
+        gesendet.append(meldung)
+
+    monkeypatch.setattr(wege.aufgaben, "starte", lambda konto, text, adresse=None: rufe.append(("starte", text, adresse)) or ("laeuft" if "zwei" in text else ""))
+    monkeypatch.setattr(wege.aufgaben, "antworte", lambda konto, wert, nummer="": rufe.append(("antworte", wert, nummer)) or wert == "ja")
+    monkeypatch.setattr(wege.aufgaben, "stoppe", lambda konto: rufe.append(("stoppe",)) or True)
+    await wege.von_der_leiste(chef, {"art": "aufgabe", "text": "  Such   auf Airbnb ", "adresse": "airbnb.de"}, sende)
+    await wege.von_der_leiste(chef, {"art": "aufgabe", "text": "Aufgabe zwei"}, sende)
+    await wege.von_der_leiste(chef, {"art": "aufgabe", "text": "x"}, sende)
+    await wege.von_der_leiste(chef, {"art": "aufgabe", "text": "Such", "adresse": "javascript:alert(1)"}, sende)
+    await wege.von_der_leiste(chef, {"art": "antwort", "wert": "ja", "id": "abc"}, sende)
+    await wege.von_der_leiste(chef, {"art": "antwort", "wert": "vielleicht"}, sende)
+    await wege.von_der_leiste(chef, {"art": "stopp"}, sende)
+    await wege.von_der_leiste(chef, {"art": "stand?"}, sende)
+    await wege.von_der_leiste(chef, {"art": "unbekannt"}, sende)
+    assert rufe == [("starte", "Such auf Airbnb", "https://airbnb.de/"), ("starte", "Aufgabe zwei", None), ("antworte", "ja", "abc"), ("antworte", "vielleicht", ""), ("stoppe",)]
+    assert [m["art"] for m in gesendet] == ["hinweis", "hinweis", "hinweis", "hinweis", "stand"] and "läuft schon" in gesendet[0]["text"]
+    assert "genauer" in gesendet[1]["text"] and "nicht öffnen" in gesendet[2]["text"] and gesendet[4] == {"art": "stand", "aufgabe": None}

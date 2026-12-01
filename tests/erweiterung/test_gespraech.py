@@ -1,11 +1,11 @@
 import asyncio
 
-from server.erweiterung import ablage, gespraech, leitung, schritte
+from server.erweiterung import ablage, aufgaben, gespraech, leitung, rueckfragen, schritte
 from tests.erweiterung.test_leitung import chrome
 
 
 def test_wissen_fuer_den_gespraechskopf():
-    text = gespraech.als_text({})
+    text = gespraech.als_text({"id": "niemand"})
     assert "„Ich öffne dir ADRESSE.“" in text and "porsche.com" in text and "noch nicht" in text and "„Ich lese die Seite.“" in text and "nichts verändern" in text
 
 
@@ -87,3 +87,42 @@ async def test_lesen_im_gespraech(personen, monkeypatch):
         naechstes[0] = {"stand": stand, "schritte": []}
         assert await gespraech.lies(chef, None, "x", [], gesagt.append) == stand and wort in gesagt[-1]
     assert await gespraech.lies(chef, None, "Grenze", [], gesagt.append) == "grenze" and "aufgebraucht" in gesagt[-1]
+
+
+async def test_aufgabe_aus_dem_gespraech_und_ja_per_stimme(personen, monkeypatch):
+    chef, gesagt, gezeigt = personen["nord_inhaber"], [], []
+    gestartet, grund = [], [""]
+    monkeypatch.setattr(aufgaben, "starte", lambda konto, text, adresse=None, vorher=None, sag=None: gestartet.append((text, adresse, vorher)) or grund[0])
+    satz = "Ich erledige das im Chrome auf airbnb.de."
+    assert gespraech.aus_gespraech(chef, satz, gesagt.append, gezeigt.append, "Such mir eine Wohnung in Hamburg", ["hallo"])
+    assert "Chrome-Erweiterung" in gesagt[0] and gestartet == []                                            # ohne Erweiterung
+    ablage.kopple(chef)
+    assert gespraech.aus_gespraech(chef, satz, gesagt.append, gezeigt.append, "Such mir eine Wohnung in Hamburg", ["hallo"])
+    assert gestartet == [("Such mir eine Wohnung in Hamburg", "https://airbnb.de/", ["hallo"])] and len(gesagt) == 1
+    assert gespraech.aus_gespraech(chef, "Ich erledige das im Chrome.", gesagt.append, gezeigt.append, "Füll das aus") and gestartet[1][1] is None
+    assert gespraech.aus_gespraech(chef, "Ich erledige das im Chrome auf 10.0.0.1.", gesagt.append, gezeigt.append, "x") and "kann ich nicht öffnen" in gesagt[1]
+    for wert, wort in (("laeuft", "läuft schon"), ("getrennt", "nicht verbunden")):
+        grund[0] = wert
+        gespraech.aus_gespraech(chef, "Ich erledige das im Chrome.", gesagt.append, gezeigt.append, "x")
+        assert wort in gesagt[-1]
+
+    assert gespraech.aus_gespraech(chef, "Ich gebe dein Ja weiter.", gesagt.append, gezeigt.append, "ja mach")
+    assert "keine Rückfrage offen" in gesagt[-1]
+
+    async def frage_und(antwort_satz, gesagt_von_person, art="ja"):
+        wartet = asyncio.create_task(rueckfragen.stelle(chef, art, "Soll ich auf „Suchen“ klicken?", "airbnb.de", frist=0.3))
+        await asyncio.sleep(0)
+        assert gespraech.aus_gespraech(chef, antwort_satz, gesagt.append, gezeigt.append, gesagt_von_person)
+        return await wartet
+
+    assert await frage_und("Ich gebe dein Ja weiter.", "Ja, mach das") == "ja"
+    assert await frage_und("Ich gebe dein Nein weiter.", "ja") == "nein"
+    assert await frage_und("Ich gebe dein Ja weiter.", "Was kostet das denn?") is None and "kein klares Ja" in gesagt[-1]     # der Gesprächskopf allein reicht nicht
+    assert await frage_und("Ich gebe dein Ja weiter.", "Nein, lass das") is None
+    assert await frage_und("Ich gebe deine Antwort weiter.", "Nein danke") == "nein"
+    assert await frage_und("Ich gebe deine Antwort weiter.", "am 12. Dezember bitte", art="text") == "am 12. Dezember bitte"
+    assert await frage_und("Ich gebe dein Ja weiter.", "okay erledigt", art="uebergabe") == "ja"
+    wartet = asyncio.create_task(rueckfragen.stelle(chef, "ja", "Soll ich?", frist=0.2))
+    await asyncio.sleep(0)
+    assert "Rückfrage an die Person offen" in gespraech.als_text(chef) and "„Ich erledige das im Chrome.“" in gespraech.als_text(chef)
+    await wartet

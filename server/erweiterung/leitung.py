@@ -17,6 +17,7 @@ FRIST_SEKUNDEN = 8.0
 log = logging.getLogger(__name__)
 Sender = Callable[[dict], Awaitable[None]]
 _verbunden: dict[UUID, dict[UUID, Sender]] = {}          # konto_id → geraet_id → wie man dorthin schreibt
+_zeigend: set = set()
 _offen: dict[str, asyncio.Future] = {}                    # Auftrag, der auf die Bestätigung der Erweiterung wartet
 
 
@@ -32,6 +33,24 @@ def melde_ab(konto_id: UUID, geraet_id: UUID) -> None:
     _verbunden.get(konto_id, {}).pop(geraet_id, None)
     if not _verbunden.get(konto_id):
         _verbunden.pop(konto_id, None)
+
+
+def zeige(konto: dict, meldung: dict) -> None:
+    """Schickt jedem verbundenen Chrome der Person etwas zum Anzeigen (den Stand ihrer Aufgabe). Wartet nicht und wirft nie."""
+    async def sicher(sende: Sender) -> None:
+        try:
+            await sende(meldung)
+        except Exception:
+            log.info("Stand ließ sich nicht an die Erweiterung schicken")
+
+    try:
+        schleife = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    for sende in list(_verbunden.get(konto["id"], {}).values()):
+        aufgabe = schleife.create_task(sicher(sende))
+        _zeigend.add(aufgabe)
+        aufgabe.add_done_callback(_zeigend.discard)
 
 
 def bestaetige(nummer: str, fehler: str = "", ergebnis: dict | None = None) -> None:

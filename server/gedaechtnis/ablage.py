@@ -23,6 +23,7 @@ from server.kern.tuer import firmen_verbindung
 SPALTEN = ("id, bereich, art, text, begruendung, herkunft, status, konto_id, von_konto_id, erstellt_am, geaendert_am, "
            "gilt_seit, galt_bis, abgeloest_durch, bestaetigt_am, quelle")
 FRUEHER_HOECHSTENS = 50
+FRUEHER_IM_GESPRAECH = 8          # so viele abgelöste oder beendete Einträge kennt der Gesprächskopf; der Kern bleibt klein
 ORT = ZoneInfo("Europe/Berlin")
 MAX_EINTRAEGE_JE_PERSON = 200
 MAX_ZEICHEN = 600
@@ -201,8 +202,9 @@ def herkunft_kurz(zeile: dict) -> str:
     return f"seit {seit}" + (f", {zeile['quelle']}" if zeile.get("quelle") else "")
 
 
-def text_aus(ich: list[dict], firma: list[dict]) -> str:
-    """Macht aus Einträgen den Text für den Gesprächskopf. Ohne Datenbank, damit auch der Prüfsatz genau diese Form benutzt."""
+def text_aus(ich: list[dict], firma: list[dict], frueher: list[dict] | tuple = ()) -> str:
+    """Macht aus Einträgen den Text für den Gesprächskopf. Ohne Datenbank, damit auch der Prüfsatz genau diese Form benutzt.
+    frueher: die zuletzt geänderten oder beendeten Einträge, damit Obtru weiß, was nicht mehr gilt und was vorher galt."""
     teile: list[str] = []
     for bereich, zeilen, titel in (("ich", ich, "Über die Person"), ("firma", firma, "Über die Firma")):
         for art, ueberschrift in ARTEN[bereich].items():
@@ -211,11 +213,15 @@ def text_aus(ich: list[dict], firma: list[dict]) -> str:
                 teile.append(f"{titel}, {ueberschrift}:\n" + "\n".join(passend))
     if not teile:
         return ""
+    alt = [f"- {zeile['text']} (galt bis {zeile['galt_bis'].astimezone(ORT):%d.%m.%Y})" for zeile in list(frueher)[:FRUEHER_IM_GESPRAECH]]
+    if alt:
+        teile.append("Früher, gilt nicht mehr (nenn es nur, wenn die Person fragt, was vorher galt oder was sich geändert hat):\n" + "\n".join(alt))
     return ("Gedächtnis (in Klammern: seit wann es gilt und woher du es weißt; fragt die Person, woher du etwas weißt, "
             "sag es so):\n\n" + "\n\n".join(teile))
 
 
 def als_text(konto: dict) -> str:
-    """Das Gedächtnis als Text für den Gesprächskopf: Persönliches und geltende Firmenregeln, mit Zeit und Herkunft."""
+    """Das Gedächtnis als Text für den Gesprächskopf: Persönliches und geltende Firmenregeln, mit Zeit und Herkunft,
+    dazu das Wenige, was sich zuletzt geändert hat."""
     eintraege = liste(konto)
-    return text_aus(eintraege["ich"], eintraege["firma"])
+    return text_aus(eintraege["ich"], eintraege["firma"], frueher(konto)[:FRUEHER_IM_GESPRAECH])

@@ -121,3 +121,19 @@ def test_wissen_nennt_zeit_und_herkunft(personen):
     ablage.lege_an(chef, "ich", "stil", "Du schreibst per Du.", "gesagt", quelle="Gespräch vom 28.11.2026")
     text = ablage.als_text(chef)
     assert text.startswith("Gedächtnis (in Klammern") and "- Du schreibst per Du. (seit " in text and ", Gespräch vom 28.11.2026)" in text
+
+
+def test_gespraechskopf_erfaehrt_was_sich_zuletzt_geaendert_hat(personen):
+    chef = personen["nord_inhaber"]
+    buero = ablage.lege_an(chef, "ich", "person", "Dein Büro ist in Hannover.", "gesagt")
+    messe = ablage.lege_an(chef, "ich", "vorhaben", "Du bereitest die Messe vor.", "gesagt")
+    assert "Früher" not in ablage.als_text(chef)
+    ablage.aendere(chef, buero, "Dein Büro ist in Göttingen.")
+    ablage.beende(chef, messe)
+    text = ablage.als_text(chef)
+    assert "- Dein Büro ist in Göttingen. (seit " in text and "Früher, gilt nicht mehr" in text
+    assert "- Dein Büro ist in Hannover. (galt bis " in text and "- Du bereitest die Messe vor. (galt bis " in text
+    for nummer in range(ablage.FRUEHER_IM_GESPRAECH + 3):
+        ablage.beende(chef, ablage.lege_an(chef, "ich", "ideen", f"Idee {nummer}", "gesagt"))
+    assert ablage.als_text(chef).count("(galt bis ") == ablage.FRUEHER_IM_GESPRAECH                       # der Kern bleibt klein
+    assert "Früher" not in ablage.als_text(personen["nord_mitarbeiter"])

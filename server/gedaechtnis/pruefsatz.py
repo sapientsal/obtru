@@ -108,7 +108,8 @@ class Merker:
 
     def als_text(self) -> str:
         gilt = self.gilt()
-        return ablage.text_aus([e for e in gilt if e["bereich"] == "ich"], [e for e in gilt if e["bereich"] == "firma"])
+        frueher = sorted((e for e in self.eintraege if e["galt_bis"] is not None), key=lambda e: e["galt_bis"], reverse=True)
+        return ablage.text_aus([e for e in gilt if e["bereich"] == "ich"], [e for e in gilt if e["bereich"] == "firma"], frueher)
 
 
 def setze_daten_ein(text: str, jetzt: datetime) -> str:
@@ -135,7 +136,7 @@ async def spiele(fall: dict, jetzt: datetime, verbrauch: list[dict]) -> dict:
     antwort = "".join([stueck async for stueck in anbieter.baue_denker(GESPRAECHSKOPF).antworte(auftrag, [{"role": "user", "content": fall["frage"]}], zaehler)])
     verbrauch.append(zaehler)
     gesagt = [f"{jetzt - timedelta(days=g['vor_tagen']):%d.%m.%Y}: {' '.join(g['mensch'])}" for g in sorted(fall["gespraech"], key=lambda g: -g["vor_tagen"])]
-    return {"antwort": " ".join(antwort.split()), "gedaechtnis": [e["text"] for e in merker.gilt()], "gesagt": gesagt}
+    return {"antwort": " ".join(antwort.split()), "gedaechtnis": [f"{e['bereich']}/{e['art']}: {e['text']}" for e in merker.gilt()], "gesagt": gesagt}
 
 
 def werte_aus(ergebnisse: list[dict]) -> dict:

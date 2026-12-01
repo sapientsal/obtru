@@ -36,7 +36,8 @@ def test_merker_folgt_den_regeln_der_ablage():
     assert merker.gilt()[-1]["text"] == "Angebote gibt der Vertrieb frei." and merker.gilt()[-1]["art"] == "regel" and len(merker.gilt()) == 2   # ausdrücklich gesagt: Firmenwissen ändert sich
     merker.wende_an([Aenderung(aktion="aendern", id=merker.gilt()[-1]["id"], bereich="firma", art="regel", text="Angebote gibt die Geschäftsführung frei.", herkunft="gesagt")], neu)
     text = merker.als_text()
-    assert "Dein Büro ist in Göttingen. (seit 20.11.2026, Gespräch vom 20.11.2026)" in text and "Hannover" not in text and "Über die Firma" in text
+    assert "Dein Büro ist in Göttingen. (seit 20.11.2026, Gespräch vom 20.11.2026)" in text and "Über die Firma" in text
+    assert "Früher, gilt nicht mehr" in text and "- Dein Büro ist in Hannover. (galt bis 20.11.2026)" in text and "- Du bereitest die Messe vor. (galt bis 20.11.2026)" in text
     merker.wende_an([Aenderung(aktion="loeschen", id=next(e["id"] for e in merker.gilt() if e["bereich"] == "ich"), bereich="ich", art="person", text="")], neu)
     assert [e["bereich"] for e in merker.gilt()] == ["firma"]
 

@@ -49,7 +49,7 @@ async def schicke(konto: dict, auftrag: dict, frist: float | None = None) -> dic
     nummer = str(auftrag["id"])
     wartet = _offen[nummer] = asyncio.get_running_loop().create_future()
     try:
-        await sender[-1]({"nr": nummer, "art": auftrag["art"], "adresse": auftrag["adresse"]})
+        await sender[-1]({**{k: v for k, v in auftrag.items() if k not in ("id", "erstellt_am")}, "nr": nummer})
         return await asyncio.wait_for(wartet, frist or FRIST_SEKUNDEN)
     except TimeoutError:
         return {"fehler": "Chrome hat nicht geantwortet", "ergebnis": None}

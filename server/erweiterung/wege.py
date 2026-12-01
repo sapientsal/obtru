@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSo
 from pydantic import BaseModel, Field
 
 from server.anbieter import tuer as anbieter
-from server.erweiterung import ablage, adressen, kopplung, leitung, lesen
+from server.erweiterung import ablage, adressen, kopplung, leitung, schritte
 from server.kern.tuer import Bremse, aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/erweiterung")
@@ -77,23 +77,19 @@ async def oeffnen(eingabe: Seite, konto: dict = Depends(aktuelles_konto)) -> dic
 
 @router.post("/lesen")
 async def lesen_lassen(eingabe: Lesen, konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Liest die Seite im Obtru-Tab (oder die genannte Adresse) und beantwortet die Frage daraus. Der Seitentext bleibt auf dem Server."""
+    """Sieht auf der Seite im Obtru-Tab (oder der genannten Adresse) nach und beantwortet die Frage. Der Seitentext bleibt auf dem Server."""
     adresse = adressen.bereinige(eingabe.adresse) if eingabe.adresse.strip() else None
     if eingabe.adresse.strip() and adresse is None:
         raise HTTPException(422, "Diese Adresse kann ich nicht lesen. Ich öffne nur normale, öffentliche Websites (https).")
-    gelesen = await lesen.hole(konto, adresse)
-    if gelesen["stand"] != "gelesen":
-        return {"stand": gelesen["stand"]}
-    seite = gelesen["seite"]
-    kopf = {"stand": "gelesen", "adresse": seite["adresse"], "titel": seite["titel"], "zeichen": len(seite["text"])}
-    if not seite["text"]:
-        return {**kopf, "antwort": "Die Seite zeigt keinen lesbaren Text.", "steht_auf_der_seite": False}
     try:
-        return {**kopf, **await lesen.beantworte(konto, eingabe.frage, seite)}
-    except lesen.GrenzeErreicht as grund:
+        ergebnis = await schritte.erledige(konto, eingabe.frage, adresse)
+    except schritte.GrenzeErreicht as grund:
         raise HTTPException(429, str(grund)) from grund
     except anbieter.AnbieterFehler as grund:
         raise HTTPException(502, "Die Seite ist gelesen, ließ sich aber gerade nicht auswerten. Versuch es gleich noch einmal.") from grund
+    if ergebnis["stand"] == "leer":
+        return {**ergebnis, "antwort": "Die Seite zeigt keinen lesbaren Text."}
+    return ergebnis
 
 
 @router.websocket("/leitung")

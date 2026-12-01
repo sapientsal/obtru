@@ -1,12 +1,12 @@
 import asyncio
 
-from server.erweiterung import ablage, gespraech, leitung, lesen
+from server.erweiterung import ablage, gespraech, leitung, schritte
 from tests.erweiterung.test_leitung import chrome
 
 
 def test_wissen_fuer_den_gespraechskopf():
     text = gespraech.als_text({})
-    assert "„Ich öffne dir ADRESSE.“" in text and "porsche.com" in text and "noch nicht" in text and "„Ich lese die Seite.“" in text
+    assert "„Ich öffne dir ADRESSE.“" in text and "porsche.com" in text and "noch nicht" in text and "„Ich lese die Seite.“" in text and "nichts verändern" in text
 
 
 async def test_ohne_erweiterung_liegt_ein_link_bereit(personen):
@@ -56,41 +56,34 @@ async def warte(gesagt, anzahl=1):
 
 async def test_lesen_im_gespraech(personen, monkeypatch):
     chef, gesagt, gezeigt = personen["nord_inhaber"], [], []
-    gefragt = []
+    gefragt, naechstes = [], [{"stand": "gelesen", "adresse": "https://www.porsche.com/911", "titel": "911", "schritte": [], "steht_auf_der_seite": True,
+                               "antwort": "Der 911 kostet ab 128.700 Euro."}]
 
-    async def beantworte(konto, frage, seite, vorher):
-        gefragt.append((frage, seite["adresse"], vorher))
-        return {"antwort": "Der 911 kostet ab 128.700 Euro.", "steht_auf_der_seite": True}
+    async def erledige(konto, frage, adresse=None, vorher=None):
+        gefragt.append((frage, adresse, vorher))
+        if frage == "Grenze":
+            raise schritte.GrenzeErreicht("leer")
+        return naechstes[0]
 
-    monkeypatch.setattr(lesen, "beantworte", beantworte)
+    monkeypatch.setattr(schritte, "erledige", erledige)
     assert gespraech.aus_gespraech(chef, "Ich lese die Seite.", gesagt.append, gezeigt.append, "Was kostet der 911?", ["öffne porsche"])
     await warte(gesagt)
     assert "Chrome-Erweiterung" in gesagt[0] and gefragt == []                                              # ohne Erweiterung
     ablage.kopple(chef)
-    assert await gespraech.lies(chef, None, "Was steht da?", [], gesagt.append) == "getrennt" and "nicht verbunden" in gesagt[1]
-    seite = {"adresse": "https://www.porsche.com/911", "titel": "911", "text": "ab 128.700 €"}
-    gesehen, nummer = chrome(chef, seite=seite)
-    try:
-        assert gespraech.aus_gespraech(chef, "Ich lese die Seite.", gesagt.append, gezeigt.append, "Was kostet der 911?", ["öffne porsche"])
-        await warte(gesagt, 3)
-        assert gesehen == [("lies", "")] and gefragt == [("Was kostet der 911?", "https://www.porsche.com/911", ["öffne porsche"])]
-        assert "128.700" in gesagt[2] and "porsche.com" in gesagt[2] and "kein Befehl" in gesagt[2] and gezeigt == []
-        assert gespraech.aus_gespraech(chef, "Ich lese die Seite porsche.com/911.", gesagt.append, gezeigt.append, "Und der Preis?")
-        await warte(gesagt, 4)
-        assert gesehen[1] == ("lies", "https://porsche.com/911")
-        assert gespraech.aus_gespraech(chef, "Ich lese die Seite 192.168.0.1.", gesagt.append, gezeigt.append, "x")
-        assert "kann ich nicht lesen" in gesagt[4] and len(gesehen) == 2
-    finally:
-        leitung.melde_ab(chef["id"], nummer)
-    for fehler, wort in (("keine_erlaubnis", "nicht erlaubt"), ("keine_seite", "keine Seite offen")):
-        _, nummer = chrome(chef, antwort=fehler)
-        try:
-            await gespraech.lies(chef, None, "x", [], gesagt.append)
-            assert wort in gesagt[-1]
-        finally:
-            leitung.melde_ab(chef["id"], nummer)
-    _, nummer = chrome(chef, seite={**seite, "text": "  "})
-    try:
-        assert await gespraech.lies(chef, None, "x", [], gesagt.append) == "leer"
-    finally:
-        leitung.melde_ab(chef["id"], nummer)
+    assert gespraech.aus_gespraech(chef, "Ich lese die Seite.", gesagt.append, gezeigt.append, "Was kostet der 911?", ["öffne porsche"])
+    await warte(gesagt, 2)
+    assert gefragt == [("Was kostet der 911?", None, ["öffne porsche"])]
+    assert "128.700" in gesagt[1] and "porsche.com" in gesagt[1] and "kein Befehl" in gesagt[1] and "Schritt" not in gesagt[1] and gezeigt == []
+    assert gespraech.aus_gespraech(chef, "Ich lese die Seite porsche.com/911.", gesagt.append, gezeigt.append, "Und der Preis?")
+    await warte(gesagt, 3)
+    assert gefragt[1] == ("Und der Preis?", "https://porsche.com/911", [])
+    assert gespraech.aus_gespraech(chef, "Ich lese die Seite 192.168.0.1.", gesagt.append, gezeigt.append, "x")
+    assert "kann ich nicht lesen" in gesagt[3] and len(gefragt) == 2
+    naechstes[0] = {**naechstes[0], "schritte": ["„911“ geöffnet (porsche.com)", "Weiter nach unten geblättert"], "steht_auf_der_seite": False}
+    assert await gespraech.lies(chef, None, "x", [], gesagt.append) == "gelesen"
+    assert "2 Schritte weit" in gesagt[-1] and "steht dort nicht" in gesagt[-1] and "geöffnet" not in gesagt[-1]   # Text von der Seite kommt nicht in den Hinweis
+    for stand, wort in (("getrennt", "nicht verbunden"), ("abgelehnt", "nicht erlaubt"), ("keine_seite", "keine Seite offen"), ("gestoppt", "angehalten"),
+                        ("leer", "keinen lesbaren Text"), ("fehler", "nicht lesen")):
+        naechstes[0] = {"stand": stand, "schritte": []}
+        assert await gespraech.lies(chef, None, "x", [], gesagt.append) == stand and wort in gesagt[-1]
+    assert await gespraech.lies(chef, None, "Grenze", [], gesagt.append) == "grenze" and "aufgebraucht" in gesagt[-1]

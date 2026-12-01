@@ -69,26 +69,24 @@ def test_lesen_ueber_die_app(personen, monkeypatch):
     ich = kopf(web, "inhaber@nord.test")
     assert web.post("/erweiterung/lesen", json={}).status_code == 401
     assert web.post("/erweiterung/lesen", json={"adresse": "http://10.0.0.1"}, headers=ich).status_code == 422
-    assert web.post("/erweiterung/lesen", json={}, headers=ich).json() == {"stand": "getrennt"}              # kein Chrome verbunden
+    assert web.post("/erweiterung/lesen", json={}, headers=ich).json() == {"stand": "getrennt", "schritte": []}        # kein Chrome verbunden
     gewollt = []
 
-    async def hole(konto, adresse=None):
+    async def erledige(konto, frage, adresse=None, vorher=None):
         gewollt.append(adresse)
-        return {"stand": "gelesen", "seite": {"adresse": "https://porsche.com/911", "titel": "911", "text": "ab 128.700 €" if adresse else ""}}
-
-    async def beantworte(konto, frage, seite, vorher=None):
         if "Panne" in frage:
             raise wege.anbieter.AnbieterFehler("Arbeitskopf: aus")
         if "Grenze" in frage:
-            raise wege.lesen.GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
-        return {"antwort": f"{frage} Ab 128.700 Euro.", "steht_auf_der_seite": True}
+            raise wege.schritte.GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
+        if adresse is None:
+            return {"stand": "leer", "adresse": "https://porsche.com/", "schritte": []}
+        return {"stand": "gelesen", "adresse": "https://porsche.com/911", "titel": "911", "schritte": ["„911“ geöffnet (porsche.com)"],
+                "steht_auf_der_seite": True, "antwort": f"{frage} Ab 128.700 Euro."}
 
-    monkeypatch.setattr(wege.lesen, "hole", hole)
-    monkeypatch.setattr(wege.lesen, "beantworte", beantworte)
+    monkeypatch.setattr(wege.schritte, "erledige", erledige)
     antwort = web.post("/erweiterung/lesen", json={"adresse": "porsche.com/911", "frage": "Preis?"}, headers=ich).json()
-    assert antwort == {"stand": "gelesen", "adresse": "https://porsche.com/911", "titel": "911", "zeichen": 12, "antwort": "Preis? Ab 128.700 Euro.",
-                       "steht_auf_der_seite": True} and gewollt == ["https://porsche.com/911"]
-    assert "128.700 €" not in str(antwort)                                                           # der Seitentext selbst geht nicht an die App
+    assert antwort["antwort"] == "Preis? Ab 128.700 Euro." and antwort["schritte"] == ["„911“ geöffnet (porsche.com)"] and gewollt == ["https://porsche.com/911"]
+    assert "text" not in antwort                                                                     # der Seitentext selbst geht nicht an die App
     assert web.post("/erweiterung/lesen", json={}, headers=ich).json()["antwort"] == "Die Seite zeigt keinen lesbaren Text."
     assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Grenze"}, headers=ich).status_code == 429
     assert web.post("/erweiterung/lesen", json={"adresse": "porsche.com", "frage": "Panne"}, headers=ich).status_code == 502

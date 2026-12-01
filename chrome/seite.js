@@ -1,68 +1,156 @@
-// Was in der Seite selbst läuft (Entscheidung 043, Scheiben 2 und 3): den sichtbaren Text lesen, die Stellen aufzählen,
-// die Obtru anklicken darf, und eine davon anklicken. Welche Stellen erlaubt sind, entscheidet dieses Programm, nicht die KI:
-// nur was ansehen lässt (Links, Reiter, „mehr anzeigen“), nie was etwas verändert (senden, kaufen, löschen, anmelden).
+// Was in der Seite selbst läuft (Entscheidung 043, Scheiben 2 bis 4): den sichtbaren Text lesen, die Stellen aufzählen,
+// eine anklicken, ein Feld ausfüllen. Jede Stelle bekommt hier ihre Art, nicht von der KI: link und knopf lassen nur
+// ansehen; feld ist ein Feld zum Ausfüllen; aktion schickt ab oder verändert etwas und läuft nur mit dem Ja der Person
+// (das prüft der Server). Passwort- und Kartenfelder liest und füllt Obtru nie.
 // Die Funktion wird in die Seite geschickt und darf deshalb nichts von außerhalb benutzen.
 function seitenarbeit(auftrag) {
   const GESPERRT = /abmelden|ausloggen|log ?out|sign ?out|löschen|delete|entfernen|remove|kündigen|stornier|cancel|kaufen|bestell|buchen|bezahl|kasse|checkout|buy|order|pay|warenkorb|cart|senden|send|submit|speichern|save|anmelden|einloggen|log ?in|sign ?in|registrier|sign ?up|abonnier|subscribe|abbestell|akzeptier|zustimm|accept|agree|bestätig|confirm|teilen|share|gefällt|like|folgen|follow|download|herunterladen|installier|upload|hochladen/i;
   const ANSEHEN = /mehr|weiter|nächste|vorherige|zurück|details|anzeigen|einblenden|aufklappen|more|next|prev|show|expand|schließen|close|^seite \d+$|^\d+$/i;
   const COOKIES_NEIN = /^(alle )?ablehnen$|nur (technisch )?(notwendige|erforderliche|essenzielle)|^reject( all)?$|^decline$|necessary only/i;
+  const GEHEIM = /pass|pwd|kennwort|card|karte|cvv|cvc|iban|\btan\b|\bpin\b|one-time|otp|sicherheitscode/i; // solche Felder liest und füllt Obtru nie
+  const TEXTFELDER = ["text", "search", "email", "tel", "url", "number", "date", "time", "datetime-local", "month", "week"];
   const hinweis = document.getElementById("obtru-hinweis");
   const eltern = hinweis ? hinweis.parentNode : null;
   if (hinweis) hinweis.remove(); // Obtrus eigenes Schild gehört nicht zum Text der Seite
 
+  const kurz = (text, laenge) => String(text || "").replace(/\s+/g, " ").trim().slice(0, laenge);
   const sichtbar = (stelle) => {
     const kasten = stelle.getBoundingClientRect();
     const stil = getComputedStyle(stelle);
     return kasten.width > 3 && kasten.height > 3 && stil.visibility !== "hidden" && stil.display !== "none";
   };
-  const beschriftung = (stelle) => (stelle.innerText || stelle.getAttribute("aria-label") || stelle.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const bild = (stelle) => stelle.querySelector && stelle.querySelector("img[alt], svg title");
+  const beschriftung = (stelle) => kurz(stelle.innerText || stelle.getAttribute("aria-label") || stelle.title || (bild(stelle) && (bild(stelle).alt || bild(stelle).textContent)) || stelle.value, 80);
 
-  /** link (führt auf eine andere Seite), knopf (klappt etwas auf) oder null (darf Obtru nicht anklicken). */
+  /** Was für ein Feld das ist: text, auswahl, haken. null: kein Feld, das Obtru ausfüllt (Passwort, Karte, Datei, versteckt). */
+  function feldsorte(stelle) {
+    const kennung = [stelle.name, stelle.id, stelle.autocomplete, stelle.getAttribute("aria-label"), stelle.placeholder].join(" ");
+    if (stelle.disabled || stelle.readOnly || GEHEIM.test(kennung) || /^cc-/.test(stelle.autocomplete || "")) return null;
+    if (stelle.tagName === "TEXTAREA") return "text";
+    if (stelle.tagName === "SELECT") return "auswahl";
+    if (stelle.tagName !== "INPUT") return null;
+    if (stelle.type === "checkbox" || stelle.type === "radio") return "haken";
+    return TEXTFELDER.includes(stelle.type) ? "text" : null;
+  }
+  const schild = (stelle) => {
+    const etikett = stelle.labels && stelle.labels[0];
+    if (!etikett) return "";
+    const eigen = [...etikett.childNodes].filter((knoten) => knoten.nodeType === 3).map((knoten) => knoten.textContent).join(" ").trim();
+    return eigen || etikett.innerText; // nur die Worte des Etiketts, nicht die Auswahl darin
+  };
+  const feldname = (stelle) => kurz(stelle.getAttribute("aria-label") || schild(stelle) || stelle.placeholder || stelle.title || stelle.name, 80);
+
+  /** link (führt auf eine andere Seite), knopf (klappt etwas auf), aktion (schickt ab oder verändert: nur mit Ja) oder null. */
   function ordne(stelle, text) {
     if (COOKIES_NEIN.test(text)) return "knopf";
-    if (GESPERRT.test(text)) return null;
-    if (stelle.tagName === "A" && stelle.href && stelle.href.startsWith("https://")) {
+    const istLink = stelle.tagName === "A" && stelle.href && stelle.href.startsWith("https://");
+    if (istLink && !GESPERRT.test(text) && !GESPERRT.test(new URL(stelle.href).pathname)) {
       const ziel = new URL(stelle.href);
-      if (GESPERRT.test(ziel.pathname)) return null;
       if (ziel.origin + ziel.pathname + ziel.search !== location.origin + location.pathname + location.search) return "link";
     }
-    if (stelle.closest("form") || stelle.disabled) return null; // in Formularen klickt Obtru nichts
+    if (stelle.disabled) return null;
     const klappt = stelle.tagName === "SUMMARY" || stelle.getAttribute("role") === "tab" || stelle.hasAttribute("aria-expanded") || stelle.hasAttribute("aria-controls");
-    return klappt || ANSEHEN.test(text) ? "knopf" : null;
+    if (!GESPERRT.test(text) && !stelle.closest("form") && !istLink && (klappt || ANSEHEN.test(text))) return "knopf";
+    return "aktion";
+  }
+
+  const ueberschriften = [...document.querySelectorAll("h1, h2, h3, h4, legend")].filter(sichtbar);
+  /** Wo auf der Seite eine Stelle sitzt, damit Obtru den Aufbau versteht, ohne die Seite zu sehen. */
+  function wo(stelle) {
+    if (stelle.closest("dialog, [role=dialog], [aria-modal=true]")) return "Fenster im Vordergrund";
+    if (stelle.closest("nav, [role=navigation]")) return "Navigation";
+    if (stelle.closest("header")) return "Kopf";
+    if (stelle.closest("footer")) return "Fuß";
+    let unter = "";
+    for (const kopf of ueberschriften) {
+      if (kopf.compareDocumentPosition(stelle) & Node.DOCUMENT_POSITION_FOLLOWING) unter = kurz(kopf.innerText, 40);
+      else break;
+    }
+    return (stelle.closest("form") ? "Formular" : "Inhalt") + (unter ? " unter „" + unter + "“" : "");
   }
 
   function stellen() {
     const liste = [];
     const gesehen = new Set();
-    for (const stelle of document.querySelectorAll("a[href], button, summary, [role=tab], [role=button], [aria-expanded]")) {
-      if (liste.length >= 120) break;
+    for (const stelle of document.querySelectorAll("a[href], button, summary, input, textarea, select, [role=tab], [role=button], [aria-expanded]")) {
+      if (liste.length >= 150) break;
       if (!sichtbar(stelle)) continue;
-      const text = beschriftung(stelle);
-      const art = text ? ordne(stelle, text) : null;
-      if (!art) continue;
-      const ziel = art === "link" ? stelle.href.split("#")[0].slice(0, 400) : "";
-      if (gesehen.has(art + text + ziel)) continue;
-      gesehen.add(art + text + ziel);
-      liste.push({ nr: liste.length + 1, art, text, ziel, stelle });
+      const istFeld = ["INPUT", "TEXTAREA", "SELECT"].includes(stelle.tagName) && !["submit", "button", "image", "reset"].includes(stelle.type);
+      const eintrag = { art: null, text: "", ziel: "", stelle };
+      if (istFeld) {
+        eintrag.sorte = feldsorte(stelle);
+        eintrag.text = feldname(stelle);
+        if (!eintrag.sorte || !eintrag.text) continue;
+        eintrag.art = "feld";
+        eintrag.suche = stelle.type === "search" || stelle.getAttribute("role") === "searchbox" || Boolean(stelle.closest("[role=search]")) || /^(q|s|search|suche|query)$/i.test(stelle.name || "");
+        if (eintrag.sorte === "haken") eintrag.wert = stelle.checked ? "an" : "aus";
+        else if (eintrag.sorte === "auswahl") {
+          eintrag.wert = kurz(stelle.selectedOptions[0] && stelle.selectedOptions[0].text, 80);
+          eintrag.optionen = [...stelle.options].slice(0, 25).map((wahl) => kurz(wahl.text, 60));
+        } else eintrag.wert = kurz(stelle.value, 120);
+      } else {
+        eintrag.text = beschriftung(stelle);
+        eintrag.art = eintrag.text ? ordne(stelle, eintrag.text) : null;
+        if (!eintrag.art) continue;
+        if (eintrag.art === "link") eintrag.ziel = stelle.href.split("#")[0].slice(0, 400);
+      }
+      const schluessel = eintrag.art + eintrag.text + eintrag.ziel + (istFeld ? liste.length : "");
+      if (gesehen.has(schluessel)) continue;
+      gesehen.add(schluessel);
+      liste.push({ nr: liste.length + 1, wo: wo(stelle), ...eintrag });
     }
     return liste;
   }
 
+  /** Trägt einen Wert so ein, dass auch Seiten es merken, die jede Eingabe selbst verfolgen. */
+  function trageEin(gemeint, wert) {
+    const feld = gemeint.stelle;
+    feld.scrollIntoView({ block: "center" });
+    feld.focus();
+    if (gemeint.sorte === "haken") {
+      if (feld.checked !== (wert === "an")) feld.click();
+      return null;
+    }
+    if (gemeint.sorte === "auswahl") {
+      const wahl = [...feld.options].find((eine) => kurz(eine.text, 60).toLowerCase() === wert.toLowerCase() || eine.value === wert);
+      if (!wahl) return "Diese Auswahl gibt es nicht";
+      feld.value = wahl.value;
+    } else {
+      const vorlage = feld.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(vorlage, "value").set.call(feld, wert);
+    }
+    feld.dispatchEvent(new Event("input", { bubbles: true }));
+    feld.dispatchEvent(new Event("change", { bubbles: true }));
+    return null;
+  }
+
   let ergebnis;
-  if (auftrag.art === "klicke") {
+  if (auftrag.art === "klicke" || auftrag.art === "tippe") {
     const gemeint = stellen().find((eintrag) => eintrag.nr === auftrag.stelle);
-    if (!gemeint || gemeint.art !== "knopf" || gemeint.text !== auftrag.text) ergebnis = { fehler: "Die Seite hat sich geändert" };
-    else {
+    const sorte = auftrag.art === "tippe" ? "feld" : auftrag.sorte || "knopf";
+    if (!gemeint || gemeint.art !== sorte || gemeint.art === "link" || gemeint.text !== auftrag.text) ergebnis = { fehler: "Die Seite hat sich geändert" };
+    else if (auftrag.art === "klicke") {
       gemeint.stelle.scrollIntoView({ block: "center" });
       gemeint.stelle.click();
       ergebnis = {};
+    } else {
+      const panne = trageEin(gemeint, String(auftrag.wert || ""));
+      ergebnis = panne ? { fehler: panne } : {};
+      if (!panne && auftrag.absenden) {
+        if (gemeint.stelle.form) gemeint.stelle.form.requestSubmit();
+        else for (const art of ["keydown", "keypress", "keyup"]) gemeint.stelle.dispatchEvent(new KeyboardEvent(art, { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
+      }
     }
   } else if (auftrag.art === "blaettere") {
     window.scrollBy({ top: Math.round(window.innerHeight * 0.9), behavior: "smooth" });
     ergebnis = {};
   } else {
     ergebnis = { adresse: location.href, titel: document.title, text: (document.body ? document.body.innerText : "").slice(0, 40000) };
-    if (auftrag.stellen) ergebnis.stellen = stellen().map(({ nr, art, text, ziel }) => ({ nr, art, text, ziel }));
+    if (auftrag.stellen) {
+      const erlaubt = auftrag.handeln ? ["link", "knopf", "feld", "aktion"] : ["link", "knopf"]; // die Nummern bleiben in beiden Fällen gleich
+      ergebnis.stellen = stellen().filter((eintrag) => erlaubt.includes(eintrag.art)).map(({ stelle, ...rest }) => rest);
+      ergebnis.bilder = [...document.querySelectorAll("img[alt]")].filter((eins) => eins.alt.trim() && sichtbar(eins)).slice(0, 25).map((eins) => kurz(eins.alt, 60));
+    }
   }
   if (hinweis && eltern) eltern.appendChild(hinweis);
   return ergebnis;

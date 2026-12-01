@@ -74,16 +74,16 @@ async function inSeite(tab, funktion, wert) {
 
 const schild = (tab, text) => chrome.scripting.executeScript({ target: { tabId: tab.id }, func: zeigeHinweis, args: [text] }).catch(() => undefined);
 
-async function lies(adresse, mitStellen) {
+async function lies(adresse, mitStellen, handeln) {
   let tab = await obtruTab();
   if (adresse && (!tab || !gleicheSeite(tab.url || "", adresse))) tab = await oeffne(adresse);
   tab = await bereiterTab(tab);
   if (!(await fragErlaubnis(new URL(tab.url).origin))) throw new Error("keine_erlaubnis");
-  await schild(tab, "Obtru liest diese Seite.");
-  return inSeite(tab, seitenarbeit, { art: "lies", stellen: Boolean(mitStellen) });
+  await schild(tab, handeln ? "Obtru arbeitet auf dieser Seite." : "Obtru liest diese Seite.");
+  return inSeite(tab, seitenarbeit, { art: "lies", stellen: Boolean(mitStellen), handeln: Boolean(handeln) });
 }
 
-/** Ein Schritt, der nichts verändert: eine erlaubte Stelle anklicken, blättern, einem Link folgen, zurückgehen (Scheibe 3). */
+/** Ein Schritt in der Seite: eine Stelle anklicken, ein Feld ausfüllen, blättern, einem Link folgen, zurückgehen (Scheiben 3 und 4). */
 async function schritt(auftrag) {
   let tab = await bereiterTab(await obtruTab());
   if (auftrag.art === "gehe") {
@@ -93,8 +93,9 @@ async function schritt(auftrag) {
     await chrome.tabs.goBack(tab.id);
   } else {
     if (!(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + "/*"] }))) throw new Error("keine_erlaubnis");
-    await schild(tab, auftrag.art === "klicke" ? "Obtru klickt: " + String(auftrag.text).slice(0, 40) : "Obtru blättert.");
-    await inSeite(tab, seitenarbeit, { art: auftrag.art, stelle: auftrag.stelle, text: auftrag.text });
+    const was = { klicke: "Obtru klickt: ", tippe: "Obtru füllt aus: " }[auftrag.art];
+    await schild(tab, was ? was + String(auftrag.text).slice(0, 40) : "Obtru blättert.");
+    await inSeite(tab, seitenarbeit, { art: auftrag.art, stelle: auftrag.stelle, text: auftrag.text, sorte: auftrag.sorte, wert: auftrag.wert, absenden: auftrag.absenden });
   }
   await new Promise((weiter) => setTimeout(weiter, 600));
   tab = await warteAufSeite(tab.id);

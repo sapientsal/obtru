@@ -39,8 +39,8 @@ async function bearbeite(auftrag) {
   try {
     let ergebnis;
     if (auftrag.art === "oeffne") await oeffne(auftrag.adresse);
-    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse, auftrag.stellen);
-    else if (["klicke", "blaettere", "gehe", "zurueck"].includes(auftrag.art)) await schritt(auftrag);
+    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse, auftrag.stellen, auftrag.handeln);
+    else if (["klicke", "tippe", "blaettere", "gehe", "zurueck"].includes(auftrag.art)) await schritt(auftrag);
     else throw new Error("Das kann diese Version der Erweiterung noch nicht");
     draht?.send(JSON.stringify({ nr: auftrag.nr, ok: true, ergebnis }));
   } catch (grund) {

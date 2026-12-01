@@ -64,3 +64,25 @@ die Erweiterung führt nur aus und meldet zurück. Server-Teil: `server/erweiter
   werden. So kann eine Seite Obtru nichts öffnen, senden oder eintragen lassen.
 - Der Seitentext wird nicht gespeichert; im Protokoll stehen Adresse und Länge.
 - Ist Chrome zu, wartet ein Lese-Auftrag nicht, sondern Obtru sagt es gleich.
+
+## Nachtrag 01.12.2026: Scheibe 3, nachsehen über mehrere Seiten
+
+- **Die Schleife sitzt auf dem Server** (`server/erweiterung/schritte.py`):
+  lesen, der Arbeitskopf wählt den nächsten Schritt, das Programm prüft und
+  führt aus, wieder lesen. Höchstens sechs Schritte, eine Sekunde Pause.
+- **Was erlaubt ist, entscheidet das Programm.** Die Erweiterung zählt die
+  Stellen auf, die Obtru anklicken darf: Links auf https-Seiten, Reiter,
+  Aufklapper, „mehr anzeigen“, Blättern. Gesperrt nach Wortliste: abmelden,
+  kaufen, bestellen, bezahlen, senden, speichern, löschen, anmelden,
+  registrieren, abonnieren, zustimmen, teilen, herunterladen und Ähnliches,
+  dazu alles innerhalb von Formularen.
+- **Der Arbeitskopf wählt nur eine Nummer** aus dieser Liste. Er kann keine
+  eigene Adresse bilden; so kann eine Seite ihn nicht dazu bringen, Daten in
+  eine Adresse zu schreiben. Links prüft der Server noch einmal (nur https,
+  nur öffentliche Rechner) und öffnet sie im Obtru-Tab.
+- **Cookie-Fenster:** Obtru darf ablehnen („Alle ablehnen“, „Nur
+  notwendige“), nie zustimmen. Das ist die Wahl, die am wenigsten preisgibt.
+- **Sichtbar und anhaltbar:** Schild auf der Seite mit Stopp-Knopf; der Lauf
+  steht unter Agenten und lässt sich dort und im Gespräch stoppen.
+- Führt ein Link auf eine andere Website, fragt Chrome dort wieder um
+  Erlaubnis, bevor Obtru liest.

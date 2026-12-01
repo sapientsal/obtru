@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.73.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.74.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -116,10 +116,22 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
   Anbindungen gibt es „Lesen“ zur Probe. Im Test-Chrome geprüft: Frage,
   Ablehnen, Lesen. Nicht geprüft: Chromes eigene Rückfrage beim Erlauben und
   die Auswertung mit echtem KI-Modell; das braucht Salems Chrome.
-- **Als Nächstes Scheibe 3:** klicken und blättern, was nichts verändert.
-  Danach ausfüllen mit Ja, eigene Systeme kennenlernen.
-- **Store:** Die eingereichte Fassung ist 0.1.0. Für das Lesen muss 0.2.0
-  neu eingereicht werden (neues Recht: Lesen einzelner Websites auf Nachfrage).
+- **Scheibe 3 fertig (0.74.0, Erweiterung 0.3.0):** nachsehen über mehrere
+  Seiten. Steht die Antwort nicht auf der offenen Seite, folgt Obtru Links,
+  klappt auf, blättert oder geht zurück, höchstens sechs Schritte, im Tempo
+  eines Menschen. Erlaubt ist nur, was nichts verändert; das entscheidet die
+  Erweiterung (`chrome/seite.js`), nicht die KI: Abmelden, Kaufen, Senden,
+  Löschen, Anmelden und alles in Formularen ist gesperrt. Cookie-Fenster
+  lehnt Obtru ab, zustimmen kann er nicht. Auf der Seite steht ein Schild
+  „Obtru liest diese Seite“ mit Stopp-Knopf; jeder Lauf steht unter Agenten
+  (Browser-Agent) und im Protokoll. Geprüft: die Regeln an einer Probe-Seite,
+  alle Schritte in einem Test-Chrome, die Schleife mit nachgestelltem
+  KI-Modell. Nicht geprüft: mit echtem KI-Modell auf echten Websites.
+- **Als Nächstes Scheibe 4:** ausfüllen und absenden, immer mit Ja. Danach
+  eigene Systeme kennenlernen.
+- **Store:** Die eingereichte Fassung ist 0.1.0. Für Lesen und Nachsehen muss
+  0.3.0 neu eingereicht werden (neue Rechte: „scripting“ und das Lesen
+  einzelner Websites auf Nachfrage).
 - **Salem:** im Chrome-Store als Entwickler registrieren; eigene Domain für
   Obtru entscheiden (die Erweiterung ist an die Adresse gebunden);
   Datenschutzerklärung.

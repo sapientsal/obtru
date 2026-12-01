@@ -19,6 +19,8 @@ export function leseMeldung(antwort: { stand: string; antwort?: string }): strin
   if (antwort.stand === "abgelehnt") return "Ohne deine Erlaubnis liest Obtru diese Website nicht.";
   if (antwort.stand === "keine_seite") return "Im Obtru-Tab ist keine Seite offen. Gib oben eine Adresse ein.";
   if (antwort.stand === "getrennt") return "Chrome ist gerade nicht verbunden.";
+  if (antwort.stand === "gestoppt") return "Angehalten.";
+  if (antwort.stand === "leer") return antwort.antwort ?? "Die Seite zeigt keinen lesbaren Text.";
   return "Die Seite ließ sich nicht lesen.";
 }
 
@@ -88,7 +90,7 @@ export function Chrome({ schluessel }: { schluessel: string }) {
         <div className="kartenkopf"><span>Seiten im eigenen Chrome öffnen und lesen</span>
           <span className={`chip ${stand?.verbunden ? "gruen" : "grau"}`}>{stand?.verbunden ? "verbunden" : gekoppelt ? "wartet auf Chrome" : "nicht verbunden"}</span></div>
         <span className="leise">{chromeStand(installiert, stand)}</span>
-        <span className="leise">Sag im Gespräch „Öffne Porsche“, dann geht die Seite in einem eigenen Tab auf. Frag danach „Was steht da?“, dann liest Obtru sie. Vor dem ersten Lesen einer Website fragt Chrome dich um Erlaubnis. Deine anderen Tabs fasst Obtru nicht an.</span>
+        <span className="leise">Sag im Gespräch „Öffne Porsche“, dann geht die Seite in einem eigenen Tab auf. Frag danach „Was steht da?“ oder „Was kostet der 911 dort?“, dann liest Obtru sie und sieht dafür auch auf Unterseiten nach. Er klickt nur, was nichts verändert, und zeigt auf der Seite ein Schild mit Stopp-Knopf. Vor dem ersten Lesen einer Website fragt Chrome dich um Erlaubnis. Deine anderen Tabs fasst Obtru nicht an.</span>
         {!installiert && !stand?.verbunden && (
           <details className="leise">
             <summary>So richtest du die Erweiterung ein</summary>

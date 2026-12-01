@@ -86,3 +86,6 @@ a.knopf:not(.haupt) { border: 1px solid var(--rand); color: var(--text); font-we
 .schalterzeile { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
 .schalterzeile input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--gold); flex: none; }
 .schalterzeile > span { display: flex; flex-direction: column; gap: 4px; }
+
+/* Mehrere Postfächer (Entscheidung 044): jedes mit Namen und Kennzeichen, durch eine Linie getrennt */
+.postfachzeile { padding-top: 12px; border-top: 1px solid var(--rand); }

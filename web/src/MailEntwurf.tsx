@@ -8,12 +8,20 @@ export type Entwurf = {
   id: string; status: "wird_geschrieben" | "offen" | "fehler"; anlass: string; an: string[]; an_name: string; betreff: string; text: string;
   offene_punkte: string[]; fehler: string; antwort: boolean; im_blick: boolean; nachfassen: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
   dateien?: Datei[]; anhaenge_der_mail?: MailAnhang[];
+  postfach_id?: string | null; postfach?: string; postfach_privat?: boolean; postfach_waehlbar?: boolean;
 };
+type Postfach = { id: string; name: string; privat: boolean };
 
 const SCHRITTE: Record<string, string> = {
   lesen: "Ich lese die Mail und ihre Anhänge …", schreiben: "Ich schreibe den Entwurf …", ausfuellen: "Ich fülle das Formular aus …",
 };
-type Eigenschaften = { schluessel: string; entwurf: Entwurf; geaendert: () => void };
+type Eigenschaften = { schluessel: string; entwurf: Entwurf; geaendert: () => void; postfaecher?: Postfach[] };
+
+/** Der Satz, aus welchem Postfach ein Entwurf hinausgeht. Mit nur einem Postfach steht nichts da. */
+export function ausPostfach(entwurf: Pick<Entwurf, "postfach" | "postfach_privat" | "antwort">, anzahl: number): string {
+  if (anzahl < 2 || !entwurf.postfach) return "";
+  return `Geht aus dem Postfach „${entwurf.postfach}“${entwurf.postfach_privat ? " (privat)" : ""}${entwurf.antwort ? ", weil die Mail dort ankam" : ""}.`;
+}
 
 /** Adressen aus einem Eingabefeld: getrennt durch Komma, Semikolon oder Leerzeichen. */
 export function adressen(eingabe: string): string[] {
@@ -21,7 +29,7 @@ export function adressen(eingabe: string): string[] {
 }
 
 /** Ein Mail-Entwurf unter „Braucht dein Ja“: lesen, ändern, senden oder verwerfen. Erst „Senden“ lässt ihn hinaus. */
-export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
+export function MailEntwurf({ schluessel, entwurf, geaendert, postfaecher = [] }: Eigenschaften) {
   const [bearbeitet, setBearbeitet] = useState(false);
   const [text, setText] = useState(entwurf.text);
   const [an, setAn] = useState(entwurf.an.join(", "));
@@ -81,6 +89,17 @@ export function MailEntwurf({ schluessel, entwurf, geaendert }: Eigenschaften) {
       {erwaehntAnhang(bearbeitet ? text : entwurf.text) && (entwurf.dateien ?? []).length === 0 && (
         <span className="fehler">Im Text steht „anbei“, aber es hängt keine Datei an.</span>
       )}
+      {postfaecher.length > 1 && entwurf.postfach_waehlbar ? (
+        <label>Senden aus
+          <select value={entwurf.postfach_id ?? ""} disabled={beschaeftigt} onChange={(e) => {
+            setBeschaeftigt(true);
+            void frage(basis, { methode: "PATCH", daten: { postfach_id: e.target.value }, schluessel })
+              .then(geaendert, (grund: Error) => setMeldung(grund.message)).finally(() => setBeschaeftigt(false));
+          }}>
+            {postfaecher.map((f) => <option key={f.id} value={f.id}>{f.name}{f.privat ? " (privat)" : ""}</option>)}
+          </select>
+        </label>
+      ) : ausPostfach(entwurf, postfaecher.length) && <span className="leise">{ausPostfach(entwurf, postfaecher.length)}</span>}
       {entwurf.offene_punkte.length > 0 && (
         <span className="leise">Offen: {entwurf.offene_punkte.join(" · ")}</span>
       )}

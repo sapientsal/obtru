@@ -6,10 +6,11 @@ import { GoogleKalender } from "./GoogleKalender";
 import { Portal } from "./Portal";
 import { Postfach, type Verbindung } from "./Postfach";
 import { frage } from "./server";
+import { type Fach, WeiterePostfaecher } from "./WeiterePostfaecher";
 
 type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean; persoenlich: boolean };
 type Stand = { anbindungen: Anbindung[]; darf_schalten: boolean; verbindungen: Record<string, Verbindung>; outlook_eingerichtet: boolean;
-  google_eingerichtet: boolean };
+  google_eingerichtet: boolean; postfaecher?: Fach[]; hoechstens_postfaecher?: number };
 
 const BEREICHE: Record<string, string> = { meeting: "MEETINGS", post: "MAILS UND KALENDER", portale: "PORTALE (ÜBER DEN BROWSER)" };
 
@@ -62,6 +63,9 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
               <span className="leise">{a.beschreibung}</span>
               {a.persoenlich && a.eingeschaltet && a.id === "outlook" && (
                 <Postfach schluessel={schluessel} verbindung={stand!.verbindungen.outlook} eingerichtet={stand!.outlook_eingerichtet} geaendert={lade} />
+              )}
+              {a.persoenlich && a.eingeschaltet && (a.id === "outlook" || a.id === "gmail") && (
+                <WeiterePostfaecher schluessel={schluessel} dienst={a.id} faecher={stand!.postfaecher ?? []} hoechstens={stand!.hoechstens_postfaecher ?? 5} geaendert={lade} />
               )}
               {a.persoenlich && a.eingeschaltet && a.bereich === "portale" && <Portal schluessel={schluessel} adapter={a.id} />}
               {a.persoenlich && a.eingeschaltet && a.id === "google_kalender" && (

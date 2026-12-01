@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.79.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.80.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -98,6 +98,21 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
 - **Salem:** Die eigene Arbeitsfirma über die Admin-Seite an sich selbst
   übergeben (Entscheidung 039), bevor weiter mit echten Daten gearbeitet
   wird. Danach als Nächstes die Absicherung der Admin-Seite (Schritt 7).
+
+## Mehrere Postfächer (Entscheidung 044)
+
+- **Fertig (0.80.0):** je Person mehrere Outlook- und Gmail-Postfächer, jedes
+  mit Namen und Kennzeichen „privat“. Verbinden, benennen und trennen unter
+  Anbindungen. Abruf über alle Postfächer; an Mails, Terminen und Entwürfen
+  steht, woher sie kommen. Antworten gehen aus dem Postfach der Mail; bei
+  einer neuen Mail wählt man es am Entwurf („Senden aus“).
+- **Behoben:** Der Abruf der Termine löschte alle fünf Minuten alle
+  Mail-Entwürfe der Person (seit dem ersten Bau).
+- **Geprüft:** mit Tests und an den Seiten (Anbindungen, Heute) mit
+  nachgestellten Postfächern. **Nicht geprüft:** ein echtes zweites Outlook
+  oder Gmail anmelden; das muss Salem einmal tun.
+- **Offen:** Postfach im Gespräch nennen; neue Termine in einen anderen
+  Kalender als den des Hauptpostfachs.
 
 ## Gedächtnis (Entscheidung 037)
 

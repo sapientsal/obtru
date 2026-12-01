@@ -4,15 +4,16 @@ import type { Entwurf } from "./MailEntwurf";
 import type { Vorgang } from "./Vorgaenge";
 import { vorWann } from "./texte";
 
-type Termin = { titel: string; beginn: string; ende: string; ganztag: boolean; ort: string; online: boolean };
+type Termin = { titel: string; beginn: string; ende: string; ganztag: boolean; ort: string; online: boolean; postfach?: string };
+export type PostfachKurz = { id: string; name: string; email: string; privat: boolean; haupt: boolean; status: string };
 type Mail = {
   id: string; von?: string; an?: string; betreff: string; worum: string; am: string; im_blick?: boolean; um?: string; art?: string; antwort_offen?: boolean;
-  anhaenge?: { name: string; typ: string; groesse: number }[];
+  anhaenge?: { name: string; typ: string; groesse: number }[]; postfach?: string;
 };
 export type PostStand = {
   verbunden: boolean; heute?: string; termine?: Termin[]; mails_warten_auf_antwort?: Mail[]; du_wartest_auf_antwort?: Mail[]; neu_im_postfach?: Mail[];
   entwuerfe?: (Entwurf & { bezug_id: string | null })[];
-  vorgaenge?: Vorgang[];
+  vorgaenge?: Vorgang[]; postfaecher?: PostfachKurz[];
 };
 
 /** Die Uhrzeit eines Termins, zum Beispiel „10:00–11:00“. */
@@ -49,7 +50,8 @@ export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
   const mail = (m: Mail, wer: string, art: "antwort" | "nachfassen") => (
     <div className="zeile hoch spalte-zeile" key={m.id}>
       <span className="zeilenkopf">
-        <span><strong>{wer}</strong><span className="leise">{m.worum || m.betreff}</span></span>
+        <span><strong>{wer}</strong><span className="leise">{m.worum || m.betreff}</span>
+          {m.postfach && <span className="leise">Postfach {m.postfach}</span>}</span>
         <span className="leise knapp">{m.um ? `${vorWann(`${m.am}T12:00:00`)} ${m.um}` : vorWann(`${m.am}T12:00:00`)}</span>
       </span>
       {(m.anhaenge ?? []).length > 0 && (
@@ -100,7 +102,8 @@ export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
           <div className="karte liste">
             {heute.map((t) => (
               <span className="zeile hoch" key={t.titel + t.beginn}>
-                <span><strong>{t.titel}</strong>{(t.ort || t.online) && <span className="leise">{t.ort || "online"}</span>}</span>
+                <span><strong>{t.titel}</strong>{(t.ort || t.online) && <span className="leise">{t.ort || "online"}</span>}
+                  {t.postfach && <span className="leise">Postfach {t.postfach}</span>}</span>
                 <span className="leise knapp">{terminZeit(t)}</span>
               </span>
             ))}

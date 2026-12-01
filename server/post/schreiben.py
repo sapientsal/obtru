@@ -30,6 +30,8 @@ Entscheidungen. Braucht die Mail eine Angabe, die du nicht kennst, schreib an de
 "[Bitte ergänzen: …]" und nenn kurz, was fehlt. Nimm das auch in offene_punkte auf.
 - Ist der Anlass leer, antworte so, dass nichts zugesagt wird, was er nicht entschieden hat: bestätige den Eingang, \
 stell eine Rückfrage oder sag eine Rückmeldung zu, je nachdem was passt.
+- Steht in absender privates_postfach true, geht die Mail aus seinem privaten Postfach: Schreib sie als Privatperson, \
+ohne Firmennamen, Funktion oder geschäftliche Regeln aus dem Gedächtnis.
 - text: nur der Text der Mail, mit Anrede und Gruß, unterschrieben mit seinem Vornamen. Kein Betreff im Text, \
 keine Erklärung für ihn, kein Zitat der alten Mail.
 - betreff: bei einer Antwort "AW: " und der alte Betreff, sonst kurz und sachlich.

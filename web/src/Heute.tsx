@@ -116,7 +116,8 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
           <TerminVorschlaege schluessel={schluessel} />
           <AngeboteJa zahl={mails.entwuerfe} oeffne={zuAngeboten} />
           {entwuerfe.filter((e) => e.status !== "wird_geschrieben").map((e) => (
-            <MailEntwurf key={e.id + e.status + e.text} schluessel={schluessel} entwurf={e} geaendert={() => { lade(); geaendert(); }} />
+            <MailEntwurf key={e.id + e.status + e.text + (e.postfach_id ?? "")} schluessel={schluessel} entwurf={e} postfaecher={post?.postfaecher}
+              geaendert={() => { lade(); geaendert(); }} />
           ))}
           <Freigaben schluessel={schluessel} art="offene" geaendert={geaendert} />
           {haengt.map((m) => (

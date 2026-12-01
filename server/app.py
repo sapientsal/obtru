@@ -34,7 +34,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 5            # im Gespräch holt Obtru zusätzlich sofort (sprache/frisch.py)
-VERSION = "0.76.0"
+VERSION = "0.77.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund Angebotslisten, Antworten und Aussprache
 TEUER_ALLE_MINUTEN = 240           # Portale und Vertriebszahlen (Browser und KI) viermal am Tag; im Gespräch zusätzlich auf Zuruf
 TEUER_BEIM_START_MINUTEN = 60      # und beim Start eines Gesprächs höchstens einmal je Stunde
@@ -75,6 +75,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
     auftraege.registriere("lektionen", LEKTIONEN_AB_STUNDE, gedaechtnis.werte_korrekturen_aus)
     auftraege.registriere("aufraeumen", LEKTIONEN_AB_STUNDE, gedaechtnis.raeume_auf)      # nach den Lektionen, vor dem Briefing
+    gedaechtnis.setze_gespraechsauftrag(sprache.baue_anweisung)       # der Prüfsatz fragt mit der Anweisung des echten Gesprächs
     auftraege.registriere("leads", HAENDLER_AB_STUNDE, leads.taeglich)       # aufräumen und an Fristen erinnern, vor dem Briefing
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_verbinden(post.starte_google_abgleich)

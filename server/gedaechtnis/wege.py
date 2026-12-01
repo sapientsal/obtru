@@ -5,9 +5,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from server.gedaechtnis import ablage, aufraeumen, chronik, hintergrund, kennenlernen, probe
+from server.gedaechtnis import ablage, aufraeumen, chronik, hintergrund, kennenlernen, probe, pruefsatz
 from server.gedaechtnis.arten import FIRMA, ICH
-from server.kern.tuer import aktuelles_konto, demo_anmeldung, protokolliere
+from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
 
 router = APIRouter(prefix="/gedaechtnis")
 FELDER = ("id", "art", "text", "begruendung", "herkunft", "status", "erstellt_am", "geaendert_am", "gilt_seit", "galt_bis",
@@ -131,3 +131,23 @@ async def probe_laufen_lassen(konto: dict = Depends(aktuelles_konto)) -> dict:
     if not demo_anmeldung():
         raise HTTPException(403, "Die Probe gibt es nur in der Test-Umgebung")
     return await probe.pruefe_alle()
+
+
+@router.get("/pruefsatz/stand")
+def pruefsatz_stand(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Ob der Prüfsatz gerade läuft, und das letzte Ergebnis. Nur für die Leitung."""
+    if not ablage.ist_leitung(konto):
+        raise HTTPException(403, "Den Prüfsatz sieht nur die Leitung")
+    return {**pruefsatz.stand(), "faelle": len(pruefsatz.faelle()), "kategorien": pruefsatz.KATEGORIEN}
+
+
+@router.post("/pruefsatz")
+async def pruefsatz_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Misst an festen Fällen, wie gut sich Obtru erinnert. Läuft gegen die echten Modelle und zählt auf das Kontingent der Firma."""
+    if not ablage.ist_leitung(konto):
+        raise HTTPException(403, "Den Prüfsatz startet nur die Leitung")
+    if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
+        raise HTTPException(429, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
+    if not pruefsatz.starte(konto):
+        raise HTTPException(409, "Der Prüfsatz läuft gerade schon")
+    return pruefsatz.stand()

@@ -199,11 +199,10 @@ def herkunft_kurz(zeile: dict) -> str:
     return f"seit {seit}" + (f", {zeile['quelle']}" if zeile.get("quelle") else "")
 
 
-def als_text(konto: dict) -> str:
-    """Das Gedächtnis als Text für den Gesprächskopf: Persönliches und geltende Firmenregeln, mit Zeit und Herkunft."""
-    eintraege = liste(konto)
+def text_aus(ich: list[dict], firma: list[dict]) -> str:
+    """Macht aus Einträgen den Text für den Gesprächskopf. Ohne Datenbank, damit auch der Prüfsatz genau diese Form benutzt."""
     teile: list[str] = []
-    for bereich, zeilen, titel in (("ich", eintraege["ich"], "Über die Person"), ("firma", eintraege["firma"], "Über die Firma")):
+    for bereich, zeilen, titel in (("ich", ich, "Über die Person"), ("firma", firma, "Über die Firma")):
         for art, ueberschrift in ARTEN[bereich].items():
             passend = [f"- {zeile['text']} ({herkunft_kurz(zeile)})" for zeile in zeilen if zeile["art"] == art]
             if passend:
@@ -212,3 +211,9 @@ def als_text(konto: dict) -> str:
         return ""
     return ("Gedächtnis (in Klammern: seit wann es gilt und woher du es weißt; fragt die Person, woher du etwas weißt, "
             "sag es so):\n\n" + "\n\n".join(teile))
+
+
+def als_text(konto: dict) -> str:
+    """Das Gedächtnis als Text für den Gesprächskopf: Persönliches und geltende Firmenregeln, mit Zeit und Herkunft."""
+    eintraege = liste(konto)
+    return text_aus(eintraege["ich"], eintraege["firma"])

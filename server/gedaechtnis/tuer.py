@@ -6,9 +6,10 @@ from server.gedaechtnis.kennenlernen import EROEFFNUNG
 from server.gedaechtnis.lektionen import merke as merke_korrektur
 from server.gedaechtnis.lektionen import nachts as werte_korrekturen_aus
 from server.gedaechtnis.pruefen import briefing
+from server.gedaechtnis.pruefsatz import setze_gespraechsauftrag
 from server.gedaechtnis.wege import router
 
-__all__ = ["EROEFFNUNG", "als_text", "briefing", "raeume_auf", "halte_fuer_firma_fest", "kennenlern_auftrag", "lektionen", "merke_korrektur", "router", "starte_lernen",
+__all__ = ["EROEFFNUNG", "als_text", "briefing", "raeume_auf", "halte_fuer_firma_fest", "kennenlern_auftrag", "lektionen", "merke_korrektur", "router", "setze_gespraechsauftrag", "starte_lernen",
            "ueberblick", "wartet_text", "werte_korrekturen_aus"]
 
 

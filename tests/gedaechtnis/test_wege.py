@@ -114,3 +114,16 @@ def test_chronik_in_der_uebersicht_und_loeschen(web, personen):
     assert (eintrag["name"], eintrag["text"]) == ("November 2026", "Du hast den Webshop begonnen.") and web.get("/gedaechtnis", headers=kollege).json()["chronik"] == []
     assert web.delete(f"/gedaechtnis/chronik/{eintrag['id']}", headers=kollege).status_code == 404
     assert web.delete(f"/gedaechtnis/chronik/{eintrag['id']}", headers=ich).json() == {"status": "geloescht"}
+
+
+def test_pruefsatz_nur_fuer_die_leitung(web, personen, monkeypatch):
+    from server.gedaechtnis import pruefsatz, wege
+    ich, kollege = kopf(web, "inhaber@nord.test"), kopf(web, "mitarbeiter@nord.test")
+    assert web.get("/gedaechtnis/pruefsatz/stand", headers=kollege).status_code == 403 and web.post("/gedaechtnis/pruefsatz", headers=kollege).status_code == 403
+    stand = web.get("/gedaechtnis/pruefsatz/stand", headers=ich).json()
+    assert stand["faelle"] >= 12 and stand["kategorien"]["zeit"] == "Zeit" and "laeuft" in stand
+    gestartet = []
+    monkeypatch.setattr(pruefsatz, "starte", lambda konto: not gestartet and not gestartet.append(konto["id"]))
+    assert web.post("/gedaechtnis/pruefsatz", headers=ich).status_code == 200 and web.post("/gedaechtnis/pruefsatz", headers=ich).status_code == 409
+    monkeypatch.setattr(wege, "grenze_erreicht", lambda firma, art: True)
+    assert web.post("/gedaechtnis/pruefsatz", headers=ich).status_code == 429 and len(gestartet) == 1

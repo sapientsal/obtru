@@ -53,3 +53,12 @@ def test_termine_eines_tages_und_mehrerer_tage(personen):
     assert ablage.termine(chef, date(2026, 11, 29)) == [] and ablage.termine(personen["nord_mitarbeiter"], date(2026, 11, 27)) == []
     ablage.ersetze_termine(chef, [])
     assert ablage.termine(chef, date(2026, 11, 27)) == []
+
+
+def test_termine_holen_laesst_entwuerfe_in_ruhe(personen):
+    """Bis 0.79.0 löschte jeder Abruf der Termine alle Mail-Entwürfe der Person."""
+    from server.post import entwuerfe
+    chef = personen["nord_inhaber"]
+    nummer = entwuerfe.lege_an(chef, "Bitte antworten", None, ["a@b.de"], "A")
+    ablage.ersetze_termine(chef, [])
+    assert entwuerfe.hole(chef, nummer) is not None

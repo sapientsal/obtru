@@ -46,8 +46,11 @@ Die alte Fassung bleibt als „früher“ erhalten, schreib also nur, was jetzt 
 verworfen), beende den Eintrag (aktion "beenden" mit seiner id).
 - Nur wenn der Mensch ausdrücklich bittet, etwas zu vergessen, oder sagt, es sei nie richtig gewesen, lösche den \
 Eintrag (aktion "loeschen"). Dann verschwindet er ganz.
-- Ändern, Bestätigen, Beenden und Löschen geht nur bei Einträgen aus dem Bereich "ich". Für die Firma legst du nur \
-Neues an.
+- Beim Ändern gibst du die Art an, die jetzt passt. Sie darf sich ändern: Wird aus einer Idee ein Vorhaben, ist die Art \
+danach "vorhaben"; wird ein Vorhaben zurückgestellt, "pausiert".
+- Löschen geht nur bei Einträgen aus dem Bereich "ich". Einträge der Firma änderst oder beendest du nur, wenn der Mensch \
+klar sagt, dass sich die Sache selbst geändert hat (etwa ein Umzug oder eine neue Regel, die die alte ersetzt). Ob er das \
+für die Firma darf, prüft das Programm.
 - Ein Eintrag ist ein kurzer deutscher Satz, in der Du-Form geschrieben, zum Beispiel \
 "Du schreibst Mails kurz und per Du." Für die Firma sachlich, zum Beispiel \
 "Angebote über 5.000 Euro gibt nur die Geschäftsführung frei."
@@ -99,7 +102,9 @@ def quelle_fuer(herkunft: str | None, heute: date | None = None) -> str:
 
 def wende_an(konto: dict, aenderungen: list[Aenderung], herkunft: str | None = None, quelle: str = "") -> dict[str, int]:
     """Übernimmt die Änderungen. Was nicht erlaubt oder unklar ist, wird übersprungen, nie geraten."""
-    eigene = {str(e["id"]) for e in ablage.liste(konto)["ich"]}
+    sicht = ablage.liste(konto)
+    eigene = {str(e["id"]) for e in sicht["ich"]}
+    firma = {str(e["id"]): e for e in sicht["firma"]}
     quelle = quelle or quelle_fuer(herkunft)
     zaehler = {"neu": 0, "geaendert": 0, "bestaetigt": 0, "beendet": 0, "geloescht": 0, "firma": 0, "uebersprungen": 0}
     for aenderung in aenderungen:
@@ -110,7 +115,9 @@ def wende_an(konto: dict, aenderungen: list[Aenderung], herkunft: str | None = N
                 nummer = ablage.lege_an(konto, aenderung.bereich, aenderung.art, aenderung.text,
                                         herkunft or aenderung.herkunft, aenderung.begruendung, quelle)
                 zaehler["uebersprungen" if nummer is None else "neu" if aenderung.bereich == "ich" else "firma"] += 1
-            elif aenderung.id in eigene and aenderung.aktion == "aendern" and ablage.aendere(konto, UUID(aenderung.id), aenderung.text, quelle):
+            elif aenderung.id in firma and aenderung.aktion in ("aendern", "beenden"):
+                zaehler[_aendere_firma(konto, firma[aenderung.id], aenderung, herkunft, quelle)] += 1
+            elif aenderung.id in eigene and aenderung.aktion == "aendern" and ablage.aendere(konto, UUID(aenderung.id), aenderung.text, quelle, aenderung.art):
                 zaehler["geaendert"] += 1
             elif aenderung.id in eigene and aenderung.aktion == "bestaetigen" and ablage.bestaetige(konto, UUID(aenderung.id)):
                 zaehler["bestaetigt"] += 1
@@ -123,6 +130,18 @@ def wende_an(konto: dict, aenderungen: list[Aenderung], herkunft: str | None = N
         except ValueError:
             zaehler["uebersprungen"] += 1
     return zaehler
+
+
+def _aendere_firma(konto: dict, eintrag: dict, aenderung: Aenderung, herkunft: str | None, quelle: str) -> str:
+    """Firmenwissen ändert sich nur, wenn die Leitung es selbst klar sagt. Sonst wird die neue Fassung ein Vorschlag,
+    und beenden kann jemand außerhalb der Leitung gar nicht. Gibt zurück, was gezählt wird."""
+    darf = ablage.ist_leitung(konto) and (herkunft or aenderung.herkunft) in ablage.GILT_SOFORT_BEI_LEITUNG
+    if aenderung.aktion == "beenden":
+        return "beendet" if darf and ablage.beende(konto, eintrag["id"]) else "uebersprungen"
+    if darf and ablage.aendere(konto, eintrag["id"], aenderung.text, quelle, aenderung.art):
+        return "geaendert"
+    nummer = ablage.lege_an(konto, "firma", eintrag["art"], aenderung.text, herkunft or aenderung.herkunft, aenderung.begruendung, quelle)
+    return "uebersprungen" if nummer is None else "firma"
 
 
 async def lerne(konto: dict, gespraech: list[dict], herkunft: str | None = None) -> dict[str, int]:

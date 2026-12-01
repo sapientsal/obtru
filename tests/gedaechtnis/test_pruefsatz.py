@@ -26,14 +26,18 @@ def test_merker_folgt_den_regeln_der_ablage():
                      Aenderung(aktion="neu", bereich="firma", art="quatsch", text="Angebote gibt die Geschäftsführung frei."),
                      Aenderung(aktion="neu", bereich="ich", art="stil", text="  ")], alt)
     assert [e["id"] for e in merker.gilt()] == ["e1", "e2", "e3"] and merker.gilt()[2]["art"] == "sonstiges" and merker.bisher()[0]["seit"] == "2026-08-01"
-    merker.wende_an([Aenderung(aktion="aendern", id="e1", bereich="ich", art="person", text="Dein Büro ist in Göttingen."),
+    merker.wende_an([Aenderung(aktion="aendern", id="e1", bereich="ich", art="arbeitsweise", text="Dein Büro ist in Göttingen."),
                      Aenderung(aktion="beenden", id="e2", bereich="ich", art="vorhaben", text=""),
                      Aenderung(aktion="aendern", id="e3", bereich="firma", art="regel", text="Firmenwissen ändert das Lernen nie."),
                      Aenderung(aktion="bestaetigen", id="gibt-es-nicht", bereich="ich", art="stil", text="")], neu)
-    assert [e["text"] for e in merker.gilt()] == ["Angebote gibt die Geschäftsführung frei.", "Dein Büro ist in Göttingen."]
+    assert [(e["text"], e["art"]) for e in merker.gilt()] == [("Angebote gibt die Geschäftsführung frei.", "sonstiges"), ("Dein Büro ist in Göttingen.", "arbeitsweise")]
+    merker.wende_an([Aenderung(aktion="aendern", id="e3", bereich="firma", art="regel", text="Angebote gibt der Vertrieb frei.", herkunft="gesagt"),
+                     Aenderung(aktion="loeschen", id="e3", bereich="firma", art="regel", text="", herkunft="gesagt")], neu)
+    assert merker.gilt()[-1]["text"] == "Angebote gibt der Vertrieb frei." and merker.gilt()[-1]["art"] == "regel" and len(merker.gilt()) == 2   # ausdrücklich gesagt: Firmenwissen ändert sich
+    merker.wende_an([Aenderung(aktion="aendern", id=merker.gilt()[-1]["id"], bereich="firma", art="regel", text="Angebote gibt die Geschäftsführung frei.", herkunft="gesagt")], neu)
     text = merker.als_text()
     assert "Dein Büro ist in Göttingen. (seit 20.11.2026, Gespräch vom 20.11.2026)" in text and "Hannover" not in text and "Über die Firma" in text
-    merker.wende_an([Aenderung(aktion="loeschen", id="e4", bereich="ich", art="person", text="")], neu)
+    merker.wende_an([Aenderung(aktion="loeschen", id=next(e["id"] for e in merker.gilt() if e["bereich"] == "ich"), bereich="ich", art="person", text="")], neu)
     assert [e["bereich"] for e in merker.gilt()] == ["firma"]
 
 
@@ -79,7 +83,7 @@ async def test_ganzer_lauf_zaehlt_je_gruppe_und_die_kosten(modelle, monkeypatch)
     anweisung, frage = next(f for f in modelle["fragen"] if "Kassel" not in f[1] and "montags" in f[1])
     assert anweisung.startswith("ANWEISUNG für Alex\nHeute ist der 01.12.2026.") and "(seit 29.10.2026, Gespräch vom 29.10.2026)" in anweisung
     zeit = next(f for f in modelle["urteil"] if "montags" in f["frage"])
-    assert zeit["erwartet"].startswith("Seit dem 29.10.2026") and set(zeit) == {"nr", "frage", "erwartet", "nicht", "antwort"}
+    assert zeit["erwartet"].startswith("Seit dem 29.10.2026") and set(zeit) == {"nr", "gesagt", "frage", "erwartet", "nicht", "antwort"} and zeit["gesagt"][0].startswith("29.10.2026: Merk dir")
     zweites = next(d for d in modelle["lernen"] if d["bisheriges_gedaechtnis"] and "Göttingen" in d["gespraech"][0]["text"])
     assert zweites["bisheriges_gedaechtnis"][0]["seit"] == "2026-08-03"                                           # das ältere Gespräch kam zuerst
 

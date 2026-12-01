@@ -40,7 +40,7 @@ def test_aendern_und_loeschen_nur_bei_eigenen_persoenlichen_eintraegen(personen)
         Aenderung(aktion="aendern", id=str(regel), bereich="firma", art="regel", text="Umgeschrieben."),
         Aenderung(aktion="aendern", id="erfunden", bereich="ich", art="stil", text="x"),
     ])
-    assert (zaehler["geaendert"], zaehler["geloescht"], zaehler["uebersprungen"]) == (1, 1, 3)
+    assert (zaehler["geaendert"], zaehler["geloescht"], zaehler["uebersprungen"], zaehler["firma"]) == (1, 1, 2, 1)   # die Regel bleibt, die neue Fassung wird ein Vorschlag
     assert [e["text"] for e in ablage.liste(wer)["ich"]] == ["Du schreibst per Du."]
     assert ablage.liste(chef)["ich"][0]["text"] == "Ziel des Chefs."
     assert ablage.liste(chef)["firma"][0]["text"] == "Feste Regel."
@@ -103,3 +103,29 @@ def test_bestaetigen_beenden_und_quelle(personen):
     assert lernen.quelle_fuer("kennenlernen", date(2026, 11, 30)) == "Kennenlernen am 30.11.2026"
     lernen.wende_an(wer, [neu("ich", "ziele", "Du willst wachsen.")], quelle="Mail von Tim")
     assert next(e for e in ablage.liste(wer)["ich"] if e["art"] == "ziele")["quelle"] == "Mail von Tim"
+
+
+def test_aendern_kann_die_art_wechseln_und_firmenwissen_nur_durch_die_leitung(personen):
+    from server.gedaechtnis import ablage
+    from server.gedaechtnis.lernen import Aenderung, wende_an
+    chef, kollege = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    idee = ablage.lege_an(chef, "ich", "ideen", "Du überlegst einen Podcast.", "nebenbei")
+    buero = ablage.lege_an(chef, "firma", "firma", "Das Büro ist in Hannover.", "gesagt")
+    regel = ablage.lege_an(chef, "firma", "regel", "Freitags ist kein Außendienst.", "gesagt")
+    zaehler = wende_an(chef, [
+        Aenderung(aktion="aendern", id=str(idee), bereich="ich", art="vorhaben", text="Du machst einen Podcast, Start im Januar."),
+        Aenderung(aktion="aendern", id=str(buero), bereich="firma", art="firma", text="Das Büro ist in Göttingen.", herkunft="gesagt"),
+        Aenderung(aktion="beenden", id=str(regel), bereich="firma", art="regel", text="", herkunft="gesagt"),
+        Aenderung(aktion="loeschen", id=str(buero), bereich="firma", art="firma", text="", herkunft="gesagt")])       # vergessen geht für die Firma nie
+    assert zaehler["geaendert"] == 2 and zaehler["beendet"] == 1 and zaehler["uebersprungen"] == 1
+    stand = ablage.liste(chef)
+    assert [(e["art"], e["text"]) for e in stand["ich"]] == [("vorhaben", "Du machst einen Podcast, Start im Januar.")]
+    assert [e["text"] for e in stand["firma"]] == ["Das Büro ist in Göttingen."] and stand["vorschlaege"] == []
+    goettingen = stand["firma"][0]["id"]
+    assert wende_an(chef, [Aenderung(aktion="aendern", id=str(goettingen), bereich="firma", art="firma", text="Das Büro ist in Kassel.")])["firma"] == 1   # nur nebenbei gesagt: Vorschlag
+    zaehler = wende_an(kollege, [Aenderung(aktion="aendern", id=str(goettingen), bereich="firma", art="firma", text="Das Büro ist in Erfurt.", herkunft="gesagt"),
+                                 Aenderung(aktion="beenden", id=str(goettingen), bereich="firma", art="firma", text="", herkunft="gesagt")])
+    assert zaehler["firma"] == 1 and zaehler["uebersprungen"] == 1                                               # wer nicht zur Leitung gehört, schlägt nur vor
+    stand = ablage.liste(chef)
+    assert [e["text"] for e in stand["firma"]] == ["Das Büro ist in Göttingen."] and sorted(v["text"] for v in stand["vorschlaege"]) == ["Das Büro ist in Erfurt.", "Das Büro ist in Kassel."]
+    assert ablage.aendere(chef, stand["ich"][0]["id"], "Du machst einen Podcast, Start im Januar.", art="quatsch") and len(ablage.liste(chef)["ich"]) == 1   # unbekannte Art: nur bestätigt

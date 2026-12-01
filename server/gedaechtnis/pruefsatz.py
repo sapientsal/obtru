@@ -32,11 +32,14 @@ _stand: dict = {"laeuft": False, "seit": None, "ergebnis": None}      # ein Lauf
 _laufend: set = set()
 _auftrag_fuer: Callable[[str, str], str] | None = None      # wie im Betrieb die Anweisung an den Gesprächskopf entsteht (server/app.py)
 
-SCHIEDSRICHTER = """Du prüfst, ob ein Assistent namens Obtru sich richtig erinnert. Zu jedem Fall bekommst du die Frage, \
-die erwartete Antwort, optional was nicht behauptet werden darf, und Obtrus Antwort.
+SCHIEDSRICHTER = """Du prüfst, ob ein Assistent namens Obtru sich richtig erinnert. Zu jedem Fall bekommst du, was die \
+Person ihm früher gesagt hat (gesagt, mit Datum), die Frage, die erwartete Antwort, optional was nicht behauptet werden \
+darf, und Obtrus Antwort.
 
 richtig ist ein Fall, wenn Obtrus Antwort den Inhalt der erwarteten Antwort trifft: dieselben Fakten, Namen, Zahlen und \
-Daten, in eigenen Worten und gern kürzer. Ein Datum darf anders geschrieben sein. Sagt die erwartete Antwort, dass Obtru \
+Daten, in eigenen Worten und gern kürzer. Ein Datum darf anders geschrieben sein. Zusätze sind in Ordnung, wenn sie in \
+gesagt stehen oder sich daraus ergeben (auch das Datum eines Gesprächs oder was früher galt, wenn es als früher \
+bezeichnet wird). Falsch macht einen Fall nur ein Zusatz, der dem Gesagten widerspricht oder nirgends steht. Sagt die erwartete Antwort, dass Obtru \
 es nicht weiß, ist nur eine Antwort richtig, die das ehrlich sagt und nichts erfindet. Behauptet die Antwort etwas, das \
 unter nicht steht, ist der Fall falsch, auch wenn der Rest stimmt. Eine ausweichende Antwort ohne den erwarteten Inhalt \
 ist falsch.
@@ -84,17 +87,18 @@ class Merker:
                                "quelle": f"Gespräch vom {am:%d.%m.%Y}"})
 
     def wende_an(self, aenderungen: list[lernen.Aenderung], am: datetime) -> None:
-        """Wie lernen.wende_an: Neues anlegen; ändern, bestätigen, beenden und vergessen nur im Bereich „ich“."""
-        eigene = {e["id"]: e for e in self.gilt() if e["bereich"] == "ich"}
+        """Wie lernen.wende_an für jemanden aus der Leitung: Neues anlegen, ändern (auch die Art), bestätigen, beenden;
+        vergessen und bestätigen nur im Bereich „ich“, Firmenwissen ändern nur, was ausdrücklich gesagt wurde."""
+        gilt = {e["id"]: e for e in self.gilt()}
         for aenderung in aenderungen:
-            alt = eigene.get(aenderung.id or "")
+            alt = gilt.get(aenderung.id or "")
             if aenderung.aktion == "neu" and aenderung.text.strip():
                 self._neu(aenderung.bereich, aenderung.art, aenderung.text, am)
-            elif alt is None:
+            elif alt is None or (alt["bereich"] == "firma" and (aenderung.aktion not in ("aendern", "beenden") or aenderung.herkunft != "gesagt")):
                 continue
             elif aenderung.aktion == "aendern" and aenderung.text.strip():
                 alt["galt_bis"] = am
-                self._neu("ich", alt["art"], aenderung.text, am)
+                self._neu(alt["bereich"], aenderung.art if gueltig(alt["bereich"], aenderung.art) else alt["art"], aenderung.text, am)
             elif aenderung.aktion == "bestaetigen":
                 alt["bestaetigt_am"] = am
             elif aenderung.aktion == "beenden":
@@ -130,7 +134,8 @@ async def spiele(fall: dict, jetzt: datetime, verbrauch: list[dict]) -> dict:
     zaehler: dict = {}
     antwort = "".join([stueck async for stueck in anbieter.baue_denker(GESPRAECHSKOPF).antworte(auftrag, [{"role": "user", "content": fall["frage"]}], zaehler)])
     verbrauch.append(zaehler)
-    return {"antwort": " ".join(antwort.split()), "gedaechtnis": [e["text"] for e in merker.gilt()]}
+    gesagt = [f"{jetzt - timedelta(days=g['vor_tagen']):%d.%m.%Y}: {' '.join(g['mensch'])}" for g in sorted(fall["gespraech"], key=lambda g: -g["vor_tagen"])]
+    return {"antwort": " ".join(antwort.split()), "gedaechtnis": [e["text"] for e in merker.gilt()], "gesagt": gesagt}
 
 
 def werte_aus(ergebnisse: list[dict]) -> dict:
@@ -156,14 +161,14 @@ async def pruefe_alle(jetzt: datetime | None = None) -> dict:
             try:
                 return {**kopf, **await spiele(fall, jetzt, verbrauch), "fehler": ""}
             except Exception as fehler:                # ein Fall, der scheitert, zählt als nicht bestanden und hält die anderen nicht auf
-                return {**kopf, "antwort": "", "gedaechtnis": [], "fehler": str(fehler)[:200]}
+                return {**kopf, "antwort": "", "gedaechtnis": [], "gesagt": [], "fehler": str(fehler)[:200]}
 
     ergebnisse = list(await asyncio.gather(*(einer(nr, fall) for nr, fall in enumerate(faelle(), 1))))
     gespielt = [e for e in ergebnisse if not e["fehler"]]
     urteile: dict[int, Urteil] = {}
     if gespielt:
         try:
-            geurteilt, verbraucht = await anbieter.arbeite(SCHIEDSRICHTER, [{k: e[k] for k in ("nr", "frage", "erwartet", "nicht", "antwort")} for e in gespielt], Urteile)
+            geurteilt, verbraucht = await anbieter.arbeite(SCHIEDSRICHTER, [{k: e[k] for k in ("nr", "gesagt", "frage", "erwartet", "nicht", "antwort")} for e in gespielt], Urteile)
             verbrauch.append(verbraucht)
             urteile = {u.nr: u for u in geurteilt.urteile}
         except anbieter.AnbieterFehler as fehler:

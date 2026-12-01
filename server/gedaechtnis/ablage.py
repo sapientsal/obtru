@@ -95,8 +95,9 @@ def _hole(verbindung, eintrag_id: UUID) -> dict | None:
     return verbindung.execute(f"SELECT {SPALTEN} FROM gedaechtnis WHERE id = %s FOR UPDATE", (eintrag_id,)).fetchone()
 
 
-def aendere(konto: dict, eintrag_id: UUID, text: str, quelle: str = "") -> bool:
-    """Eine neue Fassung löst die alte ab. Die alte bleibt als „früher“ erhalten. Gleicher Text: nur bestätigt."""
+def aendere(konto: dict, eintrag_id: UUID, text: str, quelle: str = "", art: str = "") -> bool:
+    """Eine neue Fassung löst die alte ab. Die alte bleibt als „früher“ erhalten. Gleicher Text: nur bestätigt.
+    art: wenn sich auch die Art ändert, etwa wenn aus einer Idee ein Vorhaben wird."""
     text = text.strip()
     if not text or len(text) > MAX_ZEICHEN:
         raise ValueError(f"Ein Eintrag braucht 1 bis {MAX_ZEICHEN} Zeichen")
@@ -104,13 +105,14 @@ def aendere(konto: dict, eintrag_id: UUID, text: str, quelle: str = "") -> bool:
         zeile = _hole(verbindung, eintrag_id)
         if zeile is None or zeile["galt_bis"] is not None or not darf_aendern(konto, zeile):
             return False
-        if text == zeile["text"]:
+        art = art if gueltig(zeile["bereich"], art) else zeile["art"]
+        if text == zeile["text"] and art == zeile["art"]:
             verbindung.execute("UPDATE gedaechtnis SET bestaetigt_am = now() WHERE id = %s", (eintrag_id,))
             return True
         neu = verbindung.execute(
             "INSERT INTO gedaechtnis (firma_id, konto_id, von_konto_id, bereich, art, text, begruendung, herkunft, status, quelle) "
-            "SELECT firma_id, konto_id, von_konto_id, bereich, art, %s, '', herkunft, status, %s FROM gedaechtnis WHERE id = %s RETURNING id",
-            (text, quelle.strip()[:120] or zeile["quelle"], eintrag_id)).fetchone()["id"]
+            "SELECT firma_id, konto_id, von_konto_id, bereich, %s, %s, '', herkunft, status, %s FROM gedaechtnis WHERE id = %s RETURNING id",
+            (art, text, quelle.strip()[:120] or zeile["quelle"], eintrag_id)).fetchone()["id"]
         verbindung.execute("UPDATE gedaechtnis SET galt_bis = now(), abgeloest_durch = %s, geaendert_am = now() WHERE id = %s", (neu, eintrag_id))
     return True
 

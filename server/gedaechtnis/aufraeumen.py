@@ -49,7 +49,7 @@ def offene(konto: dict) -> list[dict]:
         verbindung.execute(
             "UPDATE gedaechtnis_aufraeumen a SET status = 'erledigt', entschieden_am = now() WHERE a.status = 'offen' AND ("
             "(SELECT count(*) FROM gedaechtnis g WHERE g.id = ANY(a.eintrag_ids) AND g.galt_bis IS NULL) < cardinality(a.eintrag_ids) "
-            "OR (a.art = 'veraltet' AND EXISTS (SELECT 1 FROM gedaechtnis g WHERE g.id = ANY(a.eintrag_ids) AND g.bestaetigt_am > a.erstellt_am)))")
+            "OR (a.art IN ('veraltet', 'abgelaufen') AND EXISTS (SELECT 1 FROM gedaechtnis g WHERE g.id = ANY(a.eintrag_ids) AND g.bestaetigt_am > a.erstellt_am)))")
         vorschlaege = verbindung.execute(
             "SELECT id, bereich, art, eintrag_ids, vorschlag, grund, erstellt_am, gefragt_am FROM gedaechtnis_aufraeumen WHERE status = 'offen' "
             "AND (konto_id = %s OR (bereich = 'firma' AND %s)) ORDER BY erstellt_am, id", (konto["id"], leitung)).fetchall()

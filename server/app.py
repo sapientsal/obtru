@@ -74,6 +74,7 @@ def starte_hintergrund() -> None:
     auftraege.registriere("haendler", HAENDLER_AB_STUNDE, angebote.lies_haendler)
     auftraege.registriere("briefing", BRIEFING_AB_STUNDE, briefing.morgens)
     auftraege.registriere("lektionen", LEKTIONEN_AB_STUNDE, gedaechtnis.werte_korrekturen_aus)
+    auftraege.registriere("aufraeumen", LEKTIONEN_AB_STUNDE, gedaechtnis.raeume_auf)      # nach den Lektionen, vor dem Briefing
     auftraege.registriere("leads", HAENDLER_AB_STUNDE, leads.taeglich)       # aufräumen und an Fristen erinnern, vor dem Briefing
     anbindungen.bei_verbinden(post.starte_abruf)
     anbindungen.bei_verbinden(post.starte_google_abgleich)
@@ -94,7 +95,7 @@ def starte_briefing() -> None:
     for name, bereich, rang, lies, ziel in (
             ("aufgaben", "Aufgaben", 10, aufgaben.briefing, "aufgaben"), ("meetings", "Meetings", 15, meetings.briefing, "heute"),
             ("post", "Termine und Mails", 20, post.briefing, "heute"), ("leads", "Leads", 25, leads.briefing, "leads"),
-            ("angebote", "Händler-Angebote", 30, angebote.briefing, "angebote"),
+            ("angebote", "Händler-Angebote", 30, angebote.briefing, "angebote"), ("gedaechtnis", "Gedächtnis", 38, gedaechtnis.briefing, "gedaechtnis"),
             ("hinweise", "Aufgefallen", 40, hinweise.briefing, "heute"), ("agenten", "Agenten", 50, agenten.briefing, "agenten")):
         briefing.registriere_quelle(name, bereich, rang, lies, ziel)
 

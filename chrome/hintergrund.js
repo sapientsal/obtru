@@ -1,6 +1,6 @@
 // Der Hintergrund-Teil der Erweiterung: hält die Verbindung zu Obtru und öffnet Seiten in der Tab-Gruppe „Obtru“.
-// Er liest keine Seiten und fasst keine anderen Tabs an (Entscheidung 043, Scheibe 1).
-importScripts("einstellung.js");
+// Er fasst keine anderen Tabs an. Lesen (lesen.js) geht nur im Obtru-Tab und nur mit Erlaubnis je Website (Entscheidung 043).
+importScripts("einstellung.js", "lesen.js");
 
 const WACH = "obtru-wach";
 let draht = null;
@@ -30,18 +30,20 @@ async function oeffne(adresse) {
     nummer = await chrome.tabs.group({ tabIds: tab.id }); // die alte Gruppe gibt es nicht mehr
   }
   await chrome.tabGroups.update(nummer, { title: "Obtru", color: "yellow" });
-  await chrome.storage.session.set({ gruppe: nummer });
+  await chrome.storage.session.set({ gruppe: nummer, tab: tab.id });
   if (tab.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
+  return tab;
 }
 
 async function bearbeite(auftrag) {
-  if (auftrag.art === "oeffne") {
-    try {
-      await oeffne(auftrag.adresse);
-      draht?.send(JSON.stringify({ nr: auftrag.nr, ok: true }));
-    } catch (grund) {
-      draht?.send(JSON.stringify({ nr: auftrag.nr, ok: false, fehler: String(grund?.message || grund).slice(0, 200) }));
-    }
+  try {
+    let ergebnis;
+    if (auftrag.art === "oeffne") await oeffne(auftrag.adresse);
+    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse);
+    else throw new Error("Das kann diese Version der Erweiterung noch nicht");
+    draht?.send(JSON.stringify({ nr: auftrag.nr, ok: true, ergebnis }));
+  } catch (grund) {
+    draht?.send(JSON.stringify({ nr: auftrag.nr, ok: false, fehler: String(grund?.message || grund).slice(0, 200) }));
   }
 }
 

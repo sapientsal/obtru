@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Obtru fragt</title>
+<style>
+  body { margin: 0; padding: 22px; background: #0d0f13; color: #e9ebee; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .kugel { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #f2b544 60%, #a8771f); }
+  b { color: #f2b544; }
+  p { margin: 0 0 12px; color: #a3abb7; }
+  p.frage { color: #e9ebee; font-size: 16px; }
+  button { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 10px; border: 1px solid #2a2f38; background: #151920; color: #e9ebee; font: inherit; cursor: pointer; }
+  button.haupt { background: #f2b544; color: #1a1300; border: none; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1><span class="kugel"></span>Obtru</h1>
+  <p class="frage">Darf Obtru Seiten von <b id="seite"></b> lesen?</p>
+  <p>Obtru liest nur den sichtbaren Text im Obtru-Tab, und nur, wenn du es verlangst. Was du in Felder tippst, liest er nicht mit. Die Erlaubnis gilt für diese Website und lässt sich am Symbol der Erweiterung wieder zurücknehmen.</p>
+  <button class="haupt" id="ja">Erlauben</button>
+  <button id="nein">Nicht erlauben</button>
+  <script src="erlaubnis.js"></script>
+</body>
+</html>

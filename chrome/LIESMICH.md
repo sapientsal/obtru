@@ -4,15 +4,23 @@ Die Chrome-Erweiterung von Obtru (Entscheidung 043). Sie arbeitet im echten
 Browser der Person, in einer eigenen Tab-Gruppe „Obtru“. Der Server-Teil
 liegt in `server/erweiterung`.
 
-**Scheibe 1 (fertig):** koppeln ohne Abtippen und Seiten öffnen. Die
-Erweiterung liest noch keine Seiten und verlangt dafür auch kein Recht.
+**Scheibe 1 (fertig):** koppeln ohne Abtippen und Seiten öffnen.
+
+**Scheibe 2 (fertig):** Seiten lesen. Nur der Tab, den Obtru selbst geöffnet
+hat, nur der sichtbare Text, und nur auf Websites, die die Person erlaubt
+hat. Chrome fragt einmal je Website; am Symbol der Erweiterung lässt sich
+jede Erlaubnis zurücknehmen. Bei der Installation verlangt die Erweiterung
+kein Leserecht.
 
 ## Dateien
 
-- `manifest.json`: Rechte (Tabs, Tab-Gruppen, Speicher, Wecker) und die zwei
-  Adressen, mit denen die Erweiterung spricht.
+- `manifest.json`: Rechte (Tabs, Tab-Gruppen, Speicher, Wecker, Skript im
+  Obtru-Tab), die zwei Adressen, mit denen die Erweiterung spricht, und das
+  Leserecht je Website, das erst auf Nachfrage vergeben wird.
 - `einstellung.js`: Adresse des Servers und der App.
 - `hintergrund.js`: hält die Verbindung zu Obtru, öffnet Seiten.
+- `lesen.js`: liest den Obtru-Tab und fragt vorher um Erlaubnis.
+- `erlaubnis.html`, `erlaubnis.js`: das kleine Fenster mit der Frage.
 - `bruecke.js`: läuft nur auf der Obtru-App und reicht den Koppel-Code weiter.
 - `fenster.html`, `fenster.js`: das kleine Fenster am Symbol.
 

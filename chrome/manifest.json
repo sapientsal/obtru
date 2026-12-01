@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Obtru",
-  "version": "0.1.0",
-  "description": "Obtru öffnet Seiten für dich in einem eigenen Tab. Nichts geschieht ohne deinen Auftrag.",
+  "version": "0.2.0",
+  "description": "Obtru öffnet Seiten für dich in einem eigenen Tab und liest sie, wenn du es erlaubst. Nichts geschieht ohne deinen Auftrag.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "tabs", "tabGroups", "alarms"],
+  "permissions": ["storage", "tabs", "tabGroups", "alarms", "scripting"],
   "host_permissions": ["https://obtru-api.unfovia.com/*"],
+  "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "hintergrund.js" },
   "content_scripts": [
     { "matches": ["https://obtru.unfovia.com/*"], "js": ["bruecke.js"], "run_at": "document_start" }

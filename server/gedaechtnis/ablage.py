@@ -10,7 +10,8 @@ Wer darf was:
 
 Zeit (Entscheidung 037): Ändern löst den alten Eintrag ab (galt_bis, abgeloest_durch), er bleibt als
 „früher“ sichtbar. Beenden heißt: gilt nicht mehr, ohne Nachfolger. Löschen heißt vergessen: Der Eintrag
-verschwindet samt seinen früheren Fassungen.
+verschwindet samt seinen früheren Fassungen. Zusammenführen macht aus mehreren Einträgen einen; wiederherstellen
+holt einen früheren Eintrag zurück.
 """
 
 from uuid import UUID
@@ -121,6 +122,36 @@ def beende(konto: dict, eintrag_id: UUID) -> bool:
         if zeile is None or zeile["galt_bis"] is not None or not darf_aendern(konto, zeile):
             return False
         verbindung.execute("UPDATE gedaechtnis SET galt_bis = now(), geaendert_am = now() WHERE id = %s", (eintrag_id,))
+    return True
+
+
+def fuehre_zusammen(konto: dict, eintrag_ids: list[UUID], text: str, quelle: str = "") -> bool:
+    """Macht aus mehreren Einträgen einen: Die neue Fassung löst alle ab, die alten bleiben als „früher“ sichtbar."""
+    text = text.strip()
+    if len(eintrag_ids) < 2 or not text or len(text) > MAX_ZEICHEN:
+        raise ValueError(f"Zusammenführen braucht mindestens zwei Einträge und 1 bis {MAX_ZEICHEN} Zeichen")
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeilen = [_hole(verbindung, nummer) for nummer in sorted(set(eintrag_ids))]
+        if any(z is None or z["galt_bis"] is not None or not darf_aendern(konto, z) for z in zeilen) or len({(z["bereich"], z["status"]) for z in zeilen}) != 1:
+            return False
+        erster = min(zeilen, key=lambda z: z["gilt_seit"])                   # die neue Fassung gilt, seit das Älteste galt
+        neu = verbindung.execute(
+            "INSERT INTO gedaechtnis (firma_id, konto_id, von_konto_id, bereich, art, text, begruendung, herkunft, status, quelle, gilt_seit) "
+            "SELECT firma_id, konto_id, von_konto_id, bereich, art, %s, '', herkunft, status, %s, gilt_seit FROM gedaechtnis WHERE id = %s RETURNING id",
+            (text, quelle.strip()[:120] or erster["quelle"], erster["id"])).fetchone()["id"]
+        verbindung.execute("UPDATE gedaechtnis SET galt_bis = now(), abgeloest_durch = %s, geaendert_am = now() WHERE id = ANY(%s)",
+                           (neu, [z["id"] for z in zeilen]))
+    return True
+
+
+def stelle_wieder_her(konto: dict, eintrag_id: UUID) -> bool:
+    """Macht einen früheren Eintrag wieder gültig (etwa nach einem Aufräumen, das nicht passte). Was ihn abgelöst hat, bleibt daneben stehen."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeile = _hole(verbindung, eintrag_id)
+        if zeile is None or zeile["galt_bis"] is None or not darf_aendern(konto, zeile):
+            return False
+        verbindung.execute("UPDATE gedaechtnis SET galt_bis = NULL, abgeloest_durch = NULL, bestaetigt_am = now(), geaendert_am = now() WHERE id = %s",
+                           (eintrag_id,))
     return True
 
 

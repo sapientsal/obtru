@@ -17,7 +17,16 @@ def test_sauber_macht_feste_form():
                {"nr": 3, "art": "link", "text": "Intern", "ziel": "http://192.168.0.1/"}, {"nr": 4, "art": "formular", "text": "Senden"}, {"nr": "5", "art": "knopf", "text": "x"},
                {"nr": 6, "art": "knopf", "text": "  "}, "quatsch"]
     assert lesen.sauber({**SEITE, "stellen": stellen})["stellen"] == [
-        {"nr": 1, "art": "link", "text": "Modelle ansehen", "ziel": "https://www.porsche.com/modelle"}, {"nr": 2, "art": "knopf", "text": "Mehr anzeigen", "ziel": ""}]
+        {"nr": 1, "art": "link", "text": "Modelle ansehen", "ziel": "https://www.porsche.com/modelle", "wo": ""}, {"nr": 2, "art": "knopf", "text": "Mehr anzeigen", "ziel": "", "wo": ""}]
+    felder = [{"nr": 1, "art": "feld", "text": "Wohin?", "sorte": "text", "wert": " Hamburg ", "suche": True, "wo": "Formular unter „Suche“"},
+              {"nr": 2, "art": "feld", "text": "Anrede", "sorte": "auswahl", "wert": "Frau", "optionen": ["Frau", "Herr", 3]},
+              {"nr": 3, "art": "feld", "text": "Passwort", "sorte": "geheim", "wert": "x"}, {"nr": 4, "art": "aktion", "text": "Suchen"}]
+    assert lesen.sauber({**SEITE, "stellen": felder})["stellen"] == []                                  # beim Nachsehen gibt es keine Felder und Aktionen
+    handeln = lesen.sauber({**SEITE, "stellen": felder, "bilder": ["  Rotes   Rad ", "", 5]}, handeln=True)
+    assert handeln["bilder"] == ["Rotes Rad", "5"] and [s["nr"] for s in handeln["stellen"]] == [1, 2, 4]
+    assert handeln["stellen"][0] == {"nr": 1, "art": "feld", "text": "Wohin?", "ziel": "", "wo": "Formular unter „Suche“", "sorte": "text", "wert": "Hamburg",
+                                     "suche": True, "optionen": []}
+    assert handeln["stellen"][1]["optionen"] == ["Frau", "Herr", "3"] and handeln["stellen"][1]["suche"] is False
     assert len(lesen.sauber({**SEITE, "stellen": [{"nr": n, "art": "knopf", "text": "mehr"} for n in range(300)]})["stellen"]) == lesen.HOECHSTENS_STELLEN
     for kaputt in (None, "text", {}, {"adresse": "http://192.168.0.1/", "text": "x"}, {"adresse": "chrome://settings", "text": "x"}):
         assert lesen.sauber(kaputt) is None

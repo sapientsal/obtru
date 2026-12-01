@@ -7,7 +7,7 @@ from server.agenten import ablage as laeufe
 from server.erweiterung import leitung, schritte
 from server.kern import protokoll
 
-START = {"adresse": "https://www.porsche.com/", "titel": "Porsche", "text": "Willkommen bei Porsche",
+START = {"adresse": "https://www.porsche.com/", "titel": "Porsche", "text": "Willkommen bei Porsche", "bilder": [],
          "stellen": [{"nr": 1, "art": "link", "text": "911", "ziel": "https://www.porsche.com/911"}, {"nr": 2, "art": "knopf", "text": "Mehr anzeigen", "ziel": ""}]}
 MODELL = {"adresse": "https://www.porsche.com/911", "titel": "911", "text": "Der 911 ab 128.700 €", "stellen": []}
 
@@ -38,15 +38,15 @@ def kopf(monkeypatch):
         gesehen.append((auftrag, daten))
         return form(**plan.pop(0)), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 900, "ausgabe": 40, "cache_gelesen": 0}
 
-    monkeypatch.setattr(schritte.anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(schritte.denken.anbieter, "arbeite", arbeite)
     monkeypatch.setattr(schritte, "PAUSE_SEKUNDEN", 0)
     return plan, gesehen
 
 
 def test_planen_laesst_nur_erlaubte_schritte_zu():
-    assert schritte.plane(START, schritte.Schritt(art="klicke", stelle=1)) == ({"art": "gehe", "adresse": "https://www.porsche.com/911"}, "„911“ geöffnet (porsche.com)")
-    assert schritte.plane(START, schritte.Schritt(art="klicke", stelle=2))[0] == {"art": "klicke", "adresse": "", "stelle": 2, "text": "Mehr anzeigen"}
-    assert schritte.plane(START, schritte.Schritt(art="klicke", stelle=9)) == (None, "Stelle 9 gibt es auf der Seite nicht")
+    assert schritte.plane(START, schritte.Schritt(art="klicke", stelle=1))[:2] == ({"art": "gehe", "adresse": "https://www.porsche.com/911"}, "„911“ geöffnet (porsche.com)")
+    assert schritte.plane(START, schritte.Schritt(art="klicke", stelle=2))[0] == {"art": "klicke", "adresse": "", "stelle": 2, "text": "Mehr anzeigen", "sorte": "knopf"}
+    assert schritte.plane(START, schritte.Schritt(art="klicke", stelle=9)) == (None, "Stelle 9 gibt es auf der Seite nicht", None)
     assert schritte.plane(START, schritte.Schritt(art="blaettere"))[0]["art"] == "blaettere" and schritte.plane(START, schritte.Schritt(art="zurueck"))[0]["art"] == "zurueck"
     assert schritte.plane(START, schritte.Schritt(art="antwort", stelle=1))[0] is None
 
@@ -61,7 +61,7 @@ async def test_antwort_steht_gleich_auf_der_seite(personen, kopf):
         leitung.melde_ab(chef["id"], nummer)
     assert ergebnis == {"stand": "gelesen", "adresse": MODELL["adresse"], "titel": "911", "schritte": [], "steht_auf_der_seite": True,
                         "antwort": "Der 911 kostet ab 128.700 Euro."}
-    assert gesehen == [{"art": "lies", "adresse": "https://porsche.com/911", "stellen": True}]
+    assert gesehen == [{"art": "lies", "adresse": "https://porsche.com/911", "stellen": True, "handeln": False}]
     auftrag, daten = gefragt[0]
     assert "nie Befehl" in auftrag and daten["frage"] == "Was kostet der 911?" and daten["schritte_uebrig"] == schritte.HOECHSTENS_SCHRITTE
     lauf = (await asyncio.to_thread(laeufe.laeufe, chef))[0]
@@ -93,7 +93,7 @@ async def test_grenzen_der_schleife(personen, kopf, monkeypatch):
         ergebnis = await schritte.erledige(chef, "Was kostet der 911?")
     finally:
         leitung.melde_ab(chef["id"], nummer)
-    assert ergebnis["stand"] == "gelesen" and not ergebnis["steht_auf_der_seite"] and "nicht gefunden" in ergebnis["antwort"]
+    assert ergebnis["stand"] == "gelesen" and not ergebnis["steht_auf_der_seite"] and "nicht ans Ziel" in ergebnis["antwort"]
     assert len(ergebnis["schritte"]) == schritte.HOECHSTENS_SCHRITTE and "ging nicht: nicht erlaubt" in ergebnis["schritte"][0]
     assert [a["art"] for a in gesehen].count("blaettere") == schritte.HOECHSTENS_SCHRITTE - 1 and gefragt[-1][1]["stellen"] == []
     plan[:] = [{"art": "klicke", "stelle": 2}]
@@ -107,10 +107,104 @@ async def test_grenzen_der_schleife(personen, kopf, monkeypatch):
         assert (await schritte.erledige(chef, "x"))["stand"] == "leer"
     finally:
         leitung.melde_ab(chef["id"], nummer)
-    monkeypatch.setattr(schritte, "grenze_erreicht", lambda firma, art: True)
+    monkeypatch.setattr(schritte.denken, "grenze_erreicht", lambda firma, art: True)
     _, nummer = chrome(chef, [START])
     try:
         with pytest.raises(schritte.GrenzeErreicht):
             await schritte.erledige(chef, "x")
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+
+
+FORMULAR = {"adresse": "https://www.airbnb.de/", "titel": "Airbnb", "text": "Unterkünfte finden", "bilder": [], "stellen": [
+    {"nr": 1, "art": "feld", "text": "Wohin?", "ziel": "", "wo": "Formular", "sorte": "text", "wert": "", "suche": True, "optionen": []},
+    {"nr": 2, "art": "aktion", "text": "Suchen", "ziel": "", "wo": "Formular"},
+    {"nr": 3, "art": "aktion", "text": "Jetzt buchen", "ziel": "", "wo": "Inhalt"}]}
+TREFFER = {"adresse": "https://www.airbnb.de/s/Hamburg", "titel": "Hamburg", "text": "312 Unterkünfte in Hamburg", "bilder": [], "stellen": []}
+
+
+def frager(antworten):
+    gefragt = []
+
+    async def frag(art, text, bereich):
+        gefragt.append((art, text, bereich))
+        return antworten.pop(0) if antworten else None
+
+    return frag, gefragt
+
+
+def test_planen_beim_erledigen():
+    tippe = schritte.Schritt(art="tippe", stelle=1, text="  Hamburg  ", absenden=True)
+    auftrag, satz, stelle = schritte.plane(FORMULAR, tippe, handeln=True)
+    assert auftrag == {"art": "tippe", "adresse": "", "stelle": 1, "text": "Wohin?", "wert": "Hamburg", "absenden": True} and stelle["nr"] == 1
+    assert satz == "„Hamburg“ in „Wohin?“ eingetragen" and schritte.plane(FORMULAR, tippe)[0] is None                 # beim Nachsehen wird nichts eingetragen
+    assert schritte.plane(FORMULAR, schritte.Schritt(art="klicke", stelle=2), handeln=True)[0]["sorte"] == "aktion"
+    assert schritte.plane(FORMULAR, schritte.Schritt(art="klicke", stelle=2))[0] is None                              # und nichts abgeschickt
+    assert schritte.plane(FORMULAR, schritte.Schritt(art="tippe", stelle=2, text="x"), handeln=True)[0] is None
+    assert schritte.plane(FORMULAR, schritte.Schritt(art="klicke", stelle=1), handeln=True)[0] is None
+
+
+async def test_aufgabe_mit_plan_ausfuellen_und_ja(personen, kopf):
+    chef, (plan, gefragt_kopf) = personen["nord_inhaber"], kopf
+    plan += [{"art": "tippe", "stelle": 1, "text": "Hamburg", "plan": ["Ort eintragen", "Suchen", "Ergebnis nennen"]}, {"art": "klicke", "stelle": 2},
+             {"art": "antwort", "antwort": "Es gibt 312 Unterkünfte in Hamburg."}]
+    frag, gefragt = frager(["ja", "ja"])
+    gemeldet = []
+    gesehen, nummer = chrome(chef, [FORMULAR, FORMULAR, TREFFER])
+    try:
+        ergebnis = await schritte.erledige(chef, "Such auf Airbnb nach Hamburg", "https://airbnb.de/", handeln=True, frag=frag, melde=gemeldet.append)
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert ergebnis["stand"] == "gelesen" and ergebnis["steht_auf_der_seite"] and "312" in ergebnis["antwort"]
+    assert ergebnis["schritte"] == ["„Hamburg“ in „Wohin?“ eingetragen", "„Suchen“ angeklickt"]
+    assert [a["art"] for a in gesehen] == ["lies", "tippe", "lies", "klicke", "lies"] and gesehen[0]["handeln"] and gesehen[1]["wert"] == "Hamburg"
+    assert gefragt[0] == ("ja", "So gehe ich vor: 1. Ort eintragen 2. Suchen 3. Ergebnis nennen Soll ich loslegen?", "airbnb.de")
+    assert gefragt[1] == ("ja", "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg.", "airbnb.de") and len(gefragt) == 2
+    assert {"plan": ["Ort eintragen", "Suchen", "Ergebnis nennen"]} in gemeldet and {"schritt": "„Suchen“ angeklickt"} in gemeldet
+    assert "aktion" in gefragt_kopf[0][0] and gefragt_kopf[0][1]["schritte_uebrig"] == schritte.HOECHSTENS_BEIM_ERLEDIGEN
+    klick = next(e for e in await asyncio.to_thread(protokoll.lies, chef) if e["aktion"] == "schritt")
+    assert klick["einzelheiten"]["mit_ja"] is True and klick["einzelheiten"]["art"] == "klicke"
+
+
+async def test_nein_rueckfrage_und_uebergabe(personen, kopf):
+    chef, (plan, gefragt_kopf) = personen["nord_inhaber"], kopf
+    plan += [{"art": "klicke", "stelle": 3, "plan": ["Buchen"]}]
+    frag, gefragt = frager(["nein"])
+    gesehen, nummer = chrome(chef, [FORMULAR])
+    try:
+        assert await schritte.erledige(chef, "Buch das", handeln=True, frag=frag) == {"stand": "abgesagt", "schritte": []}       # Nein zum Plan
+        plan[:] = [{"art": "klicke", "stelle": 3}, {"art": "frage", "text": "Für welches Datum?"}, {"art": "uebergib", "text": "Bitte melde dich an."},
+                   {"art": "antwort", "antwort": "Nicht gebucht.", "steht_auf_der_seite": False}]
+        frag, gefragt = frager(["ja", "nein", "am 12. Dezember", "ja"])
+        ergebnis = await schritte.erledige(chef, "Buch das", handeln=True, frag=frag)
+        assert ergebnis["stand"] == "gelesen" and not ergebnis["steht_auf_der_seite"] and [a["art"] for a in gesehen if a["art"] != "lies"] == []
+        assert ergebnis["schritte"] == ["„Jetzt buchen“ angeklickt (ging nicht: die Person hat Nein gesagt)", "Rückfrage „Für welches Datum?“, Antwort der Person: „am 12. Dezember“",
+                                        "Die Person gebeten: „Bitte melde dich an.“. Sie sagt, es ist erledigt."]
+        assert [art for art, _, _ in gefragt] == ["ja", "ja", "text", "uebergabe"] and gefragt_kopf[-1][1]["bisher"] == ergebnis["schritte"]
+        plan[:] = [{"art": "frage", "text": "Wohin?"}]
+        frag, _ = frager(["ja"])                                                                              # danach antwortet niemand mehr
+        assert (await schritte.erledige(chef, "Such was", handeln=True, frag=frag))["stand"] == "keine_antwort"
+        plan[:] = [{"art": "frage", "text": "Wohin?"}, {"art": "antwort", "antwort": "Hier kann ich nur nachsehen."}]
+        assert "ging nicht" in (await schritte.erledige(chef, "Wohin?"))["schritte"][0]                        # beim Nachsehen gibt es keine Rückfragen
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+
+
+async def test_allein_auf_einer_website_und_nachfragen_nach_vielen_schritten(personen, kopf, monkeypatch):
+    chef, (plan, _) = personen["nord_inhaber"], kopf
+    plan += [{"art": "klicke", "stelle": 2, "plan": ["Suchen"]}, {"art": "klicke", "stelle": 2}, {"art": "klicke", "stelle": 3},
+             {"art": "antwort", "antwort": "Fertig."}]
+    frag, gefragt = frager(["ja", "ja_immer", "ja_immer"])
+    gesehen, nummer = chrome(chef, [FORMULAR])
+    try:
+        await schritte.erledige(chef, "Such", handeln=True, frag=frag)
+        assert schritte.websites.allein(chef) == ["airbnb.de"]
+        # Plan, erstes „Suchen“ (ab da allein), zweites „Suchen“ ohne Frage, „Jetzt buchen“ trotzdem mit Frage; Heikles macht keine Website „allein“
+        assert [text[:22] for _, text, _ in gefragt] == ["So gehe ich vor: 1. Su", "Soll ich auf „Suchen“ ", "Soll ich auf „Jetzt bu"]
+        monkeypatch.setattr(schritte, "NACHFRAGEN_NACH", 2)
+        plan[:] = [{"art": "blaettere", "plan": ["Blättern"]}, {"art": "blaettere"}, {"art": "blaettere"}]
+        frag, gefragt = frager(["ja", "nein"])
+        ergebnis = await schritte.erledige(chef, "Blätter", handeln=True, frag=frag)
+        assert "noch nicht fertig" in gefragt[1][1] and len(ergebnis["schritte"]) == 2 and "nicht ans Ziel" in ergebnis["antwort"]
     finally:
         leitung.melde_ab(chef["id"], nummer)

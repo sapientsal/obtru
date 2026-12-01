@@ -13,24 +13,37 @@ from server.kern.tuer import protokolliere
 
 FRIST_SEKUNDEN = 90.0               # so lange darf die Person über die Erlaubnis nachdenken
 HOECHSTENS_ZEICHEN = 20000
-HOECHSTENS_STELLEN = 120
+HOECHSTENS_STELLEN = 150
 STAENDE = {"keine_erlaubnis": "abgelehnt", "keine_seite": "keine_seite", "gestoppt": "gestoppt"}
 
 
-def _stellen(roh: object) -> list[dict]:
-    """Die Stellen, die Obtru anklicken darf, wie die Erweiterung sie aufzählt. Links nur mit erlaubter Adresse."""
-    liste = []
+def _kurz(wert: object, laenge: int) -> str:
+    return " ".join(str(wert or "").split())[:laenge]
+
+
+def _stellen(roh: object, handeln: bool = False) -> list[dict]:
+    """Die Stellen, wie die Erweiterung sie aufzählt, in fester Form. Links nur mit erlaubter Adresse; Felder und
+    Aktionen (was abschickt oder verändert) nur, wenn Obtru gerade handeln darf."""
+    liste, arten = [], ("link", "knopf", "feld", "aktion") if handeln else ("link", "knopf")
     for eintrag in roh if isinstance(roh, list) else []:
-        if not isinstance(eintrag, dict) or eintrag.get("art") not in ("link", "knopf") or not isinstance(eintrag.get("nr"), int):
+        if not isinstance(eintrag, dict) or eintrag.get("art") not in arten or not isinstance(eintrag.get("nr"), int):
             continue
-        text = " ".join(str(eintrag.get("text", "")).split())[:80]
-        ziel = adressen.bereinige(str(eintrag.get("ziel", ""))) if eintrag["art"] == "link" else ""
-        if text and ziel is not None and len(liste) < HOECHSTENS_STELLEN:
-            liste.append({"nr": eintrag["nr"], "art": eintrag["art"], "text": text, "ziel": ziel})
+        art, text = eintrag["art"], _kurz(eintrag.get("text"), 80)
+        ziel = adressen.bereinige(str(eintrag.get("ziel", ""))) if art == "link" else ""
+        if not text or ziel is None or len(liste) >= HOECHSTENS_STELLEN:
+            continue
+        stelle = {"nr": eintrag["nr"], "art": art, "text": text, "ziel": ziel, "wo": _kurz(eintrag.get("wo"), 80)}
+        if art == "feld":
+            if eintrag.get("sorte") not in ("text", "auswahl", "haken"):
+                continue
+            optionen = eintrag.get("optionen") if isinstance(eintrag.get("optionen"), list) else []
+            stelle |= {"sorte": eintrag["sorte"], "wert": _kurz(eintrag.get("wert"), 120), "suche": eintrag.get("suche") is True,
+                       "optionen": [_kurz(wahl, 60) for wahl in optionen[:25]]}
+        liste.append(stelle)
     return liste
 
 
-def sauber(roh: dict | None) -> dict | None:
+def sauber(roh: dict | None, handeln: bool = False) -> dict | None:
     """Was die Erweiterung gelesen hat, in fester Form und Länge. None, wenn Adresse oder Text nicht taugen."""
     if not isinstance(roh, dict):
         return None
@@ -39,23 +52,27 @@ def sauber(roh: dict | None) -> dict | None:
     text = "\n".join(zeile for zeile in zeilen if zeile)[:HOECHSTENS_ZEICHEN]
     if adresse is None:
         return None
-    return {"adresse": adresse, "titel": " ".join(str(roh.get("titel", "")).split())[:200], "text": text, "stellen": _stellen(roh.get("stellen"))}
+    bilder = roh.get("bilder") if isinstance(roh.get("bilder"), list) else []
+    return {"adresse": adresse, "titel": _kurz(roh.get("titel"), 200), "text": text, "stellen": _stellen(roh.get("stellen"), handeln),
+            "bilder": [bild for bild in (_kurz(b, 60) for b in bilder[:25]) if bild]}
 
 
-async def hole(konto: dict, adresse: str | None = None, mit_stellen: bool = False) -> dict:
+async def hole(konto: dict, adresse: str | None = None, mit_stellen: bool = False, handeln: bool = False) -> dict:
     """Lässt die Erweiterung lesen: die Seite im Obtru-Tab oder, mit adresse, diese Seite (sie geht dafür auf).
 
     Gibt {stand, seite} zurück. stand: gelesen, getrennt (kein Chrome verbunden), abgelehnt (keine Erlaubnis für die
     Website), keine_seite (kein Obtru-Tab offen), gestoppt (die Person hat auf der Seite „Stopp“ getippt) oder fehler.
-    seite: adresse, titel, text und mit mit_stellen die Stellen, die Obtru anklicken darf."""
-    ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "lies", "adresse": adresse or "", "stellen": mit_stellen}, FRIST_SEKUNDEN)
+    seite: adresse, titel, text, bilder und mit mit_stellen die Stellen, die Obtru anklicken darf. Mit handeln auch Felder
+    und Stellen, die etwas abschicken (Scheibe 4)."""
+    ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "lies", "adresse": adresse or "", "stellen": mit_stellen, "handeln": handeln},
+                                     FRIST_SEKUNDEN)
     seite = None
     if ergebnis is None:
         stand = "getrennt"
     elif ergebnis["fehler"]:
         stand = STAENDE.get(ergebnis["fehler"], "fehler")
     else:
-        seite = sauber(ergebnis["ergebnis"])
+        seite = sauber(ergebnis["ergebnis"], handeln)
         stand = "gelesen" if seite else "fehler"
     await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "lies", konto["id"], "ok" if stand == "gelesen" else "fehler",
                             einzelheiten={"adresse": seite["adresse"] if seite else adresse or "", "stand": stand,

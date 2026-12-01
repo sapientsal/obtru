@@ -136,6 +136,17 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
   Starten: Gedächtnis → Ich → „Prüfsatz“ (nur Leitung).
   - **Offen:** Salems 5 bis 10 eigene Fragen als weitere Fälle. Der
     Prüfsatz misst das Lernen und Antworten, nicht das nächtliche Aufräumen.
+  - **Gemessen am echten Modell (01.12., Testfirma Süd, je Lauf etwa
+    0,14 Dollar, 31 KI-Aufrufe):**
+    - 0.77.0: 7 von 12. Drei Fälle hatte der Schiedsrichter zu Unrecht als
+      falsch gewertet, zwei zeigten echte Fehler.
+    - 0.78.0: 10 von 12. Behoben: Beim Ändern kann die Art wechseln (aus
+      einer Idee wird ein Vorhaben); die Leitung kann Firmenwissen im
+      Gespräch ändern statt nur ergänzen; der Schiedsrichter kennt das Gesagte.
+    - 0.79.0: 12 von 12. Der Gesprächskopf bekommt jetzt bis zu acht
+      Einträge „Früher, gilt nicht mehr“ und kann sagen, was vorher galt.
+    - Jede Zahl ist ein einzelner Lauf. Die Modelle antworten nicht jedes
+      Mal gleich; zwölf Fälle sind wenig. Mehr und härtere Fälle folgen.
   - **Regel ab jetzt:** vor und nach jedem Umbau am Gedächtnis oder an der
     Anweisung des Gesprächs den Prüfsatz laufen lassen und das Ergebnis hier
     eintragen.

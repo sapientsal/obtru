@@ -174,3 +174,16 @@ bleibt.
   heute nur aus dem Archiv beantworten könnte: Er bekommt nur, was gilt.
 - Ergebnisse stehen im Protokoll (bestanden je Gruppe, Kosten, welche Fälle
   falsch waren), so lassen sich Läufe vor und nach einem Umbau vergleichen.
+
+## Nachtrag 01.12.2026: was der erste Lauf des Prüfsatzes geändert hat
+
+- **Ändern kann die Art wechseln.** Wird aus einer Idee ein Vorhaben, steht
+  der Eintrag danach unter „Woran du arbeitest“.
+- **Die Leitung ändert Firmenwissen im Gespräch**, wenn sie klar sagt, dass
+  sich die Sache geändert hat. Bisher konnte das Lernen Firmenwissen nur
+  ergänzen; nach einem Umzug standen beide Orte da. Wer nicht zur Leitung
+  gehört, erzeugt weiter nur einen Vorschlag; vergessen geht für die Firma
+  im Gespräch nie.
+- **Der Gesprächskopf kennt das zuletzt Geänderte:** bis zu acht abgelöste
+  oder beendete Einträge als „Früher, gilt nicht mehr“. Der Kern bleibt klein.
+- Ergebnis: 7, dann 10, dann 12 von 12 (einzelne Läufe, siehe `docs/stand.md`).

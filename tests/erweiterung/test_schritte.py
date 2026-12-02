@@ -87,7 +87,7 @@ async def test_ein_klick_weiter_zur_antwort(personen, kopf):
 async def test_grenzen_der_schleife(personen, kopf, monkeypatch):
     chef, (plan, gefragt) = personen["nord_inhaber"], kopf
     assert (await schritte.erledige(chef, "x"))["stand"] == "getrennt" and gefragt == []                     # kein Chrome verbunden
-    plan += [{"art": "klicke", "stelle": 77}] + [{"art": "blaettere"}] * 10                                  # erfundene Stelle, dann endlos blättern
+    plan += [{"art": "klicke", "stelle": 77}] + [{"art": "blaettere"}] * 20                                  # erfundene Stelle, dann endlos blättern
     gesehen, nummer = chrome(chef, [START])
     try:
         ergebnis = await schritte.erledige(chef, "Was kostet der 911?")

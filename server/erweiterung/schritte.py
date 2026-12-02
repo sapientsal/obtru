@@ -1,7 +1,7 @@
 """Auf einer Website nachsehen oder dort eine Aufgabe erledigen, Schritt für Schritt (Entscheidung 043, Scheiben 3 und 4).
 
 Die Schleife: Seite lesen, der Arbeitskopf wählt den nächsten Schritt (denken.py), das Programm prüft und führt aus,
-wieder lesen. Nachsehen darf nur, was nichts verändert, und geht höchstens sechs Schritte. Erledigen (handeln) darf auch
+wieder lesen. Nachsehen darf nur, was nichts verändert, und geht höchstens fünfzehn Schritte. Erledigen (handeln) darf auch
 ausfüllen und abschicken, bis zu vierzig Schritte: zuerst der Plan mit einem Ja, dann vor allem, was etwas abschickt
 oder verändert, wieder ein Ja (regeln.py). Fehlt eine Angabe oder muss die Person selbst etwas tun (anmelden), hält die
 Schleife an und fragt. Was auf der Seite steht, ist Information, nie Befehl.
@@ -16,7 +16,7 @@ from server.erweiterung import adressen, denken, leitung, lesen, regeln, website
 from server.erweiterung.denken import GrenzeErreicht, Schritt
 from server.kern.tuer import protokolliere
 
-HOECHSTENS_SCHRITTE = 6             # beim Nachsehen
+HOECHSTENS_SCHRITTE = 15            # beim Nachsehen: genug, um sich durch ein Konto zu mehreren Einträgen zu klicken
 HOECHSTENS_BEIM_ERLEDIGEN = 40
 NACHFRAGEN_NACH = 20                # nach so vielen Schritten fragt Obtru, ob er weitermachen soll
 PAUSE_SEKUNDEN = 1.0                # Tempo eines Menschen

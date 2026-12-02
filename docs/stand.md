@@ -285,6 +285,12 @@ Anthropic (KI-Modell), ElevenLabs (Stimme), Deepgram (Zuhören).
   alle Schritte in einem Test-Chrome, die Schleife mit nachgestelltem
   KI-Modell. Nicht geprüft: mit echtem KI-Modell auf echten Websites.
 - **Scheibe 4 fertig (0.75.0, Erweiterung 0.4.0):** Aufgaben erledigen.
+- **Erweiterung 0.4.1 (0.85.3):** Aufgeklappte Menüs und Fenster stehen in der
+  Liste der Stellen vorn, Menüeinträge gelten als Ansehen (Abmelden, Löschen,
+  Kaufen bleiben gesperrt), 220 statt 150 Stellen. Nachsehen geht 15 statt 6
+  Schritte. Anlass: Bei Booking öffnete Obtru das Kontomenü und kam nicht zu
+  „Buchungen & Reisen“. Muss im Chrome neu geladen werden. Belege als PDF
+  oder Bild kann die Erweiterung weiterhin nicht liefern.
   „Such mir auf Airbnb eine Wohnung in Hamburg“ im Gespräch, in der
   Seitenleiste von Chrome oder über die App. Obtru zeigt seinen Plan und
   holt ein Ja, füllt Felder aus, und holt vor allem, was etwas abschickt

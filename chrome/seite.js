@@ -49,7 +49,9 @@ function seitenarbeit(auftrag) {
       if (ziel.origin + ziel.pathname + ziel.search !== location.origin + location.pathname + location.search) return "link";
     }
     if (stelle.disabled) return null;
-    const klappt = stelle.tagName === "SUMMARY" || stelle.getAttribute("role") === "tab" || stelle.hasAttribute("aria-expanded") || stelle.hasAttribute("aria-controls");
+    // Ein Eintrag in einem aufgeklappten Menü führt nur weiter (etwa „Buchungen & Reisen“ im Kontomenü); Abmelden, Löschen und Kaufen bleiben gesperrt.
+    const imMenue = ["menuitem", "option"].includes(stelle.getAttribute("role")) || Boolean(stelle.closest("[role=menu], [role=listbox]"));
+    const klappt = imMenue || stelle.tagName === "SUMMARY" || stelle.getAttribute("role") === "tab" || stelle.hasAttribute("aria-expanded") || stelle.hasAttribute("aria-controls");
     if (!GESPERRT.test(text) && !stelle.closest("form") && !istLink && (klappt || ANSEHEN.test(text))) return "knopf";
     return "aktion";
   }
@@ -58,6 +60,7 @@ function seitenarbeit(auftrag) {
   /** Wo auf der Seite eine Stelle sitzt, damit Obtru den Aufbau versteht, ohne die Seite zu sehen. */
   function wo(stelle) {
     if (stelle.closest("dialog, [role=dialog], [aria-modal=true]")) return "Fenster im Vordergrund";
+    if (stelle.closest("[role=menu], [role=listbox], [popover]:popover-open")) return "aufgeklapptes Menü";
     if (stelle.closest("nav, [role=navigation]")) return "Navigation";
     if (stelle.closest("header")) return "Kopf";
     if (stelle.closest("footer")) return "Fuß";
@@ -72,8 +75,12 @@ function seitenarbeit(auftrag) {
   function stellen() {
     const liste = [];
     const gesehen = new Set();
-    for (const stelle of document.querySelectorAll("a[href], button, summary, input, textarea, select, [role=tab], [role=button], [aria-expanded]")) {
-      if (liste.length >= 150) break;
+    // Was gerade aufgeklappt im Vordergrund liegt (Menü, Fenster), zuerst: Viele Seiten hängen es ganz ans Ende, hinter hunderte andere Stellen.
+    const VORN = "dialog[open], [role=dialog], [aria-modal=true], [role=menu], [role=listbox], [popover]:popover-open";
+    const alle = [...document.querySelectorAll("a[href], button, summary, input, textarea, select, [role=tab], [role=button], [role=menuitem], [role=option], [role=link], [aria-expanded]")];
+    const vorn = alle.filter((stelle) => stelle.closest(VORN));
+    for (const stelle of [...vorn, ...alle.filter((eine) => !vorn.includes(eine))]) {
+      if (liste.length >= 220) break;
       if (!sichtbar(stelle)) continue;
       const istFeld = ["INPUT", "TEXTAREA", "SELECT"].includes(stelle.tagName) && !["submit", "button", "image", "reset"].includes(stelle.type);
       const eintrag = { art: null, text: "", ziel: "", stelle };

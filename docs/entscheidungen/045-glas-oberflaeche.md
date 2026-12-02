@@ -50,3 +50,16 @@ eigener Aufbau. Deshalb gilt jetzt:
 
 Die Figuren sind selbst gezeichnete, einfache Formen. Gefällt die
 Richtung, kann eine Illustratorin sie später verfeinern.
+
+## Nachtrag: Richtung für das Logo
+
+Aus neun Skizzen, die mit dem Wort „Obtru“ spielen, gefallen Salem zwei:
+
+- **Nummer 6:** Das O ist ein grüner Ring mit zwei Augen und einem Blatt,
+  dahinter „btru“ in schlichter Schrift. Verbindet Figur und Schriftzug.
+- **Nummer 7:** Kleinbuchstaben, das o ist eine gefüllte Frucht mit Blatt,
+  helle Schrift auf Tannengrün.
+
+Beide sind festgehalten, noch nicht ausgearbeitet und noch nicht in der App.
+Bei Nummer 7 vor der Verwendung prüfen, ob sie zu sehr an einen Apfel
+(Apple) erinnert.

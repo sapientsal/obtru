@@ -25,8 +25,8 @@ function seitenarbeit(auftrag) {
   /** Was für ein Feld das ist: text, auswahl, haken. null: kein Feld, das Obtru ausfüllt (Passwort, Karte, Datei, versteckt). */
   function feldsorte(stelle) {
     const kennung = [stelle.name, stelle.id, stelle.autocomplete, stelle.getAttribute("aria-label"), stelle.placeholder].join(" ");
-    if (stelle.disabled || stelle.readOnly || GEHEIM.test(kennung) || /^cc-/.test(stelle.autocomplete || "")) return null;
-    if (stelle.tagName === "TEXTAREA") return "text";
+    if (stelle.disabled || stelle.readOnly || stelle.getAttribute("aria-disabled") === "true" || GEHEIM.test(kennung) || /^cc-/.test(stelle.autocomplete || "")) return null;
+    if (stelle.tagName === "TEXTAREA" || frei(stelle)) return "text";
     if (stelle.tagName === "SELECT") return "auswahl";
     if (stelle.tagName !== "INPUT") return null;
     if (stelle.type === "checkbox" || stelle.type === "radio") return "haken";
@@ -38,7 +38,18 @@ function seitenarbeit(auftrag) {
     const eigen = [...etikett.childNodes].filter((knoten) => knoten.nodeType === 3).map((knoten) => knoten.textContent).join(" ").trim();
     return eigen || etikett.innerText; // nur die Worte des Etiketts, nicht die Auswahl darin
   };
-  const feldname = (stelle) => kurz(stelle.getAttribute("aria-label") || schild(stelle) || stelle.placeholder || stelle.title || stelle.name, 80);
+  const frei = (stelle) => stelle.isContentEditable || stelle.getAttribute("role") === "textbox"; // ein eigenes Textfeld der Seite, kein <input>
+  /** Der Name eines Felds ohne eigenes Etikett: worauf es per aria-labelledby zeigt, sonst der Text direkt davor. */
+  function umfeld(stelle) {
+    const zeigtAuf = (stelle.getAttribute("aria-labelledby") || "").split(/\s+/).map((kennung) => document.getElementById(kennung)).filter(Boolean);
+    if (zeigtAuf.length) return zeigtAuf.map((eins) => eins.innerText).join(" ");
+    for (let eltern = stelle.parentElement, runde = 0; eltern && runde < 3; eltern = eltern.parentElement, runde += 1) {
+      const etikett = eltern.querySelector("label, legend, [class*=label i]");
+      if (etikett && !etikett.contains(stelle) && etikett.innerText.trim()) return etikett.innerText;
+    }
+    return "";
+  }
+  const feldname = (stelle) => kurz(stelle.getAttribute("aria-label") || schild(stelle) || stelle.placeholder || stelle.getAttribute("data-placeholder") || stelle.title || umfeld(stelle) || stelle.name, 80);
 
   /** link (führt auf eine andere Seite), knopf (klappt etwas auf), aktion (schickt ab oder verändert: nur mit Ja) oder null. */
   function ordne(stelle, text) {
@@ -77,12 +88,12 @@ function seitenarbeit(auftrag) {
     const gesehen = new Set();
     // Was gerade aufgeklappt im Vordergrund liegt (Menü, Fenster), zuerst: Viele Seiten hängen es ganz ans Ende, hinter hunderte andere Stellen.
     const VORN = "dialog[open], [role=dialog], [aria-modal=true], [role=menu], [role=listbox], [popover]:popover-open";
-    const alle = [...document.querySelectorAll("a[href], button, summary, input, textarea, select, [role=tab], [role=button], [role=menuitem], [role=option], [role=link], [aria-expanded]")];
+    const alle = [...document.querySelectorAll("a[href], button, summary, input, textarea, select, [role=tab], [role=button], [role=menuitem], [role=option], [role=link], [role=textbox], [contenteditable=true], [contenteditable=''], [aria-expanded]")];
     const vorn = alle.filter((stelle) => stelle.closest(VORN));
     for (const stelle of [...vorn, ...alle.filter((eine) => !vorn.includes(eine))]) {
       if (liste.length >= 220) break;
       if (!sichtbar(stelle)) continue;
-      const istFeld = ["INPUT", "TEXTAREA", "SELECT"].includes(stelle.tagName) && !["submit", "button", "image", "reset"].includes(stelle.type);
+      const istFeld = frei(stelle) || (["INPUT", "TEXTAREA", "SELECT"].includes(stelle.tagName) && !["submit", "button", "image", "reset"].includes(stelle.type));
       const eintrag = { art: null, text: "", ziel: "", stelle };
       if (istFeld) {
         eintrag.sorte = feldsorte(stelle);
@@ -94,7 +105,8 @@ function seitenarbeit(auftrag) {
         else if (eintrag.sorte === "auswahl") {
           eintrag.wert = kurz(stelle.selectedOptions[0] && stelle.selectedOptions[0].text, 80);
           eintrag.optionen = [...stelle.options].slice(0, 25).map((wahl) => kurz(wahl.text, 60));
-        } else eintrag.wert = kurz(stelle.value, 120);
+        } else eintrag.wert = kurz(frei(stelle) ? stelle.innerText : stelle.value, 120);
+        if (stelle.getAttribute("role") === "combobox" || stelle.getAttribute("aria-autocomplete")) eintrag.vorschlaege = true; // beim Tippen klappt eine Liste auf
       } else {
         eintrag.text = beschriftung(stelle);
         eintrag.art = eintrag.text ? ordne(stelle, eintrag.text) : null;
@@ -122,6 +134,8 @@ function seitenarbeit(auftrag) {
       const wahl = [...feld.options].find((eine) => kurz(eine.text, 60).toLowerCase() === wert.toLowerCase() || eine.value === wert);
       if (!wahl) return "Diese Auswahl gibt es nicht";
       feld.value = wahl.value;
+    } else if (frei(feld)) {
+      feld.textContent = wert;
     } else {
       const vorlage = feld.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
       Object.getOwnPropertyDescriptor(vorlage, "value").set.call(feld, wert);
@@ -129,6 +143,15 @@ function seitenarbeit(auftrag) {
     feld.dispatchEvent(new Event("input", { bubbles: true }));
     feld.dispatchEvent(new Event("change", { bubbles: true }));
     return null;
+  }
+
+  /** Die gemeinte Stelle: nach Nummer und Text. Hat sich die Zählung verschoben (etwa weil eine Liste aufklappte), die eine Stelle mit diesem Text. */
+  function finde(nummer, text, feld) {
+    const liste = stellen();
+    const nachNummer = liste.find((eintrag) => eintrag.nr === nummer);
+    if (nachNummer && nachNummer.text === text) return nachNummer;
+    const gleiche = liste.filter((eintrag) => eintrag.text === text && (eintrag.art === "feld") === feld);
+    return gleiche.length === 1 ? gleiche[0] : null;
   }
 
   let ergebnis;
@@ -142,7 +165,9 @@ function seitenarbeit(auftrag) {
       const kasten = eintrag.stelle.getBoundingClientRect();
       if (kasten.bottom < 0 || kasten.top > innerHeight || kasten.right < 0 || kasten.left > innerWidth || marken.childElementCount >= 80) continue;
       const marke = document.createElement("span");
-      marke.textContent = eintrag.nr;
+      const nummer = auftrag.nummern ? auftrag.nummern[eintrag.nr] : eintrag.nr; // in eingebetteten Fenstern: die Nummer auf der ganzen Seite
+      if (!nummer) continue;
+      marke.textContent = nummer;
       marke.style.cssText = "position:absolute;left:" + Math.max(0, kasten.left - 2) + "px;top:" + Math.max(0, kasten.top - 2) + "px;padding:0 3px;border-radius:4px;" +
         "background:#1f5c45;color:#fff;font:700 11px/14px system-ui,sans-serif;box-shadow:0 0 0 1px #fff";
       marken.appendChild(marke);
@@ -154,22 +179,26 @@ function seitenarbeit(auftrag) {
     ergebnis = {};
   } else if (auftrag.art === "ort" || auftrag.art === "stimmt") {
     // Für echte Maus und Tastatur: wo die Stelle liegt, ob nichts sie verdeckt, und danach, ob der Wert angekommen ist.
-    const gemeint = stellen().find((eintrag) => eintrag.nr === auftrag.stelle);
-    if (!gemeint || gemeint.art === "link" || gemeint.text !== auftrag.text) ergebnis = { fehler: "Die Seite hat sich geändert" };
-    else if (auftrag.art === "stimmt") ergebnis = { stimmt: gemeint.stelle.value === auftrag.wert };
+    const gemeint = finde(auftrag.stelle, auftrag.text, auftrag.art === "stimmt" || Boolean(auftrag.leeren));
+    if (!gemeint || gemeint.art === "link") ergebnis = { fehler: "Die Seite hat sich geändert" };
+    else if (auftrag.art === "stimmt") ergebnis = { stimmt: (frei(gemeint.stelle) ? gemeint.stelle.innerText.trim() : gemeint.stelle.value) === auftrag.wert };
     else {
       gemeint.stelle.scrollIntoView({ block: "center", behavior: "instant" });
       const kasten = gemeint.stelle.getBoundingClientRect();
       const [x, y] = [Math.round(kasten.left + kasten.width / 2), Math.round(kasten.top + kasten.height / 2)];
       const oben = document.elementFromPoint(x, y);
-      const frei = Boolean(oben) && (oben === gemeint.stelle || gemeint.stelle.contains(oben) || oben.contains(gemeint.stelle));
-      if (frei && auftrag.leeren && gemeint.sorte === "text") { gemeint.stelle.focus(); gemeint.stelle.select(); }
-      ergebnis = { x, y, frei, sorte: gemeint.sorte || "", art: gemeint.art };
+      const offen = Boolean(oben) && (oben === gemeint.stelle || gemeint.stelle.contains(oben) || oben.contains(gemeint.stelle));
+      if (auftrag.leeren && gemeint.sorte === "text" && (offen || window !== top)) {
+        gemeint.stelle.focus(); // den alten Inhalt markieren, damit die echte Tastatur ihn ersetzt
+        if (frei(gemeint.stelle)) getSelection().selectAllChildren(gemeint.stelle);
+        else gemeint.stelle.select();
+      }
+      ergebnis = { x, y, frei: offen, sorte: gemeint.sorte || "", art: gemeint.art };
     }
   } else if (auftrag.art === "klicke" || auftrag.art === "tippe") {
-    const gemeint = stellen().find((eintrag) => eintrag.nr === auftrag.stelle);
+    const gemeint = finde(auftrag.stelle, auftrag.text, auftrag.art === "tippe");
     const sorte = auftrag.art === "tippe" ? "feld" : auftrag.sorte || "knopf";
-    if (!gemeint || gemeint.art !== sorte || gemeint.art === "link" || gemeint.text !== auftrag.text) ergebnis = { fehler: "Die Seite hat sich geändert" };
+    if (!gemeint || gemeint.art !== sorte || gemeint.art === "link") ergebnis = { fehler: "Die Seite hat sich geändert" };
     else if (auftrag.art === "klicke") {
       gemeint.stelle.scrollIntoView({ block: "center" });
       gemeint.stelle.click();
@@ -186,7 +215,7 @@ function seitenarbeit(auftrag) {
     window.scrollBy({ top: Math.round(window.innerHeight * 0.9), behavior: "smooth" });
     ergebnis = {};
   } else {
-    ergebnis = { adresse: location.href, titel: document.title, text: (document.body ? document.body.innerText : "").slice(0, 40000) };
+    ergebnis = { adresse: location.href, titel: document.title, text: (document.body ? document.body.innerText : "").slice(0, 40000), gross: innerWidth > 120 && innerHeight > 80 };
     if (auftrag.stellen) {
       const erlaubt = auftrag.handeln ? ["link", "knopf", "feld", "aktion"] : ["link", "knopf"]; // die Nummern bleiben in beiden Fällen gleich
       ergebnis.stellen = stellen().filter((eintrag) => erlaubt.includes(eintrag.art)).map(({ stelle, ...rest }) => rest);

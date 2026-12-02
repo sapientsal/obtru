@@ -55,7 +55,9 @@ ab oder verändert etwas; das Ja der Person dafür holt das Programm selbst ein,
 
 Wähle den nächsten Schritt:
 - klicke: stelle auf die nr eines Links, Knopfs oder einer Aktion.
-- tippe: stelle auf die nr eines Felds, text ist der Wert. Bei sorte auswahl genau eine der optionen, bei haken „an“ oder \
+- tippe: stelle auf die nr eines Felds, text ist der Wert. Steht am Feld vorschlaege true (oder ist es eine Auswahl ohne \
+optionen), klappt beim Tippen oder Anklicken eine Liste auf: Tipp die ersten Worte ohne absenden, sieh dir die Seite neu an \
+und klick dann den passenden Eintrag im aufgeklappten Menü. Bei sorte auswahl genau eine der optionen, bei haken „an“ oder \
 „aus“. Mit absenden true wird danach Enter gedrückt (etwa bei einer Suche ohne eigenen Knopf).
 - blaettere oder zurueck.
 - frage: Dir fehlt eine Angabe, die nur die Person kennt (Datum, Menge, welche von mehreren). Stell die Frage in text. \

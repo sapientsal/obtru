@@ -41,7 +41,7 @@ def _stellen(roh: object, handeln: bool = False) -> list[dict]:
             if eintrag.get("sorte") not in ("text", "auswahl", "haken"):
                 continue
             optionen = eintrag.get("optionen") if isinstance(eintrag.get("optionen"), list) else []
-            stelle |= {"sorte": eintrag["sorte"], "wert": _kurz(eintrag.get("wert"), 120), "suche": eintrag.get("suche") is True,
+            stelle |= {"sorte": eintrag["sorte"], "wert": _kurz(eintrag.get("wert"), 120), "suche": eintrag.get("suche") is True, "vorschlaege": eintrag.get("vorschlaege") is True,
                        "optionen": [_kurz(wahl, 60) for wahl in optionen[:25]]}
         liste.append(stelle)
     return liste

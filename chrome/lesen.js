@@ -65,11 +65,48 @@ async function bereiterTab(tab) {
   return fertig;
 }
 
-async function inSeite(tab, funktion, wert) {
-  const [treffer] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: funktion, args: [wert] });
+async function inSeite(tab, funktion, wert, rahmen) {
+  const ziel = rahmen ? { tabId: tab.id, frameIds: [rahmen] } : { tabId: tab.id };
+  const [treffer] = await chrome.scripting.executeScript({ target: ziel, func: funktion, args: [wert] });
   if (!treffer || treffer.result === undefined || treffer.result === null) throw new Error("Die Seite ließ sich nicht lesen");
   if (treffer.result.fehler) throw new Error(treffer.result.fehler);
   return treffer.result;
+}
+
+const HAUPT_HOECHSTENS = 150; // sind eingebettete Fenster da, bleibt Platz für ihre Stellen
+const STELLEN_HOECHSTENS = 220;
+
+/** Liest die Seite samt ihren eingebetteten Fenstern (Entscheidung 046). Die Stellen bekommen Nummern über die ganze Seite;
+ *  welche Nummer in welchem Fenster liegt, merkt sich die Erweiterung in „karte“. */
+async function liesAlles(tab, mitStellen, handeln) {
+  const auftrag = { art: "lies", stellen: Boolean(mitStellen), handeln: Boolean(handeln) };
+  const teile = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: seitenarbeit, args: [auftrag] }).catch(() => []);
+  const haupt = teile.find((teil) => teil.frameId === 0)?.result || (await inSeite(tab, seitenarbeit, auftrag));
+  if (haupt.fehler) throw new Error(haupt.fehler);
+  const fenster = teile.filter((teil) => teil.frameId !== 0 && teil.result && !teil.result.fehler && teil.result.gross &&
+    ((teil.result.stellen || []).length || teil.result.text.trim().length > 40));
+  const karte = {};
+  const stellen = [];
+  const nimm = (liste, rahmen, vorsatz) => {
+    for (const stelle of liste || []) {
+      if (stellen.length >= STELLEN_HOECHSTENS) return;
+      karte[stellen.length + 1] = { rahmen, nr: stelle.nr };
+      stellen.push({ ...stelle, nr: stellen.length + 1, wo: vorsatz + stelle.wo });
+    }
+  };
+  nimm(fenster.some((teil) => (teil.result.stellen || []).length) ? (haupt.stellen || []).slice(0, HAUPT_HOECHSTENS) : haupt.stellen, 0, "");
+  for (const teil of fenster) nimm(teil.result.stellen, teil.frameId, "eingebettetes Fenster · ");
+  await chrome.storage.session.set({ karte });
+  const zusatz = fenster.map((teil) => "\n[Eingebettetes Fenster]\n" + teil.result.text.slice(0, 12000)).join("");
+  return { ...haupt, text: (haupt.text + zusatz).slice(0, 40000), stellen: mitStellen ? stellen : undefined, gross: undefined };
+}
+
+/** Wo eine Nummer der ganzen Seite liegt: in welchem Fenster und mit welcher Nummer dort. */
+async function ortDer(nummer) {
+  const { karte } = await chrome.storage.session.get("karte");
+  const ort = karte && karte[nummer];
+  if (!ort) throw new Error("Die Seite hat sich geändert");
+  return ort;
 }
 
 const schild = (tab, text) => chrome.scripting.executeScript({ target: { tabId: tab.id }, func: zeigeHinweis, args: [text] }).catch(() => undefined);
@@ -80,18 +117,22 @@ async function lies(adresse, mitStellen, handeln, sehen) {
   tab = await bereiterTab(tab);
   if (!(await fragErlaubnis(new URL(tab.url).origin))) throw new Error("keine_erlaubnis");
   await schild(tab, handeln ? "Obtru arbeitet auf dieser Seite." : "Obtru liest diese Seite.");
-  const gelesen = await inSeite(tab, seitenarbeit, { art: "lies", stellen: Boolean(mitStellen), handeln: Boolean(handeln) });
+  const gelesen = await liesAlles(tab, mitStellen, handeln);
   if (sehen) gelesen.bild = await fotoMitNummern(tab, handeln).catch(() => undefined); // ohne Bild arbeitet Obtru wie bisher weiter
   return gelesen;
 }
 
-/** Das Bildschirmfoto für den Arbeitskopf: Die Nummern der Stellen stehen darauf, Obtrus eigenes Schild nicht. */
+/** Das Bildschirmfoto für den Arbeitskopf: Die Nummern der Stellen stehen darauf, auch in eingebetteten Fenstern. */
 async function fotoMitNummern(tab, handeln) {
-  await inSeite(tab, seitenarbeit, { art: "markiere", handeln: Boolean(handeln) });
+  const { karte } = await chrome.storage.session.get("karte");
+  const jeFenster = {};
+  for (const [nummer, ort] of Object.entries(karte || {})) (jeFenster[ort.rahmen] ||= {})[ort.nr] = Number(nummer);
+  const fenster = Object.keys(jeFenster).map(Number);
+  for (const rahmen of fenster) await inSeite(tab, seitenarbeit, { art: "markiere", handeln: Boolean(handeln), nummern: jeFenster[rahmen] }, rahmen).catch(() => undefined);
   try {
     return await foto(tab.id);
   } finally {
-    await inSeite(tab, seitenarbeit, { art: "entmarkiere" }).catch(() => undefined);
+    for (const rahmen of fenster) await inSeite(tab, seitenarbeit, { art: "entmarkiere" }, rahmen).catch(() => undefined);
   }
 }
 
@@ -107,16 +148,20 @@ async function sichere() {
   return { pdf, bild, adresse: tab.url, titel: tab.title || "" };
 }
 
-/** Klickt oder tippt mit echter Maus und Tastatur. false: ging so nicht (verdeckt, Auswahlfeld, kein Zugriff), dann nimmt Obtru den alten Weg. */
-async function mitHaenden(tab, auftrag) {
+/** Klickt oder tippt mit echter Maus und Tastatur. false: ging so nicht (verdeckt, Auswahlfeld, kein Zugriff), dann nimmt Obtru den alten Weg.
+ *  In einem eingebetteten Fenster kennt Obtru die Lage auf dem Bildschirm nicht: Dort wird echt getippt, aber nicht echt geklickt. */
+async function mitHaenden(tab, auftrag, ort) {
   try {
-    const wo = await inSeite(tab, seitenarbeit, { art: "ort", stelle: auftrag.stelle, text: auftrag.text, leeren: auftrag.art === "tippe" });
-    if (!wo.frei || (auftrag.art === "tippe" && wo.sorte !== "text")) return false;
-    await klickeEcht(tab.id, wo.x, wo.y);
-    if (auftrag.art !== "tippe") return true;
-    await inSeite(tab, seitenarbeit, { art: "ort", stelle: auftrag.stelle, text: auftrag.text, leeren: true }); // den alten Inhalt markieren, damit er ersetzt wird
+    const frage = { stelle: ort.nr, text: auftrag.text };
+    const wo = await inSeite(tab, seitenarbeit, { art: "ort", ...frage, leeren: auftrag.art === "tippe" }, ort.rahmen);
+    if (auftrag.art === "tippe" ? wo.sorte !== "text" : !wo.frei || ort.rahmen !== 0) return false;
+    if (ort.rahmen === 0 && wo.frei) {
+      await klickeEcht(tab.id, wo.x, wo.y);
+      if (auftrag.art !== "tippe") return true;
+      await inSeite(tab, seitenarbeit, { art: "ort", ...frage, leeren: true }); // den alten Inhalt markieren, damit er ersetzt wird
+    } else if (ort.rahmen === 0) return false;
     await tippeEcht(tab.id, String(auftrag.wert || ""));
-    const angekommen = await inSeite(tab, seitenarbeit, { art: "stimmt", stelle: auftrag.stelle, text: auftrag.text, wert: String(auftrag.wert || "") });
+    const angekommen = await inSeite(tab, seitenarbeit, { art: "stimmt", ...frage, wert: String(auftrag.wert || "") }, ort.rahmen);
     if (!angekommen.stimmt) return false;
     if (auftrag.absenden) await drueckeEnter(tab.id);
     return true;
@@ -138,8 +183,9 @@ async function schritt(auftrag) {
     if (!(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + "/*"] }))) throw new Error("keine_erlaubnis");
     const was = { klicke: "Obtru klickt: ", tippe: "Obtru füllt aus: " }[auftrag.art];
     await schild(tab, was ? was + String(auftrag.text).slice(0, 40) : "Obtru blättert.");
-    const erledigt = (auftrag.art === "klicke" || auftrag.art === "tippe") && (await mitHaenden(tab, auftrag));
-    if (!erledigt) await inSeite(tab, seitenarbeit, { art: auftrag.art, stelle: auftrag.stelle, text: auftrag.text, sorte: auftrag.sorte, wert: auftrag.wert, absenden: auftrag.absenden });
+    const ort = auftrag.art === "blaettere" ? { rahmen: 0, nr: 0 } : await ortDer(auftrag.stelle);
+    const erledigt = (auftrag.art === "klicke" || auftrag.art === "tippe") && (await mitHaenden(tab, auftrag, ort));
+    if (!erledigt) await inSeite(tab, seitenarbeit, { art: auftrag.art, stelle: ort.nr, text: auftrag.text, sorte: auftrag.sorte, wert: auftrag.wert, absenden: auftrag.absenden }, ort.rahmen);
   }
   await new Promise((weiter) => setTimeout(weiter, 600));
   tab = await warteAufSeite(tab.id);

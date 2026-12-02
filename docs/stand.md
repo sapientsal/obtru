@@ -148,30 +148,26 @@ Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
 Gespräche von Kunden lesen wir nur mit deren Zustimmung (Entscheidung 025);
 dafür kommt ein Knopf „Das war falsch“.
 
-## Neue Oberfläche: dunkles Glas (Entscheidung 045, 0.84.0)
+## Neue Oberfläche (Entscheidung 045, 0.85.0)
 
-Erster Schritt des Umbaus, zuerst für den Mac:
+Stand nach dem Umbau vom 02.12.2026, zuerst für den Mac:
 
-- **Baukasten.** Blau mit wenig Violett statt Gold, weiches Licht im
-  Hintergrund, Glasflächen. `web/src/glas.css`, Farbwerte in `stil.css`.
-- **Übersicht am Mac.** Oben die Zentrale (Sprechen, vier Zahlen), darunter
-  links was ein Ja braucht, rechts Briefing und Agenten als Kacheln. Leere
-  Blöcke erscheinen nicht. Rückfragen zum Gedächtnis stehen im Briefing
-  hinter „weitere“. `web/src/Zentrale.tsx`.
-- **Gespräch mit Agenten.** Im Gespräch stehen die vier Agenten; wer
-  arbeitet, leuchtet, mit dem Schritt darunter. Was fertig ist und ein
-  Mail-Entwurf aus dem Gespräch erscheinen gleich dort, mit Senden und
-  Verwerfen. Der Verlauf bleibt zum Nachlesen stehen.
-  `web/src/GespraechAgenten.tsx`.
-- **Server.** Jedes Werkzeug beim Nachsehen ist ein Lauf seines Agenten
-  (`sprache/uebergabe.py::mit_agenten`), das Schreiben eines Entwurfs ein
-  Lauf des Schreib-Agenten (`post/schreiben.py`). Vom Inhalt einer Mail
-  steht nichts im Lauf.
+- **Hell und warm**, Tannengrün und Koralle; Schalter für dunkel
+  (`thema.ts`, Farbwerte in `stil.css`, Glas in `glas.css`).
+- **Figuren:** Obtru und vier Agenten (`Figur.tsx`, `figur.css`).
+- **Arbeitsplatz am Mac:** Obtru mit Gespräch in der Mitte, Ja-Stapel
+  rechts, Agenten unten (`Arbeitsplatz.tsx`, `Stapel.tsx`, `Zentrale.tsx`,
+  `GespraechAgenten.tsx`, `platz.css`). Das Gespräch ist auf „Heute“ immer
+  da; auf anderen Seiten bleibt es als Fenster rechts.
+- **Post und Meetings** sind eigene Seiten (`Postseite.tsx`).
+- **Server:** Werkzeuge beim Nachsehen und das Schreiben eines Entwurfs
+  sind Läufe der Agenten (`sprache/uebergabe.py::mit_agenten`,
+  `post/schreiben.py`). Vom Inhalt einer Mail steht nichts im Lauf.
 
-Noch offen: Handy-Übersicht kürzen; Aufgaben, Agenten, Post, Gedächtnis,
-Einstellungen und Admin auf den Baukasten umziehen; Klassen `.gold`
-umbenennen; Feinschliff (Übergänge, Ladezustände). Mit echtem Modell im
-Gespräch noch nicht gesehen, weil das Anthropic-Guthaben leer war.
+Noch offen: Handy (zeigt noch die alte lange Seite in neuen Farben);
+Aufgaben, Agenten, Gedächtnis, Anbindungen, Einstellungen, Admin im neuen
+Aufbau; Klassen `.gold` umbenennen; `Kern.tsx` und `kernwirkung.ts` werden
+nicht mehr benutzt und können weg; ein gezeichneter Ort als Hintergrund.
 
 ## Anbieter im Admin-Bereich (0.83.0)
 

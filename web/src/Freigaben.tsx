@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import { type Freigabe, frage, type Werkzeug } from "./server";
 
-type Eigenschaften = { schluessel: string; geaendert?: () => void; art: "offene" | "probe" };
+type Eigenschaften = { schluessel: string; geaendert?: () => void; art: "offene" | "probe"; nur?: string };
 
 /**
  * Freigaben für Aktionen nach außen.
  * art "offene": die wartenden Freigaben als Karten, für „Braucht dein Ja“ auf der Seite Heute.
  * art "probe": nur der Knopf, der im Demo-Modus eine Probe-Freigabe erzeugt.
  */
-export function Freigaben({ schluessel, geaendert, art }: Eigenschaften) {
+export function Freigaben({ schluessel, geaendert, art, nur }: Eigenschaften) {
   const [offene, setOffene] = useState<Freigabe[]>([]);
   const [probe, setProbe] = useState(false);
   const [meldung, setMeldung] = useState("");
@@ -56,7 +56,7 @@ export function Freigaben({ schluessel, geaendert, art }: Eigenschaften) {
 
   return (
     <>
-      {offene.filter((freigabe) => freigabe.werkzeug !== "mail_senden" && freigabe.werkzeug !== "termin_eintragen").map((freigabe) => (
+      {offene.filter((freigabe) => freigabe.werkzeug !== "mail_senden" && freigabe.werkzeug !== "termin_eintragen" && (!nur || freigabe.id === nur)).map((freigabe) => (
         <div className="karte" key={freigabe.id}>
           <span className="tippkopf"><span className="gold">FREIGABE · GEHT NACH AUSSEN</span></span>
           <span>{freigabe.titel}</span>

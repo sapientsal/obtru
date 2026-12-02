@@ -61,8 +61,8 @@ export function AgentenReihe({ agenten }: { agenten: Agent[] }) {
 }
 
 /** Was im Gespräch entstanden ist: fertige Schritte der Agenten und Mail-Entwürfe zum Ja, gleich hier. */
-export function Ergebnisse({ schluessel, arbeit }: { schluessel: string; arbeit: Arbeit }) {
-  const bereit = arbeit.entwuerfe.filter((e) => e.status !== "wird_geschrieben");
+export function Ergebnisse({ schluessel, arbeit, ohneEntwuerfe = false }: { schluessel: string; arbeit: Arbeit; ohneEntwuerfe?: boolean }) {
+  const bereit = ohneEntwuerfe ? [] : arbeit.entwuerfe.filter((e) => e.status !== "wird_geschrieben");
   if (!arbeit.fertig.length && !bereit.length) return null;
   return (
     <div className="ergebnisse">
@@ -75,6 +75,35 @@ export function Ergebnisse({ schluessel, arbeit }: { schluessel: string; arbeit:
       {bereit.map((e) => (
         <MailEntwurf key={e.id + e.status + e.text + (e.postfach_id ?? "")} schluessel={schluessel} entwurf={e} postfaecher={arbeit.postfaecher} geaendert={arbeit.lade} />
       ))}
+    </div>
+  );
+}
+
+/** Was ein Agent an seinem Platz gerade zeigt: arbeitet er, eben fertig geworden, oder wartet er. */
+export function platzLage(agent: Agent, fertig: { agent: string; lauf: AgentLauf }[], jetzt = Date.now()): { zustand: "laeuft" | "fertig" | "fehler" | "bereit"; text: string } {
+  const lauf = agent.laeuft[0];
+  if (lauf) return { zustand: "laeuft", text: lauf.schritt || lauf.aufgabe };
+  const eben = fertig.find((f) => f.agent === agent.name);
+  if (eben && jetzt - new Date(eben.lauf.beendet_am!).getTime() < 20000) {
+    return eben.lauf.status === "fehler" ? { zustand: "fehler", text: eben.lauf.fehler } : { zustand: "fertig", text: eben.lauf.ergebnis || "Erledigt." };
+  }
+  return { zustand: "bereit", text: "bereit" };
+}
+
+/** Die Agenten an ihren Plätzen, unten am Arbeitsplatz. Wer arbeitet, wippt und sagt, was er tut. */
+export function AgentenPlaetze({ agenten, fertig, oeffne }: { agenten: Agent[]; fertig: { agent: string; lauf: AgentLauf }[]; oeffne?: () => void }) {
+  if (!agenten.length) return null;
+  return (
+    <div className="agentenplaetze" aria-label="Deine Agenten">
+      {agenten.map((a) => {
+        const { zustand, text } = platzLage(a, fertig);
+        return (
+          <button type="button" key={a.id} className={`agentenplatz ${zustand}`} onClick={oeffne} aria-label={`${a.name}: ${text}`}>
+            <AgentFigur art={a.id} zustand={zustand} groesse={58} />
+            <span className="wer"><b>{a.name.replace("-Agent", "")}</b><span className="was">{text}</span></span>
+          </button>
+        );
+      })}
     </div>
   );
 }

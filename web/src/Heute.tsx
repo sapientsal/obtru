@@ -4,7 +4,6 @@ import { AgentenZeile } from "./Agenten";
 import { BriefingKarte } from "./Briefing";
 import { useBreit } from "./Rahmen";
 import { AgentenKarte, AngeboteJa, HaendlerKarte, Kacheln, kurzlage } from "./Uebersicht";
-import { Zentrale } from "./Zentrale";
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
@@ -107,9 +106,6 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         <span className="etikett">{ich.firma.name}</span>
       </div>
       <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
-      {breit && <Zentrale fragen={SCHNELLFRAGEN} sprechen={sprechen}
-        lage={{ ja: jaZahl, mails: post?.mails_warten_auf_antwort?.length ?? 0, termine: termineHeute, faellig: faellig.length }}
-        oeffne={(id) => (id === "aufgaben" ? zuAufgaben() : document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }))} />}
       {!breit && briefing}
       {!breit && <AgentenZeile schluessel={schluessel} zuAgenten={zuAgenten} />}
       <Kacheln schluessel={schluessel} oeffne={zuAngeboten} />

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Einstellungen, STANDARD, type Wahl } from "./Einstellungen";
-import { AgentenReihe, Ergebnisse, useGespraechsarbeit } from "./GespraechAgenten";
+import { AgentenPlaetze, AgentenReihe, Ergebnisse, useGespraechsarbeit } from "./GespraechAgenten";
 import { Figur } from "./Figur";
 import { TerminVorschlaege } from "./Termine";
 import { SuchplanImGespraech } from "./Leads";
@@ -14,8 +14,7 @@ import { tippgefuehl } from "./uebergang";
 import { gesprocheneWoerter, woerterBisZeichen } from "./woerter";
 
 const ZUSTAND: Record<string, string> = {
-  aus: "TIPPE ZUM STARTEN", verbindet: "VERBINDE …", bereit: "ICH HÖRE", hoert: "HÖRT ZU",
-  denkt: "DENKT NACH", spricht: "SPRICHT",
+  aus: "Tipp auf mich und sprich", verbindet: "Verbinde …", bereit: "Ich höre", hoert: "Ich höre zu", denkt: "Ich denke nach", spricht: "",
 };
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number; mails?: string[]; vorschlag?: string; auftrag?: string; adresse?: string; name?: string } & Partial<Antwort>;
 
@@ -26,9 +25,11 @@ export const BELEGT = "Ein Anruf belegt gerade das Mikrofon. Das iPhone gibt es 
 type Eigenschaften = {
   schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string;
   zuAngeboten?: () => void; seitlich?: boolean;
+  /** Am Arbeitsplatz (Entscheidung 045) steht das Gespräch in der Mitte: mit Begrüßung, Feld zum Tippen und den Agenten unten. */
+  platz?: boolean; ruhe?: ReactNode; zuAgenten?: () => void;
 };
 
-export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false }: Eigenschaften) {
+export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false, platz = false, ruhe, zuAgenten }: Eigenschaften) {
   const frageOffen = useRef(ersteFrage);
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
@@ -199,8 +200,17 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   const letzte = antworten[0];
   const gemessen = antworten.filter((a) => a.schritte.antwortzeit !== null);
 
+  const still = platz && !laeuft && !gesagt && verlauf.length === 0;          // noch nichts gesagt: Obtru begrüßt
+  const feld = (
+    <form className="tippfeld" onSubmit={(e) => { e.preventDefault(); schicke(); }}>
+      <input value={getippt} onChange={(e) => setGetippt(e.target.value)} aria-label="Tippen statt sprechen" enterKeyHint="send"
+        placeholder={platz ? "Schreib mir, oder tipp auf mich und sprich …" : "Schreib mir, statt zu sprechen …"} />
+      <button className="haupt klein" type="submit" disabled={!getippt.trim()}>Senden</button>
+    </form>
+  );
+
   return (
-    <main className="seite gespraech">
+    <main className={`seite gespraech${platz ? " platz" : ""}${still ? " still" : ""}`}>
       <div className="kopfzeile">
         <button className="schlicht zeit" type="button" onClick={() => setBlatt("messwerte")} aria-label="Messwerte öffnen">
           <span className={`punkt ${laeuft ? "an" : ""}`} />
@@ -209,24 +219,20 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
           ) : (modus === "kennenlernen" ? "KENNENLERNEN" : modus === "nacherzaehlen" ? "MEETING NACHERZÄHLEN" : laeuft ? "VERBUNDEN" : "BEREIT")}
           {gemessen.length > 0 && <span> · {gemessen.filter(schnell).length}/{gemessen.length} UNTER 1 S</span>}
         </button>
-        <button className="schlicht" type="button" onClick={zurueck}>{seitlich ? "SCHLIESSEN" : "ZURÜCK"}</button>
+        {platz ? <button className="schlicht" type="button" onClick={() => setBlatt("einstellungen")}>Stimme und Tempo</button>
+          : <button className="schlicht" type="button" onClick={zurueck}>{seitlich ? "SCHLIESSEN" : "ZURÜCK"}</button>}
       </div>
 
       <div className="buehne">
         <button className="kernknopf" type="button" aria-label={laeuft ? "Gespräch beenden" : "Gespräch starten"}
           onClick={() => (laeuft ? beende() : void starte())}>
-          <Figur groesse={seitlich ? 170 : "min(56vw, 240px)"} zustand={zustand} bezug={kern} />
+          <Figur groesse={platz ? (still ? 190 : 150) : seitlich ? 170 : "min(56vw, 240px)"} zustand={zustand === "aus" ? "ruht" : zustand} bezug={kern} />
         </button>
-        <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
-        <AgentenReihe agenten={arbeit.agenten} />
+        <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand}</p>
+        {still && ruhe}
+        {!platz && <AgentenReihe agenten={arbeit.agenten} />}
         {belegt && laeuft && <p className="belegt" role="status">{BELEGT}</p>}
-        {(tippen || belegt) ? (
-          <form className="tippfeld" onSubmit={(e) => { e.preventDefault(); schicke(); }}>
-            <input value={getippt} onChange={(e) => setGetippt(e.target.value)} aria-label="Tippen statt sprechen" enterKeyHint="send"
-              placeholder="Schreib mir, statt zu sprechen …" />
-            <button className="haupt klein" type="submit" disabled={!getippt.trim()}>Senden</button>
-          </form>
-        ) : <button className="schlicht" type="button" onClick={() => setTippen(true)}>Lieber tippen?</button>}
+        {!platz && ((tippen || belegt) ? feld : <button className="schlicht" type="button" onClick={() => setTippen(true)}>Lieber tippen?</button>)}
         {freigabe && (
           <div className="karte spalte freigabekarte" role="dialog" aria-label="Mails senden">
             <strong>{freigabe.stand === "sendet" ? "Geht raus. Ich sende nacheinander aus deinem Gmail, mit Kopie an HubSpot." : freigabe.text}</strong>
@@ -270,10 +276,12 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
             {woerter.map((wort, i) => <span key={i} className={i < hell ? "gesprochen" : ""}>{wort} </span>)}
           </p>
         )}
-        <Ergebnisse schluessel={schluessel} arbeit={arbeit} />
+        <Ergebnisse schluessel={schluessel} arbeit={arbeit} ohneEntwuerfe={platz} />
       </div>
+      {platz && feld}
+      {platz && <AgentenPlaetze agenten={arbeit.agenten} fertig={arbeit.fertig} oeffne={zuAgenten} />}
 
-      <button className="schlicht unten" type="button" onClick={() => setBlatt("einstellungen")}>EINSTELLUNGEN</button>
+      {!platz && <button className="schlicht unten" type="button" onClick={() => setBlatt("einstellungen")}>EINSTELLUNGEN</button>}
 
       <Schublade offen={blatt === "messwerte"} titel="Messwerte" schliesse={() => setBlatt("")}>
         <Messwerte antworten={antworten} />

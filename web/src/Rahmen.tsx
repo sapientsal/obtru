@@ -40,7 +40,7 @@ export function ThemaSchalter() {
 }
 
 /** Wo man in der Seitenleiste hingehen kann. */
-export type Ort = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr" | "angebote" | "leads" | "anbindungen";
+export type Ort = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr" | "angebote" | "leads" | "anbindungen" | "post" | "meetings";
 
 type Laufend = { agent: string; lauf: AgentLauf };
 type Stand = { agenten: { name: string; laeuft: AgentLauf[] }[]; arbeitet: boolean };
@@ -51,11 +51,11 @@ export function laufende(stand: Stand | null): Laufend[] {
 }
 
 type Eigenschaften = {
-  schluessel: string; ort: Ort | null; gehe: (ort: Ort) => void; sprechen: () => void; wartet: number; spricht: boolean;
+  schluessel: string; ort: Ort | null; gehe: (ort: Ort) => void; sprechen: () => void; wartet: number; spricht: boolean; mails?: number;
 };
 
 /** Die Seitenleiste am Mac: oben das Tägliche, dann die Bereiche der Firma, dann was die Agenten gerade tun. */
-export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht }: Eigenschaften) {
+export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht, mails: mailsWarten = 0 }: Eigenschaften) {
   const [stand, setStand] = useState<Stand | null>(null);
   const [mails, setMails] = useState({ entwuerfe: 0, antworten: 0 });
   const lade = useCallback(() => {
@@ -78,13 +78,17 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
   return (
     <nav className="seitenleiste" aria-label="Hauptbereiche">
       <div className="marke-obtru"><Figur groesse={34} still /><b>Obtru</b></div>
-      <button type="button" className={`fragen ${spricht ? "an" : ""}`} onClick={sprechen} aria-pressed={spricht}>
-        <Figur groesse={26} zustand={spricht ? "hoert" : "ruht"} still={!spricht} />{spricht ? "Gespräch läuft" : "Obtru fragen"}
-      </button>
+      {ort !== "heute" && (
+        <button type="button" className={`fragen ${spricht ? "an" : ""}`} onClick={sprechen} aria-pressed={spricht}>
+          <Figur groesse={26} zustand={spricht ? "hoert" : "ruht"} still={!spricht} />{spricht ? "Gespräch schließen" : "Obtru fragen"}
+        </button>
+      )}
 
       <div className="navgruppe">
-        {punkt("heute", "Übersicht", wartet > 0 && <span className="zahl gold" aria-label={`${wartet} warten auf dich`}>{wartet}</span>)}
+        {punkt("heute", "Heute", wartet > 0 && <span className="zahl gold" aria-label={`${wartet} warten auf dich`}>{wartet}</span>)}
         {punkt("aufgaben", "Aufgaben")}
+        {punkt("post", "Post", mailsWarten > 0 && <span className="zahl">{mailsWarten}</span>)}
+        {punkt("meetings", "Meetings")}
         {punkt("agenten", "Agenten", jetzt.length > 0 && <span className="zahl">{jetzt.length} aktiv</span>)}
       </div>
 
@@ -97,9 +101,8 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
         <button type="button" className="nav leise" onClick={() => gehe("anbindungen")}><span>+ Bereich hinzufügen</span></button>
       </div>
 
-      <div className="navgruppe">
+      {jetzt.length > 0 && <div className="navgruppe">
         <div className="navtitel">Agenten jetzt</div>
-        {jetzt.length === 0 && <span className="ruhig"><span className="punkt" />Alle bereit</span>}
         {jetzt.slice(0, 3).map(({ agent, lauf }) => {
           const wie = prozent(lauf);
           return (
@@ -110,8 +113,8 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
             </button>
           );
         })}
-        {jetzt.length > 0 && <StoppKnopf schluessel={schluessel} text={jetzt.length > 1 ? "Alle stoppen" : "Stoppen"} fertig={lade} />}
-      </div>
+        <StoppKnopf schluessel={schluessel} text={jetzt.length > 1 ? "Alle stoppen" : "Stoppen"} fertig={lade} />
+      </div>}
 
       <div className="navgruppe unten">
         {punkt("gedaechtnis", "Gedächtnis")}

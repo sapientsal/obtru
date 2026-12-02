@@ -1,12 +1,16 @@
-/** Die Zentrale oben auf der Übersicht am Mac (Entscheidung 045): links sprechen, rechts vier Zahlen auf einen Blick. */
+import { useEffect, useState } from "react";
 
-import { Figur } from "./Figur";
+import { type Briefing, VORLESEN } from "./Briefing";
+import { frage, type Ich } from "./server";
+import { tagesgruss } from "./texte";
+
+/** Die Begrüßung am Arbeitsplatz (Entscheidung 045): Obtru sagt in einem Satz, was los ist, darunter der Tag in vier Zahlen. */
 
 export type Zahl = { id: "ja" | "mails" | "termine" | "aufgaben"; name: string; wert: number; klein: string; wichtig: boolean };
-type Lage = { ja: number; mails: number; termine: number; faellig: number };
+export type Tageslage = { ja: number; mails: number; termine: number; faellig: number };
 
-/** Die vier Kacheln. „Braucht dein Ja“ leuchtet, sobald etwas wartet; der Rest bleibt ruhig. */
-export function zahlen({ ja, mails, termine, faellig }: Lage): Zahl[] {
+/** Die vier Zahlen. „Braucht dein Ja“ leuchtet, sobald etwas wartet; der Rest bleibt ruhig. */
+export function zahlen({ ja, mails, termine, faellig }: Tageslage): Zahl[] {
   return [
     { id: "ja", name: "Braucht dein Ja", wert: ja, klein: ja > 0 ? "wartet auf dich" : "nichts offen", wichtig: ja > 0 },
     { id: "mails", name: "Mails warten", wert: mails, klein: "auf deine Antwort", wichtig: false },
@@ -15,41 +19,48 @@ export function zahlen({ ja, mails, termine, faellig }: Lage): Zahl[] {
   ];
 }
 
-const BILD: Record<Zahl["id"], JSX.Element> = {
-  ja: <path d="M5 12l5 5 9-10" />,
-  mails: <><path d="M3 7h18v12H3z" /><path d="M3 7l9 6 9-6" /></>,
-  termine: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
-  aufgaben: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>,
-};
+/** Zählt von null bis zum Wert hoch, damit die Zahl lebt. Wer Bewegung abgestellt hat, sieht sie sofort. */
+export function Zaehler({ wert }: { wert: number }) {
+  const [zeigt, setZeigt] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || wert <= 0) return setZeigt(wert);
+    let schritt = 0;
+    const uhr = window.setInterval(() => {
+      schritt += 1;
+      setZeigt(Math.round((wert * Math.min(schritt, 12)) / 12));
+      if (schritt >= 12) window.clearInterval(uhr);
+    }, 40);
+    return () => window.clearInterval(uhr);
+  }, [wert]);
+  return <>{zeigt}</>;
+}
 
-type Eigenschaften = { lage: Lage; fragen: string[]; sprechen: (frage?: string) => void; oeffne: (id: Zahl["id"]) => void };
+const FRAGEN = ["Was steht bei mir an?", "Was fällt dir auf?"];
+type Eigenschaften = { schluessel: string; lage: Tageslage; ersatz: string; sprechen: (frage?: string) => void; gehe: (ziel: string) => void };
+const ZIEL: Record<Zahl["id"], string> = { ja: "heute", mails: "post", termine: "post", aufgaben: "aufgaben" };
 
-export function Zentrale({ lage, fragen, sprechen, oeffne }: Eigenschaften) {
+export function Begruessung({ schluessel, lage, ersatz, sprechen, gehe }: Eigenschaften) {
+  const [ich, setIch] = useState<Ich | null>(null);
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
+  useEffect(() => {
+    frage<Ich>("/ich", { schluessel }).then(setIch, () => undefined);
+    frage<Briefing>("/briefing", { schluessel }).then(setBriefing, () => undefined);
+  }, [schluessel]);
   return (
-    <section className="zentrale" aria-label="Auf einen Blick">
-      <div className="karte sprechkachel">
-        <button type="button" className="orb" aria-label="Mit Obtru sprechen" onClick={() => sprechen()}><Figur groesse={84} /></button>
-        <div className="sprechtext">
-          <strong>Womit soll ich anfangen?</strong>
-          <span className="leise">Sprich mit mir oder tipp eine Frage an.</span>
-          <div className="schnellfragen">
-            {fragen.map((text) => <button key={text} type="button" onClick={() => sprechen(text)}>{text}</button>)}
-          </div>
-        </div>
-        <button type="button" className="haupt" onClick={() => sprechen()}>Sprechen</button>
+    <div className="begruessung">
+      <h1>{tagesgruss(new Date().getHours())}{ich ? `, ${ich.konto.name.split(" ")[0]}` : ""}</h1>
+      <p className="sprechblase">{ersatz}</p>
+      <div className="schnellfragen">
+        {briefing && <button type="button" className="vor" onClick={() => sprechen(VORLESEN)}>▶ Briefing vorlesen</button>}
+        {FRAGEN.map((text) => <button key={text} type="button" onClick={() => sprechen(text)}>{text}</button>)}
       </div>
-      <div className="zahlkacheln">
-        {zahlen(lage).map((z) => (
-          <button type="button" key={z.id} className={`karte zahlkachel${z.wichtig ? " wichtig" : ""}`} onClick={() => oeffne(z.id)}>
-            <span className="bild" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{BILD[z.id]}</svg>
-            </span>
-            <span className="wert">{z.wert}</span>
-            <span className="name">{z.name}</span>
-            <span className="klein">{z.klein}</span>
+      <div className="tageszahlen">
+        {zahlen(lage).filter((z) => z.id !== "ja").map((z) => (
+          <button type="button" key={z.id} onClick={() => gehe(ZIEL[z.id])}>
+            <b><Zaehler wert={z.wert} /></b><span>{z.name}</span>
           </button>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

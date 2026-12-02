@@ -17,6 +17,7 @@ import "./bereich.css";
 import "./agenten.css";
 import "./glas.css";
 import "./figur.css";
+import "./platz.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

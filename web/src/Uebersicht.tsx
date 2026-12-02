@@ -6,14 +6,15 @@ import { ARTEN, sortiert, type Antwort } from "./Antworten";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
 
-type Lage = { wartet: number; faellig: number; antworten: number; termine: number };
+type Lage = { wartet: number; faellig: number; antworten: number; termine: number; mails?: number };
 
 const anzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
 /** Die Kurzlage unter der Begrüßung, etwa „2 Dinge brauchen dein Ja, 3 Händler haben geantwortet, 1 Termin heute.“ */
-export function kurzlage({ wartet, faellig, antworten, termine }: Lage): string {
+export function kurzlage({ wartet, faellig, antworten, termine, mails = 0 }: Lage): string {
   const teile = [
     wartet > 0 ? `${anzahl(wartet, "Sache braucht", "Dinge brauchen")} dein Ja` : "",
+    mails > 0 ? `${anzahl(mails, "Mail wartet", "Mails warten")} auf deine Antwort` : "",
     faellig > 0 ? `${anzahl(faellig, "Aufgabe ist", "Aufgaben sind")} heute fällig` : "",
     antworten > 0 ? `${anzahl(antworten, "Händler hat", "Händler haben")} geantwortet` : "",
     termine > 0 ? `${anzahl(termine, "Termin", "Termine")} heute` : "",

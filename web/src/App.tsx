@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Admin } from "./Admin";
 import { Agenten } from "./Agenten";
 import { Anmeldung } from "./Anmeldung";
+import { Arbeitsplatz } from "./Arbeitsplatz";
 import { Aufgaben } from "./Aufgaben";
 import { Gedaechtnis } from "./Gedaechtnis";
 import { Heute } from "./Heute";
@@ -13,6 +14,9 @@ import { Angebote } from "./Angebote";
 import { Leads } from "./Leads";
 import { Mithoeren, type Quelle } from "./Mithoeren";
 import { Mehr } from "./Mehr";
+import { Meetingseite, Postseite } from "./Postseite";
+import { Begruessung, type Tageslage } from "./Zentrale";
+import { kurzlage } from "./Uebersicht";
 import { liesSchluessel, merkeSchluessel } from "./merker";
 import { Sprache } from "./Sprache";
 import { Testsaetze } from "./Testsaetze";
@@ -21,7 +25,7 @@ import { uebergang } from "./uebergang";
 import { useLage } from "./wartet";
 
 /** Was über den Reitern liegt. Am Mac erscheint es im Gerüst mit Seitenleiste, am Handy füllt es den Bildschirm. */
-type Vorn = null | "saetze" | "anbindungen" | "angebote" | "leads" | { mithoeren: Quelle } | { meeting: string | null };
+type Vorn = null | "saetze" | "anbindungen" | "angebote" | "leads" | "post" | "meetings" | { mithoeren: Quelle } | { meeting: string | null };
 /** Das Gespräch. Am Mac liegt es rechts als Seitenfenster und bleibt offen, während man links weiterklickt. */
 type Gespraech = null | { modus: "gespraech" | "kennenlernen" | "nacherzaehlen"; frage?: string; nr: number };
 
@@ -50,8 +54,12 @@ function liesRueckkehr(aufraeumen = true): string {
 const REITER: Reiter[] = ["heute", "aufgaben", "agenten", "gedaechtnis", "mehr"];
 
 /** Wohin eine Mitteilung oder ein Punkt im Briefing führt: ein Reiter oder eine Seite davor. */
-export function ort(ziel: string): { reiter: Reiter } | { vorn: "angebote" | "anbindungen" | "leads" } {
-  if (ziel === "angebote" || ziel === "anbindungen" || ziel === "leads") return { vorn: ziel };
+const VORN_ORTE = ["angebote", "anbindungen", "leads", "post", "meetings"] as const;
+type VornOrt = (typeof VORN_ORTE)[number];
+const istVornOrt = (ziel: unknown): ziel is VornOrt => (VORN_ORTE as readonly unknown[]).includes(ziel);
+
+export function ort(ziel: string): { reiter: Reiter } | { vorn: VornOrt } {
+  if (istVornOrt(ziel)) return { vorn: ziel };
   return { reiter: (REITER as string[]).includes(ziel) ? (ziel as Reiter) : "heute" };
 }
 
@@ -72,6 +80,10 @@ export function App() {
   const breit = useBreit();
   const [bekannteMeetings, setBekannteMeetings] = useState<string[]>([]);
   const [rueckkehr] = useState(() => liesRueckkehr());
+  const [tag, setTag] = useState<Tageslage>({ ja: 0, mails: 0, termine: 0, faellig: 0 });
+  // Am Mac ist die Übersicht der Arbeitsplatz (Entscheidung 045): Das Gespräch steht in der Mitte und ist deshalb immer da.
+  const platz = breit && reiter === "heute" && vorn === null && Boolean(schluessel) && !admin;
+  useEffect(() => { if (platz && !gespraech) setGespraech({ modus: "gespraech", nr: Date.now() }); }, [platz, gespraech]);
 
   const lage = useLage(schluessel, `${reiter}/${typeof vorn === "string" ? vorn : vorn ? "offen" : ""}/${gespraech?.nr ?? ""}`);
 
@@ -113,7 +125,9 @@ export function App() {
     // Am Handy schließt das Gespräch, wenn die Mails erscheinen. Am Mac bleibt es rechts offen.
     const zuAngebotenAusGespraech = () => (breit ? oeffne("angebote") : schliesse(() => setVorn("angebote")));
     const gespraechSeite = gespraech && (
-      <Sprache key={gespraech.nr} schluessel={schluessel} seitlich={breit} ersteFrage={gespraech.frage}
+      <Sprache key={gespraech.nr} schluessel={schluessel} seitlich={breit} ersteFrage={gespraech.frage} platz={platz} zuAgenten={() => zeige("agenten")}
+        ruhe={platz && <Begruessung schluessel={schluessel} lage={tag} sprechen={sprechen} gehe={gehe}
+          ersatz={kurzlage({ wartet: tag.ja, faellig: tag.faellig, antworten: 0, termine: tag.termine, mails: tag.mails })} />}
         modus={gespraech.modus} zuAngeboten={gespraech.modus === "gespraech" ? zuAngebotenAusGespraech : undefined}
         // Das Kennenlernen führt zurück ins Gedächtnis, wo das Gelernte erscheint; das Nacherzählen zum Ergebnis, das gerade sortiert wird.
         zurueck={() => schliesse(gespraech.modus === "kennenlernen" ? () => { setReiter("gedaechtnis"); setVorn(null); }
@@ -125,6 +139,9 @@ export function App() {
     if (vorn === "saetze") vornSeite = <Testsaetze schluessel={schluessel} zurueck={() => oeffne(null)} />;
     else if (vorn === "angebote") vornSeite = <Angebote schluessel={schluessel} zurueck={() => oeffne(null)} />;
     else if (vorn === "leads") vornSeite = <Leads schluessel={schluessel} zurueck={() => oeffne(null)} sprechen={() => sprechen()} />;
+    else if (vorn === "post") vornSeite = <Postseite schluessel={schluessel} zurueck={() => oeffne(null)} geaendert={lage.neu} />;
+    else if (vorn === "meetings") vornSeite = <Meetingseite schluessel={schluessel} zurueck={() => oeffne(null)} oeffne={(id) => oeffne({ meeting: id })}
+      nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); rede("nacherzaehlen"); }} mithoeren={(quelle) => oeffne({ mithoeren: quelle })} />;
     else if (vorn === "anbindungen") vornSeite = <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} hinweis={rueckkehr} />;
     else if (vorn !== null && "mithoeren" in vorn) {
       vornSeite = <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;
@@ -134,7 +151,9 @@ export function App() {
     }
     const seite = vornSeite ?? (
       <>
-        {reiter === "heute" && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen} wartet={lage.wartet} geaendert={lage.neu}
+        {reiter === "heute" && breit && <Arbeitsplatz schluessel={schluessel} takt={lage.wartet} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
+          zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")} zumMeeting={(id) => oeffne({ meeting: id })} zuAngeboten={() => oeffne("angebote")} />}
+        {reiter === "heute" && !breit && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen} wartet={lage.wartet} geaendert={lage.neu}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")}
           nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); rede("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={(quelle) => oeffne({ mithoeren: quelle })}
           zuAngeboten={() => oeffne("angebote")} zuAgenten={() => zeige("agenten")} gehe={gehe} />}
@@ -154,12 +173,12 @@ export function App() {
         </>
       );
     }
-    const ort: Ort | null = vorn === "angebote" || vorn === "anbindungen" || vorn === "leads" ? vorn : vorn === null ? reiter : null;
+    const ort: Ort | null = istVornOrt(vorn) ? vorn : vorn === null ? reiter : null;
     return (
-      <div className="rahmen">
-        <Seitenleiste schluessel={schluessel} ort={ort} wartet={lage.wartet} spricht={Boolean(gespraech)}
-          sprechen={() => (gespraech ? schliesse() : sprechen())}
-          gehe={(ziel) => (ziel === "angebote" || ziel === "anbindungen" || ziel === "leads" ? oeffne(ziel) : zeige(ziel))} />
+      <div className={`rahmen${platz ? " platz" : ""}`}>
+        <Seitenleiste schluessel={schluessel} ort={ort} wartet={lage.wartet} spricht={Boolean(gespraech) && !platz} mails={tag.mails}
+          sprechen={() => (platz ? undefined : gespraech ? schliesse() : sprechen())}
+          gehe={(ziel) => (istVornOrt(ziel) ? oeffne(ziel) : zeige(ziel))} />
         <div className="rahmen-inhalt">{seite}</div>
         {gespraechSeite && <aside className="seitenfenster" aria-label="Gespräch mit Obtru">{gespraechSeite}</aside>}
       </div>

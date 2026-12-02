@@ -27,3 +27,26 @@ und Aufbau bleiben die von Obtru.
 
 Die Klassennamen `.gold` im Code heißen vorerst weiter so; sie zeigen jetzt
 den blauen Akzent. Umbenennen folgt beim Umzug der einzelnen Seiten.
+
+## Nachtrag vom 02.12.2026: hell und warm, Figuren, Arbeitsplatz
+
+Das dunkle Blau mit Glas sah aus wie jedes KI-Produkt. Drei umgefärbte
+Entwürfe haben Salem auch nicht überzeugt: Es fehlten Leben und ein
+eigener Aufbau. Deshalb gilt jetzt:
+
+- **Hell und warm ist der Standard**, Tannengrün die Hausfarbe, Koralle
+  nur für das, was ein Ja braucht. Dunkel gibt es über einen Schalter
+  (Seitenleiste und Einstellungen), ebenfalls warm, nicht blau.
+- **Obtru ist eine Figur**, kein leuchtender Kreis: ein grünes Wesen mit
+  Blatt, das zuhört, nachdenkt, spricht und sich freut. Die vier Agenten
+  sind kleine Figuren mit eigener Form und Farbe. `web/src/Figur.tsx`.
+- **Der Mac zeigt einen Arbeitsplatz statt einer Liste:** in der Mitte
+  Obtru mit dem Gespräch, rechts der Ja-Stapel (eine Karte oben), unten
+  die Agenten an ihren Plätzen. Nichts rollt außer dem Stapel.
+  `Arbeitsplatz.tsx`, `Stapel.tsx`, `Zentrale.tsx` (Begrüßung), `platz.css`.
+- **Post und Meetings haben eigene Seiten** in der Seitenleiste; auf der
+  Startseite stehen sie nicht mehr.
+- Überschriften in Fraunces, damit Obtru nicht wie jede App klingt.
+
+Die Figuren sind selbst gezeichnete, einfache Formen. Gefällt die
+Richtung, kann eine Illustratorin sie später verfeinern.

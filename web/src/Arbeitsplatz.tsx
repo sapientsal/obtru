@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
 import type { AufgabenStand } from "./Aufgaben";
+import { Belege } from "./Belege";
 import { Freigaben } from "./Freigaben";
 import { MailEntwurf } from "./MailEntwurf";
 import type { MeetingKurz } from "./MeetingKarte";
@@ -81,6 +82,7 @@ export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zu
       {kopf}
       {schreibt.map((e) => <p className="schreibtgerade" key={e.id} role="status"><span className="punkt an" />Der Schreib-Agent schreibt an {e.an_name || e.an[0] || "den Empfänger"} …</p>)}
       <Stapel karten={karten} leer={leer} />
+      <Belege schluessel={schluessel} takt={stand} />
       <Arbeit gaenge={gaenge} />
       <HaendlerKarte schluessel={schluessel} oeffne={zuAngeboten} />
       <Aufgefallen schluessel={schluessel} besprechen={sprechen} />

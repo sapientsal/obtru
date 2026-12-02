@@ -285,6 +285,13 @@ Anthropic (KI-Modell), ElevenLabs (Stimme), Deepgram (Zuhören).
   alle Schritte in einem Test-Chrome, die Schleife mit nachgestelltem
   KI-Modell. Nicht geprüft: mit echtem KI-Modell auf echten Websites.
 - **Scheibe 4 fertig (0.75.0, Erweiterung 0.4.0):** Aufgaben erledigen.
+- **Scheibe 5 (0.86.0, Erweiterung 0.5.0, Entscheidung 046):** Debugger-Recht.
+  Obtru sieht die Seite als Bildschirmfoto mit den Nummern der Stellen
+  (`chrome/haende.js`, `lesen.py::hole(sehen=True)`), klickt und tippt echt,
+  und sichert Seiten als PDF (`schritte.py::_sichere`, Tabelle 067,
+  `dateien.py`, `GET /erweiterung/dateien`). Belege erscheinen unter „Heute“
+  (`web/src/Belege.tsx`). Im Test-Chrome geprüft; auf Booking und HubSpot
+  noch nicht. Muss neu geladen und im Store neu eingereicht werden.
 - **Erweiterung 0.4.1 (0.85.3):** Aufgeklappte Menüs und Fenster stehen in der
   Liste der Stellen vorn, Menüeinträge gelten als Ansehen (Abmelden, Löschen,
   Kaufen bleiben gesperrt), 220 statt 150 Stellen. Nachsehen geht 15 statt 6

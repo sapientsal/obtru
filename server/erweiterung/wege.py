@@ -3,13 +3,14 @@ und die Leitung zur Erweiterung."""
 
 import asyncio
 import json
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 from server.anbieter import tuer as anbieter
-from server.erweiterung import ablage, adressen, aufgaben, kopplung, leitung, regeln, schritte, websites
+from server.erweiterung import ablage, adressen, aufgaben, dateien, kopplung, leitung, regeln, schritte, websites
 from server.kern.tuer import Bremse, aktuelles_konto, protokolliere
 
 router = APIRouter(prefix="/erweiterung")
@@ -125,6 +126,29 @@ def trennen(geraet_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
         raise HTTPException(404, "Diesen Browser gibt es nicht (mehr)")
     protokolliere(konto["firma_id"], "erweiterung", "getrennt", konto["id"])
     return {"status": "getrennt"}
+
+
+@router.get("/dateien")
+def belege(konto: dict = Depends(aktuelles_konto)) -> list[dict]:
+    """Die Belege, die Obtru für die Person aus dem Chrome gesichert hat (Entscheidung 046), neueste zuerst."""
+    return dateien.liste(konto)
+
+
+@router.get("/dateien/{datei_id}")
+def beleg(datei_id: UUID, konto: dict = Depends(aktuelles_konto)) -> Response:
+    datei = dateien.hole(konto, datei_id)
+    if datei is None:
+        raise HTTPException(404, "Diesen Beleg gibt es nicht (mehr)")
+    return Response(bytes(datei["inhalt"]), media_type=datei["typ"],
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(datei['name'])}", "Cache-Control": "no-store"})
+
+
+@router.delete("/dateien/{datei_id}")
+def beleg_loeschen(datei_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not dateien.loesche(konto, datei_id):
+        raise HTTPException(404, "Diesen Beleg gibt es nicht (mehr)")
+    protokolliere(konto["firma_id"], "erweiterung", "beleg_geloescht", konto["id"])
+    return {"status": "geloescht"}
 
 
 @router.post("/oeffnen")

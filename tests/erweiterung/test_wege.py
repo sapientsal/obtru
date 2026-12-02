@@ -134,3 +134,19 @@ async def test_seitenleiste_gibt_aufgabe_antwort_und_stopp(personen, monkeypatch
     assert rufe == [("starte", "Such auf Airbnb", "https://airbnb.de/"), ("starte", "Aufgabe zwei", None), ("antworte", "ja", "abc"), ("antworte", "vielleicht", ""), ("stoppe",)]
     assert [m["art"] for m in gesendet] == ["hinweis", "hinweis", "hinweis", "hinweis", "stand"] and "läuft schon" in gesendet[0]["text"]
     assert "genauer" in gesendet[1]["text"] and "nicht öffnen" in gesendet[2]["text"] and gesendet[4] == {"art": "stand", "aufgabe": None}
+
+
+def test_belege_auflisten_holen_und_loeschen(personen):
+    from server.erweiterung import dateien
+
+    chef = personen["nord_inhaber"]
+    nummer = dateien.speichere(chef, "Booking Aurich", "application/pdf", b"%PDF beleg", "https://secure.booking.com/x")
+    client = TestClient(app)
+    ich, fremd = kopf(client, "inhaber@nord.test"), kopf(client, "mitarbeiter@nord.test")
+    liste = client.get("/erweiterung/dateien", headers=ich).json()
+    assert [(b["name"], b["groesse"]) for b in liste] == [("Booking Aurich.pdf", 10)] and "inhalt" not in liste[0]
+    antwort = client.get(f"/erweiterung/dateien/{nummer}", headers=ich)
+    assert antwort.content == b"%PDF beleg" and antwort.headers["content-type"] == "application/pdf" and "Booking%20Aurich.pdf" in antwort.headers["content-disposition"]
+    assert client.get(f"/erweiterung/dateien/{nummer}", headers=fremd).status_code == 404 and client.get("/erweiterung/dateien", headers=fremd).json() == []
+    assert client.delete(f"/erweiterung/dateien/{nummer}", headers=fremd).status_code == 404
+    assert client.delete(f"/erweiterung/dateien/{nummer}", headers=ich).json() == {"status": "geloescht"} and client.get("/erweiterung/dateien", headers=ich).json() == []

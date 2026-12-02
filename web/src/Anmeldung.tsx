@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { PasswortFestlegen } from "./Einladen";
-import { Kern } from "./Kern";
+import { Figur } from "./Figur";
 import { type Anmeldung as Ergebnis, type DemoKonto, frage, ServerFehler } from "./server";
 import { ROLLEN, STATUS } from "./texte";
 
@@ -68,7 +68,7 @@ export function Anmeldung({ fertig, alsAdmin }: Eigenschaften) {
 
   return (
     <main className="seite">
-      <Kern groesse={132} />
+      <Figur groesse={132} />
       <h1>Obtru</h1>
       {einladung ? <PasswortFestlegen einladung={einladung} fertig={fertig} /> : <form className="spalte" onSubmit={absenden}>
         <label>

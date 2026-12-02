@@ -1,6 +1,6 @@
 // Der Hintergrund-Teil der Erweiterung: hält die Verbindung zu Obtru und öffnet Seiten in der Tab-Gruppe „Obtru“.
 // Er fasst keine anderen Tabs an. Lesen (lesen.js) geht nur im Obtru-Tab und nur mit Erlaubnis je Website (Entscheidung 043).
-importScripts("einstellung.js", "seite.js", "lesen.js");
+importScripts("einstellung.js", "seite.js", "haende.js", "lesen.js");
 
 const WACH = "obtru-wach";
 let draht = null;
@@ -49,7 +49,8 @@ async function bearbeite(auftrag) {
   try {
     let ergebnis;
     if (auftrag.art === "oeffne") await oeffne(auftrag.adresse);
-    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse, auftrag.stellen, auftrag.handeln);
+    else if (auftrag.art === "lies") ergebnis = await lies(auftrag.adresse, auftrag.stellen, auftrag.handeln, auftrag.sehen);
+    else if (auftrag.art === "sichere") ergebnis = await sichere();
     else if (["klicke", "tippe", "blaettere", "gehe", "zurueck"].includes(auftrag.art)) await schritt(auftrag);
     else throw new Error("Das kann diese Version der Erweiterung noch nicht");
     draht?.send(JSON.stringify({ nr: auftrag.nr, ok: true, ergebnis }));
@@ -74,6 +75,7 @@ async function verbinde() {
       void meldeLage();
     } else if (meldung.art === "stand") {
       aufgabe = meldung.aufgabe || null;
+      if (aufgabe?.stand !== "laeuft") void loeseHaende(); // die Aufgabe ist zu Ende: Obtru lässt den Browser wieder los
       void meldeLage();
     } else if (meldung.art === "hinweis") chrome.runtime.sendMessage({ art: "hinweis", text: String(meldung.text || "") }).catch(() => undefined);
     else if (meldung.nr) void bearbeite(meldung);

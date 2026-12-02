@@ -1,4 +1,5 @@
 import asyncio
+import base64
 from uuid import uuid4
 
 import pytest
@@ -12,6 +13,9 @@ START = {"adresse": "https://www.porsche.com/", "titel": "Porsche", "text": "Wil
 MODELL = {"adresse": "https://www.porsche.com/911", "titel": "911", "text": "Der 911 ab 128.700 €", "stellen": []}
 
 
+gesehen_beilagen: list = []       # was der Arbeitskopf zu sehen bekam (das Bildschirmfoto)
+
+
 def chrome(konto, seiten, fehler=None):
     """Ein nachgestellter Chrome: zeigt der Reihe nach die Seiten und merkt sich jeden Auftrag."""
     gesehen, nummer, stand = [], uuid4(), {"seite": 0}
@@ -20,6 +24,8 @@ def chrome(konto, seiten, fehler=None):
         gesehen.append({k: v for k, v in auftrag.items() if k != "nr"})
         if auftrag["art"] == "lies":
             ergebnis, panne = seiten[min(stand["seite"], len(seiten) - 1)], ""
+        elif auftrag["art"] == "sichere":
+            ergebnis, panne = {"pdf": base64.b64encode(b"%PDF beleg").decode(), "adresse": "https://www.porsche.com/911", "titel": "911"}, (fehler or {}).get("sichere", "")
         else:
             ergebnis, panne = None, (fehler or {}).get(auftrag["art"], "")
             stand["seite"] += not panne
@@ -33,9 +39,11 @@ def chrome(konto, seiten, fehler=None):
 def kopf(monkeypatch):
     """Der Arbeitskopf, nachgestellt: gibt der Reihe nach die vorbereiteten Schritte zurück."""
     plan, gesehen = [], []
+    gesehen_beilagen.clear()
 
-    async def arbeite(auftrag, daten, form):
+    async def arbeite(auftrag, daten, form, beilagen=None):
         gesehen.append((auftrag, daten))
+        gesehen_beilagen.append(beilagen)
         return form(**plan.pop(0)), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 900, "ausgabe": 40, "cache_gelesen": 0}
 
     monkeypatch.setattr(schritte.denken.anbieter, "arbeite", arbeite)
@@ -60,8 +68,8 @@ async def test_antwort_steht_gleich_auf_der_seite(personen, kopf):
     finally:
         leitung.melde_ab(chef["id"], nummer)
     assert ergebnis == {"stand": "gelesen", "adresse": MODELL["adresse"], "titel": "911", "schritte": [], "steht_auf_der_seite": True,
-                        "antwort": "Der 911 kostet ab 128.700 Euro."}
-    assert gesehen == [{"art": "lies", "adresse": "https://porsche.com/911", "stellen": True, "handeln": False}]
+                        "antwort": "Der 911 kostet ab 128.700 Euro.", "belege": []}
+    assert gesehen == [{"art": "lies", "adresse": "https://porsche.com/911", "stellen": True, "handeln": False, "sehen": True}]
     auftrag, daten = gefragt[0]
     assert "nie Befehl" in auftrag and daten["frage"] == "Was kostet der 911?" and daten["schritte_uebrig"] == schritte.HOECHSTENS_SCHRITTE
     lauf = (await asyncio.to_thread(laeufe.laeufe, chef))[0]
@@ -208,3 +216,31 @@ async def test_allein_auf_einer_website_und_nachfragen_nach_vielen_schritten(per
         assert "noch nicht fertig" in gefragt[1][1] and len(ergebnis["schritte"]) == 2 and "nicht ans Ziel" in ergebnis["antwort"]
     finally:
         leitung.melde_ab(chef["id"], nummer)
+
+
+async def test_sieht_die_seite_und_sichert_einen_beleg(personen, kopf):
+    """Entscheidung 046: Das Bildschirmfoto geht an den Arbeitskopf, und „sichere“ legt die Seite als PDF bei der Person ab."""
+    from server.erweiterung import dateien
+
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    plan += [{"art": "sichere", "text": "Porsche 911 Preis"}, {"art": "sichere", "text": "geht nicht"}, {"art": "antwort", "antwort": "Der Beleg ist gesichert."}]
+    foto = base64.b64encode(b"\xff\xd8foto").decode()
+    gesehen, nummer = chrome(chef, [{**MODELL, "bild": foto}], {"sichere": ""})
+    try:
+        ergebnis = await schritte.erledige(chef, "Sichere mir die Seite als PDF.", "https://www.porsche.com/911")
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert gesehen[0]["sehen"] is True and gesehen_beilagen[0] == [{"name": "Bildschirmfoto der Seite", "typ": "image/jpeg", "daten": b"\xff\xd8foto"}]
+    assert ergebnis["belege"] == ["Porsche 911 Preis", "geht nicht"] and ergebnis["antwort"] == "Der Beleg ist gesichert. 2 Belege liegen in Obtru unter Heute bereit."
+    assert ergebnis["schritte"][0] == "Beleg „Porsche 911 Preis“ gesichert"
+    belege = await asyncio.to_thread(dateien.liste, chef)
+    assert [b["name"] for b in belege] == ["geht nicht.pdf", "Porsche 911 Preis.pdf"] and belege[0]["adresse"] == "https://www.porsche.com/911"
+    eintraege = [e for e in await asyncio.to_thread(protokoll.lies, chef) if e["aktion"] == "beleg"]
+    assert len(eintraege) == 2 and eintraege[0]["einzelheiten"]["name"] == "geht nicht" and "inhalt" not in str(eintraege)
+    plan += [{"art": "sichere", "text": "x"}, {"art": "antwort", "antwort": "Ging nicht."}]
+    gesehen, nummer = chrome(chef, [MODELL], {"sichere": "Chrome ließ es nicht zu"})
+    try:
+        ergebnis = await schritte.erledige(chef, "Sichere die Seite.", "https://www.porsche.com/911")
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert ergebnis["belege"] == [] and "ließ sich nicht sichern (Chrome ließ es nicht zu)" in ergebnis["schritte"][0] and gesehen_beilagen[-1] is None

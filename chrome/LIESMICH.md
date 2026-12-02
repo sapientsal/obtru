@@ -46,3 +46,11 @@ Seitenleiste (`leiste.html`, `leiste.js`) mit Plan, Schritten und Rückfragen.
 
 `einstellung.js` und die Adressen in `manifest.json` anpassen, die Version
 erhöhen und neu laden (im Chrome-Store: neue Version einreichen).
+
+## Seit 0.5.0: das Recht „debugger“ (Entscheidung 046)
+
+Obtru sieht den Obtru-Tab als Bildschirmfoto, klickt und tippt mit echter
+Maus und Tastatur und sichert Seiten als PDF. Dafür hängt sich die
+Erweiterung an den Obtru-Tab, und nur an ihn. Chrome zeigt dabei oben einen
+Balken; „Abbrechen“ dort hält Obtru an. Nach der Aufgabe lässt Obtru los.
+Die Erlaubnis je Website und das Ja vor jedem Abschicken bleiben.

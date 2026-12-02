@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Hoertest } from "./Aussprache";
 import { Freigaben } from "./Freigaben";
-import { Kern } from "./Kern";
+import { Figur } from "./Figur";
 import { Mitteilungen } from "./Mitteilungen";
 import { frage, type Ich, type Konto, type Protokolleintrag } from "./server";
 import { fasseZusammen } from "./protokoll";
@@ -43,7 +43,7 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
     abgemeldet();
   }
 
-  if (!ich) return <main className="seite mitleiste"><Kern groesse={96} /></main>;
+  if (!ich) return <main className="seite mitleiste"><Figur groesse={96} /></main>;
 
   const ablauf = ich.firma.laeuft_ab_am ? ` · BIS ${datum(ich.firma.laeuft_ab_am)}` : "";
 

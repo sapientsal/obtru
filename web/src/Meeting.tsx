@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Person } from "./Aufgabe";
-import { Kern } from "./Kern";
+import { Figur } from "./Figur";
 import { Punkt, type MeetingPunkt } from "./Punkt";
 import { frage } from "./server";
 import { Stimme } from "./Stimme";
@@ -99,7 +99,7 @@ export function Meeting({ schluessel, id, bekannt = [], zurueck, zuAufgaben }: E
   if (!meeting || !rahmen || meeting.status === "wird_sortiert") {
     return (
       <main className="seite">{kopf("MEETING · WIRD SORTIERT")}
-        <Kern groesse={132} />
+        <Figur groesse={132} />
         <p className="hinweis" role="status">{meeting?.schritt === "stimmen" ? "OBTRU TRENNT DIE STIMMEN" : "OBTRU SORTIERT"}</p>
         <p className="leise mitte">{meldung || "Ich lese die Mitschrift und ziehe heraus, was entschieden wurde, wer was erledigt und was zugesagt ist. Nach einem langen Meeting kann das ein paar Minuten dauern. Du kannst die Seite schließen, das Ergebnis wartet dann unter Heute."}</p>
       </main>

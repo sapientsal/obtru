@@ -132,7 +132,41 @@ function seitenarbeit(auftrag) {
   }
 
   let ergebnis;
-  if (auftrag.art === "klicke" || auftrag.art === "tippe") {
+  if (auftrag.art === "markiere") {
+    // Für das Bildschirmfoto: an jede sichtbare Stelle ihre Nummer schreiben, damit Bild und Liste zusammenpassen.
+    const marken = document.createElement("div");
+    marken.id = "obtru-marken";
+    marken.style.cssText = "position:fixed;inset:0;z-index:2147483646;pointer-events:none";
+    const erlaubt = auftrag.handeln ? ["link", "knopf", "feld", "aktion"] : ["link", "knopf"];
+    for (const eintrag of stellen().filter((eine) => erlaubt.includes(eine.art))) {
+      const kasten = eintrag.stelle.getBoundingClientRect();
+      if (kasten.bottom < 0 || kasten.top > innerHeight || kasten.right < 0 || kasten.left > innerWidth || marken.childElementCount >= 80) continue;
+      const marke = document.createElement("span");
+      marke.textContent = eintrag.nr;
+      marke.style.cssText = "position:absolute;left:" + Math.max(0, kasten.left - 2) + "px;top:" + Math.max(0, kasten.top - 2) + "px;padding:0 3px;border-radius:4px;" +
+        "background:#1f5c45;color:#fff;font:700 11px/14px system-ui,sans-serif;box-shadow:0 0 0 1px #fff";
+      marken.appendChild(marke);
+    }
+    document.documentElement.appendChild(marken);
+    ergebnis = {};
+  } else if (auftrag.art === "entmarkiere") {
+    document.getElementById("obtru-marken")?.remove();
+    ergebnis = {};
+  } else if (auftrag.art === "ort" || auftrag.art === "stimmt") {
+    // Für echte Maus und Tastatur: wo die Stelle liegt, ob nichts sie verdeckt, und danach, ob der Wert angekommen ist.
+    const gemeint = stellen().find((eintrag) => eintrag.nr === auftrag.stelle);
+    if (!gemeint || gemeint.art === "link" || gemeint.text !== auftrag.text) ergebnis = { fehler: "Die Seite hat sich geändert" };
+    else if (auftrag.art === "stimmt") ergebnis = { stimmt: gemeint.stelle.value === auftrag.wert };
+    else {
+      gemeint.stelle.scrollIntoView({ block: "center", behavior: "instant" });
+      const kasten = gemeint.stelle.getBoundingClientRect();
+      const [x, y] = [Math.round(kasten.left + kasten.width / 2), Math.round(kasten.top + kasten.height / 2)];
+      const oben = document.elementFromPoint(x, y);
+      const frei = Boolean(oben) && (oben === gemeint.stelle || gemeint.stelle.contains(oben) || oben.contains(gemeint.stelle));
+      if (frei && auftrag.leeren && gemeint.sorte === "text") { gemeint.stelle.focus(); gemeint.stelle.select(); }
+      ergebnis = { x, y, frei, sorte: gemeint.sorte || "", art: gemeint.art };
+    }
+  } else if (auftrag.art === "klicke" || auftrag.art === "tippe") {
     const gemeint = stellen().find((eintrag) => eintrag.nr === auftrag.stelle);
     const sorte = auftrag.art === "tippe" ? "feld" : auftrag.sorte || "knopf";
     if (!gemeint || gemeint.art !== sorte || gemeint.art === "link" || gemeint.text !== auftrag.text) ergebnis = { fehler: "Die Seite hat sich geändert" };

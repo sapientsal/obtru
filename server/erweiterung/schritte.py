@@ -12,12 +12,13 @@ from collections.abc import Awaitable, Callable
 from uuid import uuid4
 
 from server.agenten import tuer as agenten
-from server.erweiterung import adressen, denken, leitung, lesen, regeln, websites
+from server.erweiterung import adressen, dateien, denken, leitung, lesen, regeln, websites
 from server.erweiterung.denken import GrenzeErreicht, Schritt
 from server.kern.tuer import protokolliere
 
 HOECHSTENS_SCHRITTE = 15            # beim Nachsehen: genug, um sich durch ein Konto zu mehreren Einträgen zu klicken
 HOECHSTENS_BEIM_ERLEDIGEN = 40
+HOECHSTENS_BELEGE = 30
 NACHFRAGEN_NACH = 20                # nach so vielen Schritten fragt Obtru, ob er weitermachen soll
 PAUSE_SEKUNDEN = 1.0                # Tempo eines Menschen
 SCHRITT_FRIST = 25.0
@@ -97,13 +98,34 @@ async def _frage_person(schritt: Schritt, bereich: str, frag: Frager | None) -> 
     return None, f"Die Person gebeten: „{text}“. " + ("Sie sagt, es ist erledigt." if antwort != "nein" else "Sie will das nicht tun.")
 
 
+async def _sichere(konto: dict, schritt: Schritt, seite: dict, belege: list[str]) -> str:
+    """Sichert die offene Seite als Beleg (Entscheidung 046). Gibt den Eintrag für „bisher“ zurück."""
+    name = " ".join(schritt.text.split())[:120] or seite["titel"] or adressen.bereich(seite["adresse"])
+    if len(belege) >= HOECHSTENS_BELEGE:
+        return f"Beleg „{name}“ nicht gesichert: Mehr als {HOECHSTENS_BELEGE} Belege in einer Aufgabe sichere ich nicht"
+    gesichert = await lesen.sichere(konto)
+    if not gesichert["fehler"]:
+        try:
+            typ, inhalt = ("application/pdf", gesichert["pdf"]) if gesichert["pdf"] else ("image/jpeg", gesichert["bild"])
+            await asyncio.to_thread(dateien.speichere, konto, name, typ, inhalt, gesichert["adresse"], gesichert["titel"])
+        except ValueError as grund:
+            gesichert["fehler"] = str(grund)
+    await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "beleg", konto["id"], "fehler" if gesichert["fehler"] else "ok",
+                            einzelheiten={"seite": seite["adresse"], "name": name, "fehler": gesichert["fehler"][:200]})
+    if gesichert["fehler"]:
+        return f"Beleg „{name}“ ließ sich nicht sichern ({gesichert['fehler']})"
+    belege.append(name)
+    return f"Beleg „{name}“ gesichert"
+
+
 async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[str], lauf, handeln: bool, frag: Frager | None,
                     melde: Callable[[dict], None]) -> dict:
     bisher: list[str] = []
+    belege: list[str] = []
     ausgefuellt: dict[str, str] = {}
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
     for runde in range(grenze + 1):
-        gelesen = await lesen.hole(konto, adresse if runde == 0 else None, mit_stellen=True, handeln=handeln)
+        gelesen = await lesen.hole(konto, adresse if runde == 0 else None, mit_stellen=True, handeln=handeln, sehen=True)
         if gelesen["stand"] != "gelesen":
             return {"stand": gelesen["stand"], "schritte": bisher}
         seite, uebrig = gelesen["seite"], grenze - runde
@@ -115,12 +137,13 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
                 "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
-        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln)
+        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"))
         if schritt.art == "antwort" or uebrig == 0:
             antwort = " ".join(schritt.antwort.split())[:HOECHSTENS_ANTWORT]
             gefunden = schritt.art == "antwort" and schritt.steht_auf_der_seite and bool(antwort)
+            liegt = f" {len(belege)} Beleg{'e liegen' if len(belege) != 1 else ' liegt'} in Obtru unter Heute bereit." if belege else ""
             return {"stand": "gelesen", "adresse": seite["adresse"], "titel": seite["titel"], "schritte": bisher, "steht_auf_der_seite": gefunden,
-                    "antwort": antwort or f"Ich bin nach {len(bisher)} Schritten nicht ans Ziel gekommen."}
+                    "antwort": (antwort or f"Ich bin nach {len(bisher)} Schritten nicht ans Ziel gekommen.") + liegt, "belege": belege}
         if handeln and runde == 0:
             plan = [" ".join(punkt.split())[:120] for punkt in schritt.plan[:6] if punkt.strip()]
             melde({"plan": plan})
@@ -133,6 +156,11 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
                 return {"stand": ende, "schritte": bisher}
             bisher.append(eintrag)
             melde({"schritt": eintrag})
+            continue
+        if schritt.art == "sichere":
+            bisher.append(await _sichere(konto, schritt, seite, belege))
+            lauf.schritt(bisher[-1])
+            melde({"schritt": bisher[-1]})
             continue
         fehler, satz = await fuehre_aus(konto, seite, schritt, handeln, frag, ausgefuellt)
         if fehler in ("gestoppt", "getrennt"):

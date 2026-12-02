@@ -6,6 +6,8 @@ was damit geschieht, steht in schritte.py.
 """
 
 import asyncio
+import base64
+import binascii
 from uuid import uuid4
 
 from server.erweiterung import adressen, leitung
@@ -13,7 +15,9 @@ from server.kern.tuer import protokolliere
 
 FRIST_SEKUNDEN = 90.0               # so lange darf die Person über die Erlaubnis nachdenken
 HOECHSTENS_ZEICHEN = 20000
-HOECHSTENS_STELLEN = 150
+HOECHSTENS_STELLEN = 220
+HOECHSTENS_BILD = 2 * 1024 * 1024      # das Bildschirmfoto für den Arbeitskopf
+HOECHSTENS_BELEG = 12 * 1024 * 1024    # eine gesicherte Seite als PDF
 STAENDE = {"keine_erlaubnis": "abgelehnt", "keine_seite": "keine_seite", "gestoppt": "gestoppt"}
 
 
@@ -57,16 +61,39 @@ def sauber(roh: dict | None, handeln: bool = False) -> dict | None:
             "bilder": [bild for bild in (_kurz(b, 60) for b in bilder[:25]) if bild]}
 
 
-async def hole(konto: dict, adresse: str | None = None, mit_stellen: bool = False, handeln: bool = False) -> dict:
+def bytes_aus(wert: object, hoechstens: int) -> bytes | None:
+    """Was die Erweiterung als Base64 schickt (Foto, PDF), als Bytes. None, wenn es fehlt, nicht stimmt oder zu groß ist."""
+    if not isinstance(wert, str) or not wert or len(wert) > hoechstens * 4 // 3 + 8:
+        return None
+    try:
+        return base64.b64decode(wert, validate=True) or None
+    except (binascii.Error, ValueError):
+        return None
+
+
+async def sichere(konto: dict) -> dict:
+    """Lässt die Erweiterung die Seite im Obtru-Tab als PDF und Bild sichern (Entscheidung 046): {fehler, pdf, bild, adresse, titel}."""
+    ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "sichere", "adresse": ""}, FRIST_SEKUNDEN)
+    if ergebnis is None or ergebnis["fehler"]:
+        return {"fehler": "getrennt" if ergebnis is None else ergebnis["fehler"], "pdf": None, "bild": None, "adresse": "", "titel": ""}
+    roh = ergebnis["ergebnis"] or {}
+    pdf, bild = bytes_aus(roh.get("pdf"), HOECHSTENS_BELEG), bytes_aus(roh.get("bild"), HOECHSTENS_BILD)
+    adresse = adressen.bereinige(str(roh.get("adresse", "")).split("#")[0]) or ""
+    return {"fehler": "" if (pdf or bild) and adresse else "Die Seite ließ sich nicht sichern", "pdf": pdf, "bild": bild, "adresse": adresse,
+            "titel": _kurz(roh.get("titel"), 200)}
+
+
+async def hole(konto: dict, adresse: str | None = None, mit_stellen: bool = False, handeln: bool = False, sehen: bool = False) -> dict:
     """Lässt die Erweiterung lesen: die Seite im Obtru-Tab oder, mit adresse, diese Seite (sie geht dafür auf).
 
     Gibt {stand, seite} zurück. stand: gelesen, getrennt (kein Chrome verbunden), abgelehnt (keine Erlaubnis für die
     Website), keine_seite (kein Obtru-Tab offen), gestoppt (die Person hat auf der Seite „Stopp“ getippt) oder fehler.
     seite: adresse, titel, text, bilder und mit mit_stellen die Stellen, die Obtru anklicken darf. Mit handeln auch Felder
-    und Stellen, die etwas abschicken (Scheibe 4)."""
-    ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "lies", "adresse": adresse or "", "stellen": mit_stellen, "handeln": handeln},
+    und Stellen, die etwas abschicken (Scheibe 4). Mit sehen schickt die Erweiterung ein Bildschirmfoto mit (bild, Bytes oder
+    None), auf dem die Nummern der Stellen stehen; es geht nur an den Arbeitskopf und wird nicht gespeichert."""
+    ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "lies", "adresse": adresse or "", "stellen": mit_stellen, "handeln": handeln, "sehen": sehen},
                                      FRIST_SEKUNDEN)
-    seite = None
+    seite, bild = None, None
     if ergebnis is None:
         stand = "getrennt"
     elif ergebnis["fehler"]:
@@ -74,7 +101,8 @@ async def hole(konto: dict, adresse: str | None = None, mit_stellen: bool = Fals
     else:
         seite = sauber(ergebnis["ergebnis"], handeln)
         stand = "gelesen" if seite else "fehler"
+        bild = bytes_aus((ergebnis["ergebnis"] or {}).get("bild"), HOECHSTENS_BILD) if seite and sehen else None
     await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "lies", konto["id"], "ok" if stand == "gelesen" else "fehler",
                             einzelheiten={"adresse": seite["adresse"] if seite else adresse or "", "stand": stand,
-                                          "zeichen": len(seite["text"]) if seite else 0})
-    return {"stand": stand, "seite": seite}
+                                          "zeichen": len(seite["text"]) if seite else 0, "gesehen": bild is not None})
+    return {"stand": stand, "seite": seite, "bild": bild}

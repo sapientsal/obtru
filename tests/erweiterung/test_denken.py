@@ -10,7 +10,7 @@ SEITE = {"adresse": "https://www.porsche.com/911", "titel": "911", "text": "Der 
 def kopf(monkeypatch):
     gesehen = []
 
-    async def arbeite(auftrag, daten, form):
+    async def arbeite(auftrag, daten, form, beilagen=None):
         gesehen.append((auftrag, daten))
         return form(art="klicke", stelle=1), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 900, "ausgabe": 40, "cache_gelesen": 0}
 

@@ -29,7 +29,7 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import tuer as meetings
 from server.portale import tuer as portale
 from server.post import tuer as post
-from server.sprache import anweisung, aussprache, frisch, hoertest, pruefung, wahl, wissen
+from server.sprache import anweisung, aussprache, frisch, hoertest, pruefung, quelle, uebergabe, wahl, wissen
 from server.sprache.festhalten import halte_fest, halte_gespraech_fest
 from server.sprache.gespraech import Gespraech
 from server.termine import tuer as termine
@@ -171,7 +171,10 @@ async def gespraech(leitung: WebSocket) -> None:
         if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]
-            if not frisch.aus_gespraech(konto, bericht["antwort"], setze_wissen, ablauf.melde_dich) and \
+            # Zuerst die Übergabe: Sagt der schnelle Kopf „Moment, …“, sieht der starke Kopf mit seinen Werkzeugen nach und antwortet.
+            if not uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], quelle.Betrieb(konto, setze_wissen),
+                                           ablauf.sage, lambda ergebnis: merker.update(entwuerfe=merker["entwuerfe"] + ergebnis["entwuerfe"])) and \
+                    not frisch.aus_gespraech(konto, bericht["antwort"], setze_wissen, ablauf.melde_dich) and \
                     not erweiterung.aus_gespraech(konto, bericht["antwort"], ablauf.melde_dich, zeige, bericht["frage"], vorher) and \
                     not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
                     not termine.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
@@ -194,12 +197,15 @@ async def gespraech(leitung: WebSocket) -> None:
     zusatz = (await asyncio.to_thread(gedaechtnis.kennenlern_auftrag, konto) if kennenlernen
               else meetings.nacherzaehl_auftrag(konto["name"]) if nacherzaehlen else "")
 
+    merker = {"wissen": await asyncio.to_thread(wissen.fuer, konto), "entwuerfe": 0}     # was Obtru gerade weiß; Entwürfe, die im Gespräch entstanden
+
     def setze_wissen(text: str) -> None:
         """Gibt dem laufenden Gespräch das frische Wissen. Gilt ab der nächsten Antwort."""
+        merker["wissen"] = text
         ablauf.anweisung = anweisung.baue(konto["name"], text, zusatz)
 
     ablauf = Gespraech(
-        zuhoerer, denker, sprecher, anweisung.baue(konto["name"], await asyncio.to_thread(wissen.fuer, konto), zusatz),
+        zuhoerer, denker, sprecher, anweisung.baue(konto["name"], merker["wissen"], zusatz),
         sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig, aussprache=woerter, bei_ruhe=bei_ruhe,
     )
     if not kennenlernen and not nacherzaehlen:
@@ -238,7 +244,8 @@ async def gespraech(leitung: WebSocket) -> None:
         else:
             gedaechtnis.starte_lernen(konto, list(ablauf.mitschrift), "kennenlernen" if kennenlernen else None)
             aufgaben.starte_erkennen(konto, list(ablauf.mitschrift))
-            post.starte_entwuerfe_aus_gespraech(konto, list(ablauf.mitschrift))
+            if not merker["entwuerfe"]:                    # sonst lägen Entwürfe doppelt da: Der starke Kopf hat sie schon im Gespräch angelegt
+                post.starte_entwuerfe_aus_gespraech(konto, list(ablauf.mitschrift))
             archiv.nimm_auf(konto, "kennenlernen" if kennenlernen else "gespraech", list(ablauf.mitschrift), begonnen_am)
             kontakte.starte_lernen(konto, list(ablauf.mitschrift))
         await zuhoerer.schliesse()

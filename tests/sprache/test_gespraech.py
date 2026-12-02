@@ -319,3 +319,24 @@ async def test_kommt_nach_dem_halben_satz_nichts_mehr_antwortet_obtru_doch(monke
     await asyncio.sleep(0.08)
     await a.warte()
     assert a.gespraech.verlauf[0]["content"] == "Und in der Regel," and a.arten()[-1] == "antwort_fertig"
+
+
+async def test_sage_spricht_einen_fertigen_text_ohne_den_gespraechskopf():
+    """Die Antwort des starken Kopfs wird direkt gesprochen: sofort, oder nach der laufenden Antwort."""
+    a = Aufbau()
+    a.gespraech.sage("  ")
+    assert a.gespraech.lauf is None
+    a.gespraech.sage("Omar hat am Montag geschrieben. Soll ich antworten?")
+    await a.warte()
+    assert a.denker.aufrufe == [] and a.ton and a.berichte[0]["antwort"] == "Omar hat am Montag geschrieben. Soll ich antworten?"
+    assert a.berichte[0]["eroeffnung"] is True and a.gespraech.mitschrift == [{"role": "assistant", "content": "Omar hat am Montag geschrieben. Soll ich antworten?"}]
+    assert [e["role"] for e in a.gespraech.verlauf] == ["user", "assistant"]
+    await a.sag(BEGINN)
+    await a.sag(ENDE, "Was ist heute wichtig?")
+    a.gespraech.sage("Der Entwurf liegt unter Heute.")                 # kommt, während Obtru noch spricht
+    a.gespraech.melde_dich("Sag, dass der Agent fertig ist.")
+    await a.warte()
+    await a.warte()
+    await a.warte()
+    assert [b["antwort"] for b in a.berichte][1:3] == ["Guten Morgen. Heute ist viel los.", "Der Entwurf liegt unter Heute."] and len(a.berichte) == 4
+    assert len(a.denker.aufrufe) == 2                                   # die Frage und der Hinweis, nicht der fertige Text

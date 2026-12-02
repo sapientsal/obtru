@@ -14,6 +14,7 @@ def ohne_aussprache(monkeypatch):
     monkeypatch.setattr(wissen.erweiterung, "als_text", lambda konto: "")   # das Öffnen von Seiten prüft tests/erweiterung
     monkeypatch.setattr(wissen.leads, "als_text", lambda konto: "")         # die Lead-Recherche prüft tests/leads
     monkeypatch.setattr(wissen.agenten, "als_text", lambda konto: "")       # das Anhalten prüft tests/agenten/test_stopp.py
+    monkeypatch.setattr(wissen.selbstbild, "fuer", lambda konto: "")        # das Selbstbild prüft test_selbstbild.py
 
 
 def test_wissen_ist_gedaechtnis_plus_alter_freitext(personen):
@@ -53,3 +54,10 @@ def test_was_aufgefallen_ist_gehoert_zum_wissen(personen):
     wer = personen["nord_inhaber"]
     hinweise.ersetze(wer, date(2026, 11, 26), [{"art": "wartet", "titel": "Zusage wartet", "text": "Du wolltest bei WOBCOM nachfassen."}])
     assert wissen.fuer(wer).endswith("- Zusage wartet: Du wolltest bei WOBCOM nachfassen.") and "aufgefallen" in wissen.fuer(wer)
+
+
+def test_das_selbstbild_steht_vorn(personen, monkeypatch):
+    monkeypatch.setattr(wissen.selbstbild, "fuer", lambda konto: "Was du gerade kannst: SELBSTBILD")
+    ablage.lege_an(personen["nord_inhaber"], "ich", "stil", "Du schreibst per Du.", "gesagt")
+    text = wissen.fuer(personen["nord_inhaber"])
+    assert text.startswith("Was du gerade kannst: SELBSTBILD") and "Du schreibst per Du." in text and "Das Postfach ist verbunden" not in text

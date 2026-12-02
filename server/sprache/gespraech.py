@@ -20,6 +20,7 @@ from server.sprache.messung import Messung
 
 MAX_VERLAUF = 20
 MAX_MITSCHRIFT = 400
+NACHGESEHEN = "(Du hast nachgesehen und sagst jetzt, was du gefunden hast.)"     # steht im Verlauf an der Stelle der Person
 WARM_NACH_SEKUNDEN = 20.0
 
 
@@ -39,6 +40,7 @@ class Lauf:
     verbrauch: dict = field(default_factory=lambda: {"denken": {}, "sprechen": {}})
     vorbereitet: bool = False
     eroeffnung: bool = False
+    fertig: str | None = None      # ein fertiger Text (vom starken Kopf), der nur noch gesprochen wird
 
 
 class Gespraech:
@@ -68,7 +70,7 @@ class Gespraech:
         self._nebenbei: set[asyncio.Task] = set()
         # Verbrauch vorbereiteter Antworten, die verworfen wurden. Sie kosten trotzdem.
         self._verworfen: list[dict] = []
-        self._spaeter: list[str] = []          # was Obtru von sich aus sagen will, sobald er nicht mehr spricht
+        self._spaeter: list[tuple[str, str]] = []   # was Obtru von sich aus sagen will, sobald er nicht mehr spricht: (hinweis oder text, Inhalt)
         self.aussprache = aussprache or {}      # Wörter, die die Stimme sonst falsch sagt: Wort → wie sie es sagen soll
         self.bei_ruhe = bei_ruhe                # was geschieht, wenn die Person nur „Stopp“ sagt (etwa laufende Agenten anhalten)
         self._angefangen = ""                   # ein halber Satz, nach dem Obtru kurz wartet, ob noch etwas kommt
@@ -162,7 +164,21 @@ class Gespraech:
         if self.lauf is None:
             self.eroeffne(hinweis)
         else:
-            self._spaeter.append(hinweis)
+            self._spaeter.append(("hinweis", hinweis))
+
+    def sage(self, text: str) -> None:
+        """Obtru spricht einen fertigen Text, etwa die Antwort des starken Kopfs, ohne den Gesprächskopf noch einmal zu
+        fragen. Spricht er gerade, danach."""
+        if not text.strip():
+            return
+        if self.lauf is None:
+            self._sage_jetzt(text.strip())
+        else:
+            self._spaeter.append(("text", text.strip()))
+
+    def _sage_jetzt(self, text: str) -> None:
+        self.eroeffne(NACHGESEHEN)
+        self.lauf.fertig = text
 
     def frage_getippt(self, frage: str) -> None:
         """Eine Frage, die nicht gesprochen, sondern angetippt wurde. Sie zählt wie eine gesprochene."""
@@ -213,6 +229,11 @@ class Gespraech:
 
     async def _pumpe(self, lauf: Lauf, verlauf: list[dict], schlange: asyncio.Queue) -> None:
         """Holt die Antwort des Gesprächskopfs. Startet sofort, ohne auf die Stimme zu warten."""
+        if lauf.fertig is not None:                # der Text steht schon fest: nur noch sprechen
+            lauf.erstes_wort, lauf.text = self.uhr(), lauf.fertig
+            schlange.put_nowait(lauf.fertig)
+            schlange.put_nowait(None)
+            return
         try:
             async with aclosing(self.denker.antworte(self.anweisung, verlauf, lauf.verbrauch["denken"])) as strom:
                 async for stueck in strom:
@@ -296,4 +317,5 @@ class Gespraech:
         if self.bei_antwort:
             await self.bei_antwort(bericht)
         if self._spaeter and self.lauf is None:
-            self.eroeffne(self._spaeter.pop(0))
+            art, text = self._spaeter.pop(0)
+            self._sage_jetzt(text) if art == "text" else self.eroeffne(text)

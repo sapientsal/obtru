@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { type Briefing, VORLESEN } from "./Briefing";
+import { Figur } from "./Figur";
 import { frage, type Ich } from "./server";
 import { tagesgruss } from "./texte";
 
@@ -36,10 +37,10 @@ export function Zaehler({ wert }: { wert: number }) {
 }
 
 const FRAGEN = ["Was steht bei mir an?", "Was fällt dir auf?"];
-type Eigenschaften = { schluessel: string; lage: Tageslage; ersatz: string; sprechen: (frage?: string) => void; gehe: (ziel: string) => void };
+type Eigenschaften = { schluessel: string; lage: Tageslage; ersatz: string; sprechen: (frage?: string) => void; gehe: (ziel: string) => void; handy?: boolean };
 const ZIEL: Record<Zahl["id"], string> = { ja: "heute", mails: "post", termine: "post", aufgaben: "aufgaben" };
 
-export function Begruessung({ schluessel, lage, ersatz, sprechen, gehe }: Eigenschaften) {
+export function Begruessung({ schluessel, lage, ersatz, sprechen, gehe, handy = false }: Eigenschaften) {
   const [ich, setIch] = useState<Ich | null>(null);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   useEffect(() => {
@@ -48,6 +49,7 @@ export function Begruessung({ schluessel, lage, ersatz, sprechen, gehe }: Eigens
   }, [schluessel]);
   return (
     <div className="begruessung">
+      {handy && <button type="button" className="kernknopf" aria-label="Mit Obtru sprechen" onClick={() => sprechen()}><Figur groesse={128} /></button>}
       <h1>{tagesgruss(new Date().getHours())}{ich ? `, ${ich.konto.name.split(" ")[0]}` : ""}</h1>
       <p className="sprechblase">{ersatz}</p>
       <div className="schnellfragen">
@@ -60,6 +62,7 @@ export function Begruessung({ schluessel, lage, ersatz, sprechen, gehe }: Eigens
             <b><Zaehler wert={z.wert} /></b><span>{z.name}</span>
           </button>
         ))}
+        {handy && <button type="button" onClick={() => gehe("meetings")}><span>Meetings</span></button>}
       </div>
     </div>
   );

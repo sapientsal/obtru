@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Admin } from "./Admin";
 import { Agenten } from "./Agenten";
@@ -6,7 +6,6 @@ import { Anmeldung } from "./Anmeldung";
 import { Arbeitsplatz } from "./Arbeitsplatz";
 import { Aufgaben } from "./Aufgaben";
 import { Gedaechtnis } from "./Gedaechtnis";
-import { Heute } from "./Heute";
 import { Leiste, type Reiter } from "./Leiste";
 import { Meeting } from "./Meeting";
 import { Anbindungen } from "./Anbindungen";
@@ -84,6 +83,14 @@ export function App() {
   // Am Mac ist die Übersicht der Arbeitsplatz (Entscheidung 045): Das Gespräch steht in der Mitte und ist deshalb immer da.
   const platz = breit && reiter === "heute" && vorn === null && Boolean(schluessel) && !admin;
   useEffect(() => { if (platz && !gespraech) setGespraech({ modus: "gespraech", nr: Date.now() }); }, [platz, gespraech]);
+  // Wer den Arbeitsplatz verlässt, ohne dass ein Gespräch läuft, braucht das Fenster rechts nicht. Ein laufendes Gespräch bleibt offen.
+  const gespraechLaeuft = useRef(false);
+  const merkeLaeuft = useCallback((laeuft: boolean) => { gespraechLaeuft.current = laeuft; }, []);
+  const warPlatz = useRef(false);
+  useEffect(() => {
+    if (warPlatz.current && !platz && breit && !gespraechLaeuft.current) setGespraech(null);
+    warPlatz.current = platz;
+  }, [platz, breit]);
 
   const lage = useLage(schluessel, `${reiter}/${typeof vorn === "string" ? vorn : vorn ? "offen" : ""}/${gespraech?.nr ?? ""}`);
 
@@ -125,7 +132,7 @@ export function App() {
     // Am Handy schließt das Gespräch, wenn die Mails erscheinen. Am Mac bleibt es rechts offen.
     const zuAngebotenAusGespraech = () => (breit ? oeffne("angebote") : schliesse(() => setVorn("angebote")));
     const gespraechSeite = gespraech && (
-      <Sprache key={gespraech.nr} schluessel={schluessel} seitlich={breit} ersteFrage={gespraech.frage} platz={platz} zuAgenten={() => zeige("agenten")}
+      <Sprache key={gespraech.nr} schluessel={schluessel} seitlich={breit} ersteFrage={gespraech.frage} platz={platz} zuAgenten={() => zeige("agenten")} beiLaeuft={merkeLaeuft}
         ruhe={platz && <Begruessung schluessel={schluessel} lage={tag} sprechen={sprechen} gehe={gehe}
           ersatz={kurzlage({ wartet: tag.ja, faellig: tag.faellig, antworten: 0, termine: tag.termine, mails: tag.mails })} />}
         modus={gespraech.modus} zuAngeboten={gespraech.modus === "gespraech" ? zuAngebotenAusGespraech : undefined}
@@ -153,10 +160,10 @@ export function App() {
       <>
         {reiter === "heute" && breit && <Arbeitsplatz schluessel={schluessel} takt={lage.wartet} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")} zumMeeting={(id) => oeffne({ meeting: id })} zuAngeboten={() => oeffne("angebote")} />}
-        {reiter === "heute" && !breit && <Heute schluessel={schluessel} abgemeldet={abgemeldet} sprechen={sprechen} wartet={lage.wartet} geaendert={lage.neu}
-          zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")}
-          nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); rede("nacherzaehlen"); }} zumMeeting={(id) => oeffne({ meeting: id })} mithoeren={(quelle) => oeffne({ mithoeren: quelle })}
-          zuAngeboten={() => oeffne("angebote")} zuAgenten={() => zeige("agenten")} gehe={gehe} />}
+        {reiter === "heute" && !breit && <Arbeitsplatz schluessel={schluessel} takt={lage.wartet} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
+          zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")} zumMeeting={(id) => oeffne({ meeting: id })} zuAngeboten={() => oeffne("angebote")}
+          kopf={<Begruessung handy schluessel={schluessel} lage={tag} sprechen={sprechen} gehe={gehe}
+            ersatz={kurzlage({ wartet: tag.ja, faellig: tag.faellig, antworten: 0, termine: tag.termine, mails: tag.mails })} />} />}
         {reiter === "aufgaben" && <Aufgaben schluessel={schluessel} sprechen={() => sprechen()} />}
         {reiter === "gedaechtnis" && <Gedaechtnis schluessel={schluessel} kennenlernen={() => rede("kennenlernen")} sprechen={() => sprechen()} />}
         {reiter === "agenten" && <Agenten schluessel={schluessel} />}

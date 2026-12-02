@@ -84,3 +84,11 @@ button.agentenplatz { min-height: 76px; padding: 8px 12px 8px 8px; display: flex
 @keyframes karte-kommt { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
 
 @media (prefers-reduced-motion: reduce) { .stapelkarte, .begruessung { animation: none; } }
+
+/* Am Handy: dieselben Bausteine untereinander, kurz. */
+.seite.platzspalte.handy { align-items: stretch; gap: 14px; }
+.platzspalte.handy .begruessung { align-self: center; }
+.platzspalte.handy .begruessung h1 { font-size: 30px; }
+.platzspalte.handy .tageszahlen { flex-wrap: wrap; justify-content: center; }
+.kugel { background: var(--akzent-voll); box-shadow: none; }
+.belegt { border-color: var(--warn-rand); background: var(--warn-grund); }

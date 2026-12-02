@@ -19,17 +19,17 @@ const ZUSTAND: Record<string, string> = {
 type Meldung = { art: string; text?: string; zeichen?: number | null; abtastrate_antwort?: number; mails?: string[]; vorschlag?: string; auftrag?: string; adresse?: string; name?: string } & Partial<Antwort>;
 
 /** Was Obtru zeigt, wenn ein Anruf das Mikrofon belegt. */
-export const BELEGT = "Ein Anruf belegt gerade das Mikrofon. Das iPhone gibt es nur einer App. Schreib mir einfach unten, ich antworte hier.";
+export const BELEGT = "Ich komme gerade nicht ans Mikrofon, etwa weil ein Anruf es belegt. Schreib mir einfach, ich antworte hier.";
 
 /** Das Gespräch mit Obtru: Kern, was du sagst, was er antwortet. */
 type Eigenschaften = {
   schluessel: string; zurueck: () => void; modus?: "gespraech" | "kennenlernen" | "nacherzaehlen"; ersteFrage?: string;
   zuAngeboten?: () => void; seitlich?: boolean;
   /** Am Arbeitsplatz (Entscheidung 045) steht das Gespräch in der Mitte: mit Begrüßung, Feld zum Tippen und den Agenten unten. */
-  platz?: boolean; ruhe?: ReactNode; zuAgenten?: () => void;
+  platz?: boolean; ruhe?: ReactNode; zuAgenten?: () => void; beiLaeuft?: (laeuft: boolean) => void;
 };
 
-export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false, platz = false, ruhe, zuAgenten }: Eigenschaften) {
+export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false, platz = false, ruhe, zuAgenten, beiLaeuft }: Eigenschaften) {
   const frageOffen = useRef(ersteFrage);
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
@@ -196,6 +196,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
 
   const laeuft = zustand !== "aus";
   const arbeit = useGespraechsarbeit(schluessel, laeuft);
+  useEffect(() => beiLaeuft?.(laeuft), [laeuft, beiLaeuft]);
   const hoehe = verlauf.length + arbeit.fertig.length + arbeit.entwuerfe.length;
   useEffect(() => { worte.current?.scrollTo({ top: worte.current.scrollHeight, behavior: "smooth" }); }, [hoehe, gesagt]);
   const letzte = antworten[0];
@@ -218,7 +219,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
           {letzte ? (
             <span className={schnell(letzte) ? "gut" : "langsam"}>{sek(letzte.schritte.antwortzeit)}</span>
           ) : (modus === "kennenlernen" ? "KENNENLERNEN" : modus === "nacherzaehlen" ? "MEETING NACHERZÄHLEN" : laeuft ? "VERBUNDEN" : "BEREIT")}
-          {gemessen.length > 0 && <span> · {gemessen.filter(schnell).length}/{gemessen.length} UNTER 1 S</span>}
+          {gemessen.length > 0 && !platz && <span> · {gemessen.filter(schnell).length}/{gemessen.length} UNTER 1 S</span>}
         </button>
         {platz ? <button className="schlicht" type="button" onClick={() => setBlatt("einstellungen")}>Stimme und Tempo</button>
           : <button className="schlicht" type="button" onClick={zurueck}>{seitlich ? "SCHLIESSEN" : "ZURÜCK"}</button>}

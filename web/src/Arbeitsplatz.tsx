@@ -28,11 +28,13 @@ export function tageslage(stand: Pick<Stand, "aufgaben" | "post">, ja: number): 
 
 type Eigenschaften = {
   schluessel: string; takt: unknown; geaendert: () => void; lage: (lage: Tageslage) => void;
+  /** Am Handy steht über dem Stapel die Begrüßung; am Mac steht sie in der Mitte. */
+  kopf?: ReactNode;
   zuAufgaben: () => void; zumGedaechtnis: () => void; zumMeeting: (id: string) => void; zuAngeboten: () => void; sprechen: (frage?: string) => void;
 };
 
 /** Die rechte Seite des Arbeitsplatzes (Entscheidung 045): der Ja-Stapel und darunter, was sonst gerade läuft. */
-export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zumGedaechtnis, zumMeeting, zuAngeboten, sprechen }: Eigenschaften) {
+export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zumGedaechtnis, zumMeeting, zuAngeboten, sprechen, kopf }: Eigenschaften) {
   const [stand, setStand] = useState<Stand | null>(null);
   const lade = useCallback(() => {
     Promise.all([
@@ -69,12 +71,14 @@ export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zu
   const zahl = karten.length;
   useEffect(() => { if (stand) lage(tageslage(stand, zahl)); }, [stand, zahl, lage]);
 
-  if (!stand) return <main className="seite platzspalte" />;
+  const klasse = kopf ? "seite mitleiste platzspalte handy" : "seite platzspalte";
+  if (!stand) return <main className={klasse}>{kopf}</main>;
   const schreibt = entwuerfe.filter((e) => e.status === "wird_geschrieben");
   const gaenge = arbeitsgaenge(stand.meetings, stand.wissen.lernt, Boolean(stand.aufgaben.sortiert), entwuerfe);
   const leer: ReactNode = <><span className="haken-gross" aria-hidden="true">✓</span><strong>Alles erledigt</strong><span className="leise">Nichts wartet auf dein Ja.</span></>;
   return (
-    <main className="seite platzspalte">
+    <main className={klasse}>
+      {kopf}
       {schreibt.map((e) => <p className="schreibtgerade" key={e.id} role="status"><span className="punkt an" />Der Schreib-Agent schreibt an {e.an_name || e.an[0] || "den Empfänger"} …</p>)}
       <Stapel karten={karten} leer={leer} />
       <Arbeit gaenge={gaenge} />

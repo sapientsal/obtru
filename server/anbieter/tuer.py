@@ -3,6 +3,7 @@
 from server.anbieter import cloudtalk, fullenrich, gmail, google_kalender, microsoft, microsoft_kalender, seiten, webpush, websuche
 from server.anbieter.arbeitskopf import arbeite
 from server.anbieter.arbeitskopf import lesbar as fuer_arbeitskopf_lesbar
+from server.anbieter.werkzeugkopf import arbeite_mit_werkzeugen
 from server.anbieter.elevenlabs import bibliothek as stimmen_bibliothek
 from server.anbieter.elevenlabs import stimmen
 from server.anbieter.elevenlabs import uebernimm as stimme_uebernehmen
@@ -27,6 +28,6 @@ __all__ = [
     "fullenrich",
     "microsoft",
     "ABTASTRATE_MIKROFON", "BEGINN", "ENDE", "FAST_ENDE", "WEITER", "ZWISCHEN",
-    "AnbieterFehler", "Denker", "arbeite", "fuer_arbeitskopf_lesbar", "bewerte_antworten", "Sprecher", "Zuhoerer", "Zuhoerereignis",
+    "AnbieterFehler", "Denker", "arbeite", "arbeite_mit_werkzeugen", "fuer_arbeitskopf_lesbar", "bewerte_antworten", "Sprecher", "Zuhoerer", "Zuhoerereignis",
     "Mitschriftstueck", "baue_denker", "baue_mitschreiber", "baue_sprecher", "baue_zuhoerer", "schreibe_aufnahme_mit", "schreibe_datei_mit", "sprich_und_hoere", "stimmen", "stimmen_bibliothek", "stimme_uebernehmen", "uebersicht",
 ]

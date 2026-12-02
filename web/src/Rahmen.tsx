@@ -4,6 +4,7 @@ import type { AgentLauf } from "./Agenten";
 import { prozent } from "./Agenten";
 import { StoppKnopf } from "./Stopp";
 import { frage } from "./server";
+import { anderes, liesThema, setzeThema } from "./thema";
 
 /** Ab dieser Breite bekommt Obtru die Seitenleiste wie eine Mac-App; darunter bleibt die Leiste unten wie auf dem Handy. */
 export const BREIT_AB = 1024;
@@ -20,6 +21,21 @@ export function useBreit(): boolean {
     return () => liste.removeEventListener("change", neu);
   }, [abfrage]);
   return breit;
+}
+
+/** Der Schalter für hell und dunkel. Steht in der Seitenleiste und unter „Mehr“. */
+export function ThemaSchalter() {
+  const [thema, setThema] = useState(liesThema);
+  const wechsle = () => { const neu = anderes(thema); setzeThema(neu); setThema(neu); };
+  return (
+    <button type="button" className="nav themaschalter" onClick={wechsle} aria-label={thema === "hell" ? "Auf dunkel umschalten" : "Auf hell umschalten"}>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        {thema === "hell" ? <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
+          : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></>}
+      </svg>
+      <span>{thema === "hell" ? "Dunkel" : "Hell"}</span>
+    </button>
+  );
 }
 
 /** Wo man in der Seitenleiste hingehen kann. */
@@ -100,6 +116,7 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
         {punkt("gedaechtnis", "Gedächtnis")}
         {punkt("anbindungen", "Anbindungen")}
         {punkt("mehr", "Einstellungen")}
+        <ThemaSchalter />
       </div>
     </nav>
   );

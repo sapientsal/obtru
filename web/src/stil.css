@@ -1,27 +1,85 @@
 :root {
-  /* Farben nach Entscheidung 045: dunkles Glas, Blau mit wenig Violett als Leuchten. Akzent nur für das, was dich braucht. */
-  --boden: #060911;
-  --tief: rgba(12, 16, 28, 0.86);
-  --grund: rgba(3, 6, 14, 0.42);
-  --leiste: rgba(255, 255, 255, 0.045);
-  --flaeche: rgba(255, 255, 255, 0.05);
-  --innen: rgba(255, 255, 255, 0.06);
-  --rand: rgba(255, 255, 255, 0.09);
-  --rand-stark: rgba(255, 255, 255, 0.16);
-  --text: #f1f4f9;
-  --text-2: #cdd4e0;
-  --leise: #9aa5b8;
-  --akzent: #86b1ff;
-  --akzent-voll: linear-gradient(135deg, #3b7bf7 0%, #5a6cf2 70%, #6c63ee 100%);
-  --akzent-grund: rgba(86, 134, 255, 0.11);
-  --akzent-rand: rgba(120, 160, 255, 0.32);
-  --auf-akzent: #ffffff;
-  --gruen-grund: rgba(60, 190, 130, 0.14);
-  --gruen: #58c18b;
-  --warn: #f08a5d;
+  /* Farben nach Entscheidung 045: hell und warm, Tannengrün als Hausfarbe, Koralle nur für das, was dich braucht.
+     Das dunkle Thema steht gleich darunter; umgeschaltet wird über data-thema am Wurzelelement (thema.ts). */
+  --boden: #f3ede2;
+  --tief: rgba(251, 247, 240, 0.95);
+  --grund: rgba(255, 255, 255, 0.62);
+  --leiste: rgba(255, 255, 255, 0.55);
+  --flaeche: rgba(255, 255, 255, 0.58);
+  --innen: rgba(255, 255, 255, 0.5);
+  --feld: rgba(255, 255, 255, 0.8);
+  --rand: rgba(60, 55, 40, 0.11);
+  --rand-stark: rgba(60, 55, 40, 0.2);
+  --zart: rgba(60, 55, 40, 0.06);
+  --zart-stark: rgba(60, 55, 40, 0.15);
+  --text: #1d2521;
+  --text-2: #3d4741;
+  --leise: #70786f;
+  --blass: #a9ada4;
+  --akzent: #1f5c45;
+  --akzent-voll: linear-gradient(135deg, #27735a, #1b4f3c);
+  --akzent-grund: rgba(31, 92, 69, 0.08);
+  --akzent-rand: rgba(31, 92, 69, 0.28);
+  --auf-akzent: #fbf7ef;
+  --aktiv: #1f5c45;
+  --auf-aktiv: #fbf7ef;
+  --signal: #d9603f;
+  --signal-voll: linear-gradient(135deg, #e2714d, #cc5233);
+  --schein: rgba(31, 92, 69, 0.45);
+  --schein-zart: rgba(31, 92, 69, 0.12);
+  --gruen: #2c8a62;
+  --gruen-grund: rgba(44, 138, 98, 0.12);
+  --gruen-rand: rgba(44, 138, 98, 0.3);
+  --warn: #c9502f;
+  --warn-grund: rgba(201, 80, 47, 0.09);
+  --warn-rand: rgba(201, 80, 47, 0.35);
   --glas-unschaerfe: blur(22px) saturate(140%);
-  --glas-schatten: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  --glas-schatten: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 20px 40px -24px rgba(80, 60, 30, 0.35);
+  --licht: radial-gradient(55vw 50vh at 8% -5%, rgba(236, 170, 120, 0.5), transparent 70%),
+    radial-gradient(50vw 50vh at 98% 8%, rgba(150, 190, 160, 0.45), transparent 70%),
+    radial-gradient(60vw 55vh at 60% 110%, rgba(230, 200, 150, 0.55), transparent 70%);
+  --titel: "Fraunces", "Space Grotesk", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+:root[data-thema="dunkel"] {
+  --boden: #171412;
+  --tief: rgba(28, 24, 21, 0.94);
+  --grund: rgba(0, 0, 0, 0.28);
+  --leiste: rgba(255, 245, 235, 0.05);
+  --flaeche: rgba(255, 245, 235, 0.055);
+  --innen: rgba(255, 245, 235, 0.06);
+  --feld: rgba(255, 245, 235, 0.05);
+  --rand: rgba(255, 240, 225, 0.1);
+  --rand-stark: rgba(255, 240, 225, 0.18);
+  --zart: rgba(255, 240, 225, 0.07);
+  --zart-stark: rgba(255, 240, 225, 0.16);
+  --text: #f5efe8;
+  --text-2: #d8cfc5;
+  --leise: #a59c92;
+  --blass: #6f675f;
+  --akzent: #8fd0b0;
+  --akzent-voll: linear-gradient(135deg, #2f8466, #226650);
+  --akzent-grund: rgba(110, 190, 150, 0.12);
+  --akzent-rand: rgba(130, 200, 165, 0.32);
+  --auf-akzent: #ffffff;
+  --aktiv: #f5efe8;
+  --auf-aktiv: #1c1714;
+  --signal: #ee7b57;
+  --signal-voll: linear-gradient(135deg, #ee7b57, #c9523a);
+  --schein: rgba(110, 190, 150, 0.4);
+  --schein-zart: rgba(110, 190, 150, 0.12);
+  --gruen: #8fc7a3;
+  --gruen-grund: rgba(120, 190, 150, 0.14);
+  --gruen-rand: rgba(120, 190, 150, 0.32);
+  --warn: #f09a78;
+  --warn-grund: rgba(232, 114, 79, 0.12);
+  --warn-rand: rgba(240, 150, 120, 0.36);
+  --glas-schatten: 0 1px 0 rgba(255, 240, 225, 0.07) inset, 0 24px 44px -24px rgba(0, 0, 0, 0.7);
+  --licht: radial-gradient(55vw 50vh at 8% -5%, rgba(200, 110, 70, 0.26), transparent 70%),
+    radial-gradient(48vw 46vh at 98% 10%, rgba(70, 130, 100, 0.24), transparent 70%),
+    radial-gradient(60vw 55vh at 65% 110%, rgba(120, 80, 50, 0.3), transparent 70%);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -48,10 +106,10 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  background: radial-gradient(circle at 50% 120px, rgba(64, 112, 255, 0.16) 0%, transparent 420px);
+  background: radial-gradient(circle at 50% 120px, var(--schein-zart) 0%, transparent 420px);
 }
 
-h1 { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; text-align: center; }
+h1 { margin: 0; font-family: var(--titel); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; text-align: center; }
 
 .etikett, .hinweis, .schlicht {
   margin: 0;
@@ -94,10 +152,10 @@ button {
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-button:hover:not(:disabled) { color: var(--text); border-color: rgba(255, 255, 255, 0.18); }
+button:hover:not(:disabled) { color: var(--text); border-color: var(--zart-stark); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.haupt { min-height: 48px; border: none; border-radius: 12px; background: var(--akzent-voll); color: var(--auf-akzent); font-size: 15px; font-weight: 600; }
-button.haupt:hover:not(:disabled) { background: #6f9bff; color: var(--auf-akzent); }
+button.haupt:hover:not(:disabled) { filter: brightness(1.08); color: var(--auf-akzent); }
 button.schlicht { border: none; min-height: 44px; padding: 0; }
 
 .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -109,23 +167,23 @@ button.schlicht { border: none; min-height: 44px; padding: 0; }
 .zeile:last-child { border-bottom: none; }
 
 .fehler, .banner { margin: 0; color: var(--warn); font-size: 14px; line-height: 1.4; }
-.banner { padding: 12px 20px; background: #1c130e; border-bottom: 1px solid #4a2c1c; text-align: center; }
+.banner { padding: 12px 20px; background: var(--warn-grund); border-bottom: 1px solid var(--warn-rand); text-align: center; }
 
 
 
 /* Freigaben und Admin-Seite */
 .knopfreihe.zwei { grid-template-columns: 1fr 1fr; align-items: end; }
 .knopfreihe.zwei button { font-size: 14px; min-height: 48px; }
-button.gefahr { border-color: #6b3a26; color: var(--warn); }
+button.gefahr { border-color: var(--warn-rand); color: var(--warn); }
 
 .seite.breit { max-width: 1100px; align-items: stretch; background: none; }
 .seite.breit h1 { text-align: left; }
 .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 
-.marke { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: var(--leise); white-space: nowrap; }
-.marke.gut { background: var(--gruen-grund); color: #6fd3a0; }
+.marke { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--zart); color: var(--leise); white-space: nowrap; }
+.marke.gut { background: var(--gruen-grund); color: var(--gruen); }
 .kartenkopf .marke { text-transform: none; white-space: nowrap; }
-.marke.schlecht { background: #2a1610; color: var(--warn); }
+.marke.schlecht { background: var(--warn-grund); color: var(--warn); }
 .marke.gold { background: var(--akzent-grund); color: var(--akzent); }
 
 .werte { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
@@ -196,4 +254,4 @@ input[type="number"] { min-height: 48px; }
 .balkenleiste span.hier { background: var(--akzent-voll); }
 .testsatz { margin: 4px 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: clamp(22px, 6vw, 28px); line-height: 1.3; font-weight: 500; }
 button.aufnahme { min-height: 64px; font-size: 17px; }
-button.aufnahme.laeuft { background: var(--warn); color: #1a0d05; animation: blinken 1.2s ease-in-out infinite; }
+button.aufnahme.laeuft { background: var(--warn); color: var(--auf-akzent); animation: blinken 1.2s ease-in-out infinite; }

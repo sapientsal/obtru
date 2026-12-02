@@ -1,78 +1,70 @@
-/* Der Glas-Baukasten (Entscheidung 045): weicher Hintergrund aus Licht, darüber schwebende Glasflächen.
-   Diese Datei wird zuletzt geladen und legt das Aussehen über alle Seiten. */
+/* Der Glas-Baukasten (Entscheidung 045): weiches, warmes Licht im Hintergrund, darüber schwebende Glasflächen.
+   Diese Datei wird zuletzt geladen und legt das Aussehen über alle Seiten. Alle Farben kommen aus stil.css. */
 
-/* Der Hintergrund: drei ruhige Lichter, fest hinter allem. Blau führt, Violett nur als Hauch. */
-body { background: var(--boden); }
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60vw 50vh at 12% -5%, rgba(46, 108, 255, 0.34), transparent 70%),
-    radial-gradient(48vw 46vh at 96% 12%, rgba(104, 92, 236, 0.20), transparent 70%),
-    radial-gradient(60vw 55vh at 70% 108%, rgba(24, 150, 220, 0.20), transparent 70%),
-    radial-gradient(40vw 40vh at 20% 95%, rgba(60, 80, 220, 0.14), transparent 70%);
-}
+body { background: var(--boden); transition: background 0.3s; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--licht); }
 @media (min-width: 520px) { body { background: var(--boden); } }
 .seite, .seite.gespraech, .seitenfenster .seite.gespraech { background: none; }
 
 /* Glasflächen: Karten, Felder, Blätter. */
-.karte, .kachel, .datei, .agentjetzt, button.mailtext, .mailkoerper {
+.karte, .kachel, .datei, .agentjetzt, .sprechkarte {
   backdrop-filter: var(--glas-unschaerfe); -webkit-backdrop-filter: var(--glas-unschaerfe);
 }
 .karte, .kachel { border-radius: 20px; box-shadow: var(--glas-schatten); }
 .karte { padding: 16px 18px; }
 .karte .karte { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-input, textarea, select { background-color: rgba(255, 255, 255, 0.05); border-color: var(--rand); }
+input, textarea, select { background-color: var(--feld); border-color: var(--rand-stark); }
 input:focus, textarea:focus, select:focus { border-color: var(--akzent-rand); }
-select option { background: #0e1424; color: var(--text); }
-.blatt { backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%); box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5); }
+select option { background: var(--boden); color: var(--text); }
+.blatt { backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%); box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.25); }
 .blatt .kopfzeile { background: transparent; }
+.banner { background: var(--warn-grund); border-bottom-color: var(--warn-rand); }
 
-/* Knöpfe: runder, der Hauptknopf leuchtet. */
+/* Knöpfe: der Hauptknopf trägt die Hausfarbe. */
 button { border-color: var(--rand-stark); }
-button:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.3); }
-button.haupt { border-radius: 14px; background: var(--akzent-voll); color: var(--auf-akzent); box-shadow: 0 10px 26px -10px rgba(70, 120, 255, 0.75), 0 1px 0 rgba(255, 255, 255, 0.25) inset; }
-button.haupt:hover:not(:disabled) { background: var(--akzent-voll); color: var(--auf-akzent); filter: brightness(1.1); }
+button:hover:not(:disabled) { border-color: var(--akzent-rand); }
+button.haupt { border-radius: 14px; background: var(--akzent-voll); color: var(--auf-akzent); box-shadow: 0 10px 22px -10px var(--schein); }
+button.haupt:hover:not(:disabled) { background: var(--akzent-voll); color: var(--auf-akzent); filter: brightness(1.08); }
+button.gefahr { border-color: var(--warn-rand); }
 input:focus-visible, button:focus-visible { outline-color: var(--akzent); }
 
-/* Das Gerüst am Mac: die Seitenleiste schwebt als Glas-Dock, der Inhalt hat Luft. */
+/* Das Gerüst am Mac: die Seitenleiste schwebt als Glas-Dock. */
 .rahmen { background: none; gap: 0; }
 .seitenleiste {
-  top: 14px; height: calc(100dvh - 28px); margin: 14px 0 14px 14px; flex-basis: 244px; padding: 18px 12px;
-  background: rgba(255, 255, 255, 0.055); border: 1px solid var(--rand); border-radius: 26px;
-  backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+  top: 14px; height: calc(100dvh - 28px); margin: 14px 0 14px 14px; flex-basis: 236px; padding: 18px 12px;
+  background: var(--leiste); border: 1px solid var(--rand); border-radius: 26px;
+  backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%); box-shadow: var(--glas-schatten);
 }
 .seitenleiste button.nav { min-height: 42px; border-radius: 13px; padding: 0 12px; background: transparent; }
-.seitenleiste button.nav:hover { background: rgba(255, 255, 255, 0.07); }
-.seitenleiste button.nav[aria-current="page"] { background: #ffffff; color: #0b1224; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.6); }
-.seitenleiste button.nav[aria-current="page"] .zahl:not(.gold) { color: #4a5670; }
-.seitenleiste .zahl.gold { background: var(--akzent-voll); color: var(--auf-akzent); }
-.seitenleiste button.fragen {
-  min-height: 50px; border-radius: 16px; border-color: var(--akzent-rand); color: var(--text);
-  background: linear-gradient(135deg, rgba(70, 120, 255, 0.28), rgba(110, 100, 240, 0.16));
-}
-.seitenleiste button.fragen:hover { border-color: rgba(150, 180, 255, 0.6); color: #fff; background: linear-gradient(135deg, rgba(70, 120, 255, 0.38), rgba(110, 100, 240, 0.24)); }
+.seitenleiste button.nav:hover { background: var(--zart); }
+.seitenleiste button.nav[aria-current="page"] { background: var(--aktiv); color: var(--auf-aktiv); box-shadow: 0 10px 20px -12px var(--schein); }
+.seitenleiste button.nav[aria-current="page"] .zahl:not(.gold) { color: inherit; opacity: 0.75; }
+.seitenleiste .zahl.gold, .leiste .zahl { background: var(--signal-voll); color: #fff; }
+.seitenleiste button.fragen { min-height: 50px; border-radius: 16px; border-color: var(--akzent-rand); color: var(--text); background: var(--akzent-grund); }
+.seitenleiste button.fragen:hover { border-color: var(--akzent); color: var(--text); }
 .navgruppe.unten { border-top-color: var(--rand); }
-.kugel { background: radial-gradient(circle at 38% 32%, #e3edff, #5b8dff 46%, #4a45d6); box-shadow: 0 0 18px rgba(91, 141, 255, 0.55); }
-.kugel.klein { box-shadow: 0 0 14px rgba(91, 141, 255, 0.6); }
-.seitenleiste button.agentjetzt-klein { background: var(--gruen-grund); border-color: rgba(88, 193, 139, 0.3); border-radius: 14px; }
+.seitenleiste button.agentjetzt-klein { background: var(--gruen-grund); border-color: var(--gruen-rand); border-radius: 14px; }
 
 /* Das Gespräch rechts: ein eigenes Glas-Fenster. */
 .seitenfenster {
-  top: 14px; height: calc(100dvh - 28px); margin: 14px 14px 14px 0; border: 1px solid var(--rand); border-radius: 26px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+  top: 14px; height: calc(100dvh - 28px); margin: 14px 14px 14px 0; border: 1px solid var(--rand); border-radius: 26px; background: var(--leiste);
+  backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%); box-shadow: var(--glas-schatten);
 }
 .seitenfenster .seite.gespraech { height: 100%; }
 
 /* Die Leiste unten am Handy. */
-.leiste { background: rgba(10, 14, 26, 0.72); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%); }
+.leiste { background: var(--tief); border-top-color: var(--rand); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%); }
 
 /* Schilder. */
 .marke, .chip { border: 1px solid transparent; }
 .marke.gold, .chip.gold { background: var(--akzent-grund); color: var(--akzent); border-color: var(--akzent-rand); }
+.marke.schlecht, .chip.warn { background: var(--warn-grund); color: var(--warn); }
+.marke.gut, .chip.gruen { background: var(--gruen-grund); color: var(--gruen); }
 
 @media (prefers-reduced-transparency: reduce) {
-  .karte, .kachel, .seitenleiste, .seitenfenster, .blatt { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: #10152250; }
+  .karte, .kachel, .seitenleiste, .seitenfenster, .blatt { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* Der Schalter für hell und dunkel. */
+button.themaschalter { min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: none; border-radius: 12px; color: var(--leise); font-size: 13px; }
+.aussehen button.themaschalter { border: 1px solid var(--rand-stark); color: var(--text-2); }

@@ -5,14 +5,14 @@
   gap: 8px;
   padding-top: max(12px, env(safe-area-inset-top));
   padding-bottom: max(16px, env(safe-area-inset-bottom));
-  background: radial-gradient(circle at 50% 34%, rgba(64, 112, 255, 0.16) 0%, transparent 460px);
+  background: radial-gradient(circle at 50% 34%, var(--schein-zart) 0%, transparent 460px);
 }
 .buehne { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 4vh; }
 
 .zeit { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .zeit .gut { color: var(--gruen); }
 .zeit .langsam { color: var(--warn); }
-.punkt { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--zart-stark); }
 .punkt.an { background: var(--gruen); animation: blinken 1.6s ease-in-out infinite; }
 @keyframes blinken { 50% { opacity: 0.3; } }
 
@@ -36,7 +36,7 @@
   line-height: 1.35;
   font-weight: 500;
 }
-.gesagt span { color: #5d6470; transition: color 0.25s ease-out; }
+.gesagt span { color: var(--blass); transition: color 0.25s ease-out; }
 .gesagt span.gesprochen { color: var(--text); }
 button.unten { align-self: center; padding: 0 16px; }
 
@@ -68,7 +68,7 @@ button.unten { align-self: center; padding: 0 16px; }
 }
 .freigabekarte { align-self: stretch; border-color: var(--akzent-rand); text-align: left; gap: 12px; }
 .freigabekarte strong { font-size: 15px; font-weight: 600; }
-.belegt { align-self: stretch; margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #6b3a26; background: #1a0f0a;
+.belegt { align-self: stretch; margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--warn-rand); background: var(--warn-grund);
   color: var(--warn); font-size: 14px; line-height: 1.45; text-align: left; }
 .tippfeld { align-self: stretch; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .tippfeld input { min-height: 48px; font-size: 15px; }
@@ -77,11 +77,11 @@ button.unten { align-self: center; padding: 0 16px; }
 .agentenreihe { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .agentenreihe .zeichen { display: flex; justify-content: center; gap: 10px; }
 .agentzeichen { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 62px; font-size: 11px; color: var(--leise); transition: color 0.3s; }
-.agentzeichen .symbol { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.06);
+.agentzeichen .symbol { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: var(--zart);
   border: 1px solid var(--rand); color: var(--leise); transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s; }
 .agentzeichen.aktiv { color: var(--text); font-weight: 600; }
 .agentzeichen.aktiv .symbol { background: var(--akzent-voll); border-color: transparent; color: #fff; transform: translateY(-2px);
-  box-shadow: 0 0 0 5px rgba(91, 141, 255, 0.14), 0 10px 30px -6px rgba(91, 141, 255, 0.9); animation: atmen 1.5s ease-in-out infinite; }
+  box-shadow: 0 0 0 5px var(--schein-zart), 0 10px 30px -6px var(--schein); animation: atmen 1.5s ease-in-out infinite; }
 .agenttut { margin: 0; max-width: 100%; padding: 7px 12px; border-radius: 12px; background: var(--akzent-grund); border: 1px solid var(--akzent-rand);
   font-size: 13px; line-height: 1.35; color: var(--text-2); text-align: center; overflow-wrap: anywhere; }
 .agenttut b { color: var(--text); font-weight: 600; }
@@ -94,7 +94,7 @@ button.unten { align-self: center; padding: 0 16px; }
 .ergebnisse { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .erledigt { margin: 0; display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .erledigt > span:first-child { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--gruen-grund); color: var(--gruen); }
-.erledigt.fehler > span:first-child { background: rgba(240, 138, 93, 0.16); color: var(--warn); }
+.erledigt.fehler > span:first-child { background: var(--warn-grund); color: var(--warn); }
 .erledigt b { color: var(--text); font-weight: 600; }
 .seitenfenster { flex-basis: 440px; }
 .seitenfenster .buehne { gap: 10px; }

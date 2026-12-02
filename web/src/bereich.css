@@ -15,13 +15,13 @@
 .mailraster { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rand); }
 .mailraster .mailliste { border-top: none; border-right: 1px solid var(--rand); max-height: 72dvh; overflow-y: auto; }
 .mailraster .mailzeile { padding: 0 12px; }
-.mailraster .mailzeile.auf { background: rgba(255, 255, 255, 0.07); box-shadow: inset 3px 0 0 var(--akzent); }
+.mailraster .mailzeile.auf { background: var(--zart); box-shadow: inset 3px 0 0 var(--akzent); }
 .mailraster .mailzeile.auf .mailzeilenkopf { cursor: default; }
 .maildetail { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 0 8px 22px; }
 .maildetail .mailansicht { border: none; padding: 0; }
 .maildetail .mailkoerper { max-height: none; font-size: 15px; line-height: 1.6; }
 .maildetail .knopfreihe, .maildetail button.breit { max-width: 460px; }
-.reiterleiste .anzahl.grau { background: rgba(255, 255, 255, 0.07); color: var(--leise); }
+.reiterleiste .anzahl.grau { background: var(--zart); color: var(--leise); }
 .reiterleiste .anzahl.grau { display: none; }
 .rahmen .reiterleiste .anzahl.grau { display: inline; }
 
@@ -46,7 +46,7 @@ details.entwickler[open] { padding-bottom: 14px; }
 
 /* Terminvorschläge (Entscheidung 036) */
 .karte.terminkarte { border-color: var(--akzent-rand); background: var(--akzent-grund); gap: 6px; }
-.karte.terminkarte.warnung { border-color: #5a3a22; }
+.karte.terminkarte.warnung { border-color: var(--warn-rand); }
 .karte.terminkarte.erledigt { border-color: var(--rand); background: var(--flaeche); }
 .termintitel { font-size: 16px; }
 .terminwann { font-size: 14px; color: var(--text); }
@@ -59,7 +59,7 @@ details.entwickler[open] { padding-bottom: 14px; }
 details.frueher { align-self: stretch; border-top: 1px solid var(--rand); padding-top: 4px; }
 details.frueher summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
 .frueherzeile { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; color: var(--text-2); }
-.frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.18); }
+.frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: var(--zart-stark); }
 .frueherzeile.gilt > span:first-child { text-decoration: none; }
 
 /* Gesprächsarchiv (Entscheidung 037, Baustein 3) */
@@ -79,7 +79,7 @@ button.archivkopf { min-height: 0; padding: 0; display: flex; flex-direction: co
 .karte a { color: var(--akzent); text-decoration: none; }
 .karte .karte { background: transparent; }
 .reiterleiste.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.einstieg { padding: 10px 12px; border-left: 2px solid var(--akzent); background: #17150f; border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
+.einstieg { padding: 10px 12px; border-left: 2px solid var(--akzent); background: var(--akzent-grund); border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
 a.knopf { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; text-decoration: none; }
 a.knopf.haupt { background: var(--akzent-voll); color: var(--auf-akzent); }
 a.knopf:not(.haupt) { border: 1px solid var(--rand); color: var(--text); font-weight: 500; min-height: 48px; }

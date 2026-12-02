@@ -164,7 +164,16 @@ Stand nach dem Umbau vom 02.12.2026, zuerst für den Mac:
   sind Läufe der Agenten (`sprache/uebergabe.py::mit_agenten`,
   `post/schreiben.py`). Vom Inhalt einer Mail steht nichts im Lauf.
 
-Noch offen: Handy (zeigt noch die alte lange Seite in neuen Farben);
+Am 02.12.2026 live mit dem echten Modell geprüft (0.85.2): „Schreib eine
+Mail an …“ führt zu „Moment, …“, der Schreib-Agent springt sichtbar an und
+meldet zurück. Dabei gefunden und behoben: Die erste getippte oder
+angetippte Frage (auch „Briefing vorlesen“) ging nie an den Server.
+Gesprächs-Prüfsatz danach: **23 von 26** (vorher 14 von 26). Zwei der drei
+Fehler kamen von einem eigenen Testgespräch im selben Konto, das ins Wissen
+gerutscht war; der Prüfsatz sollte künftig ohne das frühere Gespräch laufen.
+
+Das Handy hat dieselben Bausteine untereinander (Figur, Satz zur Lage,
+Ja-Stapel). Noch offen:
 Aufgaben, Agenten, Gedächtnis, Anbindungen, Einstellungen, Admin im neuen
 Aufbau; Klassen `.gold` umbenennen; `Kern.tsx` und `kernwirkung.ts` werden
 nicht mehr benutzt und können weg; ein gezeichneter Ort als Hintergrund.

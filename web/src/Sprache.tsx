@@ -127,6 +127,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
     else if (meldung.art === "spricht") setZustand("spricht");
     else if (meldung.art === "antwort_text") setGesagt(meldung.text ?? "");
     else if (meldung.art === "stopp") anlage.current.stopp();
+    else if (meldung.art === "still") setZustand("bereit");              // die Person hat nur „Stopp“ gesagt: Obtru schweigt
     else if (meldung.art === "antwort_fertig") {
       setAntworten((bisher) => [meldung as Antwort, ...bisher].slice(0, 30));
       setZustand((jetzt) => (jetzt === "hoert" ? jetzt : "bereit"));

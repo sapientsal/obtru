@@ -14,7 +14,7 @@ from contextlib import aclosing
 from dataclasses import dataclass, field
 
 from server.anbieter.tuer import BEGINN, ENDE, FAST_ENDE, WEITER, ZWISCHEN, Denker, Sprecher, Zuhoerer, Zuhoerereignis
-from server.sprache import sprechbar
+from server.sprache import hoeren, sprechbar
 from server.sprache.lautstaerke import Sprechuhr
 from server.sprache.messung import Messung
 
@@ -52,6 +52,7 @@ class Gespraech:
         melde: Callable[[dict], Awaitable[None]],
         bei_antwort: Callable[[dict], Awaitable[None]] | None = None,
         voreilig: bool = True,
+        bei_ruhe: Callable[[], Awaitable[None]] | None = None,
         uhr: Callable[[], float] = time.monotonic,
         aussprache: dict[str, str] | None = None,
     ):
@@ -69,6 +70,9 @@ class Gespraech:
         self._verworfen: list[dict] = []
         self._spaeter: list[str] = []          # was Obtru von sich aus sagen will, sobald er nicht mehr spricht
         self.aussprache = aussprache or {}      # Wörter, die die Stimme sonst falsch sagt: Wort → wie sie es sagen soll
+        self.bei_ruhe = bei_ruhe                # was geschieht, wenn die Person nur „Stopp“ sagt (etwa laufende Agenten anhalten)
+        self._angefangen = ""                   # ein halber Satz, nach dem Obtru kurz wartet, ob noch etwas kommt
+        self._wartet: asyncio.Task | None = None
 
     async def ton(self, daten: bytes) -> None:
         """Ton vom Mikrofon."""
@@ -80,6 +84,7 @@ class Gespraech:
             async for ereignis in self.zuhoerer.ereignisse():
                 await self.verarbeite(ereignis)
         finally:
+            self._warte_nicht_mehr()
             await self._brich_ab()
 
     async def verarbeite(self, ereignis: Zuhoerereignis) -> None:
@@ -89,28 +94,60 @@ class Gespraech:
             # Server längst alles geschickt hat. Deshalb geht "stopp" immer raus.
             await self.melde({"art": "stopp"})
             self.waerme()
+            self._warte_nicht_mehr()               # die Person spricht weiter: der halbe Satz bleibt liegen und wird ergänzt
             if self.lauf and self.lauf.freigegeben.is_set():
                 await self._brich_ab(unterbrochen=True)
             await self.melde({"art": "hoert"})
         elif ereignis.art == ZWISCHEN:
-            await self.melde({"art": "gehoert", "text": text, "fertig": False})
+            await self.melde({"art": "gehoert", "text": self._ganz(text), "fertig": False})
         elif ereignis.art == FAST_ENDE:
-            if self.voreilig and text:
+            if self.voreilig and text and not hoeren.unvollstaendig(self._ganz(text)) and not hoeren.ist_ruhe(text):
                 await self._brich_ab()
-                self._starte(text, vorbereitet=True)
+                self._starte(self._ganz(text), vorbereitet=True)
         elif ereignis.art == WEITER:
             if self.lauf and not self.lauf.freigegeben.is_set():
                 await self._brich_ab()
         elif ereignis.art == ENDE and text:
-            await self.melde({"art": "gehoert", "text": text, "fertig": True})
-            if not (self.lauf and not self.lauf.freigegeben.is_set() and self.lauf.frage == text):
+            ganz, self._angefangen = self._ganz(text), ""
+            await self.melde({"art": "gehoert", "text": ganz, "fertig": True})
+            if hoeren.ist_ruhe(text):              # nur „Stopp“: still sein, nichts antworten
                 await self._brich_ab()
-                self._starte(text, vorbereitet=False)
-            jetzt = self.uhr()
-            self.lauf.ende_erkannt = jetzt
-            self.lauf.sprechen_endet = min(self.sprechuhr.zuletzt_gesprochen or jetzt, jetzt)
-            self.lauf.freigegeben.set()
-            await self.melde({"art": "denkt"})
+                await self.melde({"art": "still"})
+                if self.bei_ruhe:
+                    await self.bei_ruhe()
+            elif hoeren.unvollstaendig(ganz):      # ein halber Satz: kurz warten, ob noch etwas kommt
+                await self._brich_ab()
+                self._angefangen = ganz
+                self._wartet = asyncio.create_task(self._nach_geduld(ganz))
+            else:
+                await self._gib_frei(ganz)
+
+    def _ganz(self, text: str) -> str:
+        """Das Gehörte samt dem halben Satz davor, auf den Obtru gewartet hat."""
+        return f"{self._angefangen} {text}".strip() if self._angefangen else text
+
+    def _warte_nicht_mehr(self) -> None:
+        if self._wartet and not self._wartet.done():
+            self._wartet.cancel()
+        self._wartet = None
+
+    async def _nach_geduld(self, text: str) -> None:
+        """Kam nach dem halben Satz nichts mehr, antwortet Obtru doch darauf (er fragt dann meist nach)."""
+        await asyncio.sleep(hoeren.GEDULD_SEKUNDEN)
+        if self._angefangen == text:
+            self._angefangen, self._wartet = "", None
+            await self._gib_frei(text)
+
+    async def _gib_frei(self, text: str) -> None:
+        """Die Person ist fertig: Die Antwort darauf darf gesprochen werden (eine schon vorbereitete wird benutzt)."""
+        if not (self.lauf and not self.lauf.freigegeben.is_set() and self.lauf.frage == text):
+            await self._brich_ab()
+            self._starte(text, vorbereitet=False)
+        jetzt = self.uhr()
+        self.lauf.ende_erkannt = jetzt
+        self.lauf.sprechen_endet = min(self.sprechuhr.zuletzt_gesprochen or jetzt, jetzt)
+        self.lauf.freigegeben.set()
+        await self.melde({"art": "denkt"})
 
     def eroeffne(self, hinweis: str) -> None:
         """Obtru spricht zuerst, zum Beispiel im Kennenlernen. hinweis sagt ihm, womit er beginnt."""

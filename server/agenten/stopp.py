@@ -39,9 +39,10 @@ def stoppe_alle(konto: dict) -> int:
 
 def als_text(konto: dict) -> str:
     """Für das Wissen des Gesprächskopfs: Pläne und wie man die Agenten anhält."""
-    teile = [plan.als_text(konto), "Agenten anhalten: Will die Person, dass die Agenten aufhören (etwa „Stopp“, „hör auf zu "
-             "senden“, „brich das ab“), beginne deine Antwort genau mit „Ich halte die Agenten an.“ und sag sonst nichts. Frag "
-             "dabei nicht nach, das Anhalten ist immer erlaubt."]
+    teile = [plan.als_text(konto), "Agenten anhalten: Will die Person ausdrücklich, dass die Agenten aufhören (etwa „halt die Agenten an“, „hör auf zu "
+             "senden“, „brich die Suche ab“), beginne deine Antwort genau mit „Ich halte die Agenten an.“ und sag sonst nichts. Frag "
+             "dabei nicht nach, das Anhalten ist immer erlaubt. Ein bloßes „Stopp“ erledigt das Programm selbst; sagt die Person "
+             "nur, dass du etwas lassen oder nicht tun sollst, hältst du keine Agenten an."]
     return "\n".join(t for t in teile if t)
 
 

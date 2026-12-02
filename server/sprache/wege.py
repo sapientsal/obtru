@@ -184,6 +184,13 @@ async def gespraech(leitung: WebSocket) -> None:
         if not bericht["eroeffnung"]:
             frisch.im_hintergrund(frisch.erneuere(konto, setze_wissen))      # was eben gespeichert wurde, kennt Obtru bei der nächsten Frage
 
+    async def bei_ruhe() -> None:
+        """Die Person hat nur „Stopp“ gesagt: Obtru ist still. Läuft gerade ein Agent, hält das Programm ihn an und sagt es."""
+        zahl = await asyncio.to_thread(agenten.stoppe_alle, konto)
+        if zahl:
+            ablauf.melde_dich(f"Die Person hat „Stopp“ gesagt, und du hast {'einen laufenden Agenten' if zahl == 1 else f'{zahl} laufende Agenten'} "
+                              "angehalten. Sag das in einem kurzen Satz.")
+
     zusatz = (await asyncio.to_thread(gedaechtnis.kennenlern_auftrag, konto) if kennenlernen
               else meetings.nacherzaehl_auftrag(konto["name"]) if nacherzaehlen else "")
 
@@ -193,7 +200,7 @@ async def gespraech(leitung: WebSocket) -> None:
 
     ablauf = Gespraech(
         zuhoerer, denker, sprecher, anweisung.baue(konto["name"], await asyncio.to_thread(wissen.fuer, konto), zusatz),
-        sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig, aussprache=woerter,
+        sende_ton=leitung.send_bytes, melde=melde, bei_antwort=bei_antwort, voreilig=voreilig, aussprache=woerter, bei_ruhe=bei_ruhe,
     )
     if not kennenlernen and not nacherzaehlen:
         frisch.im_hintergrund(frisch.hole_alles(konto, setze_wissen, beim_start=True))        # gleich zu Beginn alles neu holen, ohne die Begrüßung aufzuhalten

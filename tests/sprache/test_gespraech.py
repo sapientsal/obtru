@@ -143,7 +143,7 @@ async def test_voreilig_bereitet_vor_und_gibt_erst_beim_sicheren_ende_frei():
 
 async def test_voreilig_wird_verworfen_wenn_der_mensch_weiterspricht():
     a = Aufbau(voreilig=True)
-    await a.sag(FAST_ENDE, "Wann ist")
+    await a.sag(FAST_ENDE, "Wann ist mein Termin")
     await a.sag(WEITER)
     assert a.gespraech.lauf is None
     await a.sag(ENDE, "Wann ist mein Termin morgen?")
@@ -155,7 +155,7 @@ async def test_voreilig_wird_verworfen_wenn_der_mensch_weiterspricht():
 
 async def test_verworfene_vorbereitung_wird_beim_verbrauch_mitgezaehlt():
     a = Aufbau(voreilig=True)
-    await a.sag(FAST_ENDE, "Wann ist")
+    await a.sag(FAST_ENDE, "Wann ist mein Termin")
     for _ in range(10):
         await asyncio.sleep(0)
     await a.sag(WEITER)
@@ -270,3 +270,52 @@ async def test_getippt_unterbricht_eine_laufende_antwort():
         await asyncio.sleep(0)
     await a.gespraech.getippt("Stopp, lieber das Wichtigste.")
     assert a.berichte[0]["abgebrochen"] is True and a.gespraech.lauf.frage == "Stopp, lieber das Wichtigste."
+
+
+async def test_stopp_macht_still_und_ruft_das_programm_statt_des_gespraechskopfs():
+    """Aus den echten Gesprächen: Auf „Stop.“ antwortete Obtru „Ich halte die Agenten an.“ Jetzt schweigt er."""
+    a, gerufen = Aufbau(), []
+
+    async def bei_ruhe():
+        gerufen.append("ruhe")
+
+    a.gespraech.bei_ruhe = bei_ruhe
+    await a.sag(BEGINN)
+    await a.sag(ENDE, "Was ist heute wichtig?")
+    await a.sag(BEGINN)                                          # die Person redet in die Antwort hinein
+    await a.sag(ENDE, "Stop.")
+    await a.warte()
+    assert a.arten()[-2:] == ["gehoert", "still"] and gerufen == ["ruhe"] and a.gespraech.lauf is None
+    assert all(eintrag["content"] != "Stop." for eintrag in a.gespraech.verlauf)       # kein Aufruf des Gesprächskopfs dafür
+
+
+async def test_nach_einem_halben_satz_wartet_obtru_und_nimmt_die_fortsetzung_dazu(monkeypatch):
+    """Aus den echten Gesprächen: „Ich“ und „Und in der Regel,“ wurden beantwortet, obwohl die Person noch sprach."""
+    from server.sprache import hoeren
+    monkeypatch.setattr(hoeren, "GEDULD_SEKUNDEN", 0.05)
+    a = Aufbau(voreilig=True)
+    await a.sag(BEGINN)
+    await a.sag(FAST_ENDE, "Ich")                                # auch vorbereitet wird ein halber Satz nicht
+    assert a.gespraech.lauf is None
+    await a.sag(ENDE, "Ich")
+    assert a.gespraech.lauf is None and "denkt" not in a.arten()
+    await a.sag(BEGINN)                                          # sie spricht weiter
+    await a.sag(ZWISCHEN, "kannst du")
+    assert a.meldungen[-1] == {"art": "gehoert", "text": "Ich kannst du", "fertig": False}
+    await a.sag(ENDE, "kannst du auch rumklicken?")
+    await a.warte()
+    assert a.gespraech.verlauf[0]["content"] == "Ich kannst du auch rumklicken?" and a.arten().count("denkt") == 1
+    await asyncio.sleep(0.08)
+    assert len(a.gespraech.verlauf) == 2                         # die Wartezeit von vorhin löst nichts mehr aus
+
+
+async def test_kommt_nach_dem_halben_satz_nichts_mehr_antwortet_obtru_doch(monkeypatch):
+    from server.sprache import hoeren
+    monkeypatch.setattr(hoeren, "GEDULD_SEKUNDEN", 0.03)
+    a = Aufbau()
+    await a.sag(BEGINN)
+    await a.sag(ENDE, "Und in der Regel,")
+    assert a.gespraech.lauf is None
+    await asyncio.sleep(0.08)
+    await a.warte()
+    assert a.gespraech.verlauf[0]["content"] == "Und in der Regel," and a.arten()[-1] == "antwort_fertig"

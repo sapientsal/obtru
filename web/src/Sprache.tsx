@@ -156,10 +156,11 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
       const neu = new WebSocket(`${SERVER_ADRESSE.replace(/^http/, "ws")}/sprache/gespraech`);
       neu.binaryType = "arraybuffer";
       leitung.current = neu;
+      const ersteFrage = frageOffen.current;       // vor dem Öffnen merken: Sie wird gleich danach geleert
       neu.onopen = () => neu.send(JSON.stringify({
         schluessel, kopf: wahl.kopf, stimme: wahl.stimme || null, stimmenmodell: wahl.modell || null,
         voreilig: wahl.voreilig, laufend: wahl.laufend,
-        schwelle_ende: wahl.schwelleEnde, schwelle_frueh: wahl.schwelleFrueh, modus, frage: frageOffen.current,
+        schwelle_ende: wahl.schwelleEnde, schwelle_frueh: wahl.schwelleFrueh, modus, frage: ersteFrage,
       }));
       frageOffen.current = undefined;           // die angetippte Frage wird nur einmal gestellt
       neu.onmessage = (ereignis) => {

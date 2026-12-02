@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { prozent, SYMBOL, type Agent, type AgentenStand } from "./Agenten";
+import { prozent, type Agent, type AgentenStand } from "./Agenten";
+import { AgentFigur } from "./Figur";
 import { ARTEN, sortiert, type Antwort } from "./Antworten";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
@@ -90,9 +91,7 @@ export function AgentenKarte({ schluessel, zuAgenten }: { schluessel: string; zu
           return (
             <button type="button" className={`agentkachel ${zustand}`} key={agent.id} onClick={zuAgenten}>
               <span className="oben">
-                <span className="symbol" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{SYMBOL[agent.id]}</svg>
-                </span>
+                <AgentFigur art={agent.id} zustand={zustand} groesse={46} />
                 <span className={`chip ${farbe}`}>{wort}</span>
               </span>
               <b>{agent.name}</b>

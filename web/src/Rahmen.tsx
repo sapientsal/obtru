@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { AgentLauf } from "./Agenten";
 import { prozent } from "./Agenten";
+import { Figur } from "./Figur";
 import { StoppKnopf } from "./Stopp";
 import { frage } from "./server";
 import { anderes, liesThema, setzeThema } from "./thema";
@@ -76,9 +77,9 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht 
 
   return (
     <nav className="seitenleiste" aria-label="Hauptbereiche">
-      <div className="marke-obtru"><span className="kugel" aria-hidden="true" /><b>Obtru</b></div>
+      <div className="marke-obtru"><Figur groesse={34} still /><b>Obtru</b></div>
       <button type="button" className={`fragen ${spricht ? "an" : ""}`} onClick={sprechen} aria-pressed={spricht}>
-        <span className="kugel klein" aria-hidden="true" />{spricht ? "Gespräch läuft" : "Obtru fragen"}
+        <Figur groesse={26} zustand={spricht ? "hoert" : "ruht"} still={!spricht} />{spricht ? "Gespräch läuft" : "Obtru fragen"}
       </button>
 
       <div className="navgruppe">

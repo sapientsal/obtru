@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Einstellungen, STANDARD, type Wahl } from "./Einstellungen";
 import { AgentenReihe, Ergebnisse, useGespraechsarbeit } from "./GespraechAgenten";
-import { Kern } from "./Kern";
+import { Figur } from "./Figur";
 import { TerminVorschlaege } from "./Termine";
 import { SuchplanImGespraech } from "./Leads";
 import { merke, type Messpunkt, zeichne } from "./kernwirkung";
@@ -215,7 +215,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
       <div className="buehne">
         <button className="kernknopf" type="button" aria-label={laeuft ? "Gespräch beenden" : "Gespräch starten"}
           onClick={() => (laeuft ? beende() : void starte())}>
-          <Kern groesse={seitlich ? 150 : "min(60vw, 260px)"} zustand={zustand} bezug={kern} leinwand={leinwand} />
+          <Figur groesse={seitlich ? 170 : "min(56vw, 240px)"} zustand={zustand} bezug={kern} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
         <AgentenReihe agenten={arbeit.agenten} />

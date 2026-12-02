@@ -1,5 +1,7 @@
 /** Die Zentrale oben auf der Übersicht am Mac (Entscheidung 045): links sprechen, rechts vier Zahlen auf einen Blick. */
 
+import { Figur } from "./Figur";
+
 export type Zahl = { id: "ja" | "mails" | "termine" | "aufgaben"; name: string; wert: number; klein: string; wichtig: boolean };
 type Lage = { ja: number; mails: number; termine: number; faellig: number };
 
@@ -26,7 +28,7 @@ export function Zentrale({ lage, fragen, sprechen, oeffne }: Eigenschaften) {
   return (
     <section className="zentrale" aria-label="Auf einen Blick">
       <div className="karte sprechkachel">
-        <button type="button" className="orb" aria-label="Mit Obtru sprechen" onClick={() => sprechen()}><span /></button>
+        <button type="button" className="orb" aria-label="Mit Obtru sprechen" onClick={() => sprechen()}><Figur groesse={84} /></button>
         <div className="sprechtext">
           <strong>Womit soll ich anfangen?</strong>
           <span className="leise">Sprich mit mir oder tipp eine Frage an.</span>

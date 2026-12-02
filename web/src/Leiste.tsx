@@ -1,3 +1,5 @@
+import { Figur } from "./Figur";
+
 export type Reiter = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr";
 
 type Eigenschaften = { reiter: Reiter; waehle: (reiter: Reiter) => void; sprechen: () => void; zahl?: Partial<Record<Reiter, number>>; arbeitet?: boolean };
@@ -19,10 +21,7 @@ export function Leiste({ reiter, waehle, sprechen, zahl = {}, arbeitet = false }
       {FELDER.slice(0, 2).map(feld)}
       <button className={`leistenkern ${arbeitet ? "arbeitet" : ""}`} type="button"
         aria-label={arbeitet ? "Mit Obtru sprechen. Obtru arbeitet gerade im Hintergrund." : "Mit Obtru sprechen"} onClick={sprechen}>
-        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 44 44" fill="none">
-          <g className="ring"><circle cx="22" cy="22" r="20" stroke="#2f4f9e" strokeWidth="2" strokeDasharray="3 6" /></g>
-          <circle className="mitte" cx="22" cy="22" r="11" fill="#5b8dff" />
-        </svg>
+        <Figur groesse={50} zustand={arbeitet ? "denkt" : "ruht"} still={!arbeitet} />
       </button>
       {FELDER.slice(2).map(feld)}
     </nav>

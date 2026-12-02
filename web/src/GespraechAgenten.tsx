@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { SYMBOL, type Agent, type AgentenStand, type AgentLauf } from "./Agenten";
+import type { Agent, AgentenStand, AgentLauf } from "./Agenten";
+import { AgentFigur } from "./Figur";
 import { MailEntwurf, type Entwurf } from "./MailEntwurf";
 import type { PostStand } from "./Post";
 import { frage } from "./server";
@@ -49,9 +50,7 @@ export function AgentenReihe({ agenten }: { agenten: Agent[] }) {
       <div className="zeichen">
         {agenten.map((a) => (
           <span key={a.id} className={`agentzeichen${a.laeuft.length ? " aktiv" : ""}`}>
-            <span className="symbol" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{SYMBOL[a.id]}</svg>
-            </span>
+            <AgentFigur art={a.id} zustand={a.laeuft.length ? "laeuft" : "bereit"} groesse={54} />
             <span className="name">{a.name.replace("-Agent", "")}</span>
           </span>
         ))}

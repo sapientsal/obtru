@@ -111,6 +111,12 @@ Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
    (`sprache/pruefsatz.py`, 23 Fälle aus echten Sätzen in
    `sprache/prueffaelle.toml`). Starten: Gedächtnis → Ich → „Prüfsatz
    Gespräch“ (nur Leitung).
+   **Ausgangswert am echten Modell (02.12., Testfirma Süd, etwa 0,04 Dollar
+   je Lauf): zweimal 16 von 23.** Die Läufe schwanken darin, welche Fälle
+   fallen. Fest falsch: „nichts von Omar“ als Tatsache, ohne Postfach
+   „ich schaue nach“ statt zu sagen, dass keines verbunden ist, Entwurf nur
+   als vage Zusage, Verhörtes wird gedeutet statt nachgefragt, die Übersicht
+   ist zu lang und ohne nächsten Schritt.
 2. **Hören (fertig, 0.81.0):** „Stopp“ macht still; nach einem halben Satz
    wartet Obtru 1,6 Sekunden (`sprache/hoeren.py`).
 3. Der schnelle Kopf bekommt eine kurze Anweisung: selbst antworten oder

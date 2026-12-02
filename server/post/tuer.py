@@ -8,11 +8,14 @@ from server.post.google_termine import starte as starte_google_abgleich
 from server.post.abruf import ADAPTER, rufe_ab, starte_abruf
 from server.post.entwerfen import starte_aus_gespraech as starte_entwuerfe_aus_gespraech
 from server.post.senden import sende as sende_entwurf
+from server.post.suche import lage as postfach_lage
+from server.post.suche import lies as lies_mail
+from server.post.suche import suche as suche_mails
 from server.post.ueberblick import als_text
 from server.post.ueberblick import fuer as ueberblick
 from server.post.wege import router
 
-__all__ = ["briefing", "als_text", "gleiche_google_ab", "kontakte", "starte_google_abgleich", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
+__all__ = ["briefing", "als_text", "entwirf", "lies_mail", "postfach_lage", "suche_mails", "gleiche_google_ab", "kontakte", "starte_google_abgleich", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
            "ueberblick", "verbunden"]
 
 
@@ -47,3 +50,13 @@ def kontakte(konto: dict) -> list[dict]:
 
 def verbunden(konto: dict) -> bool:
     return bool(faecher.alle(konto))
+
+
+def entwirf(konto: dict, anlass: str, mail_id=None, an: list[str] | None = None, an_name: str = "", art: str = "antwort"):
+    """Lässt einen Entwurf schreiben, der danach unter „Heute“ auf das Ja wartet: eine Antwort auf mail_id oder eine neue
+    Mail an die Adressen. Gibt die Nummer des Entwurfs zurück. Wirft LookupError, wenn es die Mail nicht mehr gibt. Braucht
+    laufende Server-Arbeit. Gesendet wird hier nichts."""
+    from server.post import entwerfen
+    nummer = entwerfen.bereite_vor(konto, anlass, mail_id, an, an_name, "nachfassen" if art == "nachfassen" else "antwort")
+    entwerfen.starte_schreiben(konto, nummer)
+    return nummer

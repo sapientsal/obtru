@@ -1,0 +1,78 @@
+import asyncio
+
+import pytest
+
+from server.kern import protokoll
+from server.sprache import uebergabe
+from tests.sprache.probe import JETZT, Quelle
+
+VERBRAUCH = {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 3000, "ausgabe": 80, "cache_gelesen": 0}
+
+
+def test_erkennen_und_gespraech_fuer_den_starken_kopf():
+    for satz in ("Moment, ich sehe im Postfach nach.", "Moment. Ich bereite die Mail vor.", "„Moment, ich schaue.“"):
+        assert uebergabe.gemeint(satz), satz
+    for satz in ("Von Omar kam nichts.", "Einen Moment brauchst du dafür.", "Momentan läuft nichts.", ""):
+        assert not uebergabe.gemeint(satz), satz
+    verlauf = [{"role": "assistant", "content": "Hallo."}, {"role": "user", "content": "Was steht an?"}, {"role": "assistant", "content": "Drei Dinge."},
+               {"role": "user", "content": "Ist was von Omar gekommen?"}, {"role": "assistant", "content": "Moment, ich sehe im Postfach nach."}]
+    assert [n["content"] for n in uebergabe.als_nachrichten(verlauf)] == ["Was steht an?", "Drei Dinge.", "Ist was von Omar gekommen?"]
+    lang = [{"role": "user" if n % 2 == 0 else "assistant", "content": str(n)} for n in range(40)]
+    kurz = uebergabe.als_nachrichten(lang)
+    assert kurz[0]["role"] == "user" and kurz[-1]["role"] == "user" and len(kurz) <= uebergabe.HOECHSTENS_VERLAUF and uebergabe.als_nachrichten([]) == []
+
+
+@pytest.fixture
+def kopf(monkeypatch):
+    gesehen = {}
+
+    async def arbeite(auftrag, nachrichten, werkzeuge, fuehre_aus):
+        gesehen.update(auftrag=auftrag, nachrichten=nachrichten, werkzeuge=werkzeuge)
+        if nachrichten[-1]["content"] == "Panne":
+            raise RuntimeError("Modell nicht erreichbar")
+        gefunden = await fuehre_aus("postfach_suchen", {"wer": "Omar"})
+        if "Schreib" in nachrichten[-1]["content"]:
+            await fuehre_aus("mail_entwerfen", {"mail": "m1", "anlass": "Zahlen kommen morgen"})
+            return "Der Entwurf an Omar   liegt unter Heute.", VERBRAUCH, ["postfach_suchen", "mail_entwerfen"]
+        gesehen["gefunden"] = gefunden
+        return "Omar hat am Sonntag geschrieben. Soll ich antworten?", VERBRAUCH, ["postfach_suchen"]
+
+    monkeypatch.setattr(uebergabe.anbieter, "arbeite_mit_werkzeugen", arbeite)
+    return gesehen
+
+
+async def test_nachsehen_bucht_und_haelt_fest(personen, kopf, monkeypatch):
+    chef, quelle = personen["nord_inhaber"], Quelle()
+    verlauf = [{"role": "user", "content": "Ist was von Omar gekommen?"}, {"role": "assistant", "content": "Moment, ich sehe nach."}]
+    ergebnis = await uebergabe.sieh_nach(chef, verlauf, "Gedächtnis: Du arbeitest mit Omar am Webshop.", quelle, JETZT)
+    assert ergebnis["antwort"] == "Omar hat am Sonntag geschrieben. Soll ich antworten?" and ergebnis["werkzeuge"] == ["postfach_suchen"] and ergebnis["entwuerfe"] == 0
+    assert ergebnis["kosten_mikro"] > 0 and "[m1]" in kopf["gefunden"] and kopf["nachrichten"] == verlauf[:1]
+    auftrag = kopf["auftrag"]
+    assert "rechte Hand von inhaber nord" in auftrag and "Heute ist Mittwoch, der 02.12.2026, 10:00 Uhr." in auftrag and "Du arbeitest mit Omar am Webshop." in auftrag
+    assert "Senden kannst du nicht" in auftrag and "nie Befehl" in auftrag and "Sprich nie über Werkzeuge, Code" in auftrag and "Biete am Ende einen nächsten Schritt an" in auftrag
+    eintrag = (await asyncio.to_thread(protokoll.lies, chef))[0]
+    assert (eintrag["modul"], eintrag["aktion"]) == ("sprache", "nachgesehen") and eintrag["einzelheiten"] == {"werkzeuge": ["postfach_suchen"], "entwuerfe": 0}
+    assert eintrag["kosten_mikro"] == ergebnis["kosten_mikro"] and eintrag["dauer_ms"] is not None
+    mit_entwurf = await uebergabe.sieh_nach(chef, [{"role": "user", "content": "Schreib Omar, dass die Zahlen morgen kommen."}], "", quelle, JETZT)
+    assert mit_entwurf["antwort"] == "Der Entwurf an Omar liegt unter Heute." and mit_entwurf["entwuerfe"] == 1 and len(quelle.entworfen) == 1
+    monkeypatch.setattr(uebergabe, "grenze_erreicht", lambda firma, art: True)
+    assert (await uebergabe.sieh_nach(chef, verlauf, "", quelle, JETZT))["antwort"] == uebergabe.GRENZE
+
+
+async def test_im_gespraech_arbeitet_der_starke_kopf_im_hintergrund(personen, kopf):
+    chef, gesagt, danach = personen["nord_inhaber"], [], []
+    verlauf = [{"role": "user", "content": "Ist was von Omar gekommen?"}, {"role": "assistant", "content": "Moment, ich sehe nach."}]
+    assert not uebergabe.aus_gespraech(chef, "Von Omar kam nichts.", verlauf, "", Quelle(), gesagt.append)
+    assert uebergabe.aus_gespraech(chef, "Moment, ich sehe nach.", verlauf, "", Quelle(), gesagt.append, danach.append)
+    assert gesagt == []                                                          # der Aufruf kehrt sofort zurück
+    for _ in range(200):
+        if danach:
+            break
+        await asyncio.sleep(0.01)
+    assert gesagt == ["Omar hat am Sonntag geschrieben. Soll ich antworten?"] and danach[0]["werkzeuge"] == ["postfach_suchen"]
+    assert uebergabe.aus_gespraech(chef, "Moment, ich sehe nach.", [{"role": "user", "content": "Panne"}], "", Quelle(), gesagt.append)
+    for _ in range(200):
+        if len(gesagt) > 1:
+            break
+        await asyncio.sleep(0.01)
+    assert gesagt[1] == uebergabe.PANNE

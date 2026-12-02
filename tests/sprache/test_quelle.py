@@ -50,3 +50,11 @@ async def test_betrieb_liest_ueber_die_tueren_und_legt_entwuerfe_an(personen, mo
     monkeypatch.setattr(quelle.frisch, "hole_alles", hole_alles)
     assert await eigene.hole_neu() == (["- neu"], ["Postfach", "unbekannt"]) and gesetzt == ["frisches Wissen"]
     assert await eigene.lies_mail(uuid4()) is None
+
+
+async def test_betrieb_gibt_websites_an_den_browser_agenten(personen, monkeypatch):
+    gesehen = []
+    monkeypatch.setattr(quelle.erweiterung, "starte_aufgabe", lambda konto, aufgabe, website, sprich: gesehen.append((aufgabe, website, sprich)) or "läuft")
+    sprich = lambda text: None                                                     # noqa: E731
+    assert await quelle.Betrieb(personen["nord_inhaber"], lambda text: None, sprich).im_chrome("Hol die Belege", "booking.com") == "läuft"
+    assert gesehen == [("Hol die Belege", "booking.com", sprich)]

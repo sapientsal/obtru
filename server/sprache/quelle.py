@@ -9,6 +9,7 @@ from collections.abc import Callable
 from datetime import date
 from zoneinfo import ZoneInfo
 
+from server.erweiterung import tuer as erweiterung
 from server.agenten import tuer as agenten
 from server.kern.tuer import grenze_erreicht
 from server.post import tuer as post
@@ -41,8 +42,11 @@ def finde_adresse(kontakte: list[dict], name: str) -> list[dict]:
 class Betrieb:
     """Die Quelle im echten Gespräch."""
 
-    def __init__(self, konto: dict, setze_wissen: Callable[[str], None]):
-        self.konto, self.setze_wissen = konto, setze_wissen
+    def __init__(self, konto: dict, setze_wissen: Callable[[str], None], sprich: Callable[[str], None] | None = None):
+        self.konto, self.setze_wissen, self.sprich = konto, setze_wissen, sprich or (lambda _: None)
+
+    async def im_chrome(self, aufgabe: str, website: str) -> str:
+        return erweiterung.starte_aufgabe(self.konto, aufgabe, website, self.sprich)
 
     async def postfach_lage(self) -> list[dict]:
         return await asyncio.to_thread(post.postfach_lage, self.konto)

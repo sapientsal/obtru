@@ -172,7 +172,7 @@ async def gespraech(leitung: WebSocket) -> None:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]
             # Zuerst die Übergabe: Sagt der schnelle Kopf „Moment, …“, sieht der starke Kopf mit seinen Werkzeugen nach und antwortet.
-            if not uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], quelle.Betrieb(konto, setze_wissen),
+            if not uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], quelle.Betrieb(konto, setze_wissen, ablauf.melde_dich),
                                            ablauf.sage, lambda ergebnis: merker.update(entwuerfe=merker["entwuerfe"] + ergebnis["entwuerfe"])) and \
                     not frisch.aus_gespraech(konto, bericht["antwort"], setze_wissen, ablauf.melde_dich) and \
                     not erweiterung.aus_gespraech(konto, bericht["antwort"], ablauf.melde_dich, zeige, bericht["frage"], vorher) and \

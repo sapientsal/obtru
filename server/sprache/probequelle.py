@@ -13,6 +13,7 @@ class Probe:
 
     def __init__(self, daten: dict, jetzt: datetime, postfach: bool = True, auftraege: str = ""):
         self.jetzt, self.postfach = jetzt, postfach
+        self.chrome: list[tuple[str, str]] = []       # was im Prüfsatz an den Browser-Agenten ging
         self.mails = [{"id": uuid5(NAMESPACE_URL, f"probe:{nr}"), "ordner": m.get("ordner", "eingang"), "betreff": m["betreff"], "von_name": m["wer"],
                        "von_email": m.get("email", ""), "an": m.get("an", []), "zeit": jetzt - timedelta(days=m["vor_tagen"]), "zusammenfassung": m["worum"],
                        "art": m.get("art", "persoenlich"), "antwort_offen": m.get("offen", False), "anhaenge": [], "postfach": "", "privat": False,
@@ -47,6 +48,10 @@ class Probe:
 
     async def auftraege(self) -> list[dict]:
         return self._auftraege
+
+    async def im_chrome(self, aufgabe: str, website: str) -> str:
+        self.chrome.append((aufgabe, website))
+        return "Die Aufgabe läuft jetzt im Chrome der Person. Der Browser-Agent meldet sich selbst mit Rückfragen und dem Ergebnis."
 
     async def entwirf(self, anlass: str, mail_id, an: list[str], an_name: str) -> str:
         if not self.postfach:

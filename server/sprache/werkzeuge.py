@@ -51,6 +51,14 @@ WERKZEUGE = [
                                  an={"type": "string", "description": "bei einer neuen Mail: die Adresse, wenn die Person sie genannt hat"},
                                  anlass={"type": "string", "description": "was in der Mail stehen soll, in den Worten der Person"}),
                       "required": ["anlass"]}},
+    {"name": "im_chrome_erledigen",
+     "description": "Lässt den Browser-Agenten im Chrome der Person auf einer Website nachsehen oder etwas erledigen: Seiten öffnen, sich durchklicken, "
+                    "suchen, Felder ausfüllen, Belege als PDF sichern, von einer Website etwas zu einer anderen mitnehmen. Er arbeitet im Hintergrund, "
+                    "holt vor jedem Abschicken das Ja der Person und meldet sich selbst mit Rückfragen und dem Ergebnis. Nimm das, sobald die Bitte "
+                    "eine Website braucht.",
+     "input_schema": {**_eingabe(aufgabe={"type": "string", "description": "die ganze Aufgabe in den Worten der Person, mit allen Angaben, die sie gemacht hat"},
+                                 website={"type": "string", "description": "wo es losgeht, etwa „booking.com“. Leer: die Seite, die die Person offen hat"}),
+                      "required": ["aufgabe"]}},
 ]
 NAMEN = {werkzeug["name"] for werkzeug in WERKZEUGE}
 
@@ -65,6 +73,7 @@ class Quelle(Protocol):
     async def termine(self, ab: date, tage: int) -> list[dict]: ...
     async def auftraege(self) -> list[dict]: ...
     async def entwirf(self, anlass: str, mail_id, an: list[str], an_name: str) -> str: ...
+    async def im_chrome(self, aufgabe: str, website: str) -> str: ...
 
 
 def wann(zeit: datetime, jetzt: datetime | None = None) -> str:
@@ -159,4 +168,9 @@ class Kasten:
                                                  " ".join(str(eingabe.get("an_name") or "").split())[:120])
             self.entwuerfe += ergebnis.startswith("Der Entwurf")
             return ergebnis
+        if name == "im_chrome_erledigen":
+            aufgabe = " ".join(str(eingabe.get("aufgabe") or "").split())[:800]
+            if len(aufgabe) < 3:
+                return "Sag mir, was im Chrome geschehen soll."
+            return await self.quelle.im_chrome(aufgabe, " ".join(str(eingabe.get("website") or "").split())[:200])
         return f"Das Werkzeug {name} gibt es nicht."

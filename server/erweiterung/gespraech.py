@@ -86,6 +86,24 @@ def beginne_aufgabe(konto: dict, wort: str, frage: str, vorher: list[str], spric
                "Anbindungen ein.")
 
 
+LAEUFT_JETZT = ("Die Aufgabe läuft jetzt im Chrome der Person. Der Browser-Agent meldet sich selbst mit Rückfragen und dem Ergebnis; "
+                "sag jetzt nur kurz, dass du dran bist.")
+
+
+def starte_aufgabe(konto: dict, aufgabe: str, website: str, sprich: Callable[[str], None]) -> str:
+    """Der Start über ein Werkzeug (Entscheidung 046): gibt zurück, was der starke Kopf der Person sagen soll.
+    website leer: die Seite, die die Person offen hat. Rückfragen und Ergebnis kommen später über sprich."""
+    if not ablage.geraete(konto):
+        return "Dafür braucht die Person die Chrome-Erweiterung von Obtru. Sie richtet sie unter Anbindungen ein."
+    adresse = adressen.bereinige(website) if "." in website else None
+    if website and adresse is None:
+        return "Diese Adresse kann ich nicht öffnen. Ich öffne nur normale, öffentliche Websites wie „booking.com“. Frag nach der genauen Adresse."
+    grund = aufgaben.starte(konto, aufgabe, adresse, [], sag=sprich)
+    if grund == "laeuft":
+        return "Im Chrome läuft schon eine Aufgabe. Die Person sieht sie in der Seitenleiste von Chrome und kann sie dort anhalten."
+    return "Chrome ist gerade nicht verbunden. Bitte die Person, Chrome zu öffnen." if grund else LAEUFT_JETZT
+
+
 def gib_weiter(konto: dict, treffer: re.Match, frage: str, sprich: Callable[[str], None]) -> None:
     """„Ich gebe dein Ja weiter.“: beantwortet die offene Rückfrage aus dem Chrome. Ein Ja zählt nur, wenn die Person selbst
     eben Ja gesagt hat; das prüft das Programm an ihren Worten, nicht an denen des Gesprächskopfs."""

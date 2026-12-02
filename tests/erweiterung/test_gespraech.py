@@ -126,3 +126,20 @@ async def test_aufgabe_aus_dem_gespraech_und_ja_per_stimme(personen, monkeypatch
     await asyncio.sleep(0)
     assert "Rückfrage an die Person offen" in gespraech.als_text(chef) and "„Ich erledige das im Chrome.“" in gespraech.als_text(chef)
     await wartet
+
+
+async def test_start_ueber_das_werkzeug(personen, monkeypatch):
+    """Entscheidung 046: starte_aufgabe sagt dem starken Kopf, was geschah; die Aufgabe selbst läuft über aufgaben.starte."""
+    chef, gestartet, gruende = personen["nord_inhaber"], [], [""]
+    sprich = lambda text: None                                                     # noqa: E731
+    assert "Chrome-Erweiterung" in gespraech.starte_aufgabe(chef, "Hol die Belege", "booking.com", sprich)      # noch kein Chrome gekoppelt
+    monkeypatch.setattr(gespraech.ablage, "geraete", lambda konto: [{"id": "g"}])
+    monkeypatch.setattr(gespraech.aufgaben, "starte", lambda konto, text, adresse, vorher, sag=None: gestartet.append((text, adresse, sag)) or gruende[0])
+    assert gespraech.starte_aufgabe(chef, "Hol die Belege", "booking.com", sprich) == gespraech.LAEUFT_JETZT
+    assert gespraech.starte_aufgabe(chef, "Lies die Seite", "", sprich) == gespraech.LAEUFT_JETZT
+    assert gestartet == [("Hol die Belege", "https://booking.com/", sprich), ("Lies die Seite", None, sprich)]
+    assert "kann ich nicht öffnen" in gespraech.starte_aufgabe(chef, "x y z", "booking", sprich) and "nicht öffnen" in gespraech.starte_aufgabe(chef, "x y z", "10.0.0.1", sprich)
+    gruende[0] = "laeuft"
+    assert "läuft schon eine Aufgabe" in gespraech.starte_aufgabe(chef, "Noch eine", "booking.com", sprich)
+    gruende[0] = "getrennt"
+    assert "nicht verbunden" in gespraech.starte_aufgabe(chef, "Noch eine", "booking.com", sprich) and len(gestartet) == 4

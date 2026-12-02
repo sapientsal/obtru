@@ -27,3 +27,12 @@ async def test_probe_postfach_fuer_den_pruefsatz():
     assert "kein Postfach verbunden" in await ohne.entwirf("x", None, ["a@b.de"], "")
     kasten = werkzeuge.Kasten(probe, JETZT)                              # dieselben Werkzeuge wie im Betrieb
     assert "[m1] Sonntag, 29.11. 10:00 · von Omar Hassan · Zahlen vom November" in await kasten.fuehre_aus("postfach_suchen", {"wer": "Omar"})
+
+
+async def test_probe_merkt_sich_was_an_den_browser_agenten_ging():
+    from datetime import datetime
+
+    from server.sprache.probequelle import Probe
+
+    probe = Probe({"mails": [], "termine": [], "auftraege": {}}, datetime(2026, 12, 2, 10, 0))
+    assert "läuft jetzt im Chrome" in await probe.im_chrome("Hol die Belege", "booking.com") and probe.chrome == [("Hol die Belege", "booking.com")]

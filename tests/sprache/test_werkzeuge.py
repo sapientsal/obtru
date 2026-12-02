@@ -5,7 +5,7 @@ from tests.sprache.probe import JETZT, Quelle
 
 
 def test_werkzeuge_haben_namen_beschreibung_und_schema():
-    assert werkzeuge.NAMEN == {"postfach_suchen", "mail_lesen", "neu_abrufen", "termine", "laufende_auftraege", "mail_entwerfen"}
+    assert werkzeuge.NAMEN == {"postfach_suchen", "mail_lesen", "neu_abrufen", "termine", "laufende_auftraege", "mail_entwerfen", "im_chrome_erledigen"}
     for werkzeug in werkzeuge.WERKZEUGE:
         assert len(werkzeug["description"]) > 40 and werkzeug["input_schema"]["type"] == "object"
     assert "senden" not in werkzeuge.NAMEN and not any("senden" in name for name in werkzeuge.NAMEN)      # Senden gibt es als Werkzeug nicht
@@ -57,3 +57,19 @@ async def test_ohne_postfach_termine_auftraege_und_neu_abrufen():
     assert await werkzeuge.Kasten(Quelle(), JETZT).fuehre_aus("laufende_auftraege", {}) == "In den letzten Tagen lief kein Auftrag."
     assert await kasten.fuehre_aus("neu_abrufen", {}) == "Frisch abgeholt. Neu seit eben:\n- heute 09:58 von Frau Keller: Rückruf Noch nicht fertig: Portale."
     assert await werkzeuge.Kasten(Quelle(), JETZT).fuehre_aus("neu_abrufen", {}) == "Frisch abgeholt. Es gibt nichts Neues."
+
+
+async def test_websites_gehen_an_den_browser_agenten():
+    """Entscheidung 046: Der starke Kopf startet eine Aufgabe im Chrome über ein Werkzeug, nicht über einen festen Satz."""
+    quelle = Quelle()
+    quelle.chrome = []
+
+    async def im_chrome(aufgabe, website):
+        quelle.chrome.append((aufgabe, website))
+        return "Die Aufgabe läuft jetzt im Chrome der Person."
+
+    quelle.im_chrome = im_chrome
+    kasten = werkzeuge.Kasten(quelle, JETZT)
+    assert await kasten.fuehre_aus("im_chrome_erledigen", {"aufgabe": "  Hol mir die   Belege vom November ", "website": " booking.com "}) == "Die Aufgabe läuft jetzt im Chrome der Person."
+    assert quelle.chrome == [("Hol mir die Belege vom November", "booking.com")]
+    assert await kasten.fuehre_aus("im_chrome_erledigen", {"aufgabe": " "}) == "Sag mir, was im Chrome geschehen soll." and len(quelle.chrome) == 1

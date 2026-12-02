@@ -148,6 +148,21 @@ Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
 Gespräche von Kunden lesen wir nur mit deren Zustimmung (Entscheidung 025);
 dafür kommt ein Knopf „Das war falsch“.
 
+## Rückmeldungen aus der Testphase (Entscheidung 047, 0.88.0)
+
+Tester sagen Obtru im Gespräch, was falsch war. Das Programm hält den Satz
+mit Ausschnitt fest (`server/rueckmeldung/`, Tabelle 068). Die Person sieht
+ihre Liste unter Einstellungen. Die Entwicklung holt sie zu Beginn einer
+Sitzung über `GET /admin/rueckmeldungen`, stellt jeden Fall nach, setzt den
+Stand (`POST /admin/rueckmeldungen/{id}`) und nimmt ihn in einen Prüfsatz
+auf. Wer in der Testphase ist, setzt `POST /admin/testphase`.
+
+Offen aus Salems Bildschirmfoto vom 02.12.: (1) Verhörte Namen werden nicht
+mit dem Wissen abgeglichen („Anvollzelts“ statt Unfold Sales). (2) Obtru
+kennt die eigenen Websites der Person nicht. (3) Ein „Leg los“ im Gespräch
+kam bei der wartenden Rückfrage des Browser-Agenten nicht an; die Aufgabe
+hing und wies Neues ab. Noch nicht gebaut.
+
 ## Neue Oberfläche (Entscheidung 045, 0.85.0)
 
 Stand nach dem Umbau vom 02.12.2026, zuerst für den Mac:

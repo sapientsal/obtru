@@ -3,6 +3,7 @@
 import os
 
 from server.kern import demo, migration
+from server.kern.admin_wege import admin_zugang
 from server.kern.bremse import Bremse
 from server.kern.datenbank import firmen_verbindung, schliesse_becken, system_verbindung
 from server.kern.einstellungen import demo_anmeldung
@@ -19,7 +20,7 @@ from server.kern.wege import router
 from server.kern.zugang import aktuelles_konto, braucht_rolle, konto_aus_schluessel
 
 __all__ = [
-    "Bremse", "aktuelles_konto", "berechne_kosten", "braucht_rolle", "kosten_zuhoeren", "konto_aus_schluessel", "buche_verbrauch", "firmen_verbindung",
+    "Bremse", "admin_zugang", "aktuelles_konto", "berechne_kosten", "braucht_rolle", "kosten_zuhoeren", "konto_aus_schluessel", "buche_verbrauch", "firmen_verbindung",
     "grenze_erreicht", "kuerzlich_aktive_konten", "neuer_schluessel", "schluessel_hash", "protokolliere", "demo_anmeldung", "router", "starte", "stoppe", "datenbank_vorhanden", "TresorFehler", "oeffne", "tresor_bereit", "verschliesse", "system_verbindung",
 ]
 

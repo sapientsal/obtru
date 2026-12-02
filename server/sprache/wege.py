@@ -23,6 +23,7 @@ from server.archiv import tuer as archiv
 from server.kontakte import tuer as kontakte
 from server.leads import tuer as leads
 from server.erweiterung import tuer as erweiterung
+from server.rueckmeldung import tuer as rueckmeldung
 from server.recherche import tuer as recherche
 from server.aufgaben import tuer as aufgaben
 from server.gedaechtnis import tuer as gedaechtnis
@@ -168,6 +169,8 @@ async def gespraech(leitung: WebSocket) -> None:
         await asyncio.to_thread(halte_fest, konto, bericht, einstellungen)
         if not bericht["eroeffnung"] and bericht["antwort"] and aussprache.aus_gespraech(konto, bericht["antwort"], woerter):
             return                                     # eine Korrektur der Aussprache: gemerkt, gilt ab dem nächsten Satz
+        if not bericht["eroeffnung"] and bericht["frage"]:
+            await rueckmeldung.aus_gespraech(konto, bericht["frage"], list(ablauf.verlauf))      # Testphase: „Das war falsch“ wird festgehalten
         if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]
             gesagt = [*vorher, bericht["frage"]]

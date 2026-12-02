@@ -14,6 +14,7 @@ from server.archiv import tuer as archiv
 from server.auftraege import tuer as auftraege
 from server.briefing import tuer as briefing
 from server.erweiterung import tuer as erweiterung
+from server.rueckmeldung import tuer as rueckmeldung
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
 from server.hinweise import tuer as hinweise
@@ -34,7 +35,7 @@ BRIEFING_AB_STUNDE = 6         # nach dem Mitdenken (gleiche Stunde, später ang
 LEKTIONEN_AB_STUNDE = 3        # nachts: aus den Korrekturen des Vortags lernen, bevor das Briefing entsteht
 HAENDLER_AB_STUNDE = 5         # die Händler einmal am Tag frisch aus dem CRM, vor dem Morgen
 POST_ALLE_MINUTEN = 5            # im Gespräch holt Obtru zusätzlich sofort (sprache/frisch.py)
-VERSION = "0.87.2"
+VERSION = "0.88.0"
 PORTALE_ALLE_MINUTEN = 60          # so oft holt Obtru im Hintergrund Angebotslisten, Antworten und Aussprache
 TEUER_ALLE_MINUTEN = 240           # Portale und Vertriebszahlen (Browser und KI) viermal am Tag; im Gespräch zusätzlich auf Zuruf
 TEUER_BEIM_START_MINUTEN = 60      # und beim Start eines Gesprächs höchstens einmal je Stunde
@@ -142,6 +143,7 @@ def erstelle_app() -> FastAPI:
     app.include_router(kontakte.router)
     app.include_router(leads.router)
     app.include_router(erweiterung.router)
+    app.include_router(rueckmeldung.router)
 
     @app.get("/gesund")
     def gesund() -> dict[str, str]:

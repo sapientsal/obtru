@@ -1,3 +1,4 @@
+import { Rueckmeldungen } from "./Rueckmeldungen";
 import { ThemaSchalter } from "./Rahmen";
 import { useCallback, useEffect, useState } from "react";
 
@@ -54,6 +55,7 @@ export function Mehr({ schluessel, abgemeldet, zuSaetzen, zuAnbindungen, zuAngeb
         <button className="schlicht" type="button" onClick={() => void abmelden()}>ABMELDEN</button>
       </div>
       <h1 className="links">Einstellungen</h1>
+      <Rueckmeldungen schluessel={schluessel} />
       <div className="karte aussehen"><div className="kartenkopf"><span>Aussehen</span><ThemaSchalter /></div></div>
       <div className="karte kontokarte">
         <span className="kugel" aria-hidden="true" />

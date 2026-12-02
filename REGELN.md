@@ -31,6 +31,7 @@ server/              Python, FastAPI
   vertrieb/          Bereich Vertrieb: Kennzahlen aus dem CRM, Vertriebs-Karte, Briefing
   angebote/          Angebotslisten eines Lieferanten: einlesen, zuordnen, Mails an Händler
   agenten/           was die Agenten (Post, Browser, Schreiben) gerade tun und getan haben
+  rueckmeldung/      Testphase: was Tester Obtru im Gespräch als falsch melden, für die Entwicklung
   freigaben/
   werkzeuge/
     _vorlage/        Muster für ein neues Werkzeug

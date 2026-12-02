@@ -44,7 +44,7 @@ async def test_aufgabe_von_anfang_bis_ende(personen, ablauf):
 
     leitung.melde_an(chef["id"], "geraet", sende)
     try:
-        assert aufgaben.starte(chef, "  Such auf   Airbnb nach Hamburg ", sag=gesagt.append) == "" and aufgaben.starte(chef, "Noch eine") == "laeuft"
+        assert aufgaben.starte(chef, "  Such auf   Airbnb nach Hamburg ", sag=gesagt.append) == "" and aufgaben.starte(chef, "Such auf Airbnb nach Hamburg bitte") == "laeuft"      # dieselbe Bitte noch einmal: läuft schon
         await warte_auf(lambda: rueckfragen.offene(chef))
         stand = aufgaben.stand(chef)
         assert stand["stand"] == "fragt" and stand["text"] == "Such auf Airbnb nach Hamburg" and stand["plan"] == ["Ort eintragen", "Suchen"]
@@ -84,3 +84,32 @@ async def test_stoppen_und_pannen(personen, ablauf):
         assert aufgaben.stand(chef)["stand"] == "abgesagt" and "nichts getan" in aufgaben.stand(chef)["antwort"]
     finally:
         leitung.melde_ab(chef["id"], nummer)
+
+
+async def test_etwas_neues_ersetzt_die_wartende_aufgabe(personen, monkeypatch):
+    """Entscheidung 046: Eine Aufgabe, die auf die Person wartet, weist Neues nicht ab. Die alte endet still, die neue beginnt."""
+    chef, gesagt, gestartet = personen["nord_inhaber"], [], []
+    warten = asyncio.Event()
+
+    async def erledige(konto, text, adresse, vorher, handeln=False, frag=None, melde=None):
+        gestartet.append(text)
+        if len(gestartet) == 1:
+            await warten.wait()                        # die erste Aufgabe hängt
+        return {"stand": "gelesen", "antwort": f"Fertig: {text}", "steht_auf_der_seite": True, "schritte": []}
+
+    async def sende(meldung):
+        pass
+
+    monkeypatch.setattr(aufgaben.schritte, "erledige", erledige)
+    leitung.melde_an(chef["id"], "geraet", sende)
+    try:
+        assert aufgaben.starte(chef, "Geh auf Recruiting und dann auf Akquise", sag=gesagt.append) == ""
+        await asyncio.sleep(0.01)
+        assert aufgaben.starte(chef, "Öffne Booking und zeig mir meine Buchungen", sag=gesagt.append) == ""
+        await warte_auf(lambda: not aufgaben.laeuft(chef))
+        assert gestartet == ["Geh auf Recruiting und dann auf Akquise", "Öffne Booking und zeig mir meine Buchungen"]
+        assert aufgaben.stand(chef)["antwort"] == "Fertig: Öffne Booking und zeig mir meine Buchungen"
+        assert len(gesagt) == 1 and "Booking" in gesagt[0]                       # über die abgelöste Aufgabe sagt Obtru nichts mehr
+    finally:
+        leitung.melde_ab(chef["id"], "geraet")
+    assert aufgaben.gleiche("Such auf Airbnb nach Hamburg", "such auf airbnb nach hamburg bitte") and not aufgaben.gleiche("Öffne Booking", "Geh ins CRM")

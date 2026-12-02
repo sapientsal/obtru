@@ -8,6 +8,7 @@ Ohne Erweiterung legt die App die Seite als Link zum Antippen hin. Welche Adress
 import asyncio
 import logging
 import re
+import time
 from collections.abc import Callable
 
 from server.erweiterung import ablage, adressen, aufgaben, leitung, rueckfragen, schritte
@@ -16,7 +17,8 @@ OEFFNEN = re.compile(r"^\W*ich öffne dir\s+(\S+)", re.IGNORECASE)
 LESEN = re.compile(r"^\W*ich lese die seite\b[\s:]*(\S*)", re.IGNORECASE)
 ERLEDIGEN = re.compile(r"^\W*ich erledige das im chrome\b(?:\s+auf\s+(\S+))?", re.IGNORECASE)
 WEITERGEBEN = re.compile(r"^\W*ich gebe (?:dein|ihr|das) (ja|nein) weiter|^\W*ich gebe (?:deine|ihre|die) antwort weiter", re.IGNORECASE)
-JA = re.compile(r"\b(ja|jo|jep|jawohl|okay|ok|mach|passt|klar|gern|gerne|los|genau|richtig|einverstanden|erledigt|fertig|weiter)\b", re.IGNORECASE)
+JA = re.compile(r"\b(ja|jo|jep|jawohl|jawoll|okay|ok|mach|passt|klar|gern|gerne|los|loslegen|genau|richtig|einverstanden|erledigt|fertig|weiter|weitermachen|"
+                r"sicher|starte|angemeldet|eingeloggt|drin)\b|\bfang an\b|\bhab(e)? ich\b", re.IGNORECASE)
 NEIN = re.compile(r"\b(nein|nee|nicht|kein|keine|stopp|halt|warte|abbrechen|lass)\b", re.IGNORECASE)
 log = logging.getLogger(__name__)
 _laufend: set = set()
@@ -104,12 +106,40 @@ def starte_aufgabe(konto: dict, aufgabe: str, website: str, sprich: Callable[[st
     return "Chrome ist gerade nicht verbunden. Bitte die Person, Chrome zu öffnen." if grund else LAEUFT_JETZT
 
 
+GEGENFRAGE = re.compile(r"^\W*(was|wie|wo|warum|wieso|weshalb|welche[rsn]?|wann|wer|wohin|woher|wozu)\b", re.IGNORECASE)
+_beantwortet: dict = {}             # konto_id → wann das Programm zuletzt selbst eine Rückfrage beantwortet hat
+
+
+def beantworte_aus_worten(konto: dict, satz: str) -> bool:
+    """Ist im Chrome eine Rückfrage offen, gilt das, was die Person jetzt sagt, als ihre Antwort (Entscheidung 046):
+    ein klares Ja oder Nein, bei einer Frage nach einer Angabe ihr ganzer Satz. Das prüft das Programm an ihren Worten.
+    Unklares bleibt offen, damit der Gesprächskopf nachfragen kann."""
+    offen = rueckfragen.offene(konto)
+    if offen is None or not satz.strip():
+        return False
+    if offen["art"] == "text":
+        wert = satz
+    elif GEGENFRAGE.search(satz):
+        return False                                  # „Was steht da genau?“ ist kein Ja, auch wenn „genau“ darin vorkommt
+    elif NEIN.search(satz):
+        wert = "nein"
+    elif JA.search(satz):
+        wert = "ja"
+    else:
+        return False
+    if not aufgaben.antworte(konto, wert, offen["id"]):
+        return False
+    _beantwortet[konto["id"]] = time.monotonic()
+    return True
+
+
 def gib_weiter(konto: dict, treffer: re.Match, frage: str, sprich: Callable[[str], None]) -> None:
     """„Ich gebe dein Ja weiter.“: beantwortet die offene Rückfrage aus dem Chrome. Ein Ja zählt nur, wenn die Person selbst
     eben Ja gesagt hat; das prüft das Programm an ihren Worten, nicht an denen des Gesprächskopfs."""
     offen = rueckfragen.offene(konto)
     if offen is None:
-        sprich("Im Chrome ist gerade keine Rückfrage offen. Sag das kurz.")
+        if time.monotonic() - _beantwortet.get(konto["id"], -99) > 20:       # eben hat das Programm die Antwort schon weitergegeben
+            sprich("Im Chrome ist gerade keine Rückfrage offen. Sag das kurz.")
         return
     klares_ja = bool(JA.search(frage)) and not NEIN.search(frage)
     if offen["art"] == "text" and not treffer.group(1):

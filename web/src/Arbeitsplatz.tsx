@@ -4,6 +4,7 @@ import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
 import type { AufgabenStand } from "./Aufgaben";
 import { Belege } from "./Belege";
+import { type Aufgabe as ChromeStand, ChromeAufgabe } from "./ChromeAufgabe";
 import { Freigaben } from "./Freigaben";
 import { MailEntwurf } from "./MailEntwurf";
 import type { MeetingKurz } from "./MeetingKarte";
@@ -17,7 +18,7 @@ import { tageBis } from "./texte";
 import type { Tageslage } from "./Zentrale";
 
 type Wissen = { vorschlaege: { id: string; text: string; von: string | null }[]; darf_entscheiden: boolean; lernt: boolean };
-type Stand = { aufgaben: AufgabenStand; wissen: Wissen; post: PostStand; meetings: MeetingKurz[]; freigaben: Freigabe[]; termine: TerminVorschlag[]; mails: number };
+type Stand = { aufgaben: AufgabenStand; wissen: Wissen; post: PostStand; meetings: MeetingKurz[]; freigaben: Freigabe[]; termine: TerminVorschlag[]; mails: number; chrome: ChromeStand | null };
 
 /** Was heute zählt, aus dem geladenen Stand: für die Begrüßung in der Mitte. */
 export function tageslage(stand: Pick<Stand, "aufgaben" | "post">, ja: number): Tageslage {
@@ -42,8 +43,9 @@ export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zu
       frage<AufgabenStand>("/aufgaben", { schluessel }), frage<Wissen>("/gedaechtnis", { schluessel }), frage<PostStand>("/post", { schluessel }),
       frage<{ meetings: MeetingKurz[] }>("/meetings", { schluessel }), frage<Freigabe[]>("/freigaben", { schluessel }),
       frage<{ vorschlaege: TerminVorschlag[] }>("/termine", { schluessel }), frage<{ entwuerfe: number }>("/angebote/mails/zahl", { schluessel }),
-    ]).then(([aufgaben, wissen, post, meetings, freigaben, termine, mails]) =>
-      setStand({ aufgaben, wissen, post, meetings: meetings.meetings, freigaben, termine: termine.vorschlaege, mails: mails.entwuerfe }), () => undefined);
+      frage<{ aufgabe: ChromeStand | null }>("/erweiterung", { schluessel }).catch(() => ({ aufgabe: null })),
+    ]).then(([aufgaben, wissen, post, meetings, freigaben, termine, mails, chrome]) =>
+      setStand({ aufgaben, wissen, post, meetings: meetings.meetings, freigaben, termine: termine.vorschlaege, mails: mails.entwuerfe, chrome: chrome.aufgabe }), () => undefined);
   }, [schluessel]);
   useEffect(lade, [lade, takt]);
   useEffect(() => {
@@ -56,6 +58,11 @@ export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zu
   const karten: Karte[] = [];
   const tipp = (id: string, art: string, text: string, knopf: string, tu: () => void) =>
     karten.push({ id, art, inhalt: <div className="tippkarte"><p>{text}</p><button className="haupt" type="button" onClick={tu}>{knopf}</button></div> });
+  const chrome = stand?.chrome && ["laeuft", "fragt"].includes(stand.chrome.stand) ? stand.chrome : null;
+  if (chrome?.rueckfrage) {
+    // Der Browser-Agent wartet auf die Person: Das liegt ganz oben, damit keine Aufgabe unbemerkt hängt.
+    karten.push({ id: `chrome-${chrome.rueckfrage.id}`, art: "Der Browser-Agent fragt", inhalt: <ChromeAufgabe aufgabe={chrome} schluessel={schluessel} danach={neu} /> });
+  }
   if (stand) {
     entwuerfe.filter((e) => e.status !== "wird_geschrieben").forEach((e) => karten.push({ id: `mail-${e.id}`, art: "Mail",
       inhalt: <MailEntwurf key={e.id + e.status + e.text + (e.postfach_id ?? "")} schluessel={schluessel} entwurf={e} postfaecher={stand.post.postfaecher} geaendert={neu} /> }));
@@ -82,6 +89,7 @@ export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zu
       {kopf}
       {schreibt.map((e) => <p className="schreibtgerade" key={e.id} role="status"><span className="punkt an" />Der Schreib-Agent schreibt an {e.an_name || e.an[0] || "den Empfänger"} …</p>)}
       <Stapel karten={karten} leer={leer} />
+      {chrome && !chrome.rueckfrage && <section className="karte"><ChromeAufgabe aufgabe={chrome} schluessel={schluessel} danach={neu} /></section>}
       <Belege schluessel={schluessel} takt={stand} />
       <Arbeit gaenge={gaenge} />
       <HaendlerKarte schluessel={schluessel} oeffne={zuAngeboten} />

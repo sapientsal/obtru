@@ -170,6 +170,7 @@ async def gespraech(leitung: WebSocket) -> None:
         if not bericht["eroeffnung"] and bericht["antwort"] and aussprache.aus_gespraech(konto, bericht["antwort"], woerter):
             return                                     # eine Korrektur der Aussprache: gemerkt, gilt ab dem nächsten Satz
         if not bericht["eroeffnung"] and bericht["frage"]:
+            erweiterung.beantworte_aus_worten(konto, bericht["frage"])      # wartet der Browser-Agent auf ein Ja, kommt es so sicher an
             await rueckmeldung.aus_gespraech(konto, bericht["frage"], list(ablauf.verlauf))      # Testphase: „Das war falsch“ wird festgehalten
         if not bericht["eroeffnung"] and bericht["antwort"] and not nacherzaehlen:
             vorher = [eintrag["content"] for eintrag in ablauf.verlauf[:-2] if eintrag["role"] == "user"]

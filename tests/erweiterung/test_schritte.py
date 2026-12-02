@@ -166,8 +166,8 @@ async def test_aufgabe_mit_plan_ausfuellen_und_ja(personen, kopf):
     assert ergebnis["stand"] == "gelesen" and ergebnis["steht_auf_der_seite"] and "312" in ergebnis["antwort"]
     assert ergebnis["schritte"] == ["„Hamburg“ in „Wohin?“ eingetragen", "„Suchen“ angeklickt"]
     assert [a["art"] for a in gesehen] == ["lies", "tippe", "lies", "klicke", "lies"] and gesehen[0]["handeln"] and gesehen[1]["wert"] == "Hamburg"
-    assert gefragt[0] == ("ja", "So gehe ich vor: 1. Ort eintragen 2. Suchen 3. Ergebnis nennen Soll ich loslegen?", "")
-    assert gefragt[1] == ("ja", "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg.", "airbnb.de") and len(gefragt) == 2
+    # Zum Plan fragt Obtru nicht mehr (Entscheidung 046): Er zeigt ihn nur. Das Ja braucht erst der Schritt, der etwas abschickt.
+    assert gefragt == [("ja", "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg.", "airbnb.de")]
     assert {"plan": ["Ort eintragen", "Suchen", "Ergebnis nennen"]} in gemeldet and {"schritt": "„Suchen“ angeklickt"} in gemeldet
     assert "aktion" in gefragt_kopf[0][0] and gefragt_kopf[0][1]["schritte_uebrig"] == schritte.HOECHSTENS_BEIM_ERLEDIGEN
     klick = next(e for e in await asyncio.to_thread(protokoll.lies, chef) if e["aktion"] == "schritt")
@@ -180,17 +180,16 @@ async def test_nein_rueckfrage_und_uebergabe(personen, kopf):
     frag, gefragt = frager(["nein"])
     gesehen, nummer = chrome(chef, [FORMULAR])
     try:
-        assert await schritte.erledige(chef, "Buch das", handeln=True, frag=frag) == {"stand": "abgesagt", "schritte": []}       # Nein zum Plan
         plan[:] = [{"art": "klicke", "stelle": 3}, {"art": "frage", "text": "Für welches Datum?"}, {"art": "uebergib", "text": "Bitte melde dich an."},
                    {"art": "antwort", "antwort": "Nicht gebucht.", "steht_auf_der_seite": False}]
-        frag, gefragt = frager(["ja", "nein", "am 12. Dezember", "ja"])
+        frag, gefragt = frager(["nein", "am 12. Dezember", "ja"])
         ergebnis = await schritte.erledige(chef, "Buch das", handeln=True, frag=frag)
         assert ergebnis["stand"] == "gelesen" and not ergebnis["steht_auf_der_seite"] and [a["art"] for a in gesehen if a["art"] != "lies"] == []
         assert ergebnis["schritte"] == ["„Jetzt buchen“ angeklickt (ging nicht: die Person hat Nein gesagt)", "Rückfrage „Für welches Datum?“, Antwort der Person: „am 12. Dezember“",
                                         "Die Person gebeten: „Bitte melde dich an.“. Sie sagt, es ist erledigt."]
-        assert [(art, wo) for art, _, wo in gefragt] == [("ja", ""), ("ja", ""), ("text", "airbnb.de"), ("uebergabe", "airbnb.de")]      # bei „Jetzt buchen“ gibt es kein „nicht mehr fragen“ and gefragt_kopf[-1][1]["bisher"] == ergebnis["schritte"]
+        assert [(art, wo) for art, _, wo in gefragt] == [("ja", ""), ("text", "airbnb.de"), ("uebergabe", "airbnb.de")]      # bei „Jetzt buchen“ gibt es kein „nicht mehr fragen“ and gefragt_kopf[-1][1]["bisher"] == ergebnis["schritte"]
         plan[:] = [{"art": "frage", "text": "Wohin?"}]
-        frag, _ = frager(["ja"])                                                                              # danach antwortet niemand mehr
+        frag, _ = frager([])                                                                                  # niemand antwortet
         assert (await schritte.erledige(chef, "Such was", handeln=True, frag=frag))["stand"] == "keine_antwort"
         plan[:] = [{"art": "frage", "text": "Wohin?"}, {"art": "antwort", "antwort": "Hier kann ich nur nachsehen."}]
         assert "ging nicht" in (await schritte.erledige(chef, "Wohin?"))["schritte"][0]                        # beim Nachsehen gibt es keine Rückfragen
@@ -202,18 +201,18 @@ async def test_allein_auf_einer_website_und_nachfragen_nach_vielen_schritten(per
     chef, (plan, _) = personen["nord_inhaber"], kopf
     plan += [{"art": "klicke", "stelle": 2, "plan": ["Suchen"]}, {"art": "klicke", "stelle": 2}, {"art": "klicke", "stelle": 3},
              {"art": "antwort", "antwort": "Fertig."}]
-    frag, gefragt = frager(["ja", "ja_immer", "ja_immer"])
+    frag, gefragt = frager(["ja_immer", "ja_immer"])
     gesehen, nummer = chrome(chef, [FORMULAR])
     try:
         await schritte.erledige(chef, "Such", handeln=True, frag=frag)
         assert schritte.websites.allein(chef) == ["airbnb.de"]
-        # Plan, erstes „Suchen“ (ab da allein), zweites „Suchen“ ohne Frage, „Jetzt buchen“ trotzdem mit Frage; Heikles macht keine Website „allein“
-        assert [text[:22] for _, text, _ in gefragt] == ["So gehe ich vor: 1. Su", "Soll ich auf „Suchen“ ", "Soll ich auf „Jetzt bu"]
+        # erstes „Suchen“ (ab da allein), zweites „Suchen“ ohne Frage, „Jetzt buchen“ trotzdem mit Frage; Heikles macht keine Website „allein“
+        assert [text[:22] for _, text, _ in gefragt] == ["Soll ich auf „Suchen“ ", "Soll ich auf „Jetzt bu"]
         monkeypatch.setattr(schritte, "NACHFRAGEN_NACH", 2)
         plan[:] = [{"art": "blaettere", "plan": ["Blättern"]}, {"art": "blaettere"}, {"art": "blaettere"}]
-        frag, gefragt = frager(["ja", "nein"])
+        frag, gefragt = frager(["nein"])
         ergebnis = await schritte.erledige(chef, "Blätter", handeln=True, frag=frag)
-        assert "noch nicht fertig" in gefragt[1][1] and len(ergebnis["schritte"]) == 2 and "nicht ans Ziel" in ergebnis["antwort"]
+        assert "noch nicht fertig" in gefragt[0][1] and len(ergebnis["schritte"]) == 2 and "nicht ans Ziel" in ergebnis["antwort"]
     finally:
         leitung.melde_ab(chef["id"], nummer)
 

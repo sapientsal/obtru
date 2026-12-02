@@ -31,6 +31,12 @@ function erlaubt(adresse) {
 
 async function oeffne(adresse) {
   if (!erlaubt(adresse)) throw new Error("Diese Adresse öffne ich nicht");
+  const schon = await obtruTab(); // Obtru arbeitet in einem Tab: Gibt es ihn, geht die neue Seite dort auf, statt jedes Mal einen neuen zu öffnen
+  if (schon) {
+    await chrome.tabs.update(schon.id, { url: adresse, active: true });
+    if (schon.windowId !== undefined) await chrome.windows.update(schon.windowId, { focused: true }).catch(() => undefined);
+    return chrome.tabs.get(schon.id);
+  }
   const tab = await chrome.tabs.create({ url: adresse, active: true });
   const { gruppe } = await chrome.storage.session.get("gruppe");
   let nummer;

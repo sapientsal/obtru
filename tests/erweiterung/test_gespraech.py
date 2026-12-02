@@ -143,3 +143,21 @@ async def test_start_ueber_das_werkzeug(personen, monkeypatch):
     assert "läuft schon eine Aufgabe" in gespraech.starte_aufgabe(chef, "Noch eine", "booking.com", sprich)
     gruende[0] = "getrennt"
     assert "nicht verbunden" in gespraech.starte_aufgabe(chef, "Noch eine", "booking.com", sprich) and len(gestartet) == 4
+
+
+async def test_ja_im_gespraech_erreicht_die_wartende_rueckfrage(personen):
+    """Aus Salems Test vom 02.12.: „Leg los“ kam bei der wartenden Frage nicht an, die Aufgabe hing neun Minuten."""
+    chef, gesagt = personen["nord_inhaber"], []
+    assert gespraech.beantworte_aus_worten(chef, "Leg los") is False                       # nichts offen
+    for satz, art, erwartet in (("Leg los.", "ja", "ja"), ("Mach, kannst du jetzt loslegen?", "ja", "ja"), ("Nee, lass das.", "ja", "nein"),
+                                ("Ich bin angemeldet, schau dir den neuen Bildschirm an.", "uebergabe", "ja"), ("Am 12. Dezember", "text", "Am 12. Dezember")):
+        wartet = asyncio.create_task(rueckfragen.stelle(chef, art, "Soll ich?", "crm.beispiel.de"))
+        await asyncio.sleep(0)
+        assert gespraech.beantworte_aus_worten(chef, satz) is True, satz
+        assert await wartet == erwartet, satz
+    wartet = asyncio.create_task(rueckfragen.stelle(chef, "ja", "Soll ich auf „Senden“ klicken?"))
+    await asyncio.sleep(0)
+    assert gespraech.beantworte_aus_worten(chef, "Was steht da genau?") is False and rueckfragen.offene(chef)      # unklar: bleibt offen
+    assert gespraech.beantworte_aus_worten(chef, "Ja.") and await wartet == "ja"
+    gespraech.gib_weiter(chef, gespraech.WEITERGEBEN.match("Ich gebe dein Ja weiter."), "Ja.", gesagt.append)
+    assert gesagt == []                                    # das Programm hat eben schon geantwortet: kein „keine Rückfrage offen“

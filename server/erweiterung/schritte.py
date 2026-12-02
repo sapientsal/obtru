@@ -174,9 +174,6 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == 0:
             plan = [" ".join(punkt.split())[:120] for punkt in schritt.plan[:6] if punkt.strip()]
             melde({"plan": plan})
-            vorhaben = " ".join(f"{nr}. {punkt}" for nr, punkt in enumerate(plan, 1)) or "Ich fange auf der offenen Seite an."
-            if frag and await frag("ja", f"So gehe ich vor: {vorhaben} Soll ich loslegen?", "") not in ("ja", "ja_immer"):
-                return {"stand": "abgesagt", "schritte": bisher}
         if schritt.art in ("frage", "uebergib"):
             ende, eintrag = await _frage_person(schritt, bereich, frag if handeln else None)
             if ende:
@@ -206,7 +203,7 @@ async def erledige(konto: dict, frage: str, adresse: str | None = None, vorher: 
 
     frag stellt der Person eine Rückfrage und wartet auf die Antwort; melde bekommt Plan und Schritte zum Anzeigen.
     Gibt {stand, schritte, …} zurück. stand: gelesen (mit antwort, steht_auf_der_seite, adresse, titel), leer, getrennt,
-    abgelehnt (Website nicht freigegeben), abgesagt (Nein zum Plan), keine_antwort, keine_seite, gestoppt oder fehler.
+    abgelehnt (Website nicht freigegeben), keine_antwort, keine_seite, gestoppt oder fehler.
     Sichtbar und anhaltbar als Lauf des Browser-Agenten."""
     if not leitung.verbunden(konto):
         return {"stand": "getrennt", "schritte": []}

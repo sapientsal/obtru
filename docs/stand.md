@@ -158,7 +158,7 @@ Anthropic (KI-Modell), ElevenLabs (Stimme), Deepgram (Zuhören).
 - Anthropic bietet keine Abfrage des Restguthabens. Obtru erkennt nur „leer“
   oder „arbeitet“ über eine winzige Probe-Anfrage. Der genaue Betrag steht nur
   in der Anthropic-Konsole.
-- Noch nicht gegen die echten Dienste von ElevenLabs und Deepgram geprüft.
+- Am 02.12.2026 live geprüft: alle drei Abfragen liefern echte Werte.
 
 ## Mehrere Postfächer (Entscheidung 044)
 

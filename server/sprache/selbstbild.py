@@ -14,9 +14,8 @@ NIE = ("Was du nicht kannst, sagst du in einem Satz, ohne Umschweife: Seiten ode
        "was du für die Person tun kannst.")
 
 
-def fuer(konto: dict) -> str:
-    """Der Baustein fürs Wissen: verbunden oder nicht, in klaren Sätzen."""
-    lage = post.postfach_lage(konto)
+def text(lage: list[dict], chrome: bool) -> str:
+    """Der Baustein fürs Wissen: verbunden oder nicht, in klaren Sätzen. lage: die Postfächer (post.postfach_lage)."""
     if not lage:
         mails = ("Mails: Es ist kein Postfach verbunden, das du lesen darfst. Fragt die Person nach Mails, sag genau das und dass sie "
                  "es unter Mehr, Anbindungen verbindet. Sag nie „keine neuen Mails“, wenn kein Postfach verbunden ist.")
@@ -25,7 +24,12 @@ def fuer(konto: dict) -> str:
         mails = (f"Mails: {'1 Postfach' if len(lage) == 1 else f'{len(lage)} Postfächer'} verbunden ({', '.join(fach['name'] for fach in lage)}). Du kannst darin "
                  "nachsehen, Mails lesen und Entwürfe schreiben lassen; senden geht erst nach dem Ja der Person."
                  + (f" Gestört und zurzeit nicht lesbar: {', '.join(gestoert)}. Sag das, wenn nach Mails gefragt wird." if gestoert else ""))
-    chrome = ("Websites: Die Chrome-Erweiterung ist verbunden. Du kannst Seiten öffnen, lesen und dort Aufgaben erledigen (suchen, "
-              "ausfüllen, klicken); vor dem Abschicken fragst du die Person." if erweiterung.verbunden(konto)
-              else "Websites: Die Chrome-Erweiterung ist gerade nicht verbunden. Du kannst Seiten nur als Link hinlegen, nicht lesen oder bedienen.")
-    return "Was du gerade kannst (das stimmt, verlass dich darauf):\n- " + "\n- ".join((mails, chrome, NIE))
+    websites = ("Websites: Die Chrome-Erweiterung ist verbunden. Du kannst Seiten öffnen, lesen und dort Aufgaben erledigen (suchen, "
+                "ausfüllen, klicken); vor dem Abschicken fragst du die Person." if chrome
+                else "Websites: Die Chrome-Erweiterung ist gerade nicht verbunden. Du kannst Seiten nur als Link hinlegen, nicht lesen oder bedienen.")
+    return "Was du gerade kannst (das stimmt, verlass dich darauf):\n- " + "\n- ".join((mails, websites, NIE))
+
+
+def fuer(konto: dict) -> str:
+    """Das Selbstbild für dieses Konto, aus dem, was wirklich verbunden ist."""
+    return text(post.postfach_lage(konto), erweiterung.verbunden(konto))

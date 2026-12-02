@@ -22,11 +22,12 @@ from server.sprache import aussprache, lage, selbstbild
 from server.termine import tuer as termine
 
 
-def fuer(konto: dict) -> str:
-    """Alles, was Obtru in diesem Gespräch über die Person und die Firma weiß."""
+def fuer(konto: dict, selbst: str | None = None) -> str:
+    """Alles, was Obtru in diesem Gespräch über die Person und die Firma weiß. selbst: ein anderes Selbstbild als das
+    echte (nur der Prüfsatz, der ein Probe-Postfach benutzt)."""
     offen = aufgaben.als_text(konto)
     wartet = "\n".join(teil for teil in (meetings.wartet_text(konto), aufgaben.wartet_text(konto), gedaechtnis.wartet_text(konto)) if teil)
-    teile = [selbstbild.fuer(konto), gedaechtnis.als_text(konto), lage.lies(konto).strip(), briefing.als_text(konto), f"Offene Aufgaben der Person:\n{offen}" if offen else "",
+    teile = [selbstbild.fuer(konto) if selbst is None else selbst, gedaechtnis.als_text(konto), lage.lies(konto).strip(), briefing.als_text(konto), f"Offene Aufgaben der Person:\n{offen}" if offen else "",
              f"Wartet auf ein Ja der Person (zu finden unter „Heute“):\n{wartet}" if wartet else "",
              f"Was dir heute aufgefallen ist (sprich es an, wenn es passt oder wenn gefragt wird, was auffällt):\n{aufgefallen}"
              if (aufgefallen := hinweise.als_text(konto)) else "",

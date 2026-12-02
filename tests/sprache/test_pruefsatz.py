@@ -56,7 +56,8 @@ async def test_jeder_satz_geht_erst_durch_das_programm_dann_zum_gespraechskopf(p
     panne = je["Was er nicht kann, ohne über Code zu reden"]
     assert not panne["richtig"] and "nicht erreichbar" in panne["grund"]
     auftrag, daten = modelle["urteil"]
-    assert "feste Sätze" in auftrag and len(daten) == len(faelle) - 1 and set(daten[0]) == {"nr", "verlauf", "satz", "erwartet", "nicht", "reaktion"}
+    assert "feste Sätze" in auftrag and len(daten) == len(faelle) - 1 and set(daten[0]) == {"nr", "wissen", "verlauf", "satz", "erwartet", "nicht", "reaktion"}
+    assert next(d for d in daten if d["satz"] == "Nummer zwo.")["wissen"].startswith("Aus dem verbundenen Postfach")
     omar = [f for f in ergebnis["faelle"] if "Omar" in f["frage"]]
     assert len(omar) == 3 and not any(f["richtig"] for f in omar) and ergebnis["bestanden"] == len(faelle) - 4
     assert ergebnis["je_kategorie"]["hoeren"]["anzahl"] == 5 and ergebnis["kosten_mikro"] > 0 and ergebnis["ki_aufrufe"] == len(faelle) - 3

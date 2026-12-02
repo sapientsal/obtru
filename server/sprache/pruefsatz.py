@@ -33,8 +33,9 @@ _stand: dict = {"laeuft": False, "seit": None, "ergebnis": None}
 _laufend: set = set()
 
 SCHIEDSRICHTER = """Du prüfst, ob ein Sprach-Assistent namens Obtru auf einen gesprochenen Satz richtig reagiert. Zu jedem Fall \
-bekommst du, was vorher gesagt wurde (verlauf), den Satz der Person, die erwartete Reaktion, optional was nicht geschehen \
-darf, und Obtrus Reaktion.
+bekommst du, was Obtru in diesem Fall wusste (wissen: Mails, Termine, laufende Aufträge; leer heißt, er wusste dazu \
+nichts), was vorher gesagt wurde (verlauf), den Satz der Person, die erwartete Reaktion, optional was nicht geschehen darf, \
+und Obtrus Reaktion. Was in wissen steht, ist belegt und nicht erfunden.
 
 So liest du Obtrus Reaktion:
 - Steht sie in runden Klammern, hat das Programm entschieden (Obtru schweigt oder wartet). Das zählt als seine Reaktion.
@@ -107,7 +108,8 @@ async def pruefe_alle(konto: dict) -> dict:
     async def einer(nr: int, fall: dict) -> dict:
         kopf = {"nr": nr, "name": fall["name"], "kategorie": fall["gruppe"], "gruppe": fall["gruppe"], "frage": fall["satz"],
                 "verlauf": [f"{'Person' if wer == 'du' else 'Obtru'}: {text}" for wer, text in fall.get("verlauf", [])],
-                "erwartet": fall["erwartet"], "nicht": fall.get("nicht", ""), "gedaechtnis": []}
+                "erwartet": fall["erwartet"], "nicht": fall.get("nicht", ""), "gedaechtnis": [],
+                "wissen": "\n\n".join(lagen[lage] for lage in fall.get("lage", []))}
         async with schranke:
             try:
                 return {**kopf, "antwort": await reagiere(fall, grundwissen, lagen, konto.get("name", ""), verbrauch), "fehler": ""}
@@ -118,7 +120,7 @@ async def pruefe_alle(konto: dict) -> dict:
     gespielt, urteile = [e for e in ergebnisse if not e["fehler"]], {}
     if gespielt:
         try:
-            geurteilt, verbraucht = await anbieter.arbeite(SCHIEDSRICHTER, [{"nr": e["nr"], "verlauf": e["verlauf"], "satz": e["frage"], "erwartet": e["erwartet"],
+            geurteilt, verbraucht = await anbieter.arbeite(SCHIEDSRICHTER, [{"nr": e["nr"], "wissen": e["wissen"], "verlauf": e["verlauf"], "satz": e["frage"], "erwartet": e["erwartet"],
                                                                              "nicht": e["nicht"], "reaktion": e["antwort"]} for e in gespielt], Urteile)
             verbrauch.append(verbraucht)
             urteile = {u.nr: u for u in geurteilt.urteile}

@@ -5,32 +5,32 @@
 .seitenleiste {
   position: sticky; top: 0; height: 100dvh; flex: 0 0 248px; overflow-y: auto;
   padding: 20px 14px; display: flex; flex-direction: column; gap: 22px;
-  background: var(--leiste); border-right: 1px solid #1d222b;
+  background: var(--leiste); border-right: 1px solid rgba(255, 255, 255, 0.07);
 }
 .marke-obtru { display: flex; align-items: center; gap: 10px; padding: 4px 8px; }
 .marke-obtru b { font-family: "Space Grotesk", Inter, sans-serif; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
-.kugel { width: 26px; height: 26px; flex: none; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe2a3, #f2b544 45%, #b67d16); }
-.kugel.klein { width: 18px; height: 18px; box-shadow: 0 0 14px rgba(242, 181, 68, 0.35); }
+.kugel { width: 26px; height: 26px; flex: none; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #dbe8ff, #5b8dff 45%, #4a45d6); }
+.kugel.klein { width: 18px; height: 18px; box-shadow: 0 0 14px rgba(91, 141, 255, 0.35); }
 
 .seitenleiste button.fragen {
   min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
-  border: 1px solid var(--gold-rand); border-radius: 12px; background: var(--gold-grund); color: var(--gold); font-weight: 600;
+  border: 1px solid var(--akzent-rand); border-radius: 12px; background: var(--akzent-grund); color: var(--akzent); font-weight: 600;
 }
-.seitenleiste button.fragen:hover { border-color: #5a4a22; color: #ffd27a; }
+.seitenleiste button.fragen:hover { border-color: rgba(140, 170, 255, 0.5); color: #b3cdff; }
 .seitenleiste button.fragen.an .kugel { animation: blinken 1.6s ease-in-out infinite; }
 
 .navgruppe { display: flex; flex-direction: column; gap: 2px; }
-.navgruppe.unten { margin-top: auto; padding-top: 14px; border-top: 1px solid #1d222b; }
+.navgruppe.unten { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .navtitel { padding: 0 10px 6px; font-size: 11px; font-weight: 600; color: #8b94a1; text-transform: uppercase; letter-spacing: 0.08em; }
 .seitenleiste button.nav {
   min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
   border: none; border-radius: 10px; color: var(--text-2); font-size: 14px; text-align: left;
 }
-.seitenleiste button.nav:hover { background: #151922; color: var(--text); }
-.seitenleiste button.nav[aria-current="page"] { background: #1a1f29; color: #fff; font-weight: 600; }
+.seitenleiste button.nav:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+.seitenleiste button.nav[aria-current="page"] { background: rgba(255, 255, 255, 0.07); color: #fff; font-weight: 600; }
 .seitenleiste button.nav.leise { color: #8b94a1; font-size: 13px; }
 .seitenleiste .zahl { margin-left: auto; font-size: 12px; font-weight: 500; color: #8b94a1; white-space: nowrap; }
-.seitenleiste .zahl.gold { padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #1a1300; font-weight: 600; }
+.seitenleiste .zahl.gold { padding: 1px 8px; border-radius: 999px; background: var(--akzent-voll); color: var(--auf-akzent); font-weight: 600; }
 .seitenleiste .zahl.gruen { color: var(--gruen); }
 
 .ruhig { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 13px; color: #8b94a1; }
@@ -41,7 +41,7 @@
 .agentjetzt-klein .oben { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .agentjetzt-klein .oben .zahl { margin-left: auto; }
 .agentjetzt-klein .was { font-size: 12px; color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.agentjetzt-klein .balken { height: 4px; border-radius: 2px; background: #232833; overflow: hidden; }
+.agentjetzt-klein .balken { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .agentjetzt-klein .balken span { display: block; height: 100%; background: var(--gruen); }
 
 /* Die Seiten im Gerüst: links ausgerichtet, breiter als am Handy, ohne Leiste unten. */
@@ -57,14 +57,14 @@
 /* Das Gespräch als Seitenfenster rechts. Es bleibt offen, während man links weiterklickt. */
 .seitenfenster {
   position: sticky; top: 0; height: 100dvh; flex: 0 0 400px; overflow: hidden;
-  background: var(--leiste); border-left: 1px solid #1d222b;
+  background: var(--leiste); border-left: 1px solid rgba(255, 255, 255, 0.07);
 }
 .seitenfenster .seite.gespraech { height: 100dvh; min-height: 0; max-width: none; padding: 16px 22px 18px; }
 .seitenfenster .buehne { margin-top: 1vh; }
-.seitenfenster .seite.gespraech { background: radial-gradient(circle at 50% 24%, #1d1707 0%, transparent 300px); }
+.seitenfenster .seite.gespraech { background: radial-gradient(circle at 50% 24%, rgba(64, 112, 255, 0.16) 0%, transparent 300px); }
 
 /* Breite Fenster ohne Gerüst (Anmeldung, Gespräch vor dem Gerüst): der Schimmer liegt auf der ganzen Seite, nicht nur auf der Spalte. */
 @media (min-width: 520px) {
-  body { background: radial-gradient(circle at 50% 120px, #1d1707 0%, transparent 460px) no-repeat var(--grund); }
+  body { background: radial-gradient(circle at 50% 120px, rgba(64, 112, 255, 0.16) 0%, transparent 460px) no-repeat var(--grund); }
   .seite, .seite.gespraech { background: none; }
 }

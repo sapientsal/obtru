@@ -10,7 +10,7 @@
 .schicht { transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s; }
 
 .kern-schein {
-  background: radial-gradient(circle, rgba(242, 181, 68, 0.55) 0%, rgba(242, 181, 68, 0) 62%);
+  background: radial-gradient(circle, rgba(91, 141, 255, 0.55) 0%, rgba(91, 141, 255, 0) 62%);
   opacity: calc(0.12 + var(--pegel) * 0.75);
   scale: calc(0.75 + var(--pegel) * 0.5);
 }

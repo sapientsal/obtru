@@ -13,6 +13,7 @@ import "./rahmen.css";
 import "./uebersicht.css";
 import "./bereich.css";
 import "./agenten.css";
+import "./glas.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

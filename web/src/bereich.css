@@ -6,8 +6,8 @@
 .reiterleiste button { padding: 0 4px; font-size: 13px; }
 
 .maildetailkopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; }
-.maildetailkopf .stueck { flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--gold); padding: 4px 10px; border-radius: 999px;
-  background: #2a2412; }
+.maildetailkopf .stueck { flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--akzent); padding: 4px 10px; border-radius: 999px;
+  background: var(--akzent-grund); }
 
 /* Am Mac: links die Händler, rechts die gewählte Mail zum Lesen. */
 .rahmen .reiterleiste { max-width: 560px; }
@@ -15,13 +15,13 @@
 .mailraster { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rand); }
 .mailraster .mailliste { border-top: none; border-right: 1px solid var(--rand); max-height: 72dvh; overflow-y: auto; }
 .mailraster .mailzeile { padding: 0 12px; }
-.mailraster .mailzeile.auf { background: #171b23; box-shadow: inset 3px 0 0 var(--gold); }
+.mailraster .mailzeile.auf { background: rgba(255, 255, 255, 0.07); box-shadow: inset 3px 0 0 var(--akzent); }
 .mailraster .mailzeile.auf .mailzeilenkopf { cursor: default; }
 .maildetail { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 0 8px 22px; }
 .maildetail .mailansicht { border: none; padding: 0; }
 .maildetail .mailkoerper { max-height: none; font-size: 15px; line-height: 1.6; }
 .maildetail .knopfreihe, .maildetail button.breit { max-width: 460px; }
-.reiterleiste .anzahl.grau { background: #262b35; color: var(--leise); }
+.reiterleiste .anzahl.grau { background: rgba(255, 255, 255, 0.07); color: var(--leise); }
 .reiterleiste .anzahl.grau { display: none; }
 .rahmen .reiterleiste .anzahl.grau { display: inline; }
 
@@ -41,11 +41,11 @@ details.entwickler[open] { padding-bottom: 14px; }
 /* Mitteilungen aufs Handy */
 .mitteilungen .arten { display: flex; flex-direction: column; gap: 4px; }
 .mitteilungen label.haken { min-height: 40px; font-size: 14px; }
-.hinweistext { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--gold-grund); border: 1px solid var(--gold-rand);
+.hinweistext { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--akzent-grund); border: 1px solid var(--akzent-rand);
   font-size: 13px; line-height: 1.5; color: var(--text-2); }
 
 /* Terminvorschläge (Entscheidung 036) */
-.karte.terminkarte { border-color: var(--gold-rand); background: var(--gold-grund); gap: 6px; }
+.karte.terminkarte { border-color: var(--akzent-rand); background: var(--akzent-grund); gap: 6px; }
 .karte.terminkarte.warnung { border-color: #5a3a22; }
 .karte.terminkarte.erledigt { border-color: var(--rand); background: var(--flaeche); }
 .termintitel { font-size: 16px; }
@@ -59,7 +59,7 @@ details.entwickler[open] { padding-bottom: 14px; }
 details.frueher { align-self: stretch; border-top: 1px solid var(--rand); padding-top: 4px; }
 details.frueher summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
 .frueherzeile { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; color: var(--text-2); }
-.frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: #4a505b; }
+.frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.18); }
 .frueherzeile.gilt > span:first-child { text-decoration: none; }
 
 /* Gesprächsarchiv (Entscheidung 037, Baustein 3) */
@@ -68,7 +68,7 @@ details.frueher summary { min-height: 44px; display: flex; align-items: center; 
 .archivkarte { gap: 8px; }
 button.archivkopf { min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: none; color: var(--text); }
 .archivkopf strong { font-size: 15px; }
-.archivkopf mark { background: #3a3320; color: var(--gold); border-radius: 3px; padding: 0 2px; }
+.archivkopf mark { background: var(--akzent-rand); color: var(--akzent); border-radius: 3px; padding: 0 2px; }
 .wortlaut { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--rand); max-height: 60vh; overflow-y: auto; }
 .wortlaut p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
 .wortlaut b { color: var(--text); font-weight: 600; }
@@ -76,15 +76,15 @@ button.archivkopf { min-height: 0; padding: 0; display: flex; flex-direction: co
 .reiter.vier button { font-size: 13px; padding: 0 2px; }
 .kontakte input[type="search"] { min-height: 48px; }
 .kontakt .karte.eintrag { gap: 4px; }
-.karte a { color: var(--gold); text-decoration: none; }
+.karte a { color: var(--akzent); text-decoration: none; }
 .karte .karte { background: transparent; }
 .reiterleiste.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.einstieg { padding: 10px 12px; border-left: 2px solid var(--gold); background: #17150f; border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
+.einstieg { padding: 10px 12px; border-left: 2px solid var(--akzent); background: #17150f; border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
 a.knopf { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; text-decoration: none; }
-a.knopf.haupt { background: var(--gold); color: #1a1300; }
+a.knopf.haupt { background: var(--akzent-voll); color: var(--auf-akzent); }
 a.knopf:not(.haupt) { border: 1px solid var(--rand); color: var(--text); font-weight: 500; min-height: 48px; }
 .schalterzeile { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
-.schalterzeile input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--gold); flex: none; }
+.schalterzeile input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--akzent); flex: none; }
 .schalterzeile > span { display: flex; flex-direction: column; gap: 4px; }
 
 /* Mehrere Postfächer (Entscheidung 044): jedes mit Namen und Kennzeichen, durch eine Linie getrennt */

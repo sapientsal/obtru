@@ -6,11 +6,11 @@
 .karte.agent.aktiv { border-color: #1f3a2c; }
 .karte.agent.kaputt { border-color: #4a2c1c; }
 .agentkopf { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.agentkopf .symbol { width: 44px; height: 44px; border-radius: 13px; background: #1a1f29; color: var(--text-2); display: grid; place-items: center; }
+.agentkopf .symbol { width: 44px; height: 44px; border-radius: 13px; background: rgba(255, 255, 255, 0.07); color: var(--text-2); display: grid; place-items: center; }
 .agent.aktiv .agentkopf .symbol { color: var(--gruen); }
 .agentjetzt { background: var(--innen); border: none; }
 .agentjetzt small { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8b94a1; }
-.agentjetzt .balken { height: 6px; border-radius: 3px; background: #232833; overflow: hidden; }
+.agentjetzt .balken { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .agentjetzt .balken span { display: block; height: 100%; border-radius: 3px; background: var(--gruen); }
 .agentzahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .agentzahlen b { display: block; font-family: "Space Grotesk", Inter, sans-serif; font-size: 20px; font-weight: 600; }

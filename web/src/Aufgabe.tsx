@@ -73,7 +73,7 @@ export function Aufgabe({ aufgabe, heute, personen, sende }: Eigenschaften) {
           aria-label={erledigt ? "Als offen markieren" : "Als erledigt markieren"}
           onClick={() => void sende(pfad, "PATCH", { erledigt: !erledigt })}>
           <span>{erledigt && (
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1A1300" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
           )}</span>
         </button>
         <button className="aufgabentext" type="button" disabled={!aufgabe.aenderbar || erledigt} onClick={() => setBearbeitet(true)}>

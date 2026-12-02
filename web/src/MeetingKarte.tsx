@@ -67,7 +67,7 @@ export function MeetingKarte({ schluessel, meetings, quellen, nacherzaehlen, oef
           )}
           <button className="sprechkarte" type="button" onClick={nacherzaehlen}>
             <span className="mikro" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1300" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" />
               </svg>
             </span>

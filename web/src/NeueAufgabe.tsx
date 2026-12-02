@@ -15,7 +15,7 @@ export function NeueAufgabe({ heute, personen, sende, sprechen }: Eigenschaften)
   if (!offen) {
     return (
       <button className="neu" type="button" onClick={() => setOffen(true)}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B544" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b8dff" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
         <span>Aufgabe tippen oder Obtru sagen</span>
       </button>
     );

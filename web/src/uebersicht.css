@@ -5,7 +5,7 @@
 
 .kachelbereich { display: flex; flex-direction: column; gap: 8px; }
 .bereichsname { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8b94a1; }
-.bereichsname.gold { color: #c9a55c; }
+.bereichsname.gold { color: var(--akzent); }
 .kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .kachel {
   min-height: 0; padding: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left;
@@ -25,24 +25,24 @@ button.kachel:hover { border-color: var(--rand-stark); }
 .heuteraster > .heutespalte > .jabereich { order: -2; }
 .heuteraster > .heutespalte > .haendlerkarte { order: -1; }
 
-.karte.jakarte { border-color: var(--gold-rand); background: var(--gold-grund); gap: 8px; }
+.karte.jakarte { border-color: var(--akzent-rand); background: var(--akzent-grund); gap: 8px; }
 .jakarte strong { font-size: 15px; }
 .jakarte .knopfreihe { margin-top: 4px; }
 
 .chip { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
 .chip.gruen { background: var(--gruen-grund); color: #6fd3a0; }
-.chip.gold { background: #2a2412; color: var(--gold); }
-.chip.grau { background: #1d222b; color: var(--leise); }
+.chip.gold { background: var(--akzent-grund); color: var(--akzent); }
+.chip.grau { background: rgba(255, 255, 255, 0.07); color: var(--leise); }
 .chip.warn { background: #2a1610; color: var(--warn); }
 
-.kartenkopf .schlicht { min-height: 32px; color: var(--gold); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+.kartenkopf .schlicht { min-height: 32px; color: var(--akzent); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
 button.agentkurz, button.antwortkurz {
   min-height: 0; padding: 10px 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left;
   border: none; border-top: 1px solid var(--rand); border-radius: 0; color: var(--text);
 }
 .agentkurz .oben, .antwortkurz .oben { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
 .agentkurz .leise, .antwortkurz .leise { font-size: 13px; overflow-wrap: anywhere; }
-.agentkurz .balken, button.lage .balken { display: block; height: 5px; border-radius: 3px; background: #232833; overflow: hidden; }
+.agentkurz .balken, button.lage .balken { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .agentkurz .balken span, button.lage .balken span { display: block; height: 100%; background: var(--gruen); }
 button.lage .balken { flex: 0 0 56px; }
 button.lage { align-self: stretch; }
@@ -62,7 +62,7 @@ button.lage .lagetext { flex: 1; min-width: 0; overflow: hidden; text-overflow: 
 
 /* Das Briefing oben auf der Übersicht (Entscheidung 034/035): Kopfzeile, Vorlesen, Punkte zum Antippen. */
 .karte.briefing { gap: 12px; }
-.karte.briefing.neu { border-color: var(--gold-rand); background: linear-gradient(180deg, #17140c, var(--flaeche) 75%); }
+.karte.briefing.neu { border-color: var(--akzent-rand); background: linear-gradient(180deg, rgba(80, 130, 255, 0.14), var(--flaeche) 75%); }
 .briefingkopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .briefingkopf .schlicht { min-height: 32px; font-size: 11px; }
 h2.briefingkopfzeile { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 21px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
@@ -70,15 +70,15 @@ button.vorlesen { align-self: flex-start; min-height: 48px; padding: 0 16px 0 8p
 button.vorlesen > span:last-child { display: flex; flex-direction: column; line-height: 1.2; }
 button.vorlesen strong { font-size: 14px; color: var(--text); }
 button.vorlesen .leise { font-size: 11px; }
-.vorlesen .spielen { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #1d222b; color: var(--gold); font-size: 13px; }
-button.vorlesen.neu { border-color: var(--gold-rand); }
-button.vorlesen.neu .spielen { background: var(--gold); color: #1a1300; }
+.vorlesen .spielen { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); color: var(--akzent); font-size: 13px; }
+button.vorlesen.neu { border-color: var(--akzent-rand); }
+button.vorlesen.neu .spielen { background: var(--akzent-voll); color: var(--auf-akzent); }
 ul.briefingzeilen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rand); }
 .briefingzeilen button { width: 100%; min-height: 52px; padding: 8px 0; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "b p" "t p";
   column-gap: 10px; align-items: center; text-align: left; border: none; border-bottom: 1px solid var(--rand); border-radius: 0; color: var(--text); }
 .briefingzeilen li:last-child button { border-bottom: none; }
 .briefingzeilen .bereichsname { grid-area: b; font-size: 10px; }
-.briefingzeilen button.tun .bereichsname { color: #c9a55c; }
+.briefingzeilen button.tun .bereichsname { color: var(--akzent); }
 .briefingzeilen .zeilentext { grid-area: t; font-size: 14px; line-height: 1.4; }
 .briefingzeilen button.wissen .zeilentext { color: var(--text-2); }
 .briefingzeilen .pfeil { grid-area: p; color: var(--leise); font-size: 18px; }

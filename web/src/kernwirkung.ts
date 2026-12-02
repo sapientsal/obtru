@@ -66,7 +66,7 @@ export function zeichne(leinwand: HTMLCanvasElement, zustand: string, t: number,
   stift.lineCap = "round";
 
   if (zustand === "spricht") {
-    stift.strokeStyle = "#F2B544";
+    stift.strokeStyle = "#5b8dff";
     for (const welle of wellen(t, (alter) => pegelVor(verlauf, t, alter))) {
       stift.globalAlpha = Math.max(0, Math.min(1, welle.staerke));
       stift.lineWidth = welle.breite;
@@ -75,7 +75,7 @@ export function zeichne(leinwand: HTMLCanvasElement, zustand: string, t: number,
       stift.stroke();
     }
   } else if (zustand === "hoert" || zustand === "bereit") {
-    stift.strokeStyle = "#FFE9BD";
+    stift.strokeStyle = "#e6efff";
     stift.lineWidth = 2.2;
     for (const b of balken(t, pegel)) {
       stift.globalAlpha = Math.min(1, b.staerke);
@@ -85,7 +85,7 @@ export function zeichne(leinwand: HTMLCanvasElement, zustand: string, t: number,
       stift.stroke();
     }
   } else if (zustand === "denkt" || zustand === "verbindet") {
-    stift.fillStyle = "#FFE3A3";
+    stift.fillStyle = "#dbe8ff";
     for (const p of punkte(t)) {
       stift.globalAlpha = Math.max(0, p.staerke);
       stift.beginPath();

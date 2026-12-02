@@ -19,6 +19,7 @@ from server.kern.tuer import protokolliere
 HOECHSTENS_SCHRITTE = 15            # beim Nachsehen: genug, um sich durch ein Konto zu mehreren Einträgen zu klicken
 HOECHSTENS_BEIM_ERLEDIGEN = 40
 HOECHSTENS_BELEGE = 30
+HOECHSTENS_NOTIZEN = 20
 NACHFRAGEN_NACH = 20                # nach so vielen Schritten fragt Obtru, ob er weitermachen soll
 PAUSE_SEKUNDEN = 1.0                # Tempo eines Menschen
 SCHRITT_FRIST = 25.0
@@ -118,10 +119,36 @@ async def _sichere(konto: dict, schritt: Schritt, seite: dict, belege: list[str]
     return f"Beleg „{name}“ gesichert"
 
 
+def _merke(schritt: Schritt, merkzettel: list[str]) -> str:
+    """Schreibt eine Notiz auf den Merkzettel der Aufgabe, damit sie auf der nächsten Seite noch da ist."""
+    notiz = " ".join(schritt.text.split())[:300]
+    if not notiz or len(merkzettel) >= HOECHSTENS_NOTIZEN:
+        return "Nichts gemerkt: Der Merkzettel ist voll oder die Notiz leer"
+    merkzettel.append(notiz)
+    return f"Gemerkt: {notiz}"
+
+
+async def _oeffne(konto: dict, schritt: Schritt, gesagt: str) -> str:
+    """Wechselt im Obtru-Tab zu einer weiteren Website, wenn die Person sie selbst genannt hat (regeln.darf_oeffnen)."""
+    adresse = adressen.bereinige(schritt.text)
+    bereich = adressen.bereich(adresse) if adresse else " ".join(schritt.text.split())[:80]
+    if adresse is None or not regeln.darf_oeffnen(bereich, gesagt):
+        fehler = "nicht erlaubt"
+    else:
+        ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "gehe", "adresse": adresse}, SCHRITT_FRIST)
+        fehler = "getrennt" if ergebnis is None else ergebnis["fehler"]
+    await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "wechsel", konto["id"], "fehler" if fehler else "ok",
+                            einzelheiten={"zu": bereich, "fehler": fehler[:200]})
+    if fehler == "nicht erlaubt":
+        return f"„{bereich}“ öffne ich nicht: Die Person hat diese Website nicht genannt"
+    return f"{bereich} geöffnet" + (f" (ging nicht: {fehler})" if fehler else "")
+
+
 async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[str], lauf, handeln: bool, frag: Frager | None,
                     melde: Callable[[dict], None]) -> dict:
     bisher: list[str] = []
     belege: list[str] = []
+    merkzettel: list[str] = []
     ausgefuellt: dict[str, str] = {}
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
     for runde in range(grenze + 1):
@@ -137,7 +164,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
                 "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
-        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"))
+        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel)
         if schritt.art == "antwort" or uebrig == 0:
             antwort = " ".join(schritt.antwort.split())[:HOECHSTENS_ANTWORT]
             gefunden = schritt.art == "antwort" and schritt.steht_auf_der_seite and bool(antwort)
@@ -157,8 +184,9 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
             bisher.append(eintrag)
             melde({"schritt": eintrag})
             continue
-        if schritt.art == "sichere":
-            bisher.append(await _sichere(konto, schritt, seite, belege))
+        if schritt.art in ("sichere", "merke", "oeffne"):
+            bisher.append(await _sichere(konto, schritt, seite, belege) if schritt.art == "sichere" else _merke(schritt, merkzettel) if schritt.art == "merke"
+                          else await _oeffne(konto, schritt, " ".join([frage, *vorher])))
             lauf.schritt(bisher[-1])
             melde({"schritt": bisher[-1]})
             continue

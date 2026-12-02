@@ -39,3 +39,11 @@ def frage_zum_ja(auftrag: dict, stelle: dict, ausgefuellt: dict[str, str]) -> st
            else f"auf „{stelle['text']}“ klicken")
     felder = "; ".join(f"{name}: {wert}" for name, wert in list(ausgefuellt.items())[-8:])
     return f"Soll ich {was}?" + (f" Ausgefüllt habe ich: {felder}." if felder else "")
+
+
+def darf_oeffnen(bereich: str, gesagt: str) -> bool:
+    """Ob Obtru mitten in einer Aufgabe zu dieser Website wechseln darf (Entscheidung 046): nur, wenn die Person sie selbst
+    genannt hat, mit Adresse („linkedin.com“) oder mit Namen („LinkedIn“). Eine Website, die nur auf einer Seite steht, nie."""
+    teile, worte = bereich.lower().split("."), gesagt.lower()
+    kern = teile[-2] if len(teile) >= 2 else ""
+    return len(kern) >= 3 and (bereich.lower() in worte or re.search(rf"(?<![a-z0-9äöüß]){re.escape(kern)}(?![a-z0-9äöüß])", worte) is not None)

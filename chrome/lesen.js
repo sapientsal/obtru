@@ -114,12 +114,30 @@ const schild = (tab, text) => chrome.scripting.executeScript({ target: { tabId: 
 async function lies(adresse, mitStellen, handeln, sehen) {
   let tab = await obtruTab();
   if (adresse && (!tab || !gleicheSeite(tab.url || "", adresse))) tab = await oeffne(adresse);
+  if (!tab && !adresse) tab = await uebernimmOffenenTab();
   tab = await bereiterTab(tab);
   if (!(await fragErlaubnis(new URL(tab.url).origin))) throw new Error("keine_erlaubnis");
   await schild(tab, handeln ? "Obtru arbeitet auf dieser Seite." : "Obtru liest diese Seite.");
   const gelesen = await liesAlles(tab, mitStellen, handeln);
   if (sehen) gelesen.bild = await fotoMitNummern(tab, handeln).catch(() => undefined); // ohne Bild arbeitet Obtru wie bisher weiter
   return gelesen;
+}
+
+/** Gibt es noch keinen Obtru-Tab und nennt die Person keine Adresse, meint sie die Seite, die sie gerade offen hat.
+ *  Obtru nimmt diesen einen Tab in seine Gruppe. Lesen darf er ihn erst, wenn die Person die Website freigibt (fragErlaubnis). */
+async function uebernimmOffenenTab() {
+  const [offen] = await chrome.tabs.query({ active: true, lastFocusedWindow: true, windowType: "normal" });
+  if (!offen || !String(offen.url || "").startsWith("https://")) return null;
+  const { gruppe } = await chrome.storage.session.get("gruppe");
+  let nummer;
+  try {
+    nummer = await chrome.tabs.group(gruppe === undefined ? { tabIds: offen.id } : { tabIds: offen.id, groupId: gruppe });
+  } catch {
+    nummer = await chrome.tabs.group({ tabIds: offen.id });
+  }
+  await chrome.tabGroups.update(nummer, { title: "Obtru", color: "green" });
+  await chrome.storage.session.set({ gruppe: nummer, tab: offen.id });
+  return chrome.tabs.get(offen.id);
 }
 
 /** Das Bildschirmfoto für den Arbeitskopf: Die Nummern der Stellen stehen darauf, auch in eingebetteten Fenstern. */

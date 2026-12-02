@@ -39,7 +39,7 @@ async function oeffne(adresse) {
   } catch {
     nummer = await chrome.tabs.group({ tabIds: tab.id }); // die alte Gruppe gibt es nicht mehr
   }
-  await chrome.tabGroups.update(nummer, { title: "Obtru", color: "yellow" });
+  await chrome.tabGroups.update(nummer, { title: "Obtru", color: "green" });
   await chrome.storage.session.set({ gruppe: nummer, tab: tab.id });
   if (tab.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
   return tab;

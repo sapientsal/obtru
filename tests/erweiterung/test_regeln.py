@@ -26,3 +26,10 @@ def test_frage_zum_ja_nennt_was_ausgefuellt_ist():
     satz = regeln.frage_zum_ja({"art": "klicke"}, {"art": "aktion", "text": "Suchen"}, {"Wohin?": "Hamburg", "Anreise": "12.12."})
     assert satz == "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg; Anreise: 12.12.."
     assert regeln.frage_zum_ja({"art": "tippe", "wert": "Hamburg"}, {"art": "feld", "text": "Wohin?"}, {}) == "Soll ich „Hamburg“ in „Wohin?“ eintragen und abschicken?"
+
+
+def test_zu_einer_zweiten_website_nur_wenn_die_person_sie_nennt():
+    gesagt = "Nimm die Zahlen aus HubSpot und trag sie bei LinkedIn ein, Adresse app.hubspot.com."
+    assert regeln.darf_oeffnen("linkedin.com", gesagt) and regeln.darf_oeffnen("de.linkedin.com", gesagt) and regeln.darf_oeffnen("app.hubspot.com", gesagt)
+    assert not regeln.darf_oeffnen("boese-seite.com", gesagt) and not regeln.darf_oeffnen("in.com", gesagt)        # „in“ steckt in „LinkedIn“, zählt aber nicht
+    assert not regeln.darf_oeffnen("linked.com", gesagt) and not regeln.darf_oeffnen("localhost", gesagt)

@@ -244,3 +244,20 @@ async def test_sieht_die_seite_und_sichert_einen_beleg(personen, kopf):
     finally:
         leitung.melde_ab(chef["id"], nummer)
     assert ergebnis["belege"] == [] and "ließ sich nicht sichern (Chrome ließ es nicht zu)" in ergebnis["schritte"][0] and gesehen_beilagen[-1] is None
+
+
+async def test_merkzettel_und_wechsel_zu_einer_genannten_website(personen, kopf):
+    """Entscheidung 046: Obtru nimmt etwas von Seite A mit und wechselt zu Seite B, aber nur, wenn die Person B genannt hat."""
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    plan += [{"art": "merke", "text": "  911 ab   128.700 €  "}, {"art": "oeffne", "text": "boese-seite.com"}, {"art": "oeffne", "text": "linkedin.com/feed"},
+             {"art": "antwort", "antwort": "Eingetragen."}]
+    gesehen, nummer = chrome(chef, [MODELL])
+    try:
+        ergebnis = await schritte.erledige(chef, "Nimm den Preis vom 911 und schreib ihn in meinen LinkedIn-Entwurf.", "https://www.porsche.com/911")
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert ergebnis["schritte"] == ["Gemerkt: 911 ab 128.700 €", "„boese-seite.com“ öffne ich nicht: Die Person hat diese Website nicht genannt", "linkedin.com geöffnet"]
+    assert [a for a in gesehen if a["art"] == "gehe"] == [{"art": "gehe", "adresse": "https://linkedin.com/feed"}]
+    assert gefragt[0][1]["merkzettel"] == [] and gefragt[1][1]["merkzettel"] == ["911 ab 128.700 €"] == gefragt[3][1]["merkzettel"]
+    wechsel = [e["einzelheiten"] for e in await asyncio.to_thread(protokoll.lies, chef) if e["aktion"] == "wechsel"]
+    assert {(w["zu"], w["fehler"]) for w in wechsel} == {("boese-seite.com", "nicht erlaubt"), ("linkedin.com", "")}

@@ -148,6 +148,18 @@ Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
 Gespräche von Kunden lesen wir nur mit deren Zustimmung (Entscheidung 025);
 dafür kommt ein Knopf „Das war falsch“.
 
+## Anbieter im Admin-Bereich (0.83.0)
+
+Oben im Admin-Bereich steht je Anbieter, ob er arbeitet und was noch da ist:
+Anthropic (KI-Modell), ElevenLabs (Stimme), Deepgram (Zuhören).
+`server/anbieter/guthaben.py`, `GET /admin/anbieter`, `web/src/Anbieter.tsx`.
+
+- ElevenLabs: übrige Zeichen im Monat. Deepgram: übriges Guthaben in Dollar.
+- Anthropic bietet keine Abfrage des Restguthabens. Obtru erkennt nur „leer“
+  oder „arbeitet“ über eine winzige Probe-Anfrage. Der genaue Betrag steht nur
+  in der Anthropic-Konsole.
+- Noch nicht gegen die echten Dienste von ElevenLabs und Deepgram geprüft.
+
 ## Mehrere Postfächer (Entscheidung 044)
 
 - **Fertig (0.80.0):** je Person mehrere Outlook- und Gmail-Postfächer, jedes

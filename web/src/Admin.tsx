@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Anbieter } from "./Anbieter";
 import { Einladen } from "./Einladen";
 import { Grenzen } from "./Grenzen";
 import { type AdminFirma, frage } from "./server";
@@ -57,6 +58,7 @@ export function Admin({ schluessel, abgemeldet }: Eigenschaften) {
         </p>
       )}
       {fehler && <p className="fehler" role="alert">{fehler}</p>}
+      <Anbieter schluessel={schluessel} />
       <div className="raster">
         {(firmen ?? []).map((firma) => {
           const v = firma.verbrauch;

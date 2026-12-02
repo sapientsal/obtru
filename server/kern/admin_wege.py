@@ -91,6 +91,13 @@ def kosten(_: str = Depends(admin_zugang)) -> dict:
     return kostenbericht.bericht()
 
 
+@router.get("/admin/anbieter")
+async def anbieter_stand(frisch: bool = False, _: str = Depends(admin_zugang)) -> list[dict]:
+    """Wie es um KI-Modell, Stimme und Zuhören steht: arbeitet, Guthaben knapp oder leer, Schlüssel fehlt. Ohne Schlüssel."""
+    from server.anbieter import tuer as anbieter          # erst hier, damit der Kern die Anbieter nicht beim Start braucht
+    return await anbieter.guthaben_stand(frisch)
+
+
 @router.post("/admin/firmen/{firma_id}/status")
 def status_setzen(firma_id: UUID, eingabe: StatusEingabe, _: str = Depends(admin_zugang)) -> dict:
     try:

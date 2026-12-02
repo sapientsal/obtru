@@ -120,3 +120,21 @@ def test_fehlversuche_am_admin_passwort_werden_je_herkunft_gebremst(web, monkeyp
     assert web.post("/admin/anmelden", json={"passwort": "ein-sehr-langes-passwort"}, headers=ich).status_code == 200        # andere Herkunft: nicht ausgesperrt
     admin_wege.admin_bremse.leere()
 
+
+
+def test_anbieter_stand_nur_fuer_den_admin(web, monkeypatch):
+    """Seit dem 02.12.2026: Auf der Admin-Seite steht, welcher Anbieter arbeitet und wo das Guthaben leer ist."""
+    from server.anbieter import tuer as anbieter
+    gerufen = []
+
+    async def stand(frisch=False):
+        gerufen.append(frisch)
+        return [{"anbieter": "Anthropic", "wofuer": "KI-Modell", "lage": "leer", "text": "Das Guthaben ist aufgebraucht.", "guthaben": "leer",
+                 "aufladen": "console.anthropic.com, Billing", "geprueft_am": "2026-12-02T03:00:00+00:00"}]
+
+    monkeypatch.setattr(anbieter, "guthaben_stand", stand)
+    assert web.get("/admin/anbieter").status_code == 401
+    antwort = web.get("/admin/anbieter", headers=admin_kopf(web))
+    assert antwort.status_code == 200 and antwort.json()[0]["lage"] == "leer" and "geheim" not in antwort.text
+    web.get("/admin/anbieter?frisch=true", headers=admin_kopf(web))
+    assert gerufen == [False, True]

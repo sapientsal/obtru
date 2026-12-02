@@ -148,6 +148,31 @@ Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
 Gespräche von Kunden lesen wir nur mit deren Zustimmung (Entscheidung 025);
 dafür kommt ein Knopf „Das war falsch“.
 
+## Neue Oberfläche: dunkles Glas (Entscheidung 045, 0.84.0)
+
+Erster Schritt des Umbaus, zuerst für den Mac:
+
+- **Baukasten.** Blau mit wenig Violett statt Gold, weiches Licht im
+  Hintergrund, Glasflächen. `web/src/glas.css`, Farbwerte in `stil.css`.
+- **Übersicht am Mac.** Oben die Zentrale (Sprechen, vier Zahlen), darunter
+  links was ein Ja braucht, rechts Briefing und Agenten als Kacheln. Leere
+  Blöcke erscheinen nicht. Rückfragen zum Gedächtnis stehen im Briefing
+  hinter „weitere“. `web/src/Zentrale.tsx`.
+- **Gespräch mit Agenten.** Im Gespräch stehen die vier Agenten; wer
+  arbeitet, leuchtet, mit dem Schritt darunter. Was fertig ist und ein
+  Mail-Entwurf aus dem Gespräch erscheinen gleich dort, mit Senden und
+  Verwerfen. Der Verlauf bleibt zum Nachlesen stehen.
+  `web/src/GespraechAgenten.tsx`.
+- **Server.** Jedes Werkzeug beim Nachsehen ist ein Lauf seines Agenten
+  (`sprache/uebergabe.py::mit_agenten`), das Schreiben eines Entwurfs ein
+  Lauf des Schreib-Agenten (`post/schreiben.py`). Vom Inhalt einer Mail
+  steht nichts im Lauf.
+
+Noch offen: Handy-Übersicht kürzen; Aufgaben, Agenten, Post, Gedächtnis,
+Einstellungen und Admin auf den Baukasten umziehen; Klassen `.gold`
+umbenennen; Feinschliff (Übergänge, Ladezustände). Mit echtem Modell im
+Gespräch noch nicht gesehen, weil das Anthropic-Guthaben leer war.
+
 ## Anbieter im Admin-Bereich (0.83.0)
 
 Oben im Admin-Bereich steht je Anbieter, ob er arbeitet und was noch da ist:

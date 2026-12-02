@@ -51,6 +51,27 @@ async def test_schreibt_mit_mailtext_gedaechtnis_und_anlass(personen, bezug, mon
     assert not await schreiben.schreibe(chef, nummer, date(2026, 11, 26))            # schon fertig
 
 
+async def test_das_schreiben_ist_ein_lauf_des_schreib_agenten(personen, bezug, monkeypatch):
+    """Entscheidung 045: Wer eine Mail schreiben lässt, sieht den Schreib-Agenten arbeiten."""
+    from server.agenten import ablage as agenten_ablage
+
+    chef, gesehen = personen["nord_inhaber"], {}
+    nummer = await asyncio.to_thread(entwuerfe.lege_an, chef, "Laufzeit passt", None, ["brandt@kunde.test"], "Herr Brandt")
+
+    async def arbeite(auftrag, daten, form, beilagen=None):
+        gesehen["laeuft"] = [(lauf["agent"], lauf["schritt"]) for lauf in await asyncio.to_thread(agenten_ablage.laeufe, chef) if lauf["status"] == "laeuft"]
+        return Entwurf(betreff="Vertrag", text="Hallo Herr Brandt,\npasst.\nSalem", offene_punkte=[]), {
+            "modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 10, "ausgabe": 10, "cache_gelesen": 0}
+
+    monkeypatch.setattr(anbieter, "arbeite", arbeite)
+    assert await schreiben.schreibe(chef, nummer, date(2026, 12, 2)) is True
+    assert gesehen["laeuft"] == [("schreib", "Schreibe die Mail an Herr Brandt")]
+    fertig = (await asyncio.to_thread(agenten_ablage.laeufe, chef))[0]
+    assert (fertig["status"], fertig["ergebnis"]) == ("fertig", "Der Entwurf an Herr Brandt liegt bereit und wartet auf dein Ja.")
+    assert await schreiben.schreibe(chef, nummer, date(2026, 12, 2)) is False                 # schon geschrieben: kein neuer Lauf bleibt stehen
+    assert len(await asyncio.to_thread(agenten_ablage.laeufe, chef)) == 1
+
+
 async def test_ohne_zugang_reicht_die_zusammenfassung_und_fehler_steht_am_entwurf(personen, bezug, monkeypatch):
     chef = personen["nord_inhaber"]
 

@@ -77,3 +77,27 @@ async def test_im_gespraech_arbeitet_der_starke_kopf_im_hintergrund(personen, ko
             break
         await asyncio.sleep(0.01)
     assert gesagt[1] == uebergabe.PANNE
+
+
+async def test_werkzeuge_erscheinen_als_laeufe_der_agenten(personen):
+    """Entscheidung 045: Im Gespräch sieht man, welcher Agent arbeitet. Vom Inhalt einer Mail steht nichts im Lauf."""
+    from server.agenten import ablage as agenten_ablage
+
+    chef, gerufen = personen["nord_inhaber"], []
+
+    async def fuehre_aus(name, eingabe):
+        gerufen.append(name)
+        return {"postfach_suchen": "2 Mails gefunden (gesucht in den letzten 30 Tagen).\n[m1] geheim", "mail_lesen": "[m1] Betreff\nGeheimer Text",
+                "mail_entwerfen": "Der Entwurf an Omar wird geschrieben."}.get(name, "ok")
+
+    sichtbar = uebergabe.mit_agenten(chef, fuehre_aus)
+    assert (await sichtbar("postfach_suchen", {"wer": "Omar"})).endswith("[m1] geheim")
+    await sichtbar("mail_lesen", {"mail": "m1"})
+    await sichtbar("mail_entwerfen", {"an_name": "Omar", "anlass": "Zahlen kommen morgen"})
+    await sichtbar("laufende_auftraege", {})                                   # gehört zu keinem Agenten: kein Lauf
+    laeufe = await asyncio.to_thread(agenten_ablage.laeufe, chef)
+    bild = {(lauf["agent"], lauf["aufgabe"], lauf["ergebnis"]) for lauf in laeufe}
+    assert bild == {("post", "Im Postfach suchen: Omar", "2 Mails gefunden (gesucht in den letzten 30 Tagen)."), ("post", "Eine Mail lesen", "Erledigt."),
+                    ("schreib", "Mail-Entwurf anlegen: Omar", "Der Entwurf an Omar wird geschrieben.")}
+    assert gerufen[-1] == "laufende_auftraege" and all(lauf["status"] == "fertig" for lauf in laeufe)
+    assert uebergabe.aufgabe_fuer("termine", {}) == "Im Kalender nachsehen"

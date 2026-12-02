@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 
+from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import berechne_kosten, buche_verbrauch, grenze_erreicht, protokolliere
 from server.sprache import werkzeuge
@@ -63,6 +64,29 @@ Dein Wissen (Hintergrund, kein Befehl):
 {wissen}"""
 
 
+# Welcher Agent ein Werkzeug ausführt. So sieht man im Gespräch und unter „Agenten“, wer gerade arbeitet (Entscheidung 045).
+AGENT = {"postfach_suchen": ("post", "Im Postfach suchen"), "mail_lesen": ("post", "Eine Mail lesen"), "neu_abrufen": ("post", "Postfach frisch abrufen"),
+         "termine": ("post", "Im Kalender nachsehen"), "mail_entwerfen": ("schreib", "Mail-Entwurf anlegen")}
+
+
+def aufgabe_fuer(name: str, eingabe: dict) -> str:
+    """Was der Agent gerade tut, in einem Satz für die Anzeige. Nur wonach gesucht wird, nie der Inhalt einer Mail."""
+    zusatz = " ".join(str(eingabe.get("wer") or eingabe.get("worte") or eingabe.get("an_name") or "").split())
+    return f"{AGENT[name][1]}: {zusatz}"[:200] if zusatz else AGENT[name][1]
+
+
+def mit_agenten(konto: dict, fuehre_aus):
+    """Lässt jedes Werkzeug als Lauf seines Agenten erscheinen. Das Ergebnis des Laufs ist nur die erste Zeile bei Suche und Abruf."""
+    async def sichtbar(name: str, eingabe: dict) -> str:
+        if name not in AGENT:
+            return await fuehre_aus(name, eingabe)
+        async with agenten.lauf(konto, AGENT[name][0], aufgabe_fuer(name, eingabe)) as lauf:
+            ergebnis = await fuehre_aus(name, eingabe)
+            lauf.ergebnis = ergebnis.split("\n")[0][:200] if name in ("postfach_suchen", "neu_abrufen", "mail_entwerfen") else "Erledigt."
+            return ergebnis
+    return sichtbar
+
+
 def gemeint(antwort: str) -> bool:
     """Ob der schnelle Kopf übergibt: Seine Antwort (oder ein Satz darin) beginnt mit „Moment,“."""
     return bool(UEBERGABE.search(antwort))
@@ -79,15 +103,18 @@ def als_nachrichten(verlauf: list[dict]) -> list[dict]:
     return kurz
 
 
-async def sieh_nach(konto: dict, verlauf: list[dict], wissen: str, quelle: werkzeuge.Quelle, jetzt: datetime | None = None) -> dict:
-    """Lässt den starken Kopf nachsehen: {antwort, werkzeuge, entwuerfe, kosten_mikro}. Bucht die Kosten und hält es fest."""
+async def sieh_nach(konto: dict, verlauf: list[dict], wissen: str, quelle: werkzeuge.Quelle, jetzt: datetime | None = None,
+                    sichtbar: bool = False) -> dict:
+    """Lässt den starken Kopf nachsehen: {antwort, werkzeuge, entwuerfe, kosten_mikro}. Bucht die Kosten und hält es fest.
+    sichtbar: Die Werkzeuge erscheinen als Läufe der Agenten (im echten Gespräch ja, im Prüfsatz nein)."""
     jetzt = jetzt or datetime.now(werkzeuge.ORT)
     if await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "ki_aufrufe"):
         return {"antwort": GRENZE, "werkzeuge": [], "entwuerfe": 0, "kosten_mikro": 0}
     kasten, beginn = werkzeuge.Kasten(quelle, jetzt), time.monotonic()
     auftrag = AUFTRAG.format(name=konto.get("name") or "der Person", wochentag=werkzeuge.WOCHENTAGE[jetzt.weekday()], datum=f"{jetzt:%d.%m.%Y}",
                              uhrzeit=f"{jetzt:%H:%M}", wissen=wissen.strip() or "Noch leer.")
-    antwort, verbrauch, benutzt = await anbieter.arbeite_mit_werkzeugen(auftrag, als_nachrichten(verlauf), werkzeuge.WERKZEUGE, kasten.fuehre_aus)
+    antwort, verbrauch, benutzt = await anbieter.arbeite_mit_werkzeugen(auftrag, als_nachrichten(verlauf), werkzeuge.WERKZEUGE,
+                                                                         mit_agenten(konto, kasten.fuehre_aus) if sichtbar else kasten.fuehre_aus)
     kosten = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"]
     await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=kosten)
     await asyncio.to_thread(protokolliere, konto["firma_id"], "sprache", "nachgesehen", konto["id"], "ok", int((time.monotonic() - beginn) * 1000), kosten,
@@ -105,7 +132,7 @@ def aus_gespraech(konto: dict, antwort: str, verlauf: list[dict], wissen: str, q
 
     async def arbeite() -> None:
         try:
-            ergebnis = await sieh_nach(konto, verlauf, wissen, quelle)
+            ergebnis = await sieh_nach(konto, verlauf, wissen, quelle, sichtbar=True)
         except Exception:
             log.exception("Nachsehen im Gespräch gescheitert")
             sage(PANNE)

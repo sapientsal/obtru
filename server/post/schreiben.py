@@ -11,6 +11,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from server.agenten import tuer as agenten
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.gedaechtnis import tuer as gedaechtnis
@@ -104,12 +105,20 @@ async def _lies_gmail(konto: dict, gelesen: dict | None, bezug: dict | None) -> 
 
 
 async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
-    """Schreibt einen angelegten Entwurf fertig. Gibt zurück, ob er danach auf das Ja wartet."""
+    """Schreibt einen angelegten Entwurf fertig. Gibt zurück, ob er danach auf das Ja wartet. Erscheint als Lauf des Schreib-Agenten."""
+    async with agenten.lauf(konto, "schreib", "Mail schreiben") as lauf:
+        return await _schreibe(konto, entwurf_id, heute, lauf)
+
+
+async def _schreibe(konto: dict, entwurf_id: UUID, heute: date, lauf) -> bool:
     _schritt[entwurf_id] = "lesen"
     try:
         entwurf = await asyncio.to_thread(entwuerfe.hole, konto, entwurf_id)
         if entwurf is None or entwurf["status"] != "wird_geschrieben":
+            lauf.vergessen = True
             return False
+        an = entwurf["an_name"] or (entwurf["an"] or [""])[0] or "den Empfänger"
+        lauf.schritt(f"Schreibe die Mail an {an}")
         bezug = await asyncio.to_thread(entwuerfe.bezugsmail, konto, entwurf["bezug_mail_id"]) if entwurf["bezug_mail_id"] else None
         aus_gmail = bool(bezug) and gmailfach.ist(bezug["fremd_id"])
         fach = await asyncio.to_thread(faecher.fuer_entwurf, konto, entwurf, bezug)
@@ -130,6 +139,7 @@ async def schreibe(konto: dict, entwurf_id: UUID, heute: date) -> bool:
         betreff = ergebnis.betreff.strip() or (f"AW: {bezug['betreff']}" if bezug else "")
         fertig = await asyncio.to_thread(entwuerfe.ist_fertig, konto, entwurf_id, betreff, ergebnis.text.strip(), ergebnis.offene_punkte)
         await asyncio.to_thread(_halte_fest, konto, entwurf_id, verbrauch)
+        lauf.ergebnis = f"Der Entwurf an {an} liegt bereit und wartet auf dein Ja." if fertig else f"Entwurf an {an} geschrieben."
         return fertig
     except Exception as fehler:
         await asyncio.to_thread(entwuerfe.schliesse_ab, konto, entwurf_id, "fehler", f"Der Entwurf ließ sich nicht schreiben: {fehler}")

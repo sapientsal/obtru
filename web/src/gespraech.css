@@ -72,3 +72,29 @@ button.unten { align-self: center; padding: 0 16px; }
   color: var(--warn); font-size: 14px; line-height: 1.45; text-align: left; }
 .tippfeld { align-self: stretch; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .tippfeld input { min-height: 48px; font-size: 15px; }
+
+/* Die Agenten im Gespräch (Entscheidung 045): Wer arbeitet, leuchtet. */
+.agentenreihe { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.agentenreihe .zeichen { display: flex; justify-content: center; gap: 10px; }
+.agentzeichen { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 62px; font-size: 11px; color: var(--leise); transition: color 0.3s; }
+.agentzeichen .symbol { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--rand); color: var(--leise); transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s; }
+.agentzeichen.aktiv { color: var(--text); font-weight: 600; }
+.agentzeichen.aktiv .symbol { background: var(--akzent-voll); border-color: transparent; color: #fff; transform: translateY(-2px);
+  box-shadow: 0 0 0 5px rgba(91, 141, 255, 0.14), 0 10px 30px -6px rgba(91, 141, 255, 0.9); animation: atmen 1.5s ease-in-out infinite; }
+.agenttut { margin: 0; max-width: 100%; padding: 7px 12px; border-radius: 12px; background: var(--akzent-grund); border: 1px solid var(--akzent-rand);
+  font-size: 13px; line-height: 1.35; color: var(--text-2); text-align: center; overflow-wrap: anywhere; }
+.agenttut b { color: var(--text); font-weight: 600; }
+
+/* Was im Gespräch entstanden ist, und was vorher gesagt wurde. */
+.worte { mask-image: none; padding-bottom: 8px; scrollbar-width: thin; }
+.frueher { display: flex; flex-direction: column; gap: 4px; opacity: 0.55; font-size: 14px; line-height: 1.4; }
+.frueher p { margin: 0; }
+.frueher .du { font-size: 13px; }
+.ergebnisse { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.erledigt { margin: 0; display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.erledigt > span:first-child { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--gruen-grund); color: var(--gruen); }
+.erledigt.fehler > span:first-child { background: rgba(240, 138, 93, 0.16); color: var(--warn); }
+.erledigt b { color: var(--text); font-weight: 600; }
+.seitenfenster { flex-basis: 440px; }
+.seitenfenster .buehne { gap: 10px; }

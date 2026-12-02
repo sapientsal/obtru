@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Einstellungen, STANDARD, type Wahl } from "./Einstellungen";
+import { AgentenReihe, Ergebnisse, useGespraechsarbeit } from "./GespraechAgenten";
 import { Kern } from "./Kern";
 import { TerminVorschlaege } from "./Termine";
 import { SuchplanImGespraech } from "./Leads";
@@ -33,6 +34,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   const [gehoert, setGehoert] = useState("");
   const [gesagt, setGesagt] = useState("");
   const [hell, setHell] = useState(0);
+  const [verlauf, setVerlauf] = useState<{ du: string; obtru: string }[]>([]);      // was vorher gesagt wurde, zum Nachlesen
   const [fehler, setFehler] = useState("");
   const [mailsZeigen, setMailsZeigen] = useState(false);
   const [belegt, setBelegt] = useState(false);
@@ -55,6 +57,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   const woerter = gesagt ? gesagt.split(/\s+/) : [];
   const woerterBezug = useRef(woerter);
   woerterBezug.current = woerter;
+  const wechsel = useRef({ du: "", obtru: "" });
+  wechsel.current = { du: gehoert, obtru: gesagt };
+  const worte = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => beende(), []);
   // Wer eine Frage antippt (etwa „Vorlesen“ beim Briefing), will gleich die Antwort hören, ohne noch auf den Kern zu tippen.
@@ -121,6 +126,8 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
     } else if (meldung.art === "gehoert") setGehoert(meldung.text ?? "");
     else if (meldung.art === "denkt") {
       setZustand("denkt");
+      const alt = wechsel.current;
+      if (alt.obtru) setVerlauf((bisher) => [...bisher, alt].slice(-12));
       setGesagt("");
       anlage.current.neueAntwort();
     } else if (meldung.art === "ton") zeichenBis.current = meldung.zeichen ?? null;
@@ -186,6 +193,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   }
 
   const laeuft = zustand !== "aus";
+  const arbeit = useGespraechsarbeit(schluessel, laeuft);
+  const hoehe = verlauf.length + arbeit.fertig.length + arbeit.entwuerfe.length;
+  useEffect(() => { worte.current?.scrollTo({ top: worte.current.scrollHeight, behavior: "smooth" }); }, [hoehe, gesagt]);
   const letzte = antworten[0];
   const gemessen = antworten.filter((a) => a.schritte.antwortzeit !== null);
 
@@ -205,9 +215,10 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
       <div className="buehne">
         <button className="kernknopf" type="button" aria-label={laeuft ? "Gespräch beenden" : "Gespräch starten"}
           onClick={() => (laeuft ? beende() : void starte())}>
-          <Kern groesse={seitlich ? 190 : "min(72vw, 320px)"} zustand={zustand} bezug={kern} leinwand={leinwand} />
+          <Kern groesse={seitlich ? 150 : "min(60vw, 260px)"} zustand={zustand} bezug={kern} leinwand={leinwand} />
         </button>
         <p className="hinweis" role="status">{ZUSTAND[zustand] ?? zustand.toUpperCase()}</p>
+        <AgentenReihe agenten={arbeit.agenten} />
         {belegt && laeuft && <p className="belegt" role="status">{BELEGT}</p>}
         {(tippen || belegt) ? (
           <form className="tippfeld" onSubmit={(e) => { e.preventDefault(); schicke(); }}>
@@ -251,13 +262,15 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
         {fehler && <p className="fehler" role="alert">{fehler}</p>}
       </div>
 
-      <div className="worte" aria-live="polite">
+      <div className="worte" aria-live="polite" ref={worte}>
+        {verlauf.map((w, i) => <div className="frueher" key={i}>{w.du && <p className="du">{w.du}</p>}<p>{w.obtru}</p></div>)}
         {gehoert && <p className="du">{gehoert}</p>}
         {woerter.length > 0 && (
           <p className="gesagt">
             {woerter.map((wort, i) => <span key={i} className={i < hell ? "gesprochen" : ""}>{wort} </span>)}
           </p>
         )}
+        <Ergebnisse schluessel={schluessel} arbeit={arbeit} />
       </div>
 
       <button className="schlicht unten" type="button" onClick={() => setBlatt("einstellungen")}>EINSTELLUNGEN</button>

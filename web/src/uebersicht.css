@@ -139,3 +139,12 @@ button.schlicht.links { color: var(--akzent); }
 .rahmen .meetingwege .schlicht.mittig { grid-column: 1 / -1; justify-self: start; min-height: 28px; color: var(--leise); }
 .rahmen .heutespalte ul.briefingzeilen { grid-template-columns: 1fr; }
 .rahmen .heutespalte .briefingzeilen li:nth-last-child(2):nth-child(odd) button { border-bottom: 1px solid var(--rand); }
+
+/* Ist das Gespräch rechts offen, wird die Mitte schmal: Dann stehen die Blöcke untereinander und die Zahlen in einer Reihe. */
+.rahmen-inhalt { container-type: inline-size; }
+@container (max-width: 860px) {
+  .zentrale { grid-template-columns: 1fr; }
+  .zahlkacheln { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rahmen .heuteraster { grid-template-columns: 1fr; }
+  .rahmen .meetingwege { grid-template-columns: 1fr; }
+}

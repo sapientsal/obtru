@@ -297,6 +297,10 @@ Anthropic (KI-Modell), ElevenLabs (Stimme), Deepgram (Zuhören).
   genannten zweiten Website, offenen Tab übernehmen, Start über das Werkzeug
   `im_chrome_erledigen`, eigener Prüfsatz (`erweiterung/pruefsatz.py`,
   `POST /erweiterung/pruefsatz`, im Gedächtnis-Reiter neben den anderen).
+  Live gemessen am 02.12.2026: **16 von 16**. Echter Durchlauf mit der
+  Erweiterung 0.6.0 gegen den Live-Server (Feld ausfüllen, merken, Beleg
+  sichern) lief durch. Auf fremden Seiten (Booking, HubSpot, LinkedIn) noch
+  nicht ausprobiert: Das ist der nächste Test, und er liegt bei Salem.
 - **Erweiterung 0.4.1 (0.85.3):** Aufgeklappte Menüs und Fenster stehen in der
   Liste der Stellen vorn, Menüeinträge gelten als Ansehen (Abmelden, Löschen,
   Kaufen bleiben gesperrt), 220 statt 150 Stellen. Nachsehen geht 15 statt 6

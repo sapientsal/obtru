@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from server.kern.tuer import aktuelles_konto, demo_anmeldung
-from server.sprache import testlauf, testsaetze, wahl
+from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht
+from server.sprache import pruefsatz, testlauf, testsaetze, wahl
 
 router = APIRouter()
 
@@ -64,3 +64,27 @@ async def testreihe_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
 def testlaeufe(konto: dict = Depends(aktuelles_konto)) -> dict:
     laeufe = testlauf.liste(konto)
     return {"laeufe": laeufe, "reihen": testlauf.reihen(laeufe)}
+
+
+LEITUNG = ("inhaber", "fuehrungskraft")
+
+
+@router.get("/pruefsatz/stand")
+def pruefsatz_stand(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Ob der Prüfsatz fürs Gespräch gerade läuft, und das letzte Ergebnis. Nur für die Leitung."""
+    if konto["rolle"] not in LEITUNG:
+        raise HTTPException(403, "Den Prüfsatz sieht nur die Leitung")
+    return {**pruefsatz.stand(), "faelle": len(pruefsatz.faelle()[0]), "kategorien": pruefsatz.GRUPPEN}
+
+
+@router.post("/pruefsatz")
+async def pruefsatz_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Misst an Sätzen aus echten Gesprächen, ob Obtru richtig reagiert. Läuft gegen die echten Modelle und zählt auf das
+    Kontingent der Firma. Es wird nichts ausgeführt oder gesendet."""
+    if konto["rolle"] not in LEITUNG:
+        raise HTTPException(403, "Den Prüfsatz startet nur die Leitung")
+    if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
+        raise HTTPException(429, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
+    if not pruefsatz.starte(konto):
+        raise HTTPException(409, "Der Prüfsatz läuft gerade schon")
+    return pruefsatz.stand()

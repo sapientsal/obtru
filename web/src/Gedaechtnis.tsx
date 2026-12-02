@@ -163,6 +163,7 @@ export function Gedaechtnis({ schluessel, kennenlernen, sprechen }: Eigenschafte
         </details>
       )}
       {reiter === "ich" && stand.darf_entscheiden && <Pruefsatz schluessel={schluessel} />}
+      {reiter === "ich" && stand.darf_entscheiden && <Pruefsatz schluessel={schluessel} art="sprache" />}
       <p className="leise fuss">Alles hier kannst du ändern, beenden oder vergessen lassen. Geändertes bleibt unter „Früher“ sichtbar.</p>
       </>)}
       <Aussprache schluessel={schluessel} />

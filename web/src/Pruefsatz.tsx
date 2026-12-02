@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { frage } from "./server";
 
-type Fall = { nr: number; name: string; kategorie: string; frage: string; erwartet: string; antwort: string; richtig: boolean; grund: string; gedaechtnis: string[] };
+type Fall = { nr: number; name: string; kategorie: string; frage: string; erwartet: string; antwort: string; richtig: boolean; grund: string; gedaechtnis?: string[] };
 type Ergebnis = {
   bestanden: number; anzahl: number; kosten_mikro: number; am?: string; fehler?: string;
   je_kategorie: Record<string, { name: string; bestanden: number; anzahl: number }>; faelle: Fall[];
@@ -14,11 +14,20 @@ export function ergebnisSatz(e: Pick<Ergebnis, "bestanden" | "anzahl" | "kosten_
   return `${e.bestanden} von ${e.anzahl} richtig, ${(e.kosten_mikro / 1_000_000).toFixed(2).replace(".", ",")} $`;
 }
 
-/** Der Prüfsatz des Gedächtnisses: feste Fragen mit erwarteter Antwort. Zeigt, ob Obtru nach einem Umbau besser oder schlechter erinnert. */
-export function Pruefsatz({ schluessel }: { schluessel: string }) {
+type Eigenschaften = { schluessel: string; art?: "gedaechtnis" | "sprache" };
+const ARTEN = {
+  gedaechtnis: { weg: "/gedaechtnis/pruefsatz", titel: "Prüfsatz: wie gut erinnert sich Obtru?",
+    text: "feste Fragen mit erwarteter Antwort. Obtru lernt aus Beispielgesprächen und wird dann gefragt. Dein eigenes Gedächtnis bleibt unberührt." },
+  sprache: { weg: "/sprache/pruefsatz", titel: "Prüfsatz: reagiert Obtru im Gespräch richtig?",
+    text: "Sätze aus echten Gesprächen, jeder mit der Reaktion, die richtig wäre. Es wird nichts ausgeführt oder gesendet." },
+};
+
+/** Ein Prüfsatz (Gedächtnis oder Gespräch): feste Fälle mit erwarteter Reaktion. Zeigt, ob Obtru nach einem Umbau besser oder schlechter ist. */
+export function Pruefsatz({ schluessel, art = "gedaechtnis" }: Eigenschaften) {
+  const { weg, titel, text } = ARTEN[art];
   const [stand, setStand] = useState<Stand | null>(null);
   const [meldung, setMeldung] = useState("");
-  const lade = useCallback(() => frage<Stand>("/gedaechtnis/pruefsatz/stand", { schluessel }).then(setStand, () => undefined), [schluessel]);
+  const lade = useCallback(() => frage<Stand>(`${weg}/stand`, { schluessel }).then(setStand, () => undefined), [schluessel, weg]);
   useEffect(() => { void lade(); }, [lade]);
   useEffect(() => {
     if (!stand?.laeuft) return;
@@ -29,7 +38,7 @@ export function Pruefsatz({ schluessel }: { schluessel: string }) {
   async function starte() {
     setMeldung("");
     try {
-      setStand({ ...(await frage<Stand>("/gedaechtnis/pruefsatz", { methode: "POST", schluessel })), faelle: stand?.faelle ?? 0 });
+      setStand({ ...(await frage<Stand>(weg, { methode: "POST", schluessel })), faelle: stand?.faelle ?? 0 });
     } catch (grund) {
       setMeldung(grund instanceof Error ? grund.message : "Das hat nicht geklappt");
     }
@@ -39,9 +48,9 @@ export function Pruefsatz({ schluessel }: { schluessel: string }) {
   const e = stand.ergebnis;
   return (
     <details className="frueher">
-      <summary>Prüfsatz: wie gut erinnert sich Obtru?</summary>
+      <summary>{titel}</summary>
       <div className="spalte eng">
-        <span className="leise">{stand.faelle} feste Fragen mit erwarteter Antwort. Obtru lernt aus Beispielgesprächen und wird dann gefragt. Dein eigenes Gedächtnis bleibt unberührt. Ein Lauf dauert ein, zwei Minuten und kostet etwa 50 Cent aus dem Kontingent der Firma.</span>
+        <span className="leise">{stand.faelle} {text} Ein Lauf dauert ein, zwei Minuten und kostet unter 50 Cent aus dem Kontingent der Firma.</span>
         <button type="button" disabled={stand.laeuft} onClick={() => void starte()}>{stand.laeuft ? "Läuft …" : "Prüfsatz starten"}</button>
         {meldung && <span className="fehler" role="alert">{meldung}</span>}
         {e?.fehler && <span className="fehler">{e.fehler}</span>}
@@ -55,7 +64,7 @@ export function Pruefsatz({ schluessel }: { schluessel: string }) {
                 <span>Frage: {f.frage}</span>
                 <span>Erwartet: {f.erwartet}</span>
                 <span>Obtru: {f.antwort || "(keine Antwort)"}</span>
-                <span className="leise">{f.grund}{f.gedaechtnis.length > 0 && ` · Gemerkt hatte er: ${f.gedaechtnis.join(" | ")}`}</span>
+                <span className="leise">{f.grund}{(f.gedaechtnis ?? []).length > 0 && ` · Gemerkt hatte er: ${f.gedaechtnis!.join(" | ")}`}</span>
               </div>
             ))}
           </>

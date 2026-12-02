@@ -55,3 +55,21 @@ def test_testlauf_starten_und_auflisten(web, monkeypatch):
 def test_testlauf_ohne_aufnahmen_wird_abgelehnt(web):
     antwort = web.post("/sprache/testlaeufe", headers=kopf(web))
     assert antwort.status_code == 409 and "noch kein Satz" in antwort.json()["detail"]
+
+
+def test_pruefsatz_fuers_gespraech_nur_fuer_die_leitung(personen, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from server.app import app
+    from server.sprache import pruefsatz, wege_saetze
+    web = TestClient(app)
+    kopf = lambda email: {"Authorization": f"Bearer {web.post('/anmelden', json={'email': email, 'passwort': 'ein-langes-passwort'}).json()['schluessel']}"}   # noqa: E731
+    ich, kollege = kopf("inhaber@nord.test"), kopf("mitarbeiter@nord.test")
+    assert web.get("/sprache/pruefsatz/stand", headers=kollege).status_code == 403 and web.post("/sprache/pruefsatz", headers=kollege).status_code == 403
+    stand = web.get("/sprache/pruefsatz/stand", headers=ich).json()
+    assert stand["faelle"] >= 20 and stand["kategorien"]["hoeren"] == "Hören"
+    gestartet = []
+    monkeypatch.setattr(pruefsatz, "starte", lambda konto: not gestartet and not gestartet.append(konto["id"]))
+    assert web.post("/sprache/pruefsatz", headers=ich).status_code == 200 and web.post("/sprache/pruefsatz", headers=ich).status_code == 409
+    monkeypatch.setattr(wege_saetze, "grenze_erreicht", lambda firma, art: True)
+    assert web.post("/sprache/pruefsatz", headers=ich).status_code == 429

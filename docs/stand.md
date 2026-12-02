@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.80.0 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.81.0 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -98,6 +98,34 @@ mitgelesen). Nicht mit einem echten Gmail-Konto geprüft; Salem testet.
 - **Salem:** Die eigene Arbeitsfirma über die Admin-Seite an sich selbst
   übergeben (Entscheidung 039), bevor weiter mit echten Daten gearbeitet
   wird. Danach als Nächstes die Absicherung der Admin-Seite (Schritt 7).
+
+## Gespräch: verstehen und weiterdenken (Plan vom 02.12.2026)
+
+Salem: Mit Obtru zu sprechen ist anstrengend; er versteht nicht richtig und
+denkt nicht weiter. Auswertung der acht Gespräche im Archiv (Testkonto):
+halbe Bitten, falsch ausgelöste feste Sätze, kein Blick auf laufende
+Aufträge, kein Selbstbild, Antworten auf halbe Sätze.
+
+Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
+1. **Messen (fertig, 0.81.0):** Prüfsatz fürs Gespräch
+   (`sprache/pruefsatz.py`, 23 Fälle aus echten Sätzen in
+   `sprache/prueffaelle.toml`). Starten: Gedächtnis → Ich → „Prüfsatz
+   Gespräch“ (nur Leitung).
+2. **Hören (fertig, 0.81.0):** „Stopp“ macht still; nach einem halben Satz
+   wartet Obtru 1,6 Sekunden (`sprache/hoeren.py`).
+3. Der schnelle Kopf bekommt eine kurze Anweisung: selbst antworten oder
+   übergeben. Die festen Sätze fallen weg. Ein Selbstbild aus dem, was
+   wirklich verbunden ist.
+4. Der starke Kopf mit Werkzeugen, zuerst Mails, Kalender, laufende Aufträge,
+   Entwurf sofort anlegen. Obtru sagt sofort einen kurzen Satz und arbeitet
+   schon; die Antwort kommt, sobald er sie hat (Salem: zwei bis vier Sekunden
+   sind in Ordnung).
+5. Rückmeldung bei allem, was dauert.
+6. Weiterdenken: nächster Schritt, Zusammenhänge.
+7. Kundentauglich: Du oder Sie, richtiger Name, Ausfälle.
+
+Gespräche von Kunden lesen wir nur mit deren Zustimmung (Entscheidung 025);
+dafür kommt ein Knopf „Das war falsch“.
 
 ## Mehrere Postfächer (Entscheidung 044)
 

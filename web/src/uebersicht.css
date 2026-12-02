@@ -87,3 +87,55 @@ ul.briefingzeilen { list-style: none; margin: 0; padding: 0; display: flex; flex
 .rahmen h2.briefingkopfzeile { font-size: 24px; }
 .rahmen ul.briefingzeilen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
 .rahmen .briefingzeilen li:nth-last-child(2):nth-child(odd) button { border-bottom: none; }
+
+/* Die Zentrale am Mac (Entscheidung 045): links sprechen, rechts vier Zahlen. */
+.zentrale { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.karte.sprechkachel { flex-direction: row; align-items: center; gap: 20px; padding: 22px 24px;
+  background: linear-gradient(135deg, rgba(64, 118, 255, 0.22), rgba(104, 96, 236, 0.10) 60%, rgba(255, 255, 255, 0.04)); border-color: var(--akzent-rand); }
+.sprechtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sprechtext strong { font-family: "Space Grotesk", Inter, sans-serif; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+.sprechtext .schnellfragen { margin-top: 10px; }
+.sprechtext .schnellfragen button { min-height: 34px; padding: 0 12px; font-size: 12.5px; background: rgba(255, 255, 255, 0.07); border-color: var(--rand); color: var(--text-2); }
+.sprechkachel button.haupt { flex: none; padding: 0 22px; }
+button.orb { flex: none; width: 76px; height: 76px; min-height: 0; padding: 0; border: none; border-radius: 50%; background: transparent; display: grid; place-items: center; }
+button.orb span { width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #eef4ff, #6a9bff 42%, #4a45d6 100%);
+  box-shadow: 0 0 0 8px rgba(91, 141, 255, 0.10), 0 0 44px rgba(91, 141, 255, 0.65); animation: atmen 3.2s ease-in-out infinite; }
+.zahlkacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+button.karte.zahlkachel { min-height: 0; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "b w" "n n" "k k"; column-gap: 12px; row-gap: 2px; align-items: center; text-align: left; }
+.zahlkachel .bild { grid-area: b; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.08); color: var(--text-2); }
+.zahlkachel .wert { grid-area: w; justify-self: end; font-family: "Space Grotesk", Inter, sans-serif; font-size: 30px; font-weight: 600; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.zahlkachel .name { grid-area: n; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+.zahlkachel .klein { grid-area: k; font-size: 12px; color: var(--leise); }
+button.karte.zahlkachel.wichtig { background: var(--akzent-voll); border-color: transparent; box-shadow: 0 18px 40px -18px rgba(70, 120, 255, 0.9), 0 1px 0 rgba(255, 255, 255, 0.25) inset; }
+.zahlkachel.wichtig .bild { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.zahlkachel.wichtig .klein { color: rgba(255, 255, 255, 0.82); }
+
+/* Die Agenten als Kacheln. */
+.agentkacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+button.agentkachel { min-height: 0; padding: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; border-radius: 16px;
+  border: 1px solid var(--rand); background: rgba(255, 255, 255, 0.04); color: var(--text); }
+.agentkachel .oben { display: flex; justify-content: space-between; align-items: center; }
+.agentkachel .symbol { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.08); color: var(--text-2); }
+.agentkachel b { font-size: 14px; font-weight: 600; }
+.agentkachel .leise { font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.agentkachel.laeuft { border-color: var(--akzent-rand); background: var(--akzent-grund); box-shadow: 0 0 30px -8px rgba(91, 141, 255, 0.7); }
+.agentkachel.laeuft .symbol { background: var(--akzent-voll); color: #fff; animation: atmen 1.6s ease-in-out infinite; }
+.agentkachel.fehler { border-color: rgba(240, 138, 93, 0.4); }
+.agentkachel .balken { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.agentkachel .balken span { display: block; height: 100%; background: var(--akzent-voll); }
+
+/* Ruhigere Schrift: kleine Aktionen nicht mehr in Großbuchstaben. */
+button.schlicht { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+button.schlicht.links { color: var(--akzent); }
+.rahmen-inhalt .seite.weit { margin: 0 auto; padding: 26px 34px 56px; }
+.rahmen .heuteraster { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+
+/* Meetings: drei ruhige Wege statt drei Warnkarten. Am Mac nebeneinander. */
+.meetingwege { display: flex; flex-direction: column; gap: 10px; }
+.sprechkarte.hoert { border-color: var(--rand); background: var(--flaeche); }
+.sprechkarte { border-color: var(--rand); background: var(--flaeche); border-radius: 18px; backdrop-filter: var(--glas-unschaerfe); -webkit-backdrop-filter: var(--glas-unschaerfe); }
+.rahmen .meetingwege { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rahmen .meetingwege .sprechkarte { flex-direction: column; align-items: flex-start; padding: 14px; min-height: 0; }
+.rahmen .meetingwege .schlicht.mittig { grid-column: 1 / -1; justify-self: start; min-height: 28px; color: var(--leise); }
+.rahmen .heutespalte ul.briefingzeilen { grid-template-columns: 1fr; }
+.rahmen .heutespalte .briefingzeilen li:nth-last-child(2):nth-child(odd) button { border-bottom: 1px solid var(--rand); }

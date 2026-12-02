@@ -38,8 +38,8 @@ export function Aufgefallen({ schluessel, besprechen }: Eigenschaften) {
   return (
     <section className="spalte eng">
       <div className="kopfzeile niedrig">
-        <h2 className="etikett">WAS MIR AUFGEFALLEN IST{hinweise.length > 0 ? ` · ${hinweise.length}` : ""}</h2>
-        <button className="schlicht" type="button" disabled={schaut} onClick={() => void schauHin()}>{schaut ? "SCHAUE HIN …" : "NEU HINSCHAUEN"}</button>
+        <h2 className="etikett">Was mir aufgefallen ist{hinweise.length > 0 ? ` · ${hinweise.length}` : ""}</h2>
+        <button className="schlicht" type="button" disabled={schaut} onClick={() => void schauHin()}>{schaut ? "Schaue hin …" : "Neu hinschauen"}</button>
       </div>
       {hinweise.map((hinweis) => (
         <div className="karte hinweiskarte" key={hinweis.id}>
@@ -52,7 +52,7 @@ export function Aufgefallen({ schluessel, besprechen }: Eigenschaften) {
           </div>
         </div>
       ))}
-      {hinweise.length === 0 && <p className="leise">{meldung || "Gerade nichts. Ich schaue jeden Morgen neu hin."}</p>}
+      {hinweise.length === 0 && meldung && <p className="leise" role="status">{meldung}</p>}
       {hinweise.length > 0 && meldung && <p className="leise" role="status">{meldung}</p>}
     </section>
   );

@@ -4,6 +4,7 @@ import { AgentenZeile } from "./Agenten";
 import { BriefingKarte } from "./Briefing";
 import { useBreit } from "./Rahmen";
 import { AgentenKarte, AngeboteJa, HaendlerKarte, Kacheln, kurzlage } from "./Uebersicht";
+import { Zentrale } from "./Zentrale";
 import { fristText } from "./Aufgabe";
 import { Arbeit, arbeitsgaenge } from "./Arbeit";
 import { Aufgefallen } from "./Aufgefallen";
@@ -86,6 +87,9 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
   const gelernt = [...wissen.ich, ...wissen.firma].filter((e) => new Date(e.erstellt_am).getTime() > woche).length;
   const [, monat, tag] = heute.split("-");
   const jaZahl = wartet + mails.entwuerfe + termineAlsDatei;
+  const termineHeute = (post?.termine ?? []).filter((x) => x.beginn.slice(0, 10) <= heute && x.ende.slice(0, 10) >= heute).length;
+  const briefing = <BriefingKarte schluessel={schluessel} vorlesen={sprechen} gehe={gehe}
+    ersatz={kurzlage({ wartet: jaZahl, faellig: faellig.length, antworten: mails.antworten, termine: termineHeute })} />;
   const zeile = (a: (typeof meine)[number]) => {
     const wann = fristText(a, heute);
     return (
@@ -103,15 +107,17 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         <span className="etikett">{ich.firma.name}</span>
       </div>
       <h1 className="links">{tagesgruss(new Date().getHours())}, {ich.konto.name.split(" ")[0]}</h1>
-      <BriefingKarte schluessel={schluessel} vorlesen={sprechen} gehe={gehe}
-        ersatz={kurzlage({ wartet: jaZahl, faellig: faellig.length, antworten: mails.antworten, termine: post?.termine?.length ?? 0 })} />
+      {breit && <Zentrale fragen={SCHNELLFRAGEN} sprechen={sprechen}
+        lage={{ ja: jaZahl, mails: post?.mails_warten_auf_antwort?.length ?? 0, termine: termineHeute, faellig: faellig.length }}
+        oeffne={(id) => (id === "aufgaben" ? zuAufgaben() : document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }))} />}
+      {!breit && briefing}
       {!breit && <AgentenZeile schluessel={schluessel} zuAgenten={zuAgenten} />}
       <Kacheln schluessel={schluessel} oeffne={zuAngeboten} />
 
       <div className="heuteraster">
       <div className="heutespalte">
       {jaZahl > 0 && (
-        <section className="spalte eng jabereich">
+        <section className="spalte eng jabereich" id="ja">
           <h2 className="etikett">Braucht dein Ja · {jaZahl}</h2>
           <TerminVorschlaege schluessel={schluessel} />
           <AngeboteJa zahl={mails.entwuerfe} oeffne={zuAngeboten} />
@@ -160,12 +166,12 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       }} />
       <Vorgaenge schluessel={schluessel} vorgaenge={post?.vorgaenge ?? []} geaendert={lade} />
 
-      <section className="spalte eng">
-        <h2 className="etikett">Heute fällig · {faellig.length}</h2>
-        {faellig.length > 0
-          ? <button className="karte liste tipp" type="button" onClick={zuAufgaben}>{faellig.map(zeile)}</button>
-          : <p className="leer">{meine.length > 0 ? "Heute ist nichts fällig." : "Noch keine Aufgaben. Sag mir im Gespräch, was ansteht, dann halte ich es fest."}</p>}
-      </section>
+      {faellig.length > 0 && (
+        <section className="spalte eng">
+          <h2 className="etikett">Heute fällig · {faellig.length}</h2>
+          <button className="karte liste tipp" type="button" onClick={zuAufgaben}>{faellig.map(zeile)}</button>
+        </section>
+      )}
 
       {naechste.length > 0 && (
         <section className="spalte eng">
@@ -174,14 +180,14 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
         </section>
       )}
 
-      <section className="spalte eng">
+      {!breit && <section className="spalte eng">
         <h2 className="etikett">Frag mich</h2>
         <div className="schnellfragen">
           {SCHNELLFRAGEN.map((text) => <button key={text} type="button" onClick={() => sprechen(text)}>{text}</button>)}
         </div>
-      </section>
+      </section>}
 
-      {meine.length === 0 && vorschlaege.length === 0 && (
+      {!breit && meine.length === 0 && vorschlaege.length === 0 && (
         <button className="sprechkarte" type="button" onClick={() => sprechen()}>
           <span className="mikro" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -196,6 +202,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
       </div>
 
       <div className="heutespalte">
+        {breit && briefing}
         <Arbeit gaenge={gaenge} />
         {breit && <AgentenKarte schluessel={schluessel} zuAgenten={zuAgenten} />}
         <HaendlerKarte schluessel={schluessel} oeffne={zuAngeboten} />
@@ -206,7 +213,7 @@ export function Heute({ schluessel, abgemeldet, zuAufgaben, zumGedaechtnis, spre
 
       {gelernt > 0 && (
         <button className="heutefuss" type="button" onClick={zumGedaechtnis}>
-          <span>{gelernt === 1 ? "1 NEUER EINTRAG" : `${gelernt} NEUE EINTRÄGE`} IM GEDÄCHTNIS DIESE WOCHE</span><span className="gold">ANSEHEN ›</span>
+          <span>{gelernt === 1 ? "1 neuer Eintrag" : `${gelernt} neue Einträge`} im Gedächtnis diese Woche</span><span className="gold">Ansehen ›</span>
         </button>
       )}
     </main>

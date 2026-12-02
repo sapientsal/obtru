@@ -29,8 +29,8 @@ export function MeetingKarte({ schluessel, meetings, quellen, nacherzaehlen, oef
   }
 
   return (
-    <section className="spalte eng">
-      <h2 className="etikett">MEETINGS</h2>
+    <section className="spalte eng meetings">
+      <h2 className="etikett">Meetings</h2>
       {tippt ? (
         <div className="karte">
           <textarea autoFocus value={text} rows={6} maxLength={20000} aria-label="Bericht über das Meeting"
@@ -42,7 +42,7 @@ export function MeetingKarte({ schluessel, meetings, quellen, nacherzaehlen, oef
           </div>
         </div>
       ) : (
-        <>
+        <div className="meetingwege">
           {quellen.includes("vor_ort") && (
             <button className="sprechkarte hoert" type="button" onClick={() => mithoeren("vor_ort")}>
               <span className="mikro" aria-hidden="true">
@@ -73,8 +73,8 @@ export function MeetingKarte({ schluessel, meetings, quellen, nacherzaehlen, oef
             </span>
             <span><strong>Meeting nacherzählen</strong><span className="leise">Erzähl mir, was besprochen wurde. Ich sortiere es.</span></span>
           </button>
-          <button className="schlicht mittig" type="button" onClick={() => setTippt(true)}>LIEBER TIPPEN</button>
-        </>
+          <button className="schlicht mittig" type="button" onClick={() => setTippt(true)}>Lieber tippen</button>
+        </div>
       )}
       {meetings.length > 0 && (
         <div className="karte liste">

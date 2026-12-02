@@ -38,7 +38,7 @@ export function tageszahlen(agenten: Agent[]): { erledigt: number; fehler: numbe
   };
 }
 
-const SYMBOL: Record<string, JSX.Element> = {
+export const SYMBOL: Record<string, JSX.Element> = {
   post: <><path d="M3 7h18v12H3z" /><path d="M3 7l9 6 9-6" /></>,
   browser: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>,
   schreib: <path d="M4 20h4L19 9l-4-4L4 16z" />,

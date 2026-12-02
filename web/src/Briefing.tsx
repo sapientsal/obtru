@@ -24,6 +24,12 @@ export function ordne(punkte: Punkt[]): { tun: Punkt[]; wissen: Punkt[] } {
   return { tun: punkte.filter((p) => p.handeln !== false), wissen: punkte.filter((p) => p.handeln === false) };
 }
 
+/** Rückfragen zum Gedächtnis sind Verwaltung: Sie stehen nicht vorn, sondern hinter „weitere“. */
+export function vorn(punkte: Punkt[], hoechstens = ZEILEN_HOECHSTENS): Punkt[] {
+  const { tun, wissen } = ordne(punkte.filter((p) => p.bereich !== "Gedächtnis"));
+  return [...tun, ...wissen].slice(0, hoechstens);
+}
+
 type Eigenschaften = { schluessel: string; vorlesen: (frage: string) => void; gehe: (ziel: string) => void; ersatz: string };
 
 /** Oben auf der Übersicht: das Briefing des Tages. Eine Kopfzeile, darunter die Punkte zum Antippen; der Text ist zum Vorlesen da. */
@@ -44,7 +50,7 @@ export function BriefingKarte({ schluessel, vorlesen, gehe, ersatz }: Eigenschaf
   if (!briefing) return <p className="kurzlage">{ersatz}</p>;
   const neu = !briefing.gehoert_am;
   const { tun, wissen } = ordne(briefing.punkte);
-  const sichtbar = alle ? [...tun, ...wissen] : [...tun, ...wissen].slice(0, ZEILEN_HOECHSTENS);
+  const sichtbar = alle ? [...tun, ...wissen] : vorn(briefing.punkte);
   const mehr = tun.length + wissen.length - sichtbar.length;
 
   return (

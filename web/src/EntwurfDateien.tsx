@@ -65,7 +65,7 @@ export function EntwurfDateien({ schluessel, entwurfId, dateien, anhaengeDerMail
         </button>
       ))}
       <button className="schlicht links" type="button" disabled={beschaeftigt} onClick={() => auswahl.current?.click()}>
-        {beschaeftigt ? "LADE …" : "DATEI ANHÄNGEN"}
+        {beschaeftigt ? "Lade …" : "Datei anhängen"}
       </button>
       <input ref={auswahl} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx"
         onChange={(e) => { lade(e.target.files?.[0]); e.target.value = ""; }} />

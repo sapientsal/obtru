@@ -83,12 +83,12 @@ export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
       ) : inArbeit.has(m.id) ? <span className="leise">Entwurf liegt oben bei „Braucht dein Ja“.</span> : (
         <span className="knopfzeile">
           <button className="schlicht links" type="button" onClick={() => { setOffen(m.id); setAnlass(""); setFehler(""); }}>
-            {art === "antwort" ? "ANTWORT ENTWERFEN" : "JETZT NACHFASSEN"}
+            {art === "antwort" ? "Antwort entwerfen" : "Jetzt nachfassen"}
           </button>
           {art === "nachfassen" && (m.im_blick
             ? <span className="leise">Im Blick</span>
             : <button className="schlicht links" type="button" disabled={beschaeftigt}
-              onClick={() => { setBeschaeftigt(true); void imBlick(m.id).finally(() => setBeschaeftigt(false)); }}>IM BLICK BEHALTEN</button>)}
+              onClick={() => { setBeschaeftigt(true); void imBlick(m.id).finally(() => setBeschaeftigt(false)); }}>Im Blick behalten</button>)}
         </span>
       )}
     </div>
@@ -96,9 +96,9 @@ export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
 
   return (
     <>
-      <section className="spalte eng">
-        <h2 className="etikett">TERMINE HEUTE · {heute.length}</h2>
-        {heute.length > 0 ? (
+      {heute.length > 0 && (
+      <section className="spalte eng" id="termine">
+        <h2 className="etikett">Termine heute · {heute.length}</h2>
           <div className="karte liste">
             {heute.map((t) => (
               <span className="zeile hoch" key={t.titel + t.beginn}>
@@ -108,24 +108,24 @@ export function Post({ stand, entwirf, imBlick }: Eigenschaften) {
               </span>
             ))}
           </div>
-        ) : <p className="leer">Heute steht kein Termin im Kalender.</p>}
       </section>
+      )}
       {warten.length > 0 && (
-        <section className="spalte eng">
-          <h2 className="etikett">MAILS, DIE AUF DICH WARTEN · {warten.length}</h2>
+        <section className="spalte eng" id="mails">
+          <h2 className="etikett">Mails, die auf dich warten · {warten.length}</h2>
           <div className="karte liste">{warten.slice(0, 5).map((m) => mail(m, m.von ?? "", "antwort"))}</div>
         </section>
       )}
       {neu.length > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">NEU IM POSTFACH · {neu.length}</h2>
+          <h2 className="etikett">Neu im Postfach · {neu.length}</h2>
           <div className="karte liste">{neu.slice(0, 6).map((m) => mail(m, m.von ?? "", "antwort"))}</div>
           <span className="leise">Die letzten 24 Stunden, ohne die Mails, die oben schon auf dich warten.</span>
         </section>
       )}
       {offenAn.length > 0 && (
         <section className="spalte eng">
-          <h2 className="etikett">DU WARTEST AUF ANTWORT · {offenAn.length}</h2>
+          <h2 className="etikett">Du wartest auf Antwort · {offenAn.length}</h2>
           <div className="karte liste">{offenAn.slice(0, 5).map((m) => mail(m, `an ${m.an ?? ""}`, "nachfassen"))}</div>
         </section>
       )}

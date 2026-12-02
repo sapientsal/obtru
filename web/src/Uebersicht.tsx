@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { prozent, type Agent, type AgentenStand } from "./Agenten";
+import { prozent, SYMBOL, type Agent, type AgentenStand } from "./Agenten";
 import { ARTEN, sortiert, type Antwort } from "./Antworten";
 import { frage } from "./server";
 import { vorKurzem } from "./texte";
@@ -70,7 +70,7 @@ export function agentZeile(agent: Agent): { text: string; zustand: "laeuft" | "f
 
 const CHIP = { laeuft: ["gruen", "läuft"], fehler: ["warn", "Fehler"], bereit: ["grau", "bereit"] } as const;
 
-/** Rechts auf der Übersicht: die drei Agenten mit dem, was sie gerade tun. */
+/** Rechts auf der Übersicht: die Agenten als Kacheln. Wer arbeitet, leuchtet; wer bereit ist, bleibt still. */
 export function AgentenKarte({ schluessel, zuAgenten }: { schluessel: string; zuAgenten: () => void }) {
   const [stand, setStand] = useState<AgentenStand | null>(null);
   const lade = useCallback(() => { frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
@@ -82,18 +82,26 @@ export function AgentenKarte({ schluessel, zuAgenten }: { schluessel: string; zu
   if (!stand) return null;
   return (
     <section className="karte spalte agentenkarte">
-      <div className="kartenkopf"><span>Was die Agenten tun</span><button className="schlicht" type="button" onClick={zuAgenten}>Alle</button></div>
-      {stand.agenten.map((agent) => {
-        const { text, zustand, wie } = agentZeile(agent);
-        const [farbe, wort] = CHIP[zustand];
-        return (
-          <button type="button" className="agentkurz" key={agent.id} onClick={zuAgenten}>
-            <span className="oben"><b>{agent.name}</b><span className={`chip ${farbe}`}>{wort}</span></span>
-            <span className="leise">{text}</span>
-            {wie != null && <span className="balken"><span style={{ width: `${wie}%` }} /></span>}
-          </button>
-        );
-      })}
+      <div className="kartenkopf"><span>Deine Agenten</span><button className="schlicht" type="button" onClick={zuAgenten}>Alle ansehen</button></div>
+      <div className="agentkacheln">
+        {stand.agenten.map((agent) => {
+          const { text, zustand, wie } = agentZeile(agent);
+          const [farbe, wort] = CHIP[zustand];
+          return (
+            <button type="button" className={`agentkachel ${zustand}`} key={agent.id} onClick={zuAgenten}>
+              <span className="oben">
+                <span className="symbol" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{SYMBOL[agent.id]}</svg>
+                </span>
+                <span className={`chip ${farbe}`}>{wort}</span>
+              </span>
+              <b>{agent.name}</b>
+              {zustand !== "bereit" && <span className="leise">{text}</span>}
+              {wie != null && <span className="balken"><span style={{ width: `${wie}%` }} /></span>}
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

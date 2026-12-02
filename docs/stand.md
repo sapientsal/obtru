@@ -292,6 +292,11 @@ Anthropic (KI-Modell), ElevenLabs (Stimme), Deepgram (Zuhören).
   `dateien.py`, `GET /erweiterung/dateien`). Belege erscheinen unter „Heute“
   (`web/src/Belege.tsx`). Im Test-Chrome geprüft; auf Booking und HubSpot
   noch nicht. Muss neu geladen und im Store neu eingereicht werden.
+- **Nachtrag (0.87.0, Erweiterung 0.6.0):** eingebettete Fenster, freie
+  Textfelder, Auswahllisten mit Vorschlägen, Merkzettel und Wechsel zu einer
+  genannten zweiten Website, offenen Tab übernehmen, Start über das Werkzeug
+  `im_chrome_erledigen`, eigener Prüfsatz (`erweiterung/pruefsatz.py`,
+  `POST /erweiterung/pruefsatz`, im Gedächtnis-Reiter neben den anderen).
 - **Erweiterung 0.4.1 (0.85.3):** Aufgeklappte Menüs und Fenster stehen in der
   Liste der Stellen vorn, Menüeinträge gelten als Ansehen (Abmelden, Löschen,
   Kaufen bleiben gesperrt), 220 statt 150 Stellen. Nachsehen geht 15 statt 6

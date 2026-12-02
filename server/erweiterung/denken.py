@@ -86,6 +86,16 @@ class Schritt(BaseModel):
     plan: list[str] = []
 
 
+def baue(name: str, frage: str, seite: dict, vorher: list[str], bisher: list[str], uebrig: int, handeln: bool = False,
+         merkzettel: list[str] | None = None) -> tuple[str, dict]:
+    """Auftrag und Material für den Arbeitskopf. Auch der Prüfsatz (pruefsatz.py) baut seine Fälle hiermit."""
+    text = seite["text"][:ZEICHEN_BEIM_ERLEDIGEN] if handeln else seite["text"]
+    material = {"frage": frage[:800], "zuvor_gesagt": [t[:300] for t in vorher[-3:]],
+                "seite": {"adresse": seite["adresse"], "titel": seite["titel"], "sichtbarer_text": text, "bilder": seite.get("bilder", [])},
+                "stellen": seite["stellen"] if uebrig else [], "bisher": bisher[-40:], "merkzettel": merkzettel or [], "schritte_uebrig": uebrig}
+    return (ERLEDIGEN if handeln else NACHSEHEN).format(name=name), material
+
+
 class GrenzeErreicht(Exception):
     """Die KI-Aufrufe dieses Monats sind aufgebraucht."""
 
@@ -95,11 +105,8 @@ async def entscheide(konto: dict, frage: str, seite: dict, vorher: list[str], bi
     """Der Arbeitskopf wählt den nächsten Schritt. Mit bild sieht er die Seite auch als Bildschirmfoto. Bucht die Kosten."""
     if await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "ki_aufrufe"):
         raise GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
-    text = seite["text"][:ZEICHEN_BEIM_ERLEDIGEN] if handeln else seite["text"]
-    material = {"frage": frage[:800], "zuvor_gesagt": [t[:300] for t in vorher[-3:]],
-                "seite": {"adresse": seite["adresse"], "titel": seite["titel"], "sichtbarer_text": text, "bilder": seite.get("bilder", [])},
-                "stellen": seite["stellen"] if uebrig else [], "bisher": bisher[-40:], "merkzettel": merkzettel or [], "schritte_uebrig": uebrig}
-    schritt, verbrauch = await anbieter.arbeite((ERLEDIGEN if handeln else NACHSEHEN).format(name=konto.get("name", "")), material, Schritt,
+    auftrag, material = baue(konto.get("name", ""), frage, seite, vorher, bisher, uebrig, handeln, merkzettel)
+    schritt, verbrauch = await anbieter.arbeite(auftrag, material, Schritt,
                                               [{"name": "Bildschirmfoto der Seite", "typ": "image/jpeg", "daten": bild}] if bild else None)
     kosten = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"] if verbrauch else 0
     await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=kosten)

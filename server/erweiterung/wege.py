@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSoc
 from pydantic import BaseModel, Field
 
 from server.anbieter import tuer as anbieter
-from server.erweiterung import ablage, adressen, aufgaben, dateien, kopplung, leitung, regeln, schritte, websites
-from server.kern.tuer import Bremse, aktuelles_konto, protokolliere
+from server.erweiterung import ablage, adressen, aufgaben, dateien, kopplung, leitung, pruefsatz, regeln, schritte, websites
+from server.kern.tuer import Bremse, aktuelles_konto, grenze_erreicht, protokolliere
 
 router = APIRouter(prefix="/erweiterung")
 koppel_bremse = Bremse()                 # gegen das Raten von Codes
@@ -126,6 +126,30 @@ def trennen(geraet_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
         raise HTTPException(404, "Diesen Browser gibt es nicht (mehr)")
     protokolliere(konto["firma_id"], "erweiterung", "getrennt", konto["id"])
     return {"status": "getrennt"}
+
+
+LEITUNG = ("inhaber", "fuehrungskraft")
+
+
+@router.get("/pruefsatz/stand")
+def pruefsatz_stand(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Ob der Prüfsatz für den Browser-Agenten gerade läuft, und das letzte Ergebnis. Nur für die Leitung."""
+    if konto["rolle"] not in LEITUNG:
+        raise HTTPException(403, "Den Prüfsatz sieht nur die Leitung")
+    return {**pruefsatz.stand(), "faelle": len(pruefsatz.faelle()), "kategorien": pruefsatz.KATEGORIEN}
+
+
+@router.post("/pruefsatz")
+async def pruefsatz_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Misst an festen Lagen, ob der Browser-Agent den richtigen Schritt wählt. Läuft gegen das echte Modell und zählt auf das
+    Kontingent der Firma. Es wird nichts geöffnet und nichts angeklickt."""
+    if konto["rolle"] not in LEITUNG:
+        raise HTTPException(403, "Den Prüfsatz startet nur die Leitung")
+    if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
+        raise HTTPException(429, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
+    if not pruefsatz.starte(konto):
+        raise HTTPException(409, "Der Prüfsatz läuft gerade schon")
+    return pruefsatz.stand()
 
 
 @router.get("/dateien")

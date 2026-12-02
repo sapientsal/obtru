@@ -51,9 +51,31 @@ im Chrome-Store wird strenger, und bei der Aktualisierung muss die Person
 das neue Recht einmal bestätigen. Das Foto kostet je Schritt etwas mehr
 KI-Verbrauch.
 
+## Nachtrag vom 02.12.2026: was dazukam (Erweiterung 0.6.0)
+
+- **Eingebettete Fenster.** Die Erweiterung liest alle Fenster einer Seite,
+  für deren Website die Erlaubnis gilt. Die Stellen werden über die ganze
+  Seite gezählt. In einem eingebetteten Fenster tippt Obtru echt, klickt
+  aber über die Seite selbst, weil er die Lage auf dem Bildschirm dort nicht
+  kennt.
+- **Eigene Felder.** Freie Textfelder (contenteditable) und Felder ohne
+  Etikett zählen als Feld; ihr Name kommt aus dem Umfeld. Auswahllisten mit
+  Vorschlägen: erst tippen, dann den aufgeklappten Eintrag anklicken.
+- **Merkzettel und zweite Website.** Schritte „merke“ und „oeffne“. Zu einer
+  weiteren Website wechselt Obtru nur, wenn die Person sie selbst genannt
+  hat (`regeln.darf_oeffnen`). Eine Website, die nur auf einer Seite steht,
+  öffnet er nie; das ist der Schutz gegen untergeschobene Befehle.
+- **Der offene Tab.** Ohne Adresse und ohne Obtru-Tab nimmt Obtru den Tab,
+  den die Person gerade offen hat, in seine Gruppe. Lesen darf er ihn erst
+  nach der Erlaubnis für die Website.
+- **Start über ein Werkzeug.** Der gründliche Teil im Gespräch startet den
+  Browser-Agenten mit `im_chrome_erledigen`. Der feste Satz gilt weiter.
+- **Prüfsatz.** `erweiterung/pruefsatz.py` mit festen Lagen und dem Schritt,
+  der richtig ist; bewertet vom Programm, ohne Schiedsrichter.
+
 ## Noch offen
 
-Eingebettete Fenster (iframes) und eigene Auswahllisten, mehrere Tabs mit
-Merkzettel, ein Prüfsatz mit echten Aufgaben, Start über ein Werkzeug statt
-über den festen Satz. Geprüft ist das Neue bisher nur im Test-Chrome auf
-der eigenen Seite, nicht auf Booking oder HubSpot.
+Echte Klicks in eingebetteten Fenstern, mehrere Tabs nebeneinander,
+Hochladen von Dateien, Herunterladen von Dateien der Website selbst. Auf
+Booking, HubSpot und LinkedIn hat es noch niemand ausprobiert; geprüft ist
+es im Test-Chrome auf nachgebauten Seiten und mit dem Prüfsatz.

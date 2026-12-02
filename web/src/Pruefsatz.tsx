@@ -14,12 +14,14 @@ export function ergebnisSatz(e: Pick<Ergebnis, "bestanden" | "anzahl" | "kosten_
   return `${e.bestanden} von ${e.anzahl} richtig, ${(e.kosten_mikro / 1_000_000).toFixed(2).replace(".", ",")} $`;
 }
 
-type Eigenschaften = { schluessel: string; art?: "gedaechtnis" | "sprache" };
+type Eigenschaften = { schluessel: string; art?: "gedaechtnis" | "sprache" | "browser" };
 const ARTEN = {
   gedaechtnis: { weg: "/gedaechtnis/pruefsatz", titel: "Prüfsatz: wie gut erinnert sich Obtru?",
     text: "feste Fragen mit erwarteter Antwort. Obtru lernt aus Beispielgesprächen und wird dann gefragt. Dein eigenes Gedächtnis bleibt unberührt." },
   sprache: { weg: "/sprache/pruefsatz", titel: "Prüfsatz: reagiert Obtru im Gespräch richtig?",
     text: "Sätze aus echten Gesprächen, jeder mit der Reaktion, die richtig wäre. Es wird nichts ausgeführt oder gesendet." },
+  browser: { weg: "/erweiterung/pruefsatz", titel: "Prüfsatz: wählt der Browser-Agent den richtigen Schritt?",
+    text: "feste Lagen auf Websites, jede mit dem Schritt, der richtig wäre. Es wird nichts geöffnet und nichts angeklickt." },
 };
 
 /** Ein Prüfsatz (Gedächtnis oder Gespräch): feste Fälle mit erwarteter Reaktion. Zeigt, ob Obtru nach einem Umbau besser oder schlechter ist. */

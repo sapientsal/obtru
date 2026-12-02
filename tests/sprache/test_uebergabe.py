@@ -10,7 +10,8 @@ VERBRAUCH = {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 3000
 
 
 def test_erkennen_und_gespraech_fuer_den_starken_kopf():
-    for satz in ("Moment, ich sehe im Postfach nach.", "Moment. Ich bereite die Mail vor.", "„Moment, ich schaue.“"):
+    for satz in ("Moment, ich sehe im Postfach nach.", "Moment. Ich bereite die Mail vor.", "„Moment, ich schaue.“",
+                 "Das weiß ich nicht. Moment, ich sehe im Kalender nach."):
         assert uebergabe.gemeint(satz), satz
     for satz in ("Von Omar kam nichts.", "Einen Moment brauchst du dafür.", "Momentan läuft nichts.", ""):
         assert not uebergabe.gemeint(satz), satz

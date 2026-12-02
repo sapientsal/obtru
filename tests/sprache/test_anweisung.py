@@ -12,7 +12,7 @@ def test_anweisung_enthaelt_name_lage_und_regeln():
 def test_zwei_arten_zu_antworten():
     """Plan vom 02.12.2026: selbst antworten oder mit „Moment,“ an den gründlichen Teil übergeben."""
     text = baue("Salem", "x")
-    assert "beginne deine Antwort mit „Moment,“" in text.replace("Beginne", "beginne") and "nur die \\" not in text
+    assert "ein einziger Satz, der mit „Moment,“" in text and "Nichts \ndavor" not in text and "nie „Sie“" in text
     assert "Fehlt jemand dort, heißt das nicht, dass nichts gekommen ist" in text            # der Fall „Ist was von Omar gekommen?“
     assert "Das habe ich nicht verstanden" in text and "Deute nichts hinein" in text         # Verhörtes wird nicht gedeutet
     assert "biete einen nächsten Schritt an" in text and "Newsletter" in text

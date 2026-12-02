@@ -40,7 +40,7 @@ class Probe:
         return next((m for m in self.mails if m["id"] == mail_id), None)
 
     async def hole_neu(self) -> tuple[list[str], list[str]]:
-        return self.neu, []
+        return (self.neu if self.postfach else []), []
 
     async def termine(self, ab: date, tage: int) -> list[dict]:
         return [t for t in self._termine if ab <= t["beginn"].date() < ab + timedelta(days=tage)]

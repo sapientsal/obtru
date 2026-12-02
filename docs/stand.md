@@ -1,6 +1,6 @@
 # Stand und offene Punkte (Übergabe)
 
-**Stand:** 01.12.2026, Version 0.81.1 live (Branch `claude/serene-volta-snw9q8`,
+**Stand:** 01.12.2026, Version 0.82.1 live (Branch `claude/serene-volta-snw9q8`,
 Coolify baut bei jedem Hochladen).
 
 Diese Datei sagt einer neuen Sitzung, wo wir stehen. Sie wird bei jedem
@@ -119,13 +119,28 @@ Der Plan, in dieser Reihenfolge, nach jedem Schritt der Prüfsatz:
    ist zu lang und ohne nächsten Schritt.
 2. **Hören (fertig, 0.81.0):** „Stopp“ macht still; nach einem halben Satz
    wartet Obtru 1,6 Sekunden (`sprache/hoeren.py`).
-3. Der schnelle Kopf bekommt eine kurze Anweisung: selbst antworten oder
-   übergeben. Die festen Sätze fallen weg. Ein Selbstbild aus dem, was
-   wirklich verbunden ist.
-4. Der starke Kopf mit Werkzeugen, zuerst Mails, Kalender, laufende Aufträge,
-   Entwurf sofort anlegen. Obtru sagt sofort einen kurzen Satz und arbeitet
-   schon; die Antwort kommt, sobald er sie hat (Salem: zwei bis vier Sekunden
-   sind in Ordnung).
+3. **Der schnelle Kopf (gebaut, 0.82.0):** kurze Anweisung mit zwei Arten zu
+   antworten (`sprache/anweisung.py`): selbst antworten oder mit einem Satz
+   „Moment, …“ übergeben. Dazu ein Selbstbild aus dem, was wirklich
+   verbunden ist (`sprache/selbstbild.py`). Die festen Sätze für Websites,
+   Internet, Leads und so weiter gelten vorerst weiter.
+4. **Der starke Kopf mit Werkzeugen (gebaut, 0.82.0), erste Scheibe:**
+   Postfach durchsuchen (30 Tage), Mail lesen, alles neu abrufen, Termine,
+   laufende Aufträge, Entwurf sofort anlegen (`anbieter/werkzeugkopf.py`,
+   `sprache/werkzeuge.py`, `sprache/uebergabe.py`, `sprache/quelle.py`).
+   Senden gibt es als Werkzeug nicht. Seine Antwort wird direkt gesprochen.
+   - **Gemessen (02.12., 0.82.0): 14 von 26** (der Prüfsatz hat drei Fälle
+     mehr). Inhaltlich richtig: Omars Mail von vor drei Tagen gefunden,
+     Entwürfe wirklich angelegt, zwei Bitten in einem Satz erledigt, fertigen
+     Agenten erkannt. Falsch gewertet vor allem, weil der starke Kopf zu lang
+     antwortete und der schnelle Kopf auch bei Überblick und Fähigkeiten
+     übergab.
+   - **0.82.1:** beide Anweisungen geschärft (höchstens drei Sätze, nur das
+     Gefragte; Übergabe mit einem einzigen Satz). **Noch nicht gemessen:**
+     Das Guthaben beim KI-Anbieter war am 02.12. aufgebraucht.
+   - **Nicht geprüft:** ein echtes gesprochenes Gespräch mit Übergabe.
+   - **Offen:** weitere Werkzeuge (Websites, Internet, Leads, Termine
+     anlegen) statt der festen Sätze; Zwischenstand bei langem Nachsehen.
 5. Rückmeldung bei allem, was dauert.
 6. Weiterdenken: nächster Schritt, Zusammenhänge.
 7. Kundentauglich: Du oder Sie, richtiger Name, Ausfälle.

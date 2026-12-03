@@ -181,6 +181,34 @@ Nächster Schritt dort: den Prüfsatz verlässlich machen (jeden Fall dreimal,
 festes Datum, feste Prüfung statt Schiedsrichter, wo es geht, kein Wissen
 aus dem Konto), erst dann wieder an den Anweisungen drehen.
 
+## Tempo (Analyse vom 03.12.2026, 0.90.0 bis 0.92.0)
+
+**Gespräch.** Gemessen an 23 echten Antworten: Nachdenken rund 0,55 s,
+Stimme 0,2 s, dazu bis zu 0,5 s für das Satzende und dreimal 1,1 bis 2,2 s
+durch die Geduldsregel. Geändert:
+- Vorbereitet wird auch ein Satz, der unfertig klingt; gesprochen erst, wenn
+  die Person fertig ist (`sprache/gespraech.py`). Vorher begann das
+  Nachdenken erst nach dem Warten.
+- Geduld 1,0 statt 1,6 s; „Mach das“, „Lies mal“ gelten als fertig.
+- Die Anweisung geht in zwei Teilen an den Anbieter: erst der feste Teil
+  (Regeln, Umgang mit den Bereichen), dann das Wissen (`wissen.fuer`,
+  `anweisung.baue`, `anbieter/claude.py::bloecke`). Ändert sich das Wissen,
+  bleibt der feste Teil zwischengespeichert.
+- Die Oberfläche fragt den Server seltener ab (Agenten alle 2 s nur im
+  Gespräch, Postfach am Arbeitsplatz gar nicht mehr im Takt, Stapel alle 25 s
+  und sofort, wenn sich bei den Agenten etwas bewegt).
+
+**Browser-Agent.** Mehrere Felder in einer Entscheidung (`fuelle`), Foto nur
+bei Neuem, kürzere Pausen, erste Entscheidung gründlich, die Schritte danach
+zügig; rund 2 s je Entscheidung. Er merkt sich je Website Unterseiten und
+Wege (`erweiterung/erfahrung.py`, Tabelle 070), springt direkt auf bekannte
+Unterseiten und kennt die Angaben der Person für Formulare. Die Aufgabe wird
+am Anfang einmal geklärt, verhörte Namen stehen danach richtig. Prüfsatz:
+19 von 19.
+
+Nicht gemessen: das Tempo mit echtem Mikrofon nach der Änderung (das kann
+nur ein Mensch am Gerät) und der Browser-Agent auf fremden Seiten.
+
 ## Neue Oberfläche (Entscheidung 045, 0.85.0)
 
 Stand nach dem Umbau vom 02.12.2026, zuerst für den Mac:

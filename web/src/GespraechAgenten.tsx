@@ -18,23 +18,28 @@ export function ebenFertig(agenten: Agent[], seit: number): { agent: string; lau
 }
 
 /** Lädt, was Agenten und Postfach während des Gesprächs tun. Im laufenden Gespräch in kurzem Takt. */
-export function useGespraechsarbeit(schluessel: string, laeuft: boolean) {
+export function useGespraechsarbeit(schluessel: string, laeuft: boolean, mitPost = true) {
   const [stand, setStand] = useState<AgentenStand | null>(null);
   const [post, setPost] = useState<PostStand | null>(null);
   const bekannt = useRef<Set<string> | null>(null);
   const seit = useRef(Date.now() - 2000);
-  const lade = useCallback(() => {
-    frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined);
+  // Sparsam fragen (Analyse vom 03.12.2026): Jede Anfrage beschäftigt den Server, der gleichzeitig zuhört und spricht.
+  // Die Agenten sind billig und kommen oft; das Postfach ist teuer und kommt selten, am Arbeitsplatz gar nicht (dort lädt es der Stapel).
+  const ladeAgenten = useCallback(() => { frage<AgentenStand>("/agenten", { schluessel }).then(setStand, () => undefined); }, [schluessel]);
+  const ladePost = useCallback(() => {
+    if (!mitPost) return;
     frage<PostStand>("/post", { schluessel }).then((neu) => {
       if (!bekannt.current) bekannt.current = new Set((neu.entwuerfe ?? []).map((e) => e.id));
       setPost(neu);
     }, () => undefined);
-  }, [schluessel]);
+  }, [schluessel, mitPost]);
+  const lade = useCallback(() => { ladeAgenten(); ladePost(); }, [ladeAgenten, ladePost]);
   useEffect(lade, [lade]);
   useEffect(() => {
-    const uhr = window.setInterval(lade, laeuft ? 1500 : 6000);
-    return () => window.clearInterval(uhr);
-  }, [laeuft, lade]);
+    const agenten = window.setInterval(ladeAgenten, laeuft ? 2000 : 15000);
+    const post = window.setInterval(ladePost, laeuft ? 6000 : 30000);
+    return () => { window.clearInterval(agenten); window.clearInterval(post); };
+  }, [laeuft, ladeAgenten, ladePost]);
   const agenten = stand?.agenten ?? [];
   return { agenten, fertig: ebenFertig(agenten, seit.current), entwuerfe: neueEntwuerfe<Entwurf>(post?.entwuerfe ?? [], bekannt.current), postfaecher: post?.postfaecher, lade };
 }

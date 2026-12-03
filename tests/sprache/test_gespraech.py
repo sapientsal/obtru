@@ -295,10 +295,10 @@ async def test_nach_einem_halben_satz_wartet_obtru_und_nimmt_die_fortsetzung_daz
     monkeypatch.setattr(hoeren, "GEDULD_SEKUNDEN", 0.05)
     a = Aufbau(voreilig=True)
     await a.sag(BEGINN)
-    await a.sag(FAST_ENDE, "Ich")                                # auch vorbereitet wird ein halber Satz nicht
-    assert a.gespraech.lauf is None
+    await a.sag(FAST_ENDE, "Ich")                                # vorbereitet wird auch ein halber Satz, gesprochen aber nicht
+    assert a.gespraech.lauf is not None and not a.gespraech.lauf.freigegeben.is_set()
     await a.sag(ENDE, "Ich")
-    assert a.gespraech.lauf is None and "denkt" not in a.arten()
+    assert not a.gespraech.lauf.freigegeben.is_set() and "denkt" not in a.arten()
     await a.sag(BEGINN)                                          # sie spricht weiter
     await a.sag(ZWISCHEN, "kannst du")
     assert a.meldungen[-1] == {"art": "gehoert", "text": "Ich kannst du", "fertig": False}
@@ -340,3 +340,19 @@ async def test_sage_spricht_einen_fertigen_text_ohne_den_gespraechskopf():
     await a.warte()
     assert [b["antwort"] for b in a.berichte][1:3] == ["Guten Morgen. Heute ist viel los.", "Der Entwurf liegt unter Heute."] and len(a.berichte) == 4
     assert len(a.denker.aufrufe) == 2                                   # die Frage und der Hinweis, nicht der fertige Text
+
+
+async def test_nach_der_geduld_ist_die_antwort_schon_vorbereitet(monkeypatch):
+    """Analyse vom 03.12.2026: Klang ein Satz unfertig, begann das Nachdenken erst nach der Wartezeit. Jetzt läuft es schon vorher."""
+    from server.sprache import hoeren
+    monkeypatch.setattr(hoeren, "GEDULD_SEKUNDEN", 0.05)
+    a = Aufbau(voreilig=True)
+    await a.sag(BEGINN)
+    await a.sag(FAST_ENDE, "Kannst du")
+    vorbereitet = a.gespraech.lauf
+    await a.sag(ENDE, "Kannst du")
+    assert a.gespraech.lauf is vorbereitet and not vorbereitet.freigegeben.is_set()      # dieselbe Antwort bleibt liegen
+    await asyncio.sleep(0.09)
+    assert vorbereitet.freigegeben.is_set() and vorbereitet.vorbereitet                  # nach der Geduld wird genau sie gesprochen
+    await a.warte()
+    assert a.gespraech.verlauf[0]["content"] == "Kannst du" and a.arten().count("denkt") == 1

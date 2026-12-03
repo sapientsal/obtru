@@ -27,9 +27,11 @@ type Eigenschaften = {
   zuAngeboten?: () => void; seitlich?: boolean;
   /** Am Arbeitsplatz (Entscheidung 045) steht das Gespräch in der Mitte: mit Begrüßung, Feld zum Tippen und den Agenten unten. */
   platz?: boolean; ruhe?: ReactNode; zuAgenten?: () => void; beiLaeuft?: (laeuft: boolean) => void;
+  /** Die Agenten haben etwas begonnen oder beendet: Der Arbeitsplatz lädt dann neu, statt in kurzem Takt zu fragen. */
+  beiArbeit?: () => void;
 };
 
-export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false, platz = false, ruhe, zuAgenten, beiLaeuft }: Eigenschaften) {
+export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, zuAngeboten, seitlich = false, platz = false, ruhe, zuAgenten, beiLaeuft, beiArbeit }: Eigenschaften) {
   const frageOffen = useRef(ersteFrage);
   const [zustand, setZustand] = useState("aus");
   const [gehoert, setGehoert] = useState("");
@@ -195,7 +197,9 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
   }
 
   const laeuft = zustand !== "aus";
-  const arbeit = useGespraechsarbeit(schluessel, laeuft);
+  const arbeit = useGespraechsarbeit(schluessel, laeuft, !platz);
+  const bewegung = `${arbeit.agenten.filter((a) => a.laeuft.length).length}/${arbeit.fertig.length}`;
+  useEffect(() => beiArbeit?.(), [bewegung, beiArbeit]);
   useEffect(() => beiLaeuft?.(laeuft), [laeuft, beiLaeuft]);
   const hoehe = verlauf.length + arbeit.fertig.length + arbeit.entwuerfe.length;
   useEffect(() => { worte.current?.scrollTo({ top: worte.current.scrollHeight, behavior: "smooth" }); }, [hoehe, gesagt]);

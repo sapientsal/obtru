@@ -86,6 +86,8 @@ export function App() {
   // Wer den Arbeitsplatz verlässt, ohne dass ein Gespräch läuft, braucht das Fenster rechts nicht. Ein laufendes Gespräch bleibt offen.
   const gespraechLaeuft = useRef(false);
   const merkeLaeuft = useCallback((laeuft: boolean) => { gespraechLaeuft.current = laeuft; }, []);
+  const [ruck, setRuck] = useState(0);            // die Agenten haben sich bewegt: der Arbeitsplatz lädt neu
+  const beiArbeit = useCallback(() => setRuck((n) => n + 1), []);
   const warPlatz = useRef(false);
   useEffect(() => {
     if (warPlatz.current && !platz && breit && !gespraechLaeuft.current) setGespraech(null);
@@ -132,7 +134,7 @@ export function App() {
     // Am Handy schließt das Gespräch, wenn die Mails erscheinen. Am Mac bleibt es rechts offen.
     const zuAngebotenAusGespraech = () => (breit ? oeffne("angebote") : schliesse(() => setVorn("angebote")));
     const gespraechSeite = gespraech && (
-      <Sprache key={gespraech.nr} schluessel={schluessel} seitlich={breit} ersteFrage={gespraech.frage} platz={platz} zuAgenten={() => zeige("agenten")} beiLaeuft={merkeLaeuft}
+      <Sprache key={gespraech.nr} schluessel={schluessel} seitlich={breit} ersteFrage={gespraech.frage} platz={platz} zuAgenten={() => zeige("agenten")} beiLaeuft={merkeLaeuft} beiArbeit={beiArbeit}
         ruhe={platz && <Begruessung schluessel={schluessel} lage={tag} sprechen={sprechen} gehe={gehe}
           ersatz={kurzlage({ wartet: tag.ja, faellig: tag.faellig, antworten: 0, termine: tag.termine, mails: tag.mails })} />}
         modus={gespraech.modus} zuAngeboten={gespraech.modus === "gespraech" ? zuAngebotenAusGespraech : undefined}
@@ -158,9 +160,9 @@ export function App() {
     }
     const seite = vornSeite ?? (
       <>
-        {reiter === "heute" && breit && <Arbeitsplatz schluessel={schluessel} takt={lage.wartet} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
+        {reiter === "heute" && breit && <Arbeitsplatz schluessel={schluessel} takt={`${lage.wartet}/${ruck}`} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")} zumMeeting={(id) => oeffne({ meeting: id })} zuAngeboten={() => oeffne("angebote")} />}
-        {reiter === "heute" && !breit && <Arbeitsplatz schluessel={schluessel} takt={lage.wartet} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
+        {reiter === "heute" && !breit && <Arbeitsplatz schluessel={schluessel} takt={`${lage.wartet}/${ruck}`} geaendert={lage.neu} lage={setTag} sprechen={sprechen}
           zuAufgaben={() => zeige("aufgaben")} zumGedaechtnis={() => zeige("gedaechtnis")} zumMeeting={(id) => oeffne({ meeting: id })} zuAngeboten={() => oeffne("angebote")}
           kopf={<Begruessung handy schluessel={schluessel} lage={tag} sprechen={sprechen} gehe={gehe}
             ersatz={kurzlage({ wartet: tag.ja, faellig: tag.faellig, antworten: 0, termine: tag.termine, mails: tag.mails })} />} />}

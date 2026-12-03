@@ -8,7 +8,7 @@ Beides entscheidet jetzt das Programm: Ein bloßes Stopp macht still, und nach e
 
 import re
 
-GEDULD_SEKUNDEN = 1.6             # so lange wartet Obtru nach einem halben Satz, ob noch etwas kommt
+GEDULD_SEKUNDEN = 1.0             # so lange wartet Obtru nach einem halben Satz, ob noch etwas kommt (1,6 s war spürbar zu lang)
 RUHE = re.compile(r"^\W*(?:(?:okay|ok|ja|nein|bitte|danke|jetzt|mal|obtru)\W+)*(?:stop+|stopp+|halt|ruhe|sei still|sei ruhig|genug|es reicht|reicht|"
                   r"hör auf|aufhören|schon gut|lass gut sein)(?:\W+(?:bitte|jetzt|mal|danke|obtru))*\W*$", re.IGNORECASE)
 # Einzelne Wörter, die für sich schon eine Antwort sind.
@@ -17,9 +17,9 @@ GANZ = {"ja", "nein", "nee", "doch", "okay", "ok", "danke", "bitte", "hallo", "m
         "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "schnell", "gründlich", "beides", "keins"}
 # Wörter, nach denen ein Satz nicht zu Ende ist.
 OFFEN = {"und", "oder", "aber", "dass", "weil", "wenn", "ob", "also", "denn", "sondern", "ich", "du", "wir", "kannst", "kann", "könntest", "würde",
-         "wäre", "ist", "sind", "hat", "habe", "der", "die", "das", "den", "dem", "ein", "eine", "einen", "mit", "für", "von", "zu", "zum", "zur",
+         "wäre", "ist", "sind", "hat", "habe", "der", "den", "dem", "ein", "eine", "einen", "mit", "für", "von", "zu", "zum", "zur",
          "in", "im", "an", "am", "auf", "bei", "nach", "über", "um", "mein", "meine", "meinen", "dein", "deine", "wie", "was", "wo", "wann", "warum",
-         "regel", "noch", "auch", "mal", "eigentlich"}
+         "regel", "noch", "eigentlich"}
 _WORT = re.compile(r"[A-Za-zÄÖÜäöüß0-9]+")
 
 

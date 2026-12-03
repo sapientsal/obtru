@@ -61,3 +61,14 @@ def test_das_selbstbild_steht_vorn(personen, monkeypatch):
     ablage.lege_an(personen["nord_inhaber"], "ich", "stil", "Du schreibst per Du.", "gesagt")
     text = wissen.fuer(personen["nord_inhaber"])
     assert text.startswith("Was du gerade kannst: SELBSTBILD") and "Du schreibst per Du." in text and "Das Postfach ist verbunden" not in text
+
+
+def test_festes_wissen_steht_vor_dem_was_sich_aendert(personen, monkeypatch):
+    """Analyse vom 03.12.2026: Der Umgang mit den Bereichen bleibt gleich und steht vorn; Gedächtnis und Post ändern sich und stehen hinten."""
+    wer = personen["nord_inhaber"]
+    monkeypatch.setattr(wissen.erweiterung, "als_text", lambda konto: "Websites öffnen: so geht das.")
+    ablage.lege_an(wer, "ich", "stil", "Du schreibst per Du.", "gesagt")
+    fest, wechselnd = wissen.fuer(wer).split(wissen.TRENNER)
+    assert fest == "Websites öffnen: so geht das." and "- Du schreibst per Du." in wechselnd
+    monkeypatch.setattr(wissen.erweiterung, "als_text", lambda konto: "")
+    assert wissen.TRENNER not in wissen.fuer(wer)                      # nur ein Teil: kein Trenner

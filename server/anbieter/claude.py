@@ -41,6 +41,17 @@ def merke_verbrauch(strom, zaehler: dict) -> None:
     )
 
 
+TRENNER = "— Ab hier steht, was sich im Lauf des Tages ändert. —"
+
+
+def bloecke(anweisung: str) -> list[dict]:
+    """Die Anweisung in Teilen, die der Anbieter einzeln zwischenspeichert: erst der feste Teil, dann der wechselnde.
+    Ändert sich nur das Wissen, wird der feste Teil nicht neu gelesen; das spart bei jeder Antwort Zeit."""
+    fest, trenner, wechselnd = anweisung.partition(TRENNER)
+    teile = [fest.rstrip(), f"{TRENNER}{wechselnd}"] if trenner and fest.strip() and wechselnd.strip() else [anweisung]
+    return [{"type": "text", "text": teil, "cache_control": {"type": "ephemeral"}} for teil in teile]
+
+
 class ClaudeDenker:
     name = "claude"
 
@@ -65,7 +76,7 @@ class ClaudeDenker:
                 thinking={"type": "disabled"},
                 output_config={"effort": "low"},
                 # Die Anweisung bleibt gleich und wird beim Anbieter zwischengespeichert.
-                system=[{"type": "text", "text": anweisung, "cache_control": {"type": "ephemeral"}}],
+                system=bloecke(anweisung),
                 messages=verlauf,
             ) as strom:
                 async for stueck in strom.text_stream:

@@ -79,3 +79,17 @@ def test_verbindung_bleibt_zwei_minuten_offen(monkeypatch):
     monkeypatch.setattr(claude, "_kunde", None)
     pool = claude.kunde()._client._transport._pool
     assert pool._keepalive_expiry == 120.0
+
+
+def test_anweisung_in_zwei_teilen_zum_zwischenspeichern():
+    """Analyse vom 03.12.2026: Ändert sich nur das Wissen, bleibt der feste Teil beim Anbieter gespeichert."""
+    from server.anbieter import claude
+
+    eins = claude.bloecke("Nur ein Stück")
+    assert eins == [{"type": "text", "text": "Nur ein Stück", "cache_control": {"type": "ephemeral"}}]
+    zwei = claude.bloecke(f"Regeln\n\n{claude.TRENNER}\n\nGedächtnis:\n- per Du")
+    assert [b["text"] for b in zwei] == ["Regeln", f"{claude.TRENNER}\n\nGedächtnis:\n- per Du"] and all(b["cache_control"] == {"type": "ephemeral"} for b in zwei)
+    assert "".join(b["text"] for b in zwei).replace("Regeln", "Regeln\n\n") == f"Regeln\n\n{claude.TRENNER}\n\nGedächtnis:\n- per Du"
+
+    from server.sprache.anweisung import TRENNER
+    assert claude.TRENNER in TRENNER                                   # beide Seiten meinen dieselbe Trennzeile

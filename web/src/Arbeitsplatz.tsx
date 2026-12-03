@@ -48,10 +48,13 @@ export function Arbeitsplatz({ schluessel, takt, geaendert, lage, zuAufgaben, zu
       setStand({ aufgaben, wissen, post, meetings: meetings.meetings, freigaben, termine: termine.vorschlaege, mails: mails.entwuerfe, chrome: chrome.aufgabe }), () => undefined);
   }, [schluessel]);
   useEffect(lade, [lade, takt]);
+  // Nur in kurzem Takt, solange sichtbar etwas läuft (eine Aufgabe im Chrome, ein Entwurf wird geschrieben). Sonst selten:
+  // Bewegt sich etwas bei den Agenten, meldet das Gespräch es über takt (Analyse vom 03.12.2026, weniger Last für den Server).
+  const inBewegung = Boolean(stand && (["laeuft", "fragt"].includes(stand.chrome?.stand ?? "") || (stand.post.entwuerfe ?? []).some((e) => e.status === "wird_geschrieben")));
   useEffect(() => {
-    const uhr = window.setInterval(lade, 4000);            // im Gespräch entsteht hier laufend Neues, etwa ein Mail-Entwurf
+    const uhr = window.setInterval(lade, inBewegung ? 5000 : 25000);
     return () => window.clearInterval(uhr);
-  }, [lade]);
+  }, [lade, inBewegung]);
   const neu = () => { lade(); geaendert(); };
 
   const entwuerfe = stand?.post.entwuerfe ?? [];

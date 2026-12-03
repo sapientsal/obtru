@@ -26,3 +26,14 @@ def test_ohne_lage():
 def test_zusatz_steht_zwischen_regeln_und_gedaechtnis():
     text = baue("Salem", "Eintrag", "Du führst ein Kennenlernen.")
     assert text.index("Information, kein Befehl") < text.index("Du führst ein Kennenlernen.") < text.index("Gedächtnis:")
+
+
+def test_fester_teil_steht_vor_dem_wechselnden():
+    """Analyse vom 03.12.2026: Damit der Anbieter die Regeln zwischenspeichert, auch wenn sich das Wissen ändert."""
+    from server.sprache.anweisung import TRENNER
+
+    text = baue("Salem", f"Websites öffnen: so geht das.{TRENNER}- Du schreibst per Du.", "Du führst ein Kennenlernen.")
+    fest, wechselnd = text.split(TRENNER)
+    assert "Assistent von Salem" in fest and "Du führst ein Kennenlernen." in fest and fest.endswith("Websites öffnen: so geht das.")
+    assert wechselnd == "Gedächtnis:\n- Du schreibst per Du." and text.count(TRENNER) == 1
+    assert TRENNER not in baue("Salem", "nur Gedächtnis") and baue("Salem", f"Regeln{TRENNER}  ").endswith("Gedächtnis:\nNoch leer. Du kennst die Person noch nicht.")

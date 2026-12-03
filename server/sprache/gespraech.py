@@ -103,7 +103,9 @@ class Gespraech:
         elif ereignis.art == ZWISCHEN:
             await self.melde({"art": "gehoert", "text": self._ganz(text), "fertig": False})
         elif ereignis.art == FAST_ENDE:
-            if self.voreilig and text and not hoeren.unvollstaendig(self._ganz(text)) and not hoeren.ist_ruhe(text):
+            # Vorbereitet wird auch ein Satz, der unfertig klingt: Gesprochen wird er erst, wenn die Person wirklich fertig ist.
+            # So kostet das Warten auf das Satzende keine Denkzeit obendrauf (Analyse vom 03.12.2026).
+            if self.voreilig and text and not hoeren.ist_ruhe(text):
                 await self._brich_ab()
                 self._starte(self._ganz(text), vorbereitet=True)
         elif ereignis.art == WEITER:
@@ -118,7 +120,8 @@ class Gespraech:
                 if self.bei_ruhe:
                     await self.bei_ruhe()
             elif hoeren.unvollstaendig(ganz):      # ein halber Satz: kurz warten, ob noch etwas kommt
-                await self._brich_ab()
+                if not (self.lauf and not self.lauf.freigegeben.is_set() and self.lauf.frage == ganz):
+                    await self._brich_ab()         # die schon vorbereitete Antwort auf genau diesen Satz bleibt liegen
                 self._angefangen = ganz
                 self._wartet = asyncio.create_task(self._nach_geduld(ganz))
             else:

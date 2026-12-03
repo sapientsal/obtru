@@ -281,3 +281,27 @@ async def test_mehrere_felder_in_einer_entscheidung(personen, kopf):
                                     "Stelle 9 gibt es auf der Seite nicht (ging nicht: nicht erlaubt)", "Nichts ausgefüllt: Es waren keine Felder genannt"]
     assert [a["art"] for a in gesehen] == ["lies", "tippe", "tippe", "lies", "lies"] and len(gefragt) == 3            # drei Entscheidungen statt fünf
     assert [a["sehen"] for a in gesehen if a["art"] == "lies"] == [True, True, False]                                 # nach dem Fehlgriff sieht er neu hin
+
+
+async def test_obtru_merkt_sich_wege_und_springt_beim_naechsten_mal_direkt(personen, kopf):
+    """Aus der Analyse vom 03.12.: Der Weg zu den Buchungen wurde jedes Mal neu gesucht. Jetzt kennt Obtru ihn und die Unterseiten."""
+    from server.erweiterung import erfahrung
+
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    assert gefragt == []
+    plan += [{"art": "klicke", "stelle": 1}, {"art": "antwort", "antwort": "Der 911 kostet ab 128.700 Euro."}]
+    gesehen, nummer = chrome(chef, [START, MODELL])
+    try:
+        await schritte.erledige(chef, "Was kostet der 911?", "https://www.porsche.com/")
+        gelernt = await asyncio.to_thread(erfahrung.fuer, chef, "porsche.com", "Was kostet der 911 heute?")
+        assert gelernt["wege"] == [{"aufgabe": "Was kostet der 911?", "weg": ["„911“ geöffnet (porsche.com)"]}]
+        assert {"titel": "911", "adresse": "https://www.porsche.com/911"} in gelernt["unterseiten"]
+        # zweite Aufgabe: Der Kopf bekommt Weg und Unterseiten und darf direkt springen, aber nicht auf eine Seite, die er nicht kennt
+        plan += [{"art": "oeffne", "text": "https://www.porsche.com/911"}, {"art": "oeffne", "text": "https://www.porsche.com/geheim"}, {"art": "antwort", "antwort": "128.700 Euro."}]
+        ergebnis = await schritte.erledige(chef, "Was kostet der 911 jetzt?", "https://www.porsche.com/")
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    material = gefragt[2][1]
+    assert material["erfahrung"][0]["weg"] == ["„911“ geöffnet (porsche.com)"] and {"titel": "911", "adresse": "https://www.porsche.com/911"} in material["unterseiten"]
+    assert ergebnis["schritte"] == ["porsche.com geöffnet", "„porsche.com“ öffne ich nicht: Die Person hat diese Website nicht genannt"]
+    assert [a["adresse"] for a in gesehen if a["art"] == "gehe"][-1] == "https://www.porsche.com/911"

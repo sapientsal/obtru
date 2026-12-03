@@ -33,3 +33,9 @@ def test_zu_einer_zweiten_website_nur_wenn_die_person_sie_nennt():
     assert regeln.darf_oeffnen("linkedin.com", gesagt) and regeln.darf_oeffnen("de.linkedin.com", gesagt) and regeln.darf_oeffnen("app.hubspot.com", gesagt)
     assert not regeln.darf_oeffnen("boese-seite.com", gesagt) and not regeln.darf_oeffnen("in.com", gesagt)        # „in“ steckt in „LinkedIn“, zählt aber nicht
     assert not regeln.darf_oeffnen("linked.com", gesagt) and not regeln.darf_oeffnen("localhost", gesagt)
+
+
+def test_direkt_springen_nur_auf_seiten_die_obtru_schon_kennt():
+    kennt = [{"titel": "Buchungen", "adresse": "https://secure.booking.com/mytrips.de.html"}]
+    assert regeln.darf_springen("https://secure.booking.com/mytrips.de.html", kennt) and regeln.darf_springen("https://secure.booking.com/mytrips.de.html/", kennt)
+    assert not regeln.darf_springen("https://secure.booking.com/konto-loeschen", kennt) and not regeln.darf_springen("https://boese.com/", [])

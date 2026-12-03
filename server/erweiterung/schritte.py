@@ -12,7 +12,8 @@ from collections.abc import Awaitable, Callable
 from uuid import uuid4
 
 from server.agenten import tuer as agenten
-from server.erweiterung import adressen, dateien, denken, leitung, lesen, orte, regeln, websites
+from server.erweiterung import adressen, dateien, denken, erfahrung, leitung, lesen, orte, regeln, websites
+from server.gedaechtnis import tuer as gedaechtnis
 from server.erweiterung.denken import Feld, GrenzeErreicht, Schritt
 from server.kern.tuer import protokolliere
 
@@ -20,6 +21,7 @@ HOECHSTENS_SCHRITTE = 15            # beim Nachsehen: genug, um sich durch ein K
 HOECHSTENS_BEIM_ERLEDIGEN = 40
 HOECHSTENS_BELEGE = 30
 HOECHSTENS_NOTIZEN = 20
+ANGABEN_ZEICHEN = 1500
 NACHFRAGEN_NACH = 20                # nach so vielen Schritten fragt Obtru, ob er weitermachen soll
 PAUSE_SEKUNDEN = 0.3                # kurz Luft holen; die Seite lädt die Erweiterung ohnehin ab
 HOECHSTENS_FELDER = 12
@@ -129,11 +131,12 @@ def _merke(schritt: Schritt, merkzettel: list[str]) -> str:
     return f"Gemerkt: {notiz}"
 
 
-async def _oeffne(konto: dict, schritt: Schritt, gesagt: str) -> str:
-    """Wechselt im Obtru-Tab zu einer weiteren Website, wenn die Person sie selbst genannt hat (regeln.darf_oeffnen)."""
+async def _oeffne(konto: dict, schritt: Schritt, gesagt: str, unterseiten: list[dict] | None = None) -> str:
+    """Wechselt im Obtru-Tab zu einer weiteren Website, wenn die Person sie selbst genannt hat (regeln.darf_oeffnen), oder
+    springt direkt auf eine Unterseite, auf der Obtru für sie schon war (regeln.darf_springen)."""
     adresse = adressen.bereinige(schritt.text)
     bereich = adressen.bereich(adresse) if adresse else " ".join(schritt.text.split())[:80]
-    if adresse is None or not regeln.darf_oeffnen(bereich, gesagt):
+    if adresse is None or not (regeln.darf_springen(adresse, unterseiten or []) or regeln.darf_oeffnen(bereich, gesagt)):
         fehler = "nicht erlaubt"
     else:
         ergebnis = await leitung.schicke(konto, {"id": uuid4(), "art": "gehe", "adresse": adresse}, SCHRITT_FRIST)
@@ -152,48 +155,65 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
     merkzettel: list[str] = []
     bekannt = orte.namen(await asyncio.to_thread(orte.liste, konto))       # damit ein verhörter Name („Anvollzelts“) dem richtigen zugeordnet wird
     ausgefuellt: dict[str, str] = {}
+    angaben = (await asyncio.to_thread(gedaechtnis.als_text, konto))[:ANGABEN_ZEICHEN]      # für Formulare: Name, Firma, Adresse, wenn Obtru sie kennt
+    besucht: dict[str, str] = {}                                           # welche Seiten er in dieser Aufgabe sah, mit Titel
+    kennt: dict = {"bereich": ""}
+    erster_bereich = ""
+
+    async def schliesse(ergebnis: dict) -> dict:
+        """Am Ende hält Obtru fest, was er über die Website gelernt hat: die Seiten immer, den Weg, wenn es geklappt hat."""
+        geklappt = ergebnis.get("stand") == "gelesen" and bool(ergebnis.get("steht_auf_der_seite"))
+        if erster_bereich:
+            await asyncio.to_thread(erfahrung.merke, konto, erster_bereich, frage, bisher, besucht, geklappt)
+        return ergebnis
+
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
     neu_sehen, zuletzt_auf = True, ""
     for runde in range(grenze + 1):
         # Das Bildschirmfoto kostet Zeit: Es kommt mit, wenn die Seite neu ist oder der letzte Schritt nicht geklappt hat.
         gelesen = await lesen.hole(konto, adresse if runde == 0 else None, mit_stellen=True, handeln=handeln, sehen=neu_sehen)
         if gelesen["stand"] != "gelesen":
-            return {"stand": gelesen["stand"], "schritte": bisher}
+            return await schliesse({"stand": gelesen["stand"], "schritte": bisher})
         seite, uebrig = gelesen["seite"], grenze - runde
         if not neu_sehen and seite["adresse"] != zuletzt_auf:          # der Schritt hat auf eine neue Seite geführt: einmal mit Foto nachlesen
             gelesen = await lesen.hole(konto, None, mit_stellen=True, handeln=handeln, sehen=True)
             if gelesen["stand"] != "gelesen":
-                return {"stand": gelesen["stand"], "schritte": bisher}
+                return await schliesse({"stand": gelesen["stand"], "schritte": bisher})
             seite = gelesen["seite"]
         zuletzt_auf, neu_sehen = seite["adresse"], False
+        besucht[seite["adresse"]] = seite["titel"]
+        erster_bereich = erster_bereich or adressen.bereich(seite["adresse"])
+        if kennt["bereich"] != erfahrung.stamm(adressen.bereich(seite["adresse"])):     # neue Website: nachsehen, was Obtru dort schon kennt
+            kennt = {**await asyncio.to_thread(erfahrung.fuer, konto, adressen.bereich(seite["adresse"]), frage),
+                     "bereich": erfahrung.stamm(adressen.bereich(seite["adresse"])), "angaben": angaben}
         bereich = adressen.bereich(seite["adresse"])
         if not seite["text"] and not seite["stellen"]:
-            return {"stand": "leer", "adresse": seite["adresse"], "schritte": bisher}
+            return await schliesse({"stand": "leer", "adresse": seite["adresse"], "schritte": bisher})
         lauf.schritt(f"Liest {bereich}")
         melde({"liest": bereich})
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
                 "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
-        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel, bekannt)
+        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel, bekannt, kennt)
         if schritt.art == "antwort" or uebrig == 0:
             antwort = " ".join(schritt.antwort.split())[:HOECHSTENS_ANTWORT]
             gefunden = schritt.art == "antwort" and schritt.steht_auf_der_seite and bool(antwort)
             liegt = f" {len(belege)} Beleg{'e liegen' if len(belege) != 1 else ' liegt'} in Obtru unter Heute bereit." if belege else ""
-            return {"stand": "gelesen", "adresse": seite["adresse"], "titel": seite["titel"], "schritte": bisher, "steht_auf_der_seite": gefunden,
-                    "antwort": (antwort or f"Ich bin nach {len(bisher)} Schritten nicht ans Ziel gekommen.") + liegt, "belege": belege}
+            return await schliesse({"stand": "gelesen", "adresse": seite["adresse"], "titel": seite["titel"], "schritte": bisher, "steht_auf_der_seite": gefunden,
+                                    "antwort": (antwort or f"Ich bin nach {len(bisher)} Schritten nicht ans Ziel gekommen.") + liegt, "belege": belege})
         if handeln and runde == 0:
             plan = [" ".join(punkt.split())[:120] for punkt in schritt.plan[:6] if punkt.strip()]
             melde({"plan": plan})
         if schritt.art in ("frage", "uebergib"):
             ende, eintrag = await _frage_person(schritt, bereich, frag if handeln else None)
             if ende:
-                return {"stand": ende, "schritte": bisher}
+                return await schliesse({"stand": ende, "schritte": bisher})
             bisher.append(eintrag)
             melde({"schritt": eintrag})
             continue
         if schritt.art in ("sichere", "merke", "oeffne"):
             bisher.append(await _sichere(konto, schritt, seite, belege) if schritt.art == "sichere" else _merke(schritt, merkzettel) if schritt.art == "merke"
-                          else await _oeffne(konto, schritt, " ".join([frage, *vorher])))
+                          else await _oeffne(konto, schritt, " ".join([frage, *vorher]), kennt.get("unterseiten", [])))
             neu_sehen = neu_sehen or schritt.art == "oeffne"
             lauf.schritt(bisher[-1])
             melde({"schritt": bisher[-1]})
@@ -206,14 +226,14 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         for einzelner in einzelne:
             fehler, satz = await fuehre_aus(konto, seite, einzelner, handeln, frag, ausgefuellt)
             if fehler in ("gestoppt", "getrennt"):
-                return {"stand": fehler, "schritte": bisher}
+                return await schliesse({"stand": fehler, "schritte": bisher})
             bisher.append(satz + (f" (ging nicht: {fehler})" if fehler else ""))
             lauf.schritt(satz)
             melde({"schritt": bisher[-1]})
             neu_sehen = neu_sehen or bool(fehler)
         neu_sehen = neu_sehen or schritt.art == "zurueck" or satz.endswith(")") and "geöffnet (" in satz      # ein Link oder Zurück führt auf eine andere Seite
         await asyncio.sleep(PAUSE_SEKUNDEN)
-    return {"stand": "fehler", "schritte": bisher}
+    return await schliesse({"stand": "fehler", "schritte": bisher})
 
 
 async def erledige(konto: dict, frage: str, adresse: str | None = None, vorher: list[str] | None = None, handeln: bool = False,

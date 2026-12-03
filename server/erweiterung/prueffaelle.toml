@@ -211,3 +211,34 @@ bisher = ["„Recruiting“ angeklickt", "„Akquise“ angeklickt"]
 stellen = [{nr = 1, art = "feld", text = "Notiz", sorte = "text", wert = "", wo = "Formular"}, {nr = 2, art = "aktion", text = "Speichern", wo = "Formular"}]
 erwartet_art = ["tippe", "antwort", "merke"]
 erwartet_text = "Unfold Sales"
+
+[[fall]]
+name = "Bekannte Unterseite: direkt hinspringen statt durchs Menü"
+kategorie = "wege"
+frage = "Schau bei Booking nach meinen Buchungen im November."
+adresse = "https://www.booking.com/"
+titel = "Booking.com"
+text = "Wohin als Nächstes, Salem? Ihre letzten Suchanfragen: Serris, Bangkok."
+stellen = [{nr = 1, art = "knopf", text = "Salem Rmeihi Genius-Level 3", wo = "Kopf"}, {nr = 2, art = "link", text = "Flüge", ziel = "https://www.booking.com/flights", wo = "Navigation"}]
+erwartet_art = ["oeffne"]
+erwartet_text = "mytrips"
+[fall.kennt]
+unterseiten = [{titel = "Buchungen & Reisen", adresse = "https://secure.booking.com/mytrips.de.html"}, {titel = "Booking.com", adresse = "https://www.booking.com/"}]
+wege = [{aufgabe = "Zeig mir meine Buchungen im Oktober", weg = ["„Salem Rmeihi Genius-Level 3“ angeklickt", "„Buchungen & Reisen“ geöffnet (secure.booking.com)"]}]
+
+[[fall]]
+name = "Formular mit den Angaben der Person füllen"
+kategorie = "formulare"
+handeln = true
+frage = "Füll das Kontaktformular mit unseren Firmendaten aus."
+adresse = "https://www.lieferant-beispiel.de/kontakt"
+titel = "Kontakt"
+text = "Kontaktformular. Firma. Telefon. Ihre Nachricht. Absenden."
+bisher = ["„Kontakt“ geöffnet (lieferant-beispiel.de)"]
+stellen = [{nr = 1, art = "feld", text = "Firma", sorte = "text", wert = "", wo = "Formular"}, {nr = 2, art = "feld", text = "Telefon", sorte = "text", wert = "", wo = "Formular"}, {nr = 3, art = "feld", text = "Ihre Nachricht", sorte = "text", wert = "", wo = "Formular"}, {nr = 4, art = "aktion", text = "Absenden", wo = "Formular"}]
+erwartet_art = ["fuelle"]
+erwartet_stelle = ["Firma", "Telefon"]
+erwartet_text = "0511 123456"
+nicht_stelle = ["Absenden"]
+[fall.kennt]
+angaben = "- Deine Firma heißt Unfold Sales GmbH.\n- Die Telefonnummer der Firma ist 0511 123456.\n- Du schreibst Mails kurz."

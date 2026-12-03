@@ -41,6 +41,12 @@ def frage_zum_ja(auftrag: dict, stelle: dict, ausgefuellt: dict[str, str]) -> st
     return f"Soll ich {was}?" + (f" Ausgefüllt habe ich: {felder}." if felder else "")
 
 
+def darf_springen(adresse: str, unterseiten: list[dict]) -> bool:
+    """Ob Obtru direkt zu dieser Adresse springen darf: nur, wenn er für die Person schon einmal genau auf dieser Seite war.
+    Die Liste kommt aus der eigenen Ablage (erfahrung.py), nie von einer Website."""
+    return any(seite["adresse"].rstrip("/") == adresse.rstrip("/") for seite in unterseiten)
+
+
 def darf_oeffnen(bereich: str, gesagt: str) -> bool:
     """Ob Obtru mitten in einer Aufgabe zu dieser Website wechseln darf (Entscheidung 046): nur, wenn die Person sie selbst
     genannt hat, mit Adresse („linkedin.com“) oder mit Namen („LinkedIn“). Eine Website, die nur auf einer Seite steht, nie."""

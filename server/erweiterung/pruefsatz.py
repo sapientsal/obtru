@@ -64,7 +64,7 @@ async def pruefe_alle() -> dict:
                 "erwartet": " oder ".join(fall["erwartet_art"]) + (f": {', '.join(fall['erwartet_stelle'])}" if fall.get("erwartet_stelle") else "")}
         handeln = bool(fall.get("handeln"))
         seite = lesen.sauber({"adresse": fall["adresse"], "titel": fall.get("titel", ""), "text": fall["text"], "stellen": fall["stellen"]}, handeln)
-        auftrag, material = denken.baue("Salem", fall["frage"], seite, [], fall.get("bisher", []), 10, handeln, fall.get("merkzettel"), fall.get("bekannt"))
+        auftrag, material = denken.baue("Salem", fall["frage"], seite, [], fall.get("bisher", []), 10, handeln, fall.get("merkzettel"), fall.get("bekannt"), fall.get("kennt"))
         async with schranke:
             beginn = time.monotonic()
             try:

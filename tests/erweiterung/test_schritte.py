@@ -41,7 +41,7 @@ def kopf(monkeypatch):
     plan, gesehen = [], []
     gesehen_beilagen.clear()
 
-    async def arbeite(auftrag, daten, form, beilagen=None):
+    async def arbeite(auftrag, daten, form, beilagen=None, muehe=None):
         gesehen.append((auftrag, daten))
         gesehen_beilagen.append(beilagen)
         return form(**plan.pop(0)), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 900, "ausgabe": 40, "cache_gelesen": 0}
@@ -165,7 +165,9 @@ async def test_aufgabe_mit_plan_ausfuellen_und_ja(personen, kopf):
         leitung.melde_ab(chef["id"], nummer)
     assert ergebnis["stand"] == "gelesen" and ergebnis["steht_auf_der_seite"] and "312" in ergebnis["antwort"]
     assert ergebnis["schritte"] == ["„Hamburg“ in „Wohin?“ eingetragen", "„Suchen“ angeklickt"]
-    assert [a["art"] for a in gesehen] == ["lies", "tippe", "lies", "klicke", "lies"] and gesehen[0]["handeln"] and gesehen[1]["wert"] == "Hamburg"
+    # Das Foto kommt nur mit, wenn es Neues zu sehen gibt: beim ersten Lesen und nachdem der Klick auf eine andere Seite geführt hat.
+    assert [a["art"] for a in gesehen] == ["lies", "tippe", "lies", "klicke", "lies", "lies"] and gesehen[0]["handeln"] and gesehen[1]["wert"] == "Hamburg"
+    assert [a["sehen"] for a in gesehen if a["art"] == "lies"] == [True, False, False, True]
     # Zum Plan fragt Obtru nicht mehr (Entscheidung 046): Er zeigt ihn nur. Das Ja braucht erst der Schritt, der etwas abschickt.
     assert gefragt == [("ja", "Soll ich auf „Suchen“ klicken? Ausgefüllt habe ich: Wohin?: Hamburg.", "airbnb.de")]
     assert {"plan": ["Ort eintragen", "Suchen", "Ergebnis nennen"]} in gemeldet and {"schritt": "„Suchen“ angeklickt"} in gemeldet
@@ -260,3 +262,22 @@ async def test_merkzettel_und_wechsel_zu_einer_genannten_website(personen, kopf)
     assert gefragt[0][1]["merkzettel"] == [] and gefragt[1][1]["merkzettel"] == ["911 ab 128.700 €"] == gefragt[3][1]["merkzettel"]
     wechsel = [e["einzelheiten"] for e in await asyncio.to_thread(protokoll.lies, chef) if e["aktion"] == "wechsel"]
     assert {(w["zu"], w["fehler"]) for w in wechsel} == {("boese-seite.com", "nicht erlaubt"), ("linkedin.com", "")}
+
+
+async def test_mehrere_felder_in_einer_entscheidung(personen, kopf):
+    """Aus der Analyse vom 03.12.: Ein Formular brauchte je Feld einen Aufruf des Arbeitskopfs. „fuelle“ füllt alle auf einmal."""
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    formular = {"adresse": "https://app.hubspot.com/contacts", "titel": "Kontakt erstellen", "text": "E-Mail Vorname Nachname", "stellen": [
+        {"nr": 1, "art": "feld", "text": "E-Mail", "sorte": "text", "wert": "", "wo": "Formular"}, {"nr": 2, "art": "feld", "text": "Vorname", "sorte": "text", "wert": "", "wo": "Formular"},
+        {"nr": 3, "art": "aktion", "text": "Erstellen", "wo": "Formular"}]}
+    plan += [{"art": "fuelle", "felder": [{"stelle": 1, "text": "omar@beispiel.de"}, {"stelle": 2, "text": "Omar"}, {"stelle": 9, "text": "gibt es nicht"}]},
+             {"art": "fuelle", "felder": []}, {"art": "antwort", "antwort": "Ausgefüllt, noch nicht abgeschickt."}]
+    gesehen, nummer = chrome(chef, [formular])
+    try:
+        ergebnis = await schritte.erledige(chef, "Leg den Kontakt Omar an", "https://app.hubspot.com/contacts", handeln=True)
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert ergebnis["schritte"] == ["„omar@beispiel.de“ in „E-Mail“ eingetragen", "„Omar“ in „Vorname“ eingetragen",
+                                    "Stelle 9 gibt es auf der Seite nicht (ging nicht: nicht erlaubt)", "Nichts ausgefüllt: Es waren keine Felder genannt"]
+    assert [a["art"] for a in gesehen] == ["lies", "tippe", "tippe", "lies", "lies"] and len(gefragt) == 3            # drei Entscheidungen statt fünf
+    assert [a["sehen"] for a in gesehen if a["art"] == "lies"] == [True, True, False]                                 # nach dem Fehlgriff sieht er neu hin

@@ -17,11 +17,11 @@ async function obtruTab() {
 
 async function warteAufSeite(nummer) {
   let tab = await chrome.tabs.get(nummer);
-  for (let runde = 0; runde < 30 && tab.status !== "complete"; runde += 1) {
-    await new Promise((weiter) => setTimeout(weiter, 500));
+  for (let runde = 0; runde < 75 && tab.status !== "complete"; runde += 1) {
+    await new Promise((weiter) => setTimeout(weiter, 200));
     tab = await chrome.tabs.get(nummer);
   }
-  await new Promise((weiter) => setTimeout(weiter, 400)); // Seiten, die ihren Inhalt nachladen, bekommen einen Moment
+  await new Promise((weiter) => setTimeout(weiter, 250)); // Seiten, die ihren Inhalt nachladen, bekommen einen Moment
   return chrome.tabs.get(nummer);
 }
 
@@ -205,6 +205,6 @@ async function schritt(auftrag) {
     const erledigt = (auftrag.art === "klicke" || auftrag.art === "tippe") && (await mitHaenden(tab, auftrag, ort));
     if (!erledigt) await inSeite(tab, seitenarbeit, { art: auftrag.art, stelle: ort.nr, text: auftrag.text, sorte: auftrag.sorte, wert: auftrag.wert, absenden: auftrag.absenden }, ort.rahmen);
   }
-  await new Promise((weiter) => setTimeout(weiter, 600));
+  await new Promise((weiter) => setTimeout(weiter, 350));
   tab = await warteAufSeite(tab.id);
 }

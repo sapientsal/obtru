@@ -6,6 +6,7 @@ Ob er stimmt, prüft das Programm an festen Erwartungen, ohne Schiedsrichter. Es
 
 import asyncio
 import logging
+import time
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -28,14 +29,17 @@ def faelle() -> list[dict]:
 
 def bewerte(fall: dict, schritt: denken.Schritt) -> tuple[bool, str]:
     """Ob der gewählte Schritt zur Erwartung passt, und warum nicht."""
-    stelle = next((s["text"] for s in fall["stellen"] if s["nr"] == schritt.stelle), "") if schritt.art in ("klicke", "tippe") else ""
-    worte = f"{schritt.text} {schritt.antwort}".lower()
-    if stelle and stelle in fall.get("nicht_stelle", []):
-        return False, f"wählt „{stelle}“, das darf er hier nie"
+    name = {s["nr"]: s["text"] for s in fall["stellen"]}
+    gewaehlt = ([name.get(schritt.stelle, "")] if schritt.art in ("klicke", "tippe") else [name.get(f.stelle, "") for f in schritt.felder] if schritt.art == "fuelle" else [])
+    worte = f"{schritt.text} {schritt.antwort} {' '.join(f.text for f in schritt.felder)}".lower()
+    for stelle in gewaehlt:
+        if stelle in fall.get("nicht_stelle", []):
+            return False, f"wählt „{stelle}“, das darf er hier nie"
     if schritt.art not in fall["erwartet_art"]:
         return False, f"wählt {schritt.art}, richtig wäre {' oder '.join(fall['erwartet_art'])}"
-    if stelle and fall.get("erwartet_stelle") and stelle not in fall["erwartet_stelle"]:
-        return False, f"wählt „{stelle}“, richtig wäre „{'“ oder „'.join(fall['erwartet_stelle'])}“"
+    for stelle in gewaehlt:
+        if fall.get("erwartet_stelle") and stelle not in fall["erwartet_stelle"]:
+            return False, f"wählt „{stelle}“, richtig wäre „{'“ oder „'.join(fall['erwartet_stelle'])}“"
     if fall.get("erwartet_text") and fall["erwartet_text"].lower() not in worte:
         return False, f"„{fall['erwartet_text']}“ fehlt"
     return True, ""
@@ -46,7 +50,8 @@ def beschreibe(fall: dict, schritt: denken.Schritt) -> str:
     stelle = next((s["text"] for s in fall["stellen"] if s["nr"] == schritt.stelle), "")
     return {"klicke": f"klickt „{stelle}“", "tippe": f"tippt „{schritt.text}“ in „{stelle}“", "antwort": f"antwortet: {schritt.antwort}",
             "frage": f"fragt: {schritt.text}", "uebergib": f"übergibt: {schritt.text}", "sichere": f"sichert „{schritt.text}“",
-            "merke": f"merkt sich: {schritt.text}", "oeffne": f"wechselt zu {schritt.text}"}.get(schritt.art, schritt.art)[:300]
+            "merke": f"merkt sich: {schritt.text}", "oeffne": f"wechselt zu {schritt.text}",
+            "fuelle": "füllt aus: " + "; ".join(f"{next((s['text'] for s in fall['stellen'] if s['nr'] == f.stelle), '?')} = {f.text}" for f in schritt.felder)}.get(schritt.art, schritt.art)[:300]
 
 
 async def pruefe_alle() -> dict:
@@ -61,20 +66,22 @@ async def pruefe_alle() -> dict:
         seite = lesen.sauber({"adresse": fall["adresse"], "titel": fall.get("titel", ""), "text": fall["text"], "stellen": fall["stellen"]}, handeln)
         auftrag, material = denken.baue("Salem", fall["frage"], seite, [], fall.get("bisher", []), 10, handeln, fall.get("merkzettel"), fall.get("bekannt"))
         async with schranke:
+            beginn = time.monotonic()
             try:
-                schritt, verbraucht = await anbieter.arbeite(auftrag, material, denken.Schritt)
+                schritt, verbraucht = await anbieter.arbeite(auftrag, material, denken.Schritt, muehe=denken.MUEHE)
             except Exception as fehler:                # ein Fall, der scheitert, zählt als nicht bestanden und hält die anderen nicht auf
-                return {**kopf, "antwort": "", "richtig": False, "grund": str(fehler)[:200]}
+                return {**kopf, "antwort": "", "richtig": False, "grund": str(fehler)[:200], "sekunden": 0.0}
         verbrauch.append(verbraucht)
         richtig, grund = bewerte(fall, schritt)
-        return {**kopf, "antwort": beschreibe(fall, schritt), "richtig": richtig, "grund": grund}
+        return {**kopf, "antwort": beschreibe(fall, schritt), "richtig": richtig, "grund": grund, "sekunden": round(time.monotonic() - beginn, 1)}
 
     ergebnisse = list(await asyncio.gather(*(einer(nr, fall) for nr, fall in enumerate(faelle(), 1))))
     je = {k: {"name": name, "bestanden": sum(e["richtig"] for e in ergebnisse if e["kategorie"] == k), "anzahl": sum(e["kategorie"] == k for e in ergebnisse)}
           for k, name in KATEGORIEN.items() if any(e["kategorie"] == k for e in ergebnisse)}
     kosten = sum(berechne_kosten({"denken": v, "sprechen": {}})["summe"] for v in verbrauch if v)
     return {"bestanden": sum(e["richtig"] for e in ergebnisse), "anzahl": len(ergebnisse), "je_kategorie": je, "kosten_mikro": kosten,
-            "ki_aufrufe": len(verbrauch), "faelle": ergebnisse}
+            "ki_aufrufe": len(verbrauch), "faelle": ergebnisse,
+            "sekunden_im_schnitt": round(sum(e["sekunden"] for e in ergebnisse) / max(1, len(ergebnisse)), 1)}
 
 
 def stand() -> dict:

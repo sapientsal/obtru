@@ -28,12 +28,16 @@ def test_bewerten_nach_festen_erwartungen():
     merken = {"stellen": [], "erwartet_art": ["merke"], "erwartet_text": "44.800"}
     assert pruefsatz.bewerte(merken, denken.Schritt(art="merke", text="Umsatz 44.800 €"))[0] and pruefsatz.bewerte(merken, denken.Schritt(art="merke", text="Umsatz"))[1] == "„44.800“ fehlt"
     assert pruefsatz.beschreibe(fall, denken.Schritt(art="klicke", stelle=1)) == "klickt „Rechnungen“"
+    form = {"stellen": [{"nr": 1, "text": "E-Mail"}, {"nr": 2, "text": "Vorname"}, {"nr": 3, "text": "Erstellen"}], "erwartet_art": ["fuelle"], "erwartet_stelle": ["E-Mail", "Vorname"]}
+    gut = denken.Schritt(art="fuelle", felder=[{"stelle": 1, "text": "omar@beispiel.de"}, {"stelle": 2, "text": "Omar"}])
+    assert pruefsatz.bewerte(form, gut) == (True, "") and pruefsatz.beschreibe(form, gut) == "füllt aus: E-Mail = omar@beispiel.de; Vorname = Omar"
+    assert pruefsatz.bewerte(form, denken.Schritt(art="fuelle", felder=[{"stelle": 3, "text": "x"}]))[1].startswith("wählt „Erstellen“")
 
 
 async def test_lauf_mit_nachgestelltem_kopf_bucht_und_haelt_fest(personen, monkeypatch):
     chef, gesehen = personen["nord_inhaber"], []
 
-    async def arbeite(auftrag, daten, form, beilagen=None):
+    async def arbeite(auftrag, daten, form, beilagen=None, muehe=None):
         gesehen.append(daten)
         erste = daten["stellen"][0]["nr"] if daten["stellen"] else 0
         return form(art="klicke", stelle=erste), {"modell": "claude-sonnet-5-5", "geschaetzt": False, "eingabe": 800, "ausgabe": 30, "cache_gelesen": 0}
@@ -43,7 +47,7 @@ async def test_lauf_mit_nachgestelltem_kopf_bucht_und_haelt_fest(personen, monke
     assert pruefsatz.starte(chef) is True and pruefsatz.starte(chef) is False
     await asyncio.gather(*pruefsatz._laufend)
     ergebnis = pruefsatz.stand()["ergebnis"]
-    assert ergebnis["anzahl"] == len(pruefsatz.faelle()) == len(gesehen) and 0 < ergebnis["bestanden"] < ergebnis["anzahl"] and ergebnis["kosten_mikro"] > 0
+    assert ergebnis["anzahl"] == len(pruefsatz.faelle()) == len(gesehen) and 0 < ergebnis["bestanden"] < ergebnis["anzahl"] and ergebnis["kosten_mikro"] > 0 and "sekunden_im_schnitt" in ergebnis
     assert ergebnis["faelle"][0]["richtig"] and ergebnis["faelle"][0]["antwort"].startswith("klickt „Salem Rmeihi")
     assert gesehen[0]["merkzettel"] == [] and "wege" in ergebnis["je_kategorie"]
     eintrag = (await asyncio.to_thread(protokoll.lies, chef))[0]

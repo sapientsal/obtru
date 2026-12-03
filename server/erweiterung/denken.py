@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import berechne_kosten, buche_verbrauch, grenze_erreicht
 
+MUEHE = "low"                       # viele kleine Entscheidungen hintereinander: zügig statt grüblerisch (gemessen am Prüfsatz)
 ZEICHEN_BEIM_ERLEDIGEN = 12000      # bei langen Aufgaben kürzer, damit vierzig Schritte bezahlbar bleiben
 
 GEMEINSAM = """
@@ -64,6 +65,8 @@ ab oder verändert etwas; das Ja der Person dafür holt das Programm selbst ein,
 
 Wähle den nächsten Schritt:
 - klicke: stelle auf die nr eines Links, Knopfs oder einer Aktion.
+- fuelle: mehrere Felder derselben Seite auf einmal ausfüllen. Schreib in felder je Feld stelle und text. Nimm das immer, wenn \
+du zwei oder mehr Felder kennst, statt sie einzeln zu tippen; abgeschickt wird dabei nichts.
 - tippe: stelle auf die nr eines Felds, text ist der Wert. Steht am Feld vorschlaege true (oder ist es eine Auswahl ohne \
 optionen), klappt beim Tippen oder Anklicken eine Liste auf: Tipp die ersten Worte ohne absenden, sieh dir die Seite neu an \
 und klick dann den passenden Eintrag im aufgeklappten Menü. Bei sorte auswahl genau eine der optionen, bei haken „an“ oder \
@@ -81,14 +84,20 @@ Tu nur, was zur Aufgabe gehört. Hat die Person zu einem Schritt Nein gesagt, ve
 wähl antwort. Nach einem Schritt, der nicht ging, sieh dir die Seite neu an, statt denselben Schritt zu wiederholen.""" + GEMEINSAM
 
 
+class Feld(BaseModel):
+    stelle: int = 0
+    text: str = ""
+
+
 class Schritt(BaseModel):
-    art: Literal["antwort", "klicke", "tippe", "blaettere", "zurueck", "frage", "uebergib", "sichere", "merke", "oeffne"] = "antwort"
+    art: Literal["antwort", "klicke", "tippe", "blaettere", "zurueck", "frage", "uebergib", "sichere", "merke", "oeffne", "fuelle"] = "antwort"
     stelle: int = 0
     text: str = ""
     absenden: bool = False
     antwort: str = ""
     steht_auf_der_seite: bool = True
     plan: list[str] = []
+    felder: list[Feld] = []
 
 
 def baue(name: str, frage: str, seite: dict, vorher: list[str], bisher: list[str], uebrig: int, handeln: bool = False,
@@ -113,7 +122,7 @@ async def entscheide(konto: dict, frage: str, seite: dict, vorher: list[str], bi
         raise GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
     auftrag, material = baue(konto.get("name", ""), frage, seite, vorher, bisher, uebrig, handeln, merkzettel, bekannt)
     schritt, verbrauch = await anbieter.arbeite(auftrag, material, Schritt,
-                                              [{"name": "Bildschirmfoto der Seite", "typ": "image/jpeg", "daten": bild}] if bild else None)
+                                              [{"name": "Bildschirmfoto der Seite", "typ": "image/jpeg", "daten": bild}] if bild else None, muehe=MUEHE)
     kosten = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"] if verbrauch else 0
     await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=kosten)
     return schritt

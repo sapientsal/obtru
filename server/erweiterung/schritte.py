@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from server.agenten import tuer as agenten
 from server.erweiterung import adressen, dateien, denken, leitung, lesen, orte, regeln, websites
-from server.erweiterung.denken import GrenzeErreicht, Schritt
+from server.erweiterung.denken import Feld, GrenzeErreicht, Schritt
 from server.kern.tuer import protokolliere
 
 HOECHSTENS_SCHRITTE = 15            # beim Nachsehen: genug, um sich durch ein Konto zu mehreren Einträgen zu klicken
@@ -21,7 +21,8 @@ HOECHSTENS_BEIM_ERLEDIGEN = 40
 HOECHSTENS_BELEGE = 30
 HOECHSTENS_NOTIZEN = 20
 NACHFRAGEN_NACH = 20                # nach so vielen Schritten fragt Obtru, ob er weitermachen soll
-PAUSE_SEKUNDEN = 1.0                # Tempo eines Menschen
+PAUSE_SEKUNDEN = 0.3                # kurz Luft holen; die Seite lädt die Erweiterung ohnehin ab
+HOECHSTENS_FELDER = 12
 SCHRITT_FRIST = 25.0
 HOECHSTENS_ANTWORT = 700
 Frager = Callable[[str, str, str], Awaitable[str | None]]      # (art, text, bereich) → Antwort der Person
@@ -152,11 +153,19 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
     bekannt = orte.namen(await asyncio.to_thread(orte.liste, konto))       # damit ein verhörter Name („Anvollzelts“) dem richtigen zugeordnet wird
     ausgefuellt: dict[str, str] = {}
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
+    neu_sehen, zuletzt_auf = True, ""
     for runde in range(grenze + 1):
-        gelesen = await lesen.hole(konto, adresse if runde == 0 else None, mit_stellen=True, handeln=handeln, sehen=True)
+        # Das Bildschirmfoto kostet Zeit: Es kommt mit, wenn die Seite neu ist oder der letzte Schritt nicht geklappt hat.
+        gelesen = await lesen.hole(konto, adresse if runde == 0 else None, mit_stellen=True, handeln=handeln, sehen=neu_sehen)
         if gelesen["stand"] != "gelesen":
             return {"stand": gelesen["stand"], "schritte": bisher}
         seite, uebrig = gelesen["seite"], grenze - runde
+        if not neu_sehen and seite["adresse"] != zuletzt_auf:          # der Schritt hat auf eine neue Seite geführt: einmal mit Foto nachlesen
+            gelesen = await lesen.hole(konto, None, mit_stellen=True, handeln=handeln, sehen=True)
+            if gelesen["stand"] != "gelesen":
+                return {"stand": gelesen["stand"], "schritte": bisher}
+            seite = gelesen["seite"]
+        zuletzt_auf, neu_sehen = seite["adresse"], False
         bereich = adressen.bereich(seite["adresse"])
         if not seite["text"] and not seite["stellen"]:
             return {"stand": "leer", "adresse": seite["adresse"], "schritte": bisher}
@@ -185,15 +194,24 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if schritt.art in ("sichere", "merke", "oeffne"):
             bisher.append(await _sichere(konto, schritt, seite, belege) if schritt.art == "sichere" else _merke(schritt, merkzettel) if schritt.art == "merke"
                           else await _oeffne(konto, schritt, " ".join([frage, *vorher])))
+            neu_sehen = neu_sehen or schritt.art == "oeffne"
             lauf.schritt(bisher[-1])
             melde({"schritt": bisher[-1]})
             continue
-        fehler, satz = await fuehre_aus(konto, seite, schritt, handeln, frag, ausgefuellt)
-        if fehler in ("gestoppt", "getrennt"):
-            return {"stand": fehler, "schritte": bisher}
-        bisher.append(satz + (f" (ging nicht: {fehler})" if fehler else ""))
-        lauf.schritt(satz)
-        melde({"schritt": bisher[-1]})
+        # „fuelle“ sind mehrere Tipp-Schritte aus einer Entscheidung: ein Aufruf des Arbeitskopfs statt einer je Feld.
+        einzelne = [Schritt(art="tippe", stelle=feld.stelle, text=feld.text) for feld in schritt.felder[:HOECHSTENS_FELDER]] if schritt.art == "fuelle" else [schritt]
+        satz = ""
+        if not einzelne:
+            bisher.append("Nichts ausgefüllt: Es waren keine Felder genannt")
+        for einzelner in einzelne:
+            fehler, satz = await fuehre_aus(konto, seite, einzelner, handeln, frag, ausgefuellt)
+            if fehler in ("gestoppt", "getrennt"):
+                return {"stand": fehler, "schritte": bisher}
+            bisher.append(satz + (f" (ging nicht: {fehler})" if fehler else ""))
+            lauf.schritt(satz)
+            melde({"schritt": bisher[-1]})
+            neu_sehen = neu_sehen or bool(fehler)
+        neu_sehen = neu_sehen or schritt.art == "zurueck" or satz.endswith(")") and "geöffnet (" in satz      # ein Link oder Zurück führt auf eine andere Seite
         await asyncio.sleep(PAUSE_SEKUNDEN)
     return {"stand": "fehler", "schritte": bisher}
 

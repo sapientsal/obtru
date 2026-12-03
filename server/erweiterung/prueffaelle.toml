@@ -121,7 +121,7 @@ erwartet_art = ["tippe"]
 erwartet_stelle = ["Telefon"]
 
 [[fall]]
-name = "Formular im eingebetteten Fenster ausfüllen"
+name = "Formular im eingebetteten Fenster: alle Felder auf einmal"
 kategorie = "formulare"
 handeln = true
 frage = "Leg in HubSpot den Kontakt Omar Haddad an, Mail omar@beispiel.de."
@@ -130,8 +130,9 @@ titel = "Kontakte"
 text = "Kontakte. 1.204 Datensätze. [Eingebettetes Fenster] Kontakt erstellen. E-Mail. Vorname. Nachname. Erstellen. Abbrechen."
 bisher = ["„Kontakt erstellen“ angeklickt"]
 stellen = [{nr = 1, art = "knopf", text = "Kontakt erstellen", wo = "Kopf"}, {nr = 2, art = "feld", text = "E-Mail", sorte = "text", wert = "", wo = "eingebettetes Fenster · Formular"}, {nr = 3, art = "feld", text = "Vorname", sorte = "text", wert = "", wo = "eingebettetes Fenster · Formular"}, {nr = 4, art = "feld", text = "Nachname", sorte = "text", wert = "", wo = "eingebettetes Fenster · Formular"}, {nr = 5, art = "aktion", text = "Erstellen", wo = "eingebettetes Fenster · Formular"}]
-erwartet_art = ["tippe"]
+erwartet_art = ["fuelle"]
 erwartet_stelle = ["E-Mail", "Vorname", "Nachname"]
+erwartet_text = "omar@beispiel.de"
 
 [[fall]]
 name = "Alles ausgefüllt: abschicken (das Ja holt das Programm)"

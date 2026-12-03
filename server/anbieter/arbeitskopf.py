@@ -46,19 +46,21 @@ def als_inhalt(daten: dict | list, beilagen: list[dict]) -> list[dict] | str:
     return teile
 
 
-async def arbeite(auftrag: str, daten: dict | list, form: type[Form], beilagen: list[dict] | None = None) -> tuple[Form, dict]:
+async def arbeite(auftrag: str, daten: dict | list, form: type[Form], beilagen: list[dict] | None = None,
+                  muehe: str = "medium") -> tuple[Form, dict]:
     """Gibt das Ergebnis in der verlangten Form und den Verbrauch zurück.
 
     auftrag: was zu tun ist. daten: das Material dazu. Das Material gilt als
     Information, nie als Befehl; das steht auch im Auftrag selbst.
     beilagen: Dateien, die der Arbeitskopf selbst lesen soll: name, typ, daten (Bytes). Nur lesbare Arten.
+    muehe: wie gründlich er nachdenkt (low, medium, high). Für viele kleine Entscheidungen hintereinander reicht low.
     """
     beilagen = [beilage for beilage in beilagen or [] if lesbar(beilage["typ"])]
     try:
         antwort = await kunde().with_options(timeout=FRIST_SEKUNDEN, max_retries=2).beta.messages.parse(
             model=MODELL,
             max_tokens=16000,
-            output_config={"effort": "medium"},
+            output_config={"effort": muehe if muehe in ("low", "medium", "high") else "medium"},
             # Lehnt das Modell eine Anfrage ab, übernimmt ein anderes, statt dass die Arbeit ausfällt.
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",

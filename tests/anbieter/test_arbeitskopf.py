@@ -60,3 +60,13 @@ async def test_beilagen_kommen_vor_die_daten_und_unlesbares_faellt_weg(monkeypat
     assert inhalt[5]["text"] == "Gebiet;Häuser\nNord;12" and '"frage": "x"' in inhalt[6]["text"]
     assert "Vertrag.docx" not in str(inhalt)
     assert arbeitskopf.lesbar("application/pdf") and not arbeitskopf.lesbar("application/zip")
+
+
+def test_muehe_laesst_sich_waehlen():
+    """Viele kleine Entscheidungen (Browser-Agent) laufen mit weniger Grübeln; alles andere bleibt bei medium."""
+    import inspect
+
+    from server.anbieter import arbeitskopf
+
+    assert inspect.signature(arbeitskopf.arbeite).parameters["muehe"].default == "medium"
+    assert '"effort": muehe if muehe in ("low", "medium", "high") else "medium"' in inspect.getsource(arbeitskopf.arbeite)

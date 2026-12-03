@@ -157,11 +157,19 @@ Sitzung über `GET /admin/rueckmeldungen`, stellt jeden Fall nach, setzt den
 Stand (`POST /admin/rueckmeldungen/{id}`) und nimmt ihn in einen Prüfsatz
 auf. Wer in der Testphase ist, setzt `POST /admin/testphase`.
 
-Offen aus Salems Bildschirmfoto vom 02.12.: (1) Verhörte Namen werden nicht
-mit dem Wissen abgeglichen („Anvollzelts“ statt Unfold Sales). (2) Obtru
-kennt die eigenen Websites der Person nicht. (3) Ein „Leg los“ im Gespräch
-kam bei der wartenden Rückfrage des Browser-Agenten nicht an; die Aufgabe
-hing und wies Neues ab. Noch nicht gebaut.
+Aus Salems Bildschirmfoto vom 02.12. behoben (0.89.0, Erweiterung 0.6.1):
+
+1. **Hängende Aufgabe.** Was die Person sagt, gilt als Antwort auf die
+   offene Rückfrage des Browser-Agenten (`erweiterung/gespraech.py::
+   beantworte_aus_worten`): „Leg los“, „mach“, „bin angemeldet“ sind ein
+   Ja; eine Gegenfrage ist keins. Zum Plan fragt Obtru nicht mehr. Etwas
+   Neues ersetzt die wartende Aufgabe (`aufgaben.starte`, `gleiche`). Die
+   Frage liegt oben am Arbeitsplatz. Obtru bleibt in einem Tab.
+2. **Verhörte Namen.** Beide Köpfe und der Browser-Agent gleichen ein Wort,
+   das es nicht gibt, mit bekannten Namen ab („Anvollzelts“ ist Unfold
+   Sales). Die Spracherkennung bekommt die Namen der Websites der Person.
+3. **Eigene Websites.** `erweiterung/orte.py` (Tabelle 069) merkt sich, wo
+   Obtru für die Person war. „Das CRM“ reicht dann als Adresse.
 
 ## Neue Oberfläche (Entscheidung 045, 0.85.0)
 

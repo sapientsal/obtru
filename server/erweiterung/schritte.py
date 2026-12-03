@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from uuid import uuid4
 
 from server.agenten import tuer as agenten
-from server.erweiterung import adressen, dateien, denken, leitung, lesen, regeln, websites
+from server.erweiterung import adressen, dateien, denken, leitung, lesen, orte, regeln, websites
 from server.erweiterung.denken import GrenzeErreicht, Schritt
 from server.kern.tuer import protokolliere
 
@@ -149,6 +149,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
     bisher: list[str] = []
     belege: list[str] = []
     merkzettel: list[str] = []
+    bekannt = orte.namen(await asyncio.to_thread(orte.liste, konto))       # damit ein verhörter Name („Anvollzelts“) dem richtigen zugeordnet wird
     ausgefuellt: dict[str, str] = {}
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
     for runde in range(grenze + 1):
@@ -164,7 +165,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
                 "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
-        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel)
+        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel, bekannt)
         if schritt.art == "antwort" or uebrig == 0:
             antwort = " ".join(schritt.antwort.split())[:HOECHSTENS_ANTWORT]
             gefunden = schritt.art == "antwort" and schritt.steht_auf_der_seite and bool(antwort)

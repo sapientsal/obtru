@@ -11,7 +11,7 @@ import re
 import time
 from collections.abc import Callable
 
-from server.erweiterung import ablage, adressen, aufgaben, leitung, rueckfragen, schritte
+from server.erweiterung import ablage, adressen, aufgaben, leitung, orte, rueckfragen, schritte
 
 OEFFNEN = re.compile(r"^\W*ich öffne dir\s+(\S+)", re.IGNORECASE)
 LESEN = re.compile(r"^\W*ich lese die seite\b[\s:]*(\S*)", re.IGNORECASE)
@@ -97,7 +97,8 @@ def starte_aufgabe(konto: dict, aufgabe: str, website: str, sprich: Callable[[st
     website leer: die Seite, die die Person offen hat. Rückfragen und Ergebnis kommen später über sprich."""
     if not ablage.geraete(konto):
         return "Dafür braucht die Person die Chrome-Erweiterung von Obtru. Sie richtet sie unter Anbindungen ein."
-    adresse = adressen.bereinige(website) if "." in website else None
+    bekannt = orte.finde(orte.liste(konto), website) if website and "." not in website else None      # „das CRM“: eine Website, die Obtru schon kennt
+    adresse = adressen.bereinige(bekannt or website) if bekannt or "." in website else None
     if website and adresse is None:
         return "Diese Adresse kann ich nicht öffnen. Ich öffne nur normale, öffentliche Websites wie „booking.com“. Frag nach der genauen Adresse."
     grund = aufgaben.starte(konto, aufgabe, adresse, [], sag=sprich)
@@ -204,6 +205,7 @@ def aus_gespraech(konto: dict, antwort: str, sprich: Callable[[str], None], zeig
 def als_text(konto: dict) -> str:
     """Für das Wissen des Gesprächskopfs: dass er Websites öffnen kann und wie."""
     offen = rueckfragen.offene(konto)
+    bekannte = orte.als_text(orte.liste(konto))
     return ("Websites öffnen: Will die Person, dass du eine Website öffnest (etwa „öffne Porsche“, „mach mal Airbnb auf“), beginne deine "
             "Antwort genau mit „Ich öffne dir ADRESSE.“, mit der Adresse der Seite an der Stelle von ADRESSE (etwa porsche.com), und sag "
             "sonst nichts. Kennst du die Adresse nicht sicher, frag kurz nach.\n"
@@ -214,9 +216,9 @@ def als_text(konto: dict) -> str:
             "Auf Websites etwas erledigen: Soll auf einer Website etwas getan werden (suchen, filtern, ein Formular ausfüllen, etwas "
             "zusammenstellen, etwa „such mir auf Airbnb eine Wohnung in Hamburg“), beginne deine Antwort genau mit „Ich erledige das im "
             "Chrome.“ oder, wenn die Seite noch nicht offen ist, „Ich erledige das im Chrome auf ADRESSE.“, und sag sonst nichts. Obtru "
-            "zeigt erst seinen Plan und fragt vor allem, was etwas abschickt, nach dem Ja der Person. Anmelden, Passwörter und Bezahlen "
+            "fragt vor allem, was etwas abschickt, nach dem Ja der Person. Anmelden, Passwörter und Bezahlen "
             "macht die Person selbst. Lesen und Erledigen gehen nur mit der Chrome-Erweiterung von Obtru.\n"
-            "Rückfragen aus dem Chrome: Stellst du der Person eine Rückfrage aus dem Chrome und sie antwortet, beginne deine Antwort genau "
-            "mit „Ich gebe dein Ja weiter.“, „Ich gebe dein Nein weiter.“ oder, bei einer Auskunft wie einem Datum, „Ich gebe deine Antwort "
-            "weiter.“, und sag sonst nichts."
-            + (" Gerade ist im Chrome eine Rückfrage an die Person offen." if offen else ""))
+            "Rückfragen aus dem Chrome: Stellst du der Person eine Rückfrage aus dem Chrome und sie antwortet, gibt das Programm ihre Antwort "
+            "selbst weiter. Sag dann nur kurz „Gut, ich mache weiter.“ oder nach einem Nein „Gut, ich lasse es.“ und starte die Aufgabe "
+            "nicht noch einmal."
+            + (" Gerade ist im Chrome eine Rückfrage an die Person offen." if offen else "") + (f"\n{bekannte}" if bekannte else ""))

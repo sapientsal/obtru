@@ -18,6 +18,7 @@ from difflib import SequenceMatcher
 
 from pydantic import BaseModel
 
+from server.erweiterung import tuer as erweiterung
 from server.anbieter import tuer as anbieter
 from server.angebote import tuer as angebote
 from server.aufgaben import tuer as aufgaben
@@ -69,7 +70,7 @@ def passt(gehoert: str, ziele: list[str]) -> bool:
 
 
 def _begriffe(konto: dict) -> list[str]:
-    return [*STAENDIG, *angebote.begriffe(konto), *(p["name"] for p in aufgaben.personen(konto))]
+    return [*STAENDIG, *erweiterung.bekannte_websites(konto), *angebote.begriffe(konto), *(p["name"] for p in aufgaben.personen(konto))]
 
 
 def eintraege(konto: dict) -> list[dict]:

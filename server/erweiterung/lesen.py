@@ -10,7 +10,7 @@ import base64
 import binascii
 from uuid import uuid4
 
-from server.erweiterung import adressen, leitung
+from server.erweiterung import adressen, leitung, orte
 from server.kern.tuer import protokolliere
 
 FRIST_SEKUNDEN = 90.0               # so lange darf die Person über die Erlaubnis nachdenken
@@ -102,6 +102,8 @@ async def hole(konto: dict, adresse: str | None = None, mit_stellen: bool = Fals
         seite = sauber(ergebnis["ergebnis"], handeln)
         stand = "gelesen" if seite else "fehler"
         bild = bytes_aus((ergebnis["ergebnis"] or {}).get("bild"), HOECHSTENS_BILD) if seite and sehen else None
+    if seite:
+        await asyncio.to_thread(orte.merke, konto, adressen.bereich(seite["adresse"]), seite["titel"])
     await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "lies", konto["id"], "ok" if stand == "gelesen" else "fehler",
                             einzelheiten={"adresse": seite["adresse"] if seite else adresse or "", "stand": stand,
                                           "zeichen": len(seite["text"]) if seite else 0, "gesehen": bild is not None})

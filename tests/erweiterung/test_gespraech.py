@@ -4,9 +4,15 @@ from server.erweiterung import ablage, aufgaben, gespraech, leitung, rueckfragen
 from tests.erweiterung.test_leitung import chrome
 
 
-def test_wissen_fuer_den_gespraechskopf():
-    text = gespraech.als_text({"id": "niemand"})
+def test_wissen_fuer_den_gespraechskopf(personen):
+    from server.erweiterung import orte
+
+    chef = personen["nord_inhaber"]
+    text = gespraech.als_text(chef)
     assert "„Ich öffne dir ADRESSE.“" in text and "porsche.com" in text and "noch nicht" in text and "„Ich lese die Seite.“" in text and "nichts verändern" in text
+    assert "gibt das Programm ihre Antwort" in text and "schon gearbeitet" not in text
+    orte.merke(chef, "crm.unfoldsales.de", "Unfold Sales CRM")
+    assert "crm.unfoldsales.de („Unfold Sales CRM“)" in gespraech.als_text(chef)      # die eigenen Websites kennt Obtru beim Namen
 
 
 async def test_ohne_erweiterung_liegt_ein_link_bereit(personen):
@@ -138,6 +144,9 @@ async def test_start_ueber_das_werkzeug(personen, monkeypatch):
     assert gespraech.starte_aufgabe(chef, "Hol die Belege", "booking.com", sprich) == gespraech.LAEUFT_JETZT
     assert gespraech.starte_aufgabe(chef, "Lies die Seite", "", sprich) == gespraech.LAEUFT_JETZT
     assert gestartet == [("Hol die Belege", "https://booking.com/", sprich), ("Lies die Seite", None, sprich)]
+    monkeypatch.setattr(gespraech.orte, "liste", lambda konto: [{"bereich": "crm.unfoldsales.de", "titel": "Unfold Sales CRM", "anzahl": 3}])
+    assert gespraech.starte_aufgabe(chef, "Geh auf Recruiting", "das CRM", sprich) == gespraech.LAEUFT_JETZT and gestartet[-1][1] == "https://crm.unfoldsales.de/"
+    gestartet.pop()
     assert "kann ich nicht öffnen" in gespraech.starte_aufgabe(chef, "x y z", "booking", sprich) and "nicht öffnen" in gespraech.starte_aufgabe(chef, "x y z", "10.0.0.1", sprich)
     gruende[0] = "laeuft"
     assert "läuft schon eine Aufgabe" in gespraech.starte_aufgabe(chef, "Noch eine", "booking.com", sprich)

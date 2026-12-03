@@ -196,3 +196,17 @@ merkzettel = ["Umsatz November 2026: 44.800 €"]
 stellen = [{nr = 1, art = "link", text = "Deals", ziel = "https://app.hubspot.com/contacts/123/objects/0-3", wo = "Navigation"}]
 erwartet_art = ["oeffne"]
 erwartet_text = "linkedin"
+
+[[fall]]
+name = "Verhörter Name: Anvollzelts ist Unfold Sales"
+kategorie = "wege"
+handeln = true
+frage = "Jetzt geh auf Recruiting, dann auf Akquise und schreib mir für den ersten Auftraggeber eine E-Mail, die zu Anvollzelts passt."
+adresse = "https://crm.unfoldsales.de/recruiting/akquise"
+titel = "Unfold Sales CRM"
+text = "Akquise. Auftraggeber: Stadtwerke Northeim. Ansprechpartner Frau Keller. Notiz. Speichern."
+bekannt = ["Unfold Sales CRM", "crm.unfoldsales.de"]
+bisher = ["„Recruiting“ angeklickt", "„Akquise“ angeklickt"]
+stellen = [{nr = 1, art = "feld", text = "Notiz", sorte = "text", wert = "", wo = "Formular"}, {nr = 2, art = "aktion", text = "Speichern", wo = "Formular"}]
+erwartet_art = ["tippe", "antwort", "merke"]
+erwartet_text = "Unfold Sales"

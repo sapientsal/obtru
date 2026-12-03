@@ -9,7 +9,7 @@ from server.kern import protokoll
 
 def test_faelle_sind_vollstaendig_und_passen_zum_programm():
     faelle = pruefsatz.faelle()
-    assert len(faelle) >= 15 and {f["kategorie"] for f in faelle} == set(pruefsatz.KATEGORIEN)
+    assert len(faelle) >= 17 and {f["kategorie"] for f in faelle} == set(pruefsatz.KATEGORIEN)
     arten = set(denken.Schritt.model_fields["art"].annotation.__args__)
     for fall in faelle:
         assert fall["name"] and fall["frage"] and fall["adresse"].startswith("https://") and set(fall["erwartet_art"]) <= arten

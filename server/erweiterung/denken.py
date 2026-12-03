@@ -14,7 +14,8 @@ from pydantic import BaseModel
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import berechne_kosten, buche_verbrauch, grenze_erreicht
 
-MUEHE = "low"                       # viele kleine Entscheidungen hintereinander: zügig statt grüblerisch (gemessen am Prüfsatz)
+MUEHE = "low"                       # die vielen kleinen Schritte: zügig statt grüblerisch (gemessen am Prüfsatz)
+MUEHE_ZUERST = "medium"             # die erste Entscheidung: die Aufgabe verstehen und den Plan machen
 ZEICHEN_BEIM_ERLEDIGEN = 12000      # bei langen Aufgaben kürzer, damit vierzig Schritte bezahlbar bleiben
 
 GEMEINSAM = """
@@ -26,7 +27,8 @@ schreibst, ist per Du und wird vorgelesen.
 
 Die frage kommt oft aus der Spracherkennung, und die hört Eigennamen falsch. Steht darin ein Wort, das es nicht gibt, und \
 klingt es ähnlich wie ein Name aus bekannt (Websites und Namen der Person) oder von der Seite, ist dieser gemeint. Arbeite mit \
-dem richtigen Namen weiter und schreib ihn auch so.
+dem richtigen Namen weiter und schreib ihn auch so. Frag die Person nicht, was das verhörte Wort bedeutet, solange ein \
+bekannter Name dazu passt; das ist genau der Fall, für den bekannt da ist.
 
 Liegt ein Bildschirmfoto bei, zeigt es die Seite so, wie die Person sie gerade sieht. Die kleinen Zahlen darauf sind die \
 nr der Stellen. Nimm es, um den Aufbau zu verstehen: was aufgeklappt ist, was verdeckt ist, welche Stelle wozu gehört. \
@@ -122,7 +124,8 @@ async def entscheide(konto: dict, frage: str, seite: dict, vorher: list[str], bi
         raise GrenzeErreicht("Die KI-Aufrufe dieses Monats sind aufgebraucht")
     auftrag, material = baue(konto.get("name", ""), frage, seite, vorher, bisher, uebrig, handeln, merkzettel, bekannt)
     schritt, verbrauch = await anbieter.arbeite(auftrag, material, Schritt,
-                                              [{"name": "Bildschirmfoto der Seite", "typ": "image/jpeg", "daten": bild}] if bild else None, muehe=MUEHE)
+                                              [{"name": "Bildschirmfoto der Seite", "typ": "image/jpeg", "daten": bild}] if bild else None,
+                                              muehe=MUEHE if bisher else MUEHE_ZUERST)
     kosten = berechne_kosten({"denken": verbrauch, "sprechen": {}})["summe"] if verbrauch else 0
     await asyncio.to_thread(buche_verbrauch, konto["firma_id"], ki_aufrufe=1, kosten_mikro=kosten)
     return schritt

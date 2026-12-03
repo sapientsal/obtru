@@ -68,7 +68,8 @@ async def pruefe_alle() -> dict:
         async with schranke:
             beginn = time.monotonic()
             try:
-                schritt, verbraucht = await anbieter.arbeite(auftrag, material, denken.Schritt, muehe=denken.MUEHE)
+                schritt, verbraucht = await anbieter.arbeite(auftrag, material, denken.Schritt,
+                                                             muehe=denken.MUEHE if fall.get("bisher") else denken.MUEHE_ZUERST)
             except Exception as fehler:                # ein Fall, der scheitert, zählt als nicht bestanden und hält die anderen nicht auf
                 return {**kopf, "antwort": "", "richtig": False, "grund": str(fehler)[:200], "sekunden": 0.0}
         verbrauch.append(verbraucht)

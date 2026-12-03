@@ -107,6 +107,7 @@ def starte_aufgabe(konto: dict, aufgabe: str, website: str, sprich: Callable[[st
     return "Chrome ist gerade nicht verbunden. Bitte die Person, Chrome zu öffnen." if grund else LAEUFT_JETZT
 
 
+KLARES_NEIN = re.compile(r"^\W*(nein|nee|nö|stopp|halt|abbrechen|lass (das|es)|lieber nicht|auf keinen fall|mach das nicht|nicht klicken)\b", re.IGNORECASE)
 GEGENFRAGE = re.compile(r"^\W*(was|wie|wo|warum|wieso|weshalb|welche[rsn]?|wann|wer|wohin|woher|wozu)\b", re.IGNORECASE)
 _beantwortet: dict = {}             # konto_id → wann das Programm zuletzt selbst eine Rückfrage beantwortet hat
 
@@ -122,9 +123,9 @@ def beantworte_aus_worten(konto: dict, satz: str) -> bool:
         wert = satz
     elif GEGENFRAGE.search(satz):
         return False                                  # „Was steht da genau?“ ist kein Ja, auch wenn „genau“ darin vorkommt
-    elif NEIN.search(satz):
-        wert = "nein"
-    elif JA.search(satz):
+    elif KLARES_NEIN.search(satz) or (NEIN.search(satz) and len(satz.split()) <= 3):
+        wert = "nein"                                 # nur ein klares Nein zählt; „du scrollst nicht runter“ ist keins
+    elif JA.search(satz) and not NEIN.search(satz):
         wert = "ja"
     else:
         return False
@@ -179,7 +180,7 @@ def aus_gespraech(konto: dict, antwort: str, sprich: Callable[[str], None], zeig
         if not ablage.geraete(konto):
             sprich("Dafür brauchst du die Chrome-Erweiterung von Obtru. Die Person richtet sie unter Anbindungen ein. Sag das kurz.")
         else:
-            beginne_aufgabe(konto, (auftrag.group(1) or "").strip("„“\"'.,;!? "), frage, vorher or [], sprich)
+            beginne_aufgabe(konto, (auftrag.group(1) or "").strip("„“\"'.,;:!? "), frage, vorher or [], sprich)
         return True
     lesesatz = LESEN.match(antwort)
     if lesesatz:

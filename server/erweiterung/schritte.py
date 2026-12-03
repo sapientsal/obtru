@@ -169,6 +169,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
 
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
     neu_sehen, zuletzt_auf = True, ""
+    vor_dem_klick, geklickt = None, False
     klar = frage                 # was die Person gesagt hat; nach dem ersten Schritt die geklärte Fassung. Erlaubnisse prüft das Programm weiter an frage.
     for runde in range(grenze + 1):
         # Das Bildschirmfoto kostet Zeit: Es kommt mit, wenn die Seite neu ist oder der letzte Schritt nicht geklappt hat.
@@ -182,6 +183,13 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
                 return await schliesse({"stand": gelesen["stand"], "schritte": bisher})
             seite = gelesen["seite"]
         zuletzt_auf, neu_sehen = seite["adresse"], False
+        # Hat der letzte Klick nichts bewirkt (gleiche Adresse, gleicher Text, gleiche Stellen)? Dann steht das in „bisher“,
+        # damit Obtru ihn nicht wiederholt (aus dem Booking-Gespräch vom 03.12.2026), und er sieht mit Foto neu hin.
+        abdruck = (seite["adresse"], seite["text"][:3000], len(seite["stellen"]))
+        if geklickt and abdruck == vor_dem_klick and bisher and "nicht verändert" not in bisher[-1]:
+            bisher[-1] += " (die Seite hat sich dadurch nicht verändert)"
+            neu_sehen = True
+        vor_dem_klick, geklickt = abdruck, False
         besucht[seite["adresse"]] = seite["titel"]
         erster_bereich = erster_bereich or adressen.bereich(seite["adresse"])
         if kennt["bereich"] != erfahrung.stamm(adressen.bereich(seite["adresse"])):     # neue Website: nachsehen, was Obtru dort schon kennt
@@ -233,6 +241,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
             lauf.schritt(satz)
             melde({"schritt": bisher[-1]})
             neu_sehen = neu_sehen or bool(fehler)
+            geklickt = geklickt or (einzelner.art == "klicke" and not fehler and "angeklickt" in satz)
         neu_sehen = neu_sehen or schritt.art == "zurueck" or satz.endswith(")") and "geöffnet (" in satz      # ein Link oder Zurück führt auf eine andere Seite
         await asyncio.sleep(PAUSE_SEKUNDEN)
     return await schliesse({"stand": "fehler", "schritte": bisher})

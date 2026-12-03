@@ -37,6 +37,8 @@ def _stellen(roh: object, handeln: bool = False) -> list[dict]:
         if not text or ziel is None or len(liste) >= HOECHSTENS_STELLEN:
             continue
         stelle = {"nr": eintrag["nr"], "art": art, "text": text, "ziel": ziel, "wo": _kurz(eintrag.get("wo"), 80)}
+        if art == "aktion":
+            stelle["sendet"] = eintrag.get("sendet") is not False       # nur ein ausdrückliches „sendet nicht“ der Erweiterung zählt
         if art == "feld":
             if eintrag.get("sorte") not in ("text", "auswahl", "haken"):
                 continue

@@ -79,3 +79,15 @@ Echte Klicks in eingebetteten Fenstern, mehrere Tabs nebeneinander,
 Hochladen von Dateien, Herunterladen von Dateien der Website selbst. Auf
 Booking, HubSpot und LinkedIn hat es noch niemand ausprobiert; geprüft ist
 es im Test-Chrome auf nachgebauten Seiten und mit dem Prüfsatz.
+
+## Nachtrag 03.12.2026: Lehren aus dem Booking-Gespräch
+
+- **Ja nur vor dem, was etwas auslöst.** Ansehen und Öffnen (eine Buchung aufklappen, ein Menü öffnen) geschieht ohne
+  Ja. Ein Ja braucht weiter alles, was sendet, ändert, bestellt oder anfordert (`regeln.braucht_ja`). Die Erweiterung
+  meldet je Stelle, ob sie etwas abschickt (`sendet`); fehlt die Angabe, gilt sie als sendend.
+- **Nein ist nur ein klares Nein.** „Du scrollst nicht runter, wieso?“ ist kein Nein auf eine Rückfrage.
+- **Wer etwas ankündigt, tut es.** Sagt Obtru „ich öffne das“, ohne dass ein Werkzeug lief, übergibt das Programm
+  die Aufgabe selbst an den Browser-Agenten.
+- **Klick ohne Wirkung.** Das Programm merkt, wenn sich die Seite nach einem Klick nicht verändert, und schreibt es
+  in den Verlauf; die Anweisung verbietet die Wiederholung.
+- Die Anweisung sagt außerdem: der Anleitung der Person folgen, „alle“ heißt alle, Druckdialog durch `sichere` ersetzen.

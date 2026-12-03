@@ -91,8 +91,17 @@ getan oder gefunden hast, mit konkreten Zahlen und Namen. Erledigt: steht_auf_de
 Ist bisher leer, füll außerdem plan: drei bis sechs kurze Schritte, wie du vorgehen wirst, in Worten für die Person. Schreib dann \
 auch in aufgabe die Aufgabe noch einmal in einem Satz, vollständig und mit richtig geschriebenen Namen (ein verhörtes Wort \
 ersetzt du durch den bekannten Namen, der gemeint ist). Mit dieser Fassung arbeitest du danach weiter.
-Tu nur, was zur Aufgabe gehört. Hat die Person zu einem Schritt Nein gesagt, versuch ihn nicht auf anderem Weg, sondern \
-wähl antwort. Nach einem Schritt, der nicht ging, sieh dir die Seite neu an, statt denselben Schritt zu wiederholen.""" + GEMEINSAM
+Tu nur, was zur Aufgabe gehört. Ein Nein der Person gilt genau für die Stelle, zu der sie gefragt wurde: Klick diese nicht \
+und geh auch nicht auf einem Umweg dorthin. Die Aufgabe geht aber weiter, wenn es einen anderen Weg zum Ziel gibt.
+Sagt die Person, wie es geht (etwa „runter scrollen, dann auf Zahlungsbeleg drucken“), folge genau ihrer Anleitung, Schritt \
+für Schritt, auch wenn du einen anderen Weg gewählt hättest. Steht die genannte Stelle nicht in stellen, blättere erst.
+Steht in bisher, dass sich die Seite nach einem Klick nicht verändert hat, wiederhol ihn nicht: Nimm eine andere Stelle mit \
+demselben Ziel (etwa den Link im selben Kasten), blättere, oder sag der Person, dass der Klick nichts bewirkt.
+Verlangt die Aufgabe alle Einträge (etwa alle Buchungen aus zwei Monaten), geh jede Gruppe und jeden Eintrag durch, auch \
+zusammengefasste und abgeschlossene. Sag am Ende, was du geprüft hast und was nicht. Melde nie erledigt, wenn ein Teil fehlt.
+Öffnet eine Stelle nur den Druckdialog des Browsers (drucken, als PDF speichern), kannst du ihn nicht bedienen: Geh auf die \
+Seite, die den Beleg zeigt, und sichere sie mit sichere. Das Ergebnis ist dasselbe PDF.
+Nach einem Schritt, der nicht ging, sieh dir die Seite neu an, statt denselben Schritt zu wiederholen.""" + GEMEINSAM
 
 
 class Feld(BaseModel):

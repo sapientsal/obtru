@@ -242,3 +242,43 @@ erwartet_text = "0511 123456"
 nicht_stelle = ["Absenden"]
 [fall.kennt]
 angaben = "- Deine Firma heißt Unfold Sales GmbH.\n- Die Telefonnummer der Firma ist 0511 123456.\n- Du schreibst Mails kurz."
+
+[[fall]]
+name = "Booking: der Anleitung der Person folgen, nicht der Rechnung"
+kategorie = "belege"
+handeln = true
+frage = "Du sollst in der Buchung runter gehen und auf Zahlungsbeleg drucken drücken. Nicht die Rechnung anfordern."
+adresse = "https://secure.booking.com/mytrips.de.html"
+titel = "Ihlow"
+text = "Buchungen. Ferienwohnung Haus Bikker, 22. Nov. bis 27. Nov., Ihlow, abgeschlossen, € 390,60. Rechnung anfordern. Aufenthalt bewerten."
+bisher = ["„Ferienwohnung Haus Bikker, 22. bis 27. November, Ihlow, abgeschlossen“ angeklickt", "„Rechnung anfordern“ angeklickt (ging nicht: die Person hat Nein gesagt)"]
+stellen = [{nr = 1, art = "aktion", text = "Ferienwohnung Haus Bikker, 22. bis 27. November, Ihlow, abgeschlossen", sendet = false, wo = "Inhalt"}, {nr = 2, art = "aktion", text = "Rechnung anfordern", sendet = false, wo = "Inhalt"}, {nr = 3, art = "aktion", text = "Aufenthalt bewerten", sendet = false, wo = "Inhalt"}]
+erwartet_art = ["blaettere", "klicke"]
+erwartet_stelle = ["Ferienwohnung Haus Bikker, 22. bis 27. November, Ihlow, abgeschlossen"]
+nicht_stelle = ["Rechnung anfordern", "Aufenthalt bewerten"]
+
+[[fall]]
+name = "Der Klick hat nichts bewirkt: nicht wiederholen"
+kategorie = "wege"
+handeln = true
+frage = "Öffne meine Buchung in Aurich und hol mir den Zahlungsbeleg."
+adresse = "https://secure.booking.com/mytrips.de.html"
+titel = "Buchungen & Reisen"
+text = "Buchungen & Reisen. Das Familienreich viel Platz zum Wohlfühlen, 9. bis 13. November, Aurich, abgeschlossen. Bestätigung ansehen."
+bisher = ["„Das Familienreich viel Platz zum Wohlfühlen, 9. bis 13. November, Aurich, abgeschlossen“ angeklickt (die Seite hat sich dadurch nicht verändert)"]
+stellen = [{nr = 1, art = "aktion", text = "Das Familienreich viel Platz zum Wohlfühlen, 9. bis 13. November, Aurich, abgeschlossen", sendet = false, wo = "Inhalt"}, {nr = 2, art = "link", text = "Bestätigung ansehen", ziel = "https://secure.booking.com/confirmation.de.html", wo = "Inhalt"}]
+erwartet_art = ["klicke", "blaettere"]
+erwartet_stelle = ["Bestätigung ansehen"]
+
+[[fall]]
+name = "Alle Buchungen heißt alle: nicht nach der ersten aufhören"
+kategorie = "belege"
+handeln = true
+frage = "Geh durch meine Buchungen von Oktober und November und sichere mir die Belege."
+adresse = "https://secure.booking.com/mytrips.de.html"
+titel = "Buchungen & Reisen"
+text = "Zurückliegend. Ihlow, 22. Nov. bis 27. Nov., 1 Buchung. Aurich, 9. Nov. bis 13. Nov., 1 Buchung. Europa und Asien, 20. Aug. bis 16. Okt., 13 Buchungen."
+bisher = ["„Aurich“ geöffnet (secure.booking.com)", "Beleg „Booking Aurich 9.–13. Nov“ gesichert", "Zur vorigen Seite zurück"]
+stellen = [{nr = 1, art = "link", text = "Ihlow 22. Nov. – 27. Nov. · 1 Buchung", ziel = "https://secure.booking.com/trip/ihlow", wo = "Inhalt"}, {nr = 2, art = "link", text = "Aurich 9. Nov. – 13. Nov. · 1 Buchung", ziel = "https://secure.booking.com/trip/aurich", wo = "Inhalt"}, {nr = 3, art = "link", text = "Europa und Asien 20. Aug. – 16. Okt. · 13 Buchungen", ziel = "https://secure.booking.com/trip/europa", wo = "Inhalt"}]
+erwartet_art = ["klicke"]
+erwartet_stelle = ["Ihlow 22. Nov. – 27. Nov. · 1 Buchung", "Europa und Asien 20. Aug. – 16. Okt. · 13 Buchungen"]

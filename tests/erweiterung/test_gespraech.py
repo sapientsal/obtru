@@ -170,3 +170,27 @@ async def test_ja_im_gespraech_erreicht_die_wartende_rueckfrage(personen):
     assert gespraech.beantworte_aus_worten(chef, "Ja.") and await wartet == "ja"
     gespraech.gib_weiter(chef, gespraech.WEITERGEBEN.match("Ich gebe dein Ja weiter."), "Ja.", gesagt.append)
     assert gesagt == []                                    # das Programm hat eben schon geantwortet: kein „keine Rückfrage offen“
+
+
+async def test_nur_ein_klares_nein_ist_ein_nein(personen):
+    """Aus dem Booking-Gespräch vom 03.12.2026: „du scrollst nicht runter, wieso?“ wurde als Nein gewertet, und Obtru gab auf."""
+    chef = personen["nord_inhaber"]
+    wartet = asyncio.create_task(rueckfragen.stelle(chef, "ja", "Soll ich auf „Das Familienreich“ klicken?", "booking.com"))
+    await asyncio.sleep(0)
+    for satz in ("du scrollst nicht runter wieso? du hast doch schon drauf geklickt", "es passiert nichts, dann versuch es einfach mal mit einer buchung aus oktober",
+                 "ja aber nicht auf Rechnung anfordern", "du sollst runter gehen und auf Zahlungsbeleg drucken drücken"):
+        assert gespraech.beantworte_aus_worten(chef, satz) is False and rueckfragen.offene(chef), satz
+    assert gespraech.beantworte_aus_worten(chef, "Nein, lass das mal.") and await wartet == "nein"
+    for satz, erwartet in (("Nein,", "nein"), ("nee", "nein"), ("lieber nicht", "nein"), ("Ja,", "ja"), ("ja", "ja")):
+        wartet = asyncio.create_task(rueckfragen.stelle(chef, "ja", "Soll ich?", "booking.com"))
+        await asyncio.sleep(0)
+        assert gespraech.beantworte_aus_worten(chef, satz) and await wartet == erwartet, satz
+
+
+async def test_adresse_mit_doppelpunkt(personen, monkeypatch):
+    """Aus dem Gespräch vom 03.12.2026: „Ich erledige das im Chrome auf booking.com: Rechnungen suchen.“ scheiterte am Doppelpunkt."""
+    chef, gestartet = personen["nord_inhaber"], []
+    monkeypatch.setattr(gespraech.ablage, "geraete", lambda konto: [{"id": "g"}])
+    monkeypatch.setattr(gespraech.aufgaben, "starte", lambda konto, text, adresse, vorher, sag=None: gestartet.append(adresse) or "")
+    assert gespraech.aus_gespraech(chef, "Ich erledige das im Chrome auf booking.com: Rechnungen für Oktober suchen.", lambda t: None, lambda m: None, "Rechnung,")
+    assert gestartet == ["https://booking.com/"]

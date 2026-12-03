@@ -14,7 +14,8 @@ HEIKEL = re.compile(
     r"lösch|delete|entfern|remove|kündig|stornier|cancel|send|abschick|absend|submit|einreich|veröffentlich|publish|posten|\bpost\b|teilen|share|"
     r"abmeld|log ?out|sign ?out|anmeld|log ?in|sign ?in|registrier|sign ?up|konto erstellen|abonnier|subscribe|zustimm|akzeptier|accept|agree|"
     r"einlad|invite|unterschreib|\bsign\b|anfrag|nachricht|bewerb|antwort|reply|kommentier|comment|bewert|review|speicher|save|"
-    r"ändern|change|update|hochlad|upload|bestätig|confirm", re.IGNORECASE)
+    r"ändern|change|update|hochlad|upload|bestätig|confirm|anforder|beantrag|request|verlänger|upgrade|freischalt|aktivier|deaktivier|"
+    r"einlös|übernehm|weiterleit|forward|export|import|zurücksetz|reset", re.IGNORECASE)
 
 
 def heikel(text: str) -> bool:
@@ -27,7 +28,12 @@ def braucht_ja(auftrag: dict, stelle: dict | None, modus: str) -> bool:
     if auftrag["art"] in ("gehe", "blaettere", "zurueck") or stelle is None:
         return False
     if stelle["art"] == "aktion":
-        return modus != "allein" or heikel(stelle["text"])
+        # Seit dem 03.12.2026: Eine Stelle außerhalb eines Formulars, deren Beschriftung nicht heikel klingt (eine Buchung
+        # öffnen, „Details“, „Zahlungsbeleg drucken“), ist Ansehen und braucht kein Ja. Was in einem Formular sitzt oder
+        # heikel klingt, braucht es weiter. Meldet eine ältere Erweiterung „sendet“ nicht, gilt die Stelle als sendend.
+        if heikel(stelle["text"]):
+            return True
+        return modus != "allein" and stelle.get("sendet", True)
     if stelle["art"] == "feld" and auftrag.get("absenden"):
         return modus != "allein" or not stelle.get("suche") or heikel(stelle["text"])
     return False                                      # Link, Aufklapper, Feld ausfüllen ohne Absenden

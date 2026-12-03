@@ -39,3 +39,15 @@ def test_direkt_springen_nur_auf_seiten_die_obtru_schon_kennt():
     kennt = [{"titel": "Buchungen", "adresse": "https://secure.booking.com/mytrips.de.html"}]
     assert regeln.darf_springen("https://secure.booking.com/mytrips.de.html", kennt) and regeln.darf_springen("https://secure.booking.com/mytrips.de.html/", kennt)
     assert not regeln.darf_springen("https://secure.booking.com/konto-loeschen", kennt) and not regeln.darf_springen("https://boese.com/", [])
+
+
+def test_ansehen_braucht_kein_ja_abschicken_schon():
+    """Aus dem Booking-Gespräch vom 03.12.2026: Obtru fragte dreimal um Erlaubnis, nur um eine Buchung zu öffnen."""
+    klick = {"art": "klicke"}
+    karte = {"art": "aktion", "text": "Das Familienreich, 9. bis 13. November, abgeschlossen", "sendet": False}
+    assert not regeln.braucht_ja(klick, karte, "fragen") and not regeln.braucht_ja(klick, {"art": "aktion", "text": "Zahlungsbeleg drucken", "sendet": False}, "fragen")
+    assert regeln.braucht_ja(klick, {"art": "aktion", "text": "Rechnung anfordern", "sendet": False}, "fragen")            # klingt heikel
+    assert regeln.braucht_ja(klick, {"art": "aktion", "text": "Weiter", "sendet": True}, "fragen")                         # sitzt in einem Formular
+    assert regeln.braucht_ja(klick, {"art": "aktion", "text": "Weiter"}, "fragen")                                         # ältere Erweiterung: gilt als sendend
+    assert not regeln.braucht_ja(klick, {"art": "aktion", "text": "Weiter", "sendet": True}, "allein")
+    assert regeln.braucht_ja(klick, {"art": "aktion", "text": "Jetzt kaufen", "sendet": False}, "allein")

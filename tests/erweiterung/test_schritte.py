@@ -317,3 +317,19 @@ async def test_die_aufgabe_wird_am_anfang_geklaert_und_danach_so_weitergedacht(p
     finally:
         leitung.melde_ab(chef["id"], nummer)
     assert gefragt[0][1]["frage"] == "Such den Preis vom 911, passend zu Anvollzelts" and gefragt[1][1]["frage"] == "Such den Preis vom 911, passend zu Unfold Sales"
+
+
+async def test_ein_klick_ohne_wirkung_steht_in_bisher(personen, kopf):
+    """Aus dem Booking-Gespräch vom 03.12.2026: Der Klick auf die Buchung bewirkte nichts, und Obtru fragte dasselbe noch einmal."""
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    seite = {"adresse": "https://secure.booking.com/mytrips", "titel": "Buchungen", "text": "Aurich, abgeschlossen", "stellen": [
+        {"nr": 1, "art": "aktion", "text": "Aurich, abgeschlossen", "sendet": False, "wo": "Inhalt"}]}
+    plan += [{"art": "klicke", "stelle": 1}, {"art": "antwort", "antwort": "Der Klick bewirkt nichts.", "steht_auf_der_seite": False}]
+    gesehen, nummer = chrome(chef, [seite])
+    try:
+        ergebnis = await schritte.erledige(chef, "Öffne die Buchung in Aurich", "https://secure.booking.com/mytrips", handeln=True)
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert ergebnis["schritte"] == ["„Aurich, abgeschlossen“ angeklickt (die Seite hat sich dadurch nicht verändert)"]
+    assert gefragt[1][1]["bisher"] == ergebnis["schritte"]
+    assert [a["art"] for a in gesehen] == ["lies", "klicke", "lies"]

@@ -112,6 +112,8 @@ function seitenarbeit(auftrag) {
         eintrag.art = eintrag.text ? ordne(stelle, eintrag.text) : null;
         if (!eintrag.art) continue;
         if (eintrag.art === "link") eintrag.ziel = stelle.href.split("#")[0].slice(0, 400);
+        // Schickt diese Stelle etwas ab? In einem Formular oder als Absende-Knopf ja; eine Karte oder ein Knopf im Inhalt nicht.
+        if (eintrag.art === "aktion") eintrag.sendet = Boolean(stelle.closest("form")) || stelle.type === "submit" || stelle.getAttribute("role") === "switch";
       }
       const schluessel = eintrag.art + eintrag.text + eintrag.ziel + (istFeld ? liste.length : "");
       if (gesehen.has(schluessel)) continue;

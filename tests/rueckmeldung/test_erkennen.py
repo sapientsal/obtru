@@ -34,3 +34,12 @@ async def test_nur_in_der_testphase_wird_festgehalten(personen):
     assert await erkennen.aus_gespraech(chef, "Das war falsch, es heißt Unfold Sales", verlauf) is True
     eintrag = (await asyncio.to_thread(ablage.alle))[0]
     assert eintrag["text"] == "Das war falsch, es heißt Unfold Sales" and eintrag["ausschnitt"]["gespraech"][0] == {"wer": "person", "text": "Geh auf Anvollzelts"}
+
+
+def test_erkennt_die_saetze_aus_dem_gespraech_vom_03_12():
+    """Obtru sagte „Notiert“, gespeichert wurde aber nichts: Diese Sätze waren der Erkennung fremd."""
+    for satz in ("Bitte notiere das gesamte Gespräch, sodass ich diesen Fehler im Nachgang beheben kann.",
+                 "Das Durchsehen der Mails hat leider nicht geklappt.", "Du machst mich wahnsinnig, du tippst doch gerade in mein Postfach."):
+        assert erkennen.gemeint(satz), satz
+    for satz in ("Notiere mir bitte einen Termin für morgen.", "Hat der Händler schon geantwortet?"):
+        assert not erkennen.gemeint(satz), satz

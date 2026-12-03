@@ -20,7 +20,7 @@ export function Rueckmeldungen({ schluessel }: { schluessel: string }) {
   return (
     <section className="karte spalte" aria-label="Testphase">
       <div className="kartenkopf"><span>Testphase: Rückmeldungen</span><span className="leise">{stand.liste.length}</span></div>
-      <span className="leise">Sag Obtru im Gespräch, wenn etwas falsch war, etwa „Das war falsch“ oder „Ich meinte …“. Der Satz und die letzten Sätze davor gehen an die Entwicklung.</span>
+      <span className="leise">Sag Obtru im Gespräch, wenn etwas falsch war, etwa „Das war falsch“ oder „Ich meinte …“. Der Satz und die letzten Sätze davor gehen an die Entwicklung. In der Testphase kann die Entwicklung außerdem deine Gespräche mit Obtru nachlesen.</span>
       {stand.liste.map((r) => (
         <div className="belegzeile" key={r.id}>
           <span>{r.text}</span>

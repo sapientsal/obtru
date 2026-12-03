@@ -34,3 +34,12 @@ Das ist der einzige Weg, auf dem Gesprächsausschnitte eine Firma verlassen.
 Er gilt nur mit Wissen der Tester. Für Kunden bleibt Entscheidung 025:
 Gespräche nur mit Zustimmung. Der Admin-Zugang muss ein Passwort haben,
 bevor echte Kunden in eine Testphase kommen.
+
+## Nachtrag 03.12.2026: Gespräche nachlesen, breitere Erkennung
+
+- Die Erkennung war zu eng: Sätze wie „du sprichst zu viel“, „du machst nichts“ oder „es passiert nichts“ wurden nicht
+  als Rückmeldung gespeichert. Sie zählen jetzt dazu.
+- Für Konten in der Testphase, und nur für diese, kann die Entwicklung über die Admin-Seite die Gespräche im Wortlaut
+  nachlesen (`GET /admin/testphase/gespraeche`). Jedes Nachlesen steht im Protokoll der Firma (`gespraech_gelesen`).
+  Die Web-App sagt das den Testern im Kasten „Testphase“.
+- Vor echten Kunden gilt weiter: Admin-Passwort setzen, Testphase je Konto wieder ausschalten.

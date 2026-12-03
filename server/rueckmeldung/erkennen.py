@@ -14,9 +14,15 @@ from server.rueckmeldung import ablage
 
 GEMEINT = re.compile(
     r"\bdas (war|ist) (jetzt )?(falsch|nicht richtig|quatsch|unsinn|blödsinn)\b|\bdas stimmt (so |doch )?nicht\b|\bfalsch verstanden\b|"
-    r"\bnicht (richtig )?verstanden\b|\bdu hörst (mir )?nicht zu\b|\bdu redest (viel )?zu viel\b|\bviel zu lang\b|\bfass dich kürzer\b|"
-    r"\bdas wollte ich nicht\b|\bdas habe? ich (so )?nicht gesagt\b|\bfalsch(e|en|es)? (an)?ge(klickt|drückt|öffnet|macht|schrieben|tippt)\b|"
-    r"\b(an)?ge(klickt|drückt|öffnet) hast du (das )?falsch|\brückmeldung\b|\bfeedback\b|\b(als|ein) fehler\b|\bdas nervt\b|\bes heißt nicht\b|\bich meinte\b",
+    r"\bnicht (richtig )?verstanden\b|\bdu hörst (mir )?nicht zu\b|\bfass dich kürzer\b|\bviel zu lang\b|"
+    # zu viel reden, in allen Stellungen: „du redest zu viel“, „dass du zu viel sprichst“, „zu viel gelabert“
+    r"\bzu viel (redest|sprichst|laberst|quatschst|geredet|gesprochen|gelabert|text)\b|\b(redest|sprichst|laberst|quatschst) (\w+ ){0,2}zu (viel|lang|lange)\b|"
+    # nichts getan, obwohl angekündigt: „du machst nichts“, „es passiert nichts“, „schon wieder nichts“
+    r"\bdu (machst|tust) (\w+ ){0,2}nichts\b|\b(es )?passiert (\w+ ){0,2}nichts\b|\bschon wieder (wurde )?(nichts|falsch)\b|\bnichts (wurde |wird )?(geöffnet|gemacht|passiert)\b|"
+    r"\bdu (scrollst|klickst|öffnest|machst|antwortest) (\w+ ){0,2}nicht\b|\bwieso (scrollst|klickst|öffnest|machst|antwortest) du\b|"
+    r"\bdas wollte ich nicht\b|\bdas habe? ich (so )?nicht (gesagt|gemeint)\b|\bdas meinte ich nicht\b|\bfalsch(e|en|es)? (an)?ge(klickt|drückt|öffnet|macht|schrieben|tippt)\b|"
+    r"\b(an)?ge(klickt|drückt|öffnet) hast du (das )?falsch|\brückmeldung\b|\bfeedback\b|\b(als|ein) fehler\b|\bdas nervt\b|\bes heißt nicht\b|\bich meinte\b|"
+    r"\bschau dir das (\w+ ){0,2}(später|genauer) (\w+ ){0,2}an\b",
     re.IGNORECASE)
 ANWEISUNG = ("Die Person testet dich gerade und sagt dir, wenn etwas falsch war (etwa „Das war falsch“, „Du redest zu viel“, „Ich meinte …“). "
              "Dann sag nur kurz „Notiert.“ und, wenn sie gleich sagt, was sie stattdessen wollte, tu das. Rechtfertige dich nicht, entschuldige dich "

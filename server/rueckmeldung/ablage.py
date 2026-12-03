@@ -35,6 +35,20 @@ def setze_testphase(email: str = "", firma: str = "", an: bool = True) -> list[s
     return [konto["email"] for konto in konten]
 
 
+def tester(email: str) -> dict | None:
+    """Das Konto zu einer Mail-Adresse, wenn es in der Testphase ist: {id, firma_id, name}. Sonst None. Nur für den Admin-Zugang."""
+    with system_verbindung() as verbindung:
+        return verbindung.execute("SELECT k.id, k.firma_id, k.name, k.rolle FROM konten k JOIN rueckmeldung_testphase t ON t.konto_id = k.id WHERE k.email = %s",
+                                  (email.strip().lower(),)).fetchone()
+
+
+def tester_liste() -> list[dict]:
+    """Wer in der Testphase ist: Name, Firma, Mail-Adresse. Nur für den Admin-Zugang."""
+    with system_verbindung() as verbindung:
+        return verbindung.execute("SELECT k.email, k.name AS person, f.name AS firma FROM rueckmeldung_testphase t JOIN konten k ON k.id = t.konto_id "
+                                  "JOIN firmen f ON f.id = k.firma_id ORDER BY f.name, k.name").fetchall()
+
+
 def speichere(konto: dict, text: str, ausschnitt: dict) -> UUID:
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         zeile = verbindung.execute("INSERT INTO rueckmeldungen (firma_id, konto_id, text, ausschnitt) VALUES (%s, %s, %s, %s) RETURNING id",

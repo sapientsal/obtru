@@ -7,7 +7,13 @@ def test_erkennt_rueckmeldungen_an_den_worten_der_person():
     for satz in ("Das war falsch.", "Nee, das stimmt nicht.", "Du hast mich falsch verstanden", "Du redest viel zu viel", "Das hast du falsch angeklickt",
                  "Es heißt nicht Anvollzelts, es heißt Unfold Sales", "Ich meinte das CRM", "Rückmeldung: zu langsam", "Das habe ich nicht gesagt"):
         assert erkennen.gemeint(satz), satz
-    for satz in ("Was steht heute an?", "Schreib Omar eine Mail.", "Ja, mach das.", "Ist die Rechnung falsch ausgestellt worden?"):
+    # aus den echten Gesprächen vom 03.12.2026: Diese Sätze gingen verloren, weil nur wenige feste Formulierungen zählten
+    for satz in ("Ich finde, wenn ich dir sone kurze Nachricht gebe, dass Du irgendwie zu viel sprichst oder schau dir das mal genauer an später.", "du machst nichts",
+                 "du hast jetzt nichtmal ein neuen tab geöffnet also du machst grad wieder nichts", "schon wieder wurde nichts geöffnet",
+                 "es passiert nichts, dann versuch es einfach mal mit einer buchung aus oktober", "du scrollst nicht runter wieso? du hast doch schon drauf geklickt"):
+        assert erkennen.gemeint(satz), satz
+    for satz in ("Was steht heute an?", "Schreib Omar eine Mail.", "Ja, mach das.", "Ist die Rechnung falsch ausgestellt worden?", "Heute passiert viel, nichts davon ist dringend.",
+                 "Kannst du die Mail nicht einfach weiterleiten?"):
         assert not erkennen.gemeint(satz), satz
 
 

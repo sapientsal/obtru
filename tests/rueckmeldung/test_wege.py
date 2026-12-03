@@ -26,3 +26,28 @@ def test_eigene_liste_und_abruf_nur_mit_admin_zugang(personen, monkeypatch):
     assert web.get("/admin/rueckmeldungen?status=neu", headers=admin).json() == []
     assert web.delete(f"/rueckmeldungen/{nummer}", headers=kopf("mitarbeiter@nord.test")).status_code == 404
     assert web.delete(f"/rueckmeldungen/{nummer}", headers=ich).json() == {"status": "geloescht"}
+
+
+def test_gespraeche_nur_von_konten_in_der_testphase_lesbar(personen, monkeypatch):
+    """Entscheidung 047, Nachtrag: Die Entwicklung liest Gespräche nur von Testern, und jedes Lesen steht im Protokoll der Firma."""
+    from datetime import UTC, datetime
+
+    from server.archiv import ablage as archiv
+    from server.kern import protokoll
+
+    monkeypatch.setenv("DEMO_ANMELDUNG", "1")
+    web, chef, fremd = TestClient(app), personen["nord_inhaber"], personen["sued_inhaber"]
+    nummer = archiv.speichere(chef, "gespraech", [{"wer": "Du", "text": "Lies meine Mails."}, {"wer": "Obtru", "text": "Moment, ich sehe nach."}], datetime.now(UTC))
+    archiv.speichere(fremd, "gespraech", [{"wer": "Du", "text": "Geheim."}], datetime.now(UTC))
+    assert web.get("/admin/testphase/gespraeche?email=inhaber@nord.test").status_code == 401
+    admin = {"Authorization": f"Bearer {web.post('/demo/admin-anmelden').json()['schluessel']}"}
+    assert web.get("/admin/testphase/gespraeche?email=inhaber@nord.test", headers=admin).status_code == 404           # noch nicht in der Testphase
+    ablage.setze_testphase(email="inhaber@nord.test")
+    assert [t["email"] for t in web.get("/admin/testphase", headers=admin).json()] == ["inhaber@nord.test"]
+    liste = web.get("/admin/testphase/gespraeche?email=inhaber@nord.test", headers=admin).json()
+    assert [g["id"] for g in liste] == [str(nummer)]
+    gespraech = web.get(f"/admin/testphase/gespraeche/{nummer}?email=inhaber@nord.test", headers=admin).json()
+    assert [e["text"] for e in gespraech["eintraege"]] == ["Lies meine Mails.", "Moment, ich sehe nach."]
+    assert web.get("/admin/testphase/gespraeche?email=inhaber@sued.test", headers=admin).status_code == 404           # kein Tester: nichts
+    eintrag = protokoll.lies(chef)[0]
+    assert (eintrag["modul"], eintrag["aktion"]) == ("rueckmeldung", "gespraech_gelesen") and eintrag["einzelheiten"]["von"] == "entwicklung"

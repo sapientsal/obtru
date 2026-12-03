@@ -171,6 +171,16 @@ Aus Salems Bildschirmfoto vom 02.12. behoben (0.89.0, Erweiterung 0.6.1):
 3. **Eigene Websites.** `erweiterung/orte.py` (Tabelle 069) merkt sich, wo
    Obtru für die Person war. „Das CRM“ reicht dann als Adresse.
 
+Gemessen am 03.12.2026 mit 0.89.0: Browser-Prüfsatz **17 von 17**.
+Gesprächs-Prüfsatz **19 und 20 von 26** in zwei Läufen (vorher einmal 23).
+Ob das an der neuen Regel für verhörte Namen liegt, ist nicht belegt: Die
+Läufe schwanken, der Schiedsrichter urteilt bei gleichen Antworten
+verschieden, ein Fall rechnet mit „in fünf Tagen“ und wertet das richtige
+Datum als erfunden, und das Testkonto trägt Reste früherer Probegespräche.
+Nächster Schritt dort: den Prüfsatz verlässlich machen (jeden Fall dreimal,
+festes Datum, feste Prüfung statt Schiedsrichter, wo es geht, kein Wissen
+aus dem Konto), erst dann wieder an den Anweisungen drehen.
+
 ## Neue Oberfläche (Entscheidung 045, 0.85.0)
 
 Stand nach dem Umbau vom 02.12.2026, zuerst für den Mac:

@@ -169,6 +169,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
 
     grenze = HOECHSTENS_BEIM_ERLEDIGEN if handeln else HOECHSTENS_SCHRITTE
     neu_sehen, zuletzt_auf = True, ""
+    klar = frage                 # was die Person gesagt hat; nach dem ersten Schritt die geklärte Fassung. Erlaubnisse prüft das Programm weiter an frage.
     for runde in range(grenze + 1):
         # Das Bildschirmfoto kostet Zeit: Es kommt mit, wenn die Seite neu ist oder der letzte Schritt nicht geklappt hat.
         gelesen = await lesen.hole(konto, adresse if runde == 0 else None, mit_stellen=True, handeln=handeln, sehen=neu_sehen)
@@ -194,7 +195,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
                 "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
-        schritt = await denken.entscheide(konto, frage, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel, bekannt, kennt)
+        schritt = await denken.entscheide(konto, klar, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel, bekannt, kennt)
         if schritt.art == "antwort" or uebrig == 0:
             antwort = " ".join(schritt.antwort.split())[:HOECHSTENS_ANTWORT]
             gefunden = schritt.art == "antwort" and schritt.steht_auf_der_seite and bool(antwort)
@@ -204,6 +205,7 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == 0:
             plan = [" ".join(punkt.split())[:120] for punkt in schritt.plan[:6] if punkt.strip()]
             melde({"plan": plan})
+            klar = " ".join(schritt.aufgabe.split())[:800] or klar      # die Aufgabe mit richtig geschriebenen Namen; damit denkt Obtru weiter
         if schritt.art in ("frage", "uebergib"):
             ende, eintrag = await _frage_person(schritt, bereich, frag if handeln else None)
             if ende:

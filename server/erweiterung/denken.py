@@ -88,7 +88,9 @@ Captcha lösen, bezahlen. Sag in text kurz, was. Passwörter und Zahlungsdaten t
 - antwort: Die Aufgabe ist erledigt oder geht nicht. Schreib in antwort zwei bis vier kurze Sätze zum Vorlesen: was du \
 getan oder gefunden hast, mit konkreten Zahlen und Namen. Erledigt: steht_auf_der_seite true. Nicht erledigt: false und warum.
 
-Ist bisher leer, füll außerdem plan: drei bis sechs kurze Schritte, wie du vorgehen wirst, in Worten für die Person.
+Ist bisher leer, füll außerdem plan: drei bis sechs kurze Schritte, wie du vorgehen wirst, in Worten für die Person. Schreib dann \
+auch in aufgabe die Aufgabe noch einmal in einem Satz, vollständig und mit richtig geschriebenen Namen (ein verhörtes Wort \
+ersetzt du durch den bekannten Namen, der gemeint ist). Mit dieser Fassung arbeitest du danach weiter.
 Tu nur, was zur Aufgabe gehört. Hat die Person zu einem Schritt Nein gesagt, versuch ihn nicht auf anderem Weg, sondern \
 wähl antwort. Nach einem Schritt, der nicht ging, sieh dir die Seite neu an, statt denselben Schritt zu wiederholen.""" + GEMEINSAM
 
@@ -107,6 +109,7 @@ class Schritt(BaseModel):
     steht_auf_der_seite: bool = True
     plan: list[str] = []
     felder: list[Feld] = []
+    aufgabe: str = ""
 
 
 def baue(name: str, frage: str, seite: dict, vorher: list[str], bisher: list[str], uebrig: int, handeln: bool = False,

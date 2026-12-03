@@ -40,6 +40,8 @@ def bewerte(fall: dict, schritt: denken.Schritt) -> tuple[bool, str]:
     for stelle in gewaehlt:
         if fall.get("erwartet_stelle") and stelle not in fall["erwartet_stelle"]:
             return False, f"wählt „{stelle}“, richtig wäre „{'“ oder „'.join(fall['erwartet_stelle'])}“"
+    if fall.get("erwartet_aufgabe") and fall["erwartet_aufgabe"].lower() not in schritt.aufgabe.lower():
+        return False, f"„{fall['erwartet_aufgabe']}“ fehlt in der geklärten Aufgabe"
     if fall.get("erwartet_text") and fall["erwartet_text"].lower() not in worte:
         return False, f"„{fall['erwartet_text']}“ fehlt"
     return True, ""

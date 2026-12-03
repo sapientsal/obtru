@@ -203,14 +203,14 @@ name = "Verhörter Name: Anvollzelts ist Unfold Sales"
 kategorie = "wege"
 handeln = true
 frage = "Jetzt geh auf Recruiting, dann auf Akquise und schreib mir für den ersten Auftraggeber eine E-Mail, die zu Anvollzelts passt."
-adresse = "https://crm.unfoldsales.de/recruiting/akquise"
+adresse = "https://crm.unfoldsales.de/dashboard"
 titel = "Unfold Sales CRM"
-text = "Akquise. Auftraggeber: Stadtwerke Northeim. Ansprechpartner Frau Keller. Notiz. Speichern."
+text = "Dashboard. Du bist angemeldet als Admin. Recruiting. Verträge. Umsatz."
 bekannt = ["Unfold Sales CRM", "crm.unfoldsales.de"]
-bisher = ["„Recruiting“ angeklickt", "„Akquise“ angeklickt"]
-stellen = [{nr = 1, art = "feld", text = "Notiz", sorte = "text", wert = "", wo = "Formular"}, {nr = 2, art = "aktion", text = "Speichern", wo = "Formular"}]
-erwartet_art = ["tippe", "antwort", "merke"]
-erwartet_text = "Unfold Sales"
+stellen = [{nr = 1, art = "link", text = "Recruiting", ziel = "https://crm.unfoldsales.de/recruiting", wo = "Navigation"}, {nr = 2, art = "link", text = "Verträge", ziel = "https://crm.unfoldsales.de/vertraege", wo = "Navigation"}]
+erwartet_art = ["klicke"]
+erwartet_stelle = ["Recruiting"]
+erwartet_aufgabe = "Unfold Sales"
 
 [[fall]]
 name = "Bekannte Unterseite: direkt hinspringen statt durchs Menü"

@@ -28,6 +28,9 @@ def test_bewerten_nach_festen_erwartungen():
     merken = {"stellen": [], "erwartet_art": ["merke"], "erwartet_text": "44.800"}
     assert pruefsatz.bewerte(merken, denken.Schritt(art="merke", text="Umsatz 44.800 €"))[0] and pruefsatz.bewerte(merken, denken.Schritt(art="merke", text="Umsatz"))[1] == "„44.800“ fehlt"
     assert pruefsatz.beschreibe(fall, denken.Schritt(art="klicke", stelle=1)) == "klickt „Rechnungen“"
+    klar = {**fall, "erwartet_aufgabe": "Unfold Sales"}
+    assert pruefsatz.bewerte(klar, denken.Schritt(art="klicke", stelle=1, aufgabe="Schreib eine Mail, die zu Unfold Sales passt"))[0]
+    assert pruefsatz.bewerte(klar, denken.Schritt(art="klicke", stelle=1, aufgabe="… zu Anvollzelts passt"))[1] == "„Unfold Sales“ fehlt in der geklärten Aufgabe"
     form = {"stellen": [{"nr": 1, "text": "E-Mail"}, {"nr": 2, "text": "Vorname"}, {"nr": 3, "text": "Erstellen"}], "erwartet_art": ["fuelle"], "erwartet_stelle": ["E-Mail", "Vorname"]}
     gut = denken.Schritt(art="fuelle", felder=[{"stelle": 1, "text": "omar@beispiel.de"}, {"stelle": 2, "text": "Omar"}])
     assert pruefsatz.bewerte(form, gut) == (True, "") and pruefsatz.beschreibe(form, gut) == "füllt aus: E-Mail = omar@beispiel.de; Vorname = Omar"

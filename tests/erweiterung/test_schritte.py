@@ -305,3 +305,15 @@ async def test_obtru_merkt_sich_wege_und_springt_beim_naechsten_mal_direkt(perso
     assert material["erfahrung"][0]["weg"] == ["„911“ geöffnet (porsche.com)"] and {"titel": "911", "adresse": "https://www.porsche.com/911"} in material["unterseiten"]
     assert ergebnis["schritte"] == ["porsche.com geöffnet", "„porsche.com“ öffne ich nicht: Die Person hat diese Website nicht genannt"]
     assert [a["adresse"] for a in gesehen if a["art"] == "gehe"][-1] == "https://www.porsche.com/911"
+
+
+async def test_die_aufgabe_wird_am_anfang_geklaert_und_danach_so_weitergedacht(personen, kopf):
+    """Aus Salems Test: „Anvollzelts“ ging unverändert durch alle Schritte. Die erste Entscheidung stellt die Aufgabe klar."""
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    plan += [{"art": "klicke", "stelle": 1, "plan": ["Zum 911"], "aufgabe": "  Such den Preis vom 911,   passend zu Unfold Sales "}, {"art": "antwort", "antwort": "Fertig."}]
+    gesehen, nummer = chrome(chef, [START, MODELL])
+    try:
+        await schritte.erledige(chef, "Such den Preis vom 911, passend zu Anvollzelts", "https://www.porsche.com/", handeln=True)
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert gefragt[0][1]["frage"] == "Such den Preis vom 911, passend zu Anvollzelts" and gefragt[1][1]["frage"] == "Such den Preis vom 911, passend zu Unfold Sales"

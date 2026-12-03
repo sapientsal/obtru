@@ -473,3 +473,13 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
   holen, darauf aufbauen und seine Änderungen nicht umbauen.
 - Nach jeder Version: Tests, Prüfprogramm, Version in `server/app.py`
   erhöhen, hochladen, `/gesund` prüfen.
+
+## 0.93.0: Lehren aus den Gesprächen vom 03.12.2026
+
+- Browser-Agent: Ansehen und Öffnen ohne Ja, Ja nur vor Senden/Ändern/Anfordern; nur ein klares Nein zählt als Nein;
+  Klick ohne Wirkung wird erkannt; Anleitung der Person geht vor; „alle“ heißt alle; Druckdialog → Seite sichern.
+  Drei neue Fälle im Browser-Prüfsatz (22). Erweiterung 0.6.3.
+- Gespräch: Kündigt Obtru etwas an, ohne es zu tun, übergibt das Programm selbst an den Agenten.
+- Testphase: breitere Erkennung von Rückmeldungen; Gespräche von Testphase-Konten über die Admin-Seite nachlesbar,
+  jedes Nachlesen im Protokoll.
+- Offen: auf echten Seiten (Booking, HubSpot) noch nicht nachgemessen.

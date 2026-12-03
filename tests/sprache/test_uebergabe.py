@@ -101,3 +101,14 @@ async def test_werkzeuge_erscheinen_als_laeufe_der_agenten(personen):
                     ("schreib", "Mail-Entwurf anlegen: Omar", "Der Entwurf an Omar wird geschrieben.")}
     assert gerufen[-1] == "laufende_auftraege" and all(lauf["status"] == "fertig" for lauf in laeufe)
     assert uebergabe.aufgabe_fuer("termine", {}) == "Im Kalender nachsehen"
+
+
+def test_wer_etwas_ankuendigt_muss_es_tun():
+    """Aus dem Booking-Gespräch vom 03.12.2026: „Ich öffne die Buchung und hole den Zahlungsbeleg“, und nichts geschah."""
+    for satz in ("Ich öffne die Buchung und hole den Zahlungsbeleg als PDF.", "Notiert. Ich versuche es mit einer Buchung aus Oktober. Ich melde mich mit dem Ergebnis.",
+                 "Du hast recht, ich habe nichts gemacht. Ich öffne jetzt booking.com im Chrome und suche dort eine Buchung aus Oktober.",
+                 "Gut, ich öffne die Buchung in Aurich, scrolle nach unten und drücke auf „Zahlungsbeleg drucken“."):
+        assert uebergabe.verspricht(satz), satz
+    for satz in ("Gut, ich mache weiter.", "Gut, ich lasse es.", "Notiert. Ich halte mich kürzer.", "Soll ich die Buchung öffnen?", "Das kann ich nicht öffnen. Welche genaue Adresse meinst du?",
+                 "Heute stehen keine Termine an.", "Nichts, ich warte. Sag Bescheid, wenn du so weit bist.", "Ich sehe das hier nicht.", "Das habe ich nicht verstanden. Sag es bitte noch einmal."):
+        assert not uebergabe.verspricht(satz), satz

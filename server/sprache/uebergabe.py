@@ -91,6 +91,20 @@ def mit_agenten(konto: dict, fuehre_aus):
     return sichtbar
 
 
+# Aus den Gesprächen vom 03.12.2026: „Ich öffne die Buchung und hole den Beleg“, und nichts geschah. Kündigt der schnelle Kopf an,
+# etwas zu tun, ohne dass ein fester Satz oder „Moment,“ es auslöst, gilt das als Übergabe: Der starke Kopf tut es wirklich.
+VERSPRICHT = re.compile(
+    r"\bich (öffne|hole|suche|versuche|starte|klicke|scrolle|blättere|sichere|lade|drucke|lese|prüfe|schaue|sehe|gehe|erledige|fülle|trage|"
+    r"schreibe|entwerfe|lege|bereite|kümmere|übernehme|probiere|wiederhole)\b", re.IGNORECASE)
+KEIN_VERSPRECHEN = re.compile(r"\bich \w+ (\w+ ){0,3}(nicht|keine?n?)\b|\bkann ich\b|\bsoll ich\b|\bwenn ich\b|\bbevor ich\b|"
+                              r"\bich (öffne|lese|sehe|suche) nur\b|\?\s*$", re.IGNORECASE)
+
+
+def verspricht(antwort: str) -> bool:
+    """Ob Obtru gerade ankündigt, etwas zu tun (nicht fragt, nicht ablehnt)."""
+    return bool(VERSPRICHT.search(antwort)) and not KEIN_VERSPRECHEN.search(antwort)
+
+
 def gemeint(antwort: str) -> bool:
     """Ob der schnelle Kopf übergibt: Seine Antwort (oder ein Satz darin) beginnt mit „Moment,“."""
     return bool(UEBERGABE.search(antwort))
@@ -127,11 +141,11 @@ async def sieh_nach(konto: dict, verlauf: list[dict], wissen: str, quelle: werkz
 
 
 def aus_gespraech(konto: dict, antwort: str, verlauf: list[dict], wissen: str, quelle: werkzeuge.Quelle, sage: Callable[[str], None],
-                  danach: Callable[[dict], None] | None = None) -> bool:
+                  danach: Callable[[dict], None] | None = None, erzwungen: bool = False) -> bool:
     """Erkennt die Übergabe und lässt den starken Kopf im Hintergrund arbeiten. sage(text) spricht seine Antwort, sobald sie
     da ist. danach bekommt das Ergebnis (etwa um zu wissen, dass ein Entwurf entstand). Muss in laufender Server-Arbeit
-    gerufen werden."""
-    if not gemeint(antwort):
+    gerufen werden. erzwungen: Der schnelle Kopf hat etwas angekündigt, ohne es auszulösen; dann tut es der starke."""
+    if not gemeint(antwort) and not erzwungen:
         return False
 
     async def arbeite() -> None:

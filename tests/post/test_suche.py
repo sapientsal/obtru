@@ -61,3 +61,14 @@ async def test_eine_mail_im_wortlaut_lesen(personen, monkeypatch):
     assert await suche.lies(chef, uuid4()) is None and await suche.lies(personen["nord_mitarbeiter"], je["Zahlen"]) is None
     gerufen.append("weg")
     assert (await suche.lies(chef, je["Zahlen"]))["text"] == ""                                      # ohne Zugang reicht die Zusammenfassung
+
+
+def test_verbunden_ohne_lesen_wird_beim_namen_genannt(personen, monkeypatch):
+    """Gmail ist verbunden, der Haken fürs Lesen fehlt: Das ist nicht „kein Postfach“."""
+    chef = personen["nord_inhaber"]
+    assert suche.ohne_lesen(chef) == []
+    verbinde(monkeypatch, chef, adapter="gmail", email="omar@firma.test")
+    assert suche.lage(chef) == [] and suche.ohne_lesen(chef) == ["omar@firma.test"]
+    from server.anbindungen import verbindung
+    verbindung.setze_postfach(chef, "gmail", True)
+    assert suche.ohne_lesen(chef) == [] and len(suche.lage(chef)) == 1

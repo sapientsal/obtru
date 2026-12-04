@@ -88,7 +88,7 @@ def wann(zeit: datetime, jetzt: datetime | None = None) -> str:
 def lage_text(lage: list[dict], jetzt: datetime | None = None) -> str:
     """Was durchsucht wird und wo es klemmt, damit der starke Kopf ehrlich über seine Grenzen sprechen kann."""
     if not lage:
-        return "Es ist kein Postfach verbunden, das du lesen darfst. Die Person verbindet es unter Mehr, Anbindungen."
+        return "Es ist kein Postfach verbunden, das du lesen darfst. Die Person verbindet es unter Mehr, Anbindungen, oder schaltet dort das Lesen ein."
     teile = []
     for fach in lage:
         stand = f"gestört ({fach['fehler']})" if fach["gestoert"] else (

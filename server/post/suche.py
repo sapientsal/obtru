@@ -10,6 +10,7 @@ from uuid import UUID
 
 from server.anbieter import tuer as anbieter
 from server.kern.tuer import firmen_verbindung
+from server.anbindungen import tuer as anbindungen
 from server.post import ablage, entwuerfe, faecher, gmailfach
 
 HOECHSTENS = 15
@@ -45,6 +46,13 @@ def lage(konto: dict) -> list[dict]:
     """Welche Postfächer Obtru liest, ob sie arbeiten und wann sie zuletzt abgerufen wurden. Leer: keines verbunden."""
     return [{"name": faecher.name(fach), "dienst": fach["adapter"], "privat": fach["privat"], "gestoert": fach["status"] == "fehler",
              "fehler": fach["fehler"], "zuletzt_abgerufen_am": fach["zuletzt_abgerufen_am"]} for fach in faecher.alle(konto)]
+
+
+def ohne_lesen(konto: dict) -> list[str]:
+    """Postfächer, die verbunden sind, bei denen die Person das Lesen aber nicht eingeschaltet hat (Gmail). Aus dem Gespräch
+    vom 03.12.2026: Obtru sagte „kein Postfach verbunden“, während in den Anbindungen „verbunden“ stand."""
+    lesbar = {fach["id"] for fach in faecher.alle(konto)}
+    return [faecher.name(fach) for fach in anbindungen.postfaecher(konto) if fach["id"] not in lesbar]
 
 
 async def lies(konto: dict, mail_id: UUID) -> dict | None:

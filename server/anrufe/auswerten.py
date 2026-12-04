@@ -7,17 +7,22 @@ gehört nur der Person, die telefoniert hat.
 
 import asyncio
 import re
+from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel
 
 from server.anbieter import tuer as anbieter
-from server.anrufe import ablage
+from server.anrufe import ablage, folgen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, grenze_erreicht, protokolliere
 from server.mitteilungen import tuer as mitteilungen
 
 MINDESTENS_WOERTER = 60             # darunter gibt es nichts auszuwerten (Mailbox, verwählt, „rufe später an“)
 MUEHE = "high"                      # die Auswertung ist das Produkt: lieber gründlich als schnell
+ORT = ZoneInfo("Europe/Berlin")
+WOCHENTAGE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+ADRESSE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$")
 PHASEN = ("einstieg", "bedarf", "nutzen", "einwaende", "abschluss")
 
 AUFTRAG = """Du bist ein erfahrener Vertriebstrainer und wertest für einen Assistenten namens Obtru ein Telefonat aus. \
@@ -66,6 +71,17 @@ Keine allgemeinen Ratschläge („mehr offene Fragen stellen“), sondern immer 
 - naechstes_mal: ein einziger Satz. Das eine, worauf der Besitzer beim nächsten Anruf achten soll.
 - vorbereitung: zwei bis vier kurze Punkte für das nächste Gespräch mit diesem Kunden: was offen ist, was er noch \
 wissen will, was man mitbringen sollte.
+- folgeschritte: was nach dem Anruf konkret zu tun ist und im Gespräch vereinbart oder zugesagt wurde, höchstens fünf.
+  art "termin": ein Rückruf, ein Treffen oder eine Vorführung mit Tag UND Uhrzeit ("Donnerstag um 10 Uhr"). wann: der \
+Zeitpunkt als 2026-12-10T10:00, berechnet von "heute" aus ("Montag" ist der nächste Montag). Ohne genannte Uhrzeit ist es \
+kein termin, sondern eine aufgabe. dauer_minuten nur, wenn genannt, sonst 30. text: kurz, wie man ihn in den Kalender \
+schreibt, etwa "Rückruf Herr Brandt: Angebot durchgehen".
+  art "mail": der Besitzer hat zugesagt, etwas zu schicken (Angebot, Unterlagen, Vertrag, Einladung, Zusammenfassung). \
+text: was die Mail enthalten soll, in ein, zwei Sätzen, mit den Zahlen und Punkten aus dem Gespräch. an_name: an wen. \
+an_email nur, wenn die Adresse im Gespräch gesagt wurde, sonst leer. Rate keine Adresse.
+  art "aufgabe": alles andere (intern klären, etwas vorbereiten, ohne Uhrzeit zurückrufen). wann: das Datum als \
+2026-12-10, wenn eines genannt wurde, sonst leer.
+  Nur was wirklich vereinbart wurde. Ein vager Abschied ("ich melde mich mal") ist kein Folgeschritt.
 - gesamt: 1 bis 10. 5 ist ein ordentliches Gespräch ohne klares Ergebnis, 8 ein starkes mit festem nächsten Schritt. \
 Sei streng und gerecht: Ein nettes Gespräch ohne nächsten Schritt ist keine 8.
 
@@ -123,6 +139,15 @@ class Verbesserung(BaseModel):
     besser: str
 
 
+class Folgeschritt(BaseModel):
+    art: Literal["termin", "mail", "aufgabe"]
+    text: str
+    wann: str = ""
+    dauer_minuten: int = 30
+    an_name: str = ""
+    an_email: str = ""
+
+
 class Auswertung(BaseModel):
     verkaeufer: str
     kunde: str
@@ -139,6 +164,7 @@ class Auswertung(BaseModel):
     verbesserungen: list[Verbesserung]
     naechstes_mal: str
     vorbereitung: list[str]
+    folgeschritte: list[Folgeschritt] = []
     gesamt: int
 
 
@@ -162,6 +188,21 @@ def kennzahlen(mitschrift: list[dict], verkaeufer: str, dauer_sekunden: int = 0)
     return {**zahlen, "redeanteil": round(100 * sum(_woerter(t) for t in eigene) / alle), "fragen": fragen,
             "laengster_monolog_woerter": max(_woerter(t) for t in eigene),
             "fragen_des_kunden": sum(z["text"].count("?") for z in mitschrift if z["wer"] != verkaeufer)}
+
+
+def _folgeschritt(schritt: dict, gesagt: str) -> dict:
+    """Ein Folgeschritt in fester Form: ein Termin nur mit lesbarer Uhrzeit, eine Adresse nur, wenn sie im Gespräch fiel."""
+    wann, art = schritt["wann"].strip()[:16], schritt["art"]
+    try:
+        zeitpunkt = datetime.fromisoformat(wann) if wann else None
+    except ValueError:
+        zeitpunkt = None
+    if art == "termin" and (zeitpunkt is None or "T" not in wann):
+        art = "aufgabe"                               # ohne Uhrzeit kein Termin
+    email = schritt["an_email"].strip().lower()
+    return {"art": art, "text": " ".join(schritt["text"].split())[:400], "wann": (zeitpunkt.isoformat(timespec="minutes") if art == "termin" else zeitpunkt.date().isoformat()) if zeitpunkt else "",
+            "dauer_minuten": min(240, max(15, schritt["dauer_minuten"])), "an_name": " ".join(schritt["an_name"].split())[:120],
+            "an_email": email if ADRESSE.match(email) and email in gesagt else "", "angelegt": "", "hinweis": ""}
 
 
 def bereinige(auswertung: Auswertung, mitschrift: list[dict]) -> dict:
@@ -193,13 +234,16 @@ def bereinige(auswertung: Auswertung, mitschrift: list[dict]) -> dict:
         "staerken": [{"punkt": kurz(s["punkt"], 400), "zitat": zitat(s["zitat"])} for s in daten["staerken"][:3]],
         "verbesserungen": [{"punkt": kurz(v["punkt"], 500), "zitat": zitat(v["zitat"]), "besser": kurz(v["besser"], 500)} for v in daten["verbesserungen"][:3]],
         "naechstes_mal": kurz(daten["naechstes_mal"], 300), "vorbereitung": [kurz(v, 300) for v in daten["vorbereitung"][:4] if v.strip()],
+        "folgeschritte": [_folgeschritt(f, " ".join(z["text"] for z in mitschrift).lower()) for f in daten["folgeschritte"][:5] if f["text"].strip()],
         "gesamt": min(10, max(0, daten["gesamt"])),
     }
 
 
-async def beurteile(besitzer: str, mitschrift: list[dict]) -> tuple[dict, dict]:
-    """Lässt den Arbeitskopf urteilen: (bereinigte Auswertung, Verbrauch). Berührt die Datenbank nicht."""
-    ergebnis, verbrauch = await anbieter.arbeite(AUFTRAG, {"besitzer": besitzer, "mitschrift": mitschrift}, Auswertung, muehe=MUEHE)
+async def beurteile(besitzer: str, mitschrift: list[dict], am: datetime | None = None) -> tuple[dict, dict]:
+    """Lässt den Arbeitskopf urteilen: (bereinigte Auswertung, Verbrauch). Berührt die Datenbank nicht. am: wann der Anruf war (deutsche Zeit)."""
+    am = am or datetime.now(ORT).replace(tzinfo=None)
+    heute = {"datum": am.date().isoformat(), "wochentag": WOCHENTAGE[am.weekday()], "uhrzeit": am.strftime("%H:%M")}
+    ergebnis, verbrauch = await anbieter.arbeite(AUFTRAG, {"besitzer": besitzer, "heute": heute, "mitschrift": mitschrift}, Auswertung, muehe=MUEHE)
     return bereinige(ergebnis, mitschrift), verbrauch
 
 
@@ -211,16 +255,21 @@ async def werte_aus(konto: dict, meeting: dict) -> str | None:
     if sum(_woerter(z["text"]) for z in mitschrift) < MINDESTENS_WOERTER:
         await asyncio.to_thread(ablage.setze, konto, nummer, "zu_kurz", None, kennzahlen(mitschrift, "", meeting.get("dauer_sekunden", 0)))
         return "zu_kurz"
+    vorher = await asyncio.to_thread(ablage.hole, konto, nummer)
+    schon = [f for f in ((vorher["auswertung"] or {}).get("folgeschritte", []) if vorher else []) if f.get("angelegt")]      # bleibt über jeden Stand erhalten
     if await asyncio.to_thread(grenze_erreicht, konto["firma_id"], "ki_aufrufe"):
-        await asyncio.to_thread(ablage.setze, konto, nummer, "fehler", {"fehler": "Die KI-Aufrufe dieses Monats sind aufgebraucht."})
+        await asyncio.to_thread(ablage.setze, konto, nummer, "fehler", {"fehler": "Die KI-Aufrufe dieses Monats sind aufgebraucht.", "folgeschritte": schon})
         return "fehler"
-    await asyncio.to_thread(ablage.setze, konto, nummer, "laeuft")
+    await asyncio.to_thread(ablage.setze, konto, nummer, "laeuft", {"folgeschritte": schon})
+    am = meeting["erstellt_am"].astimezone(ORT).replace(tzinfo=None) if meeting.get("erstellt_am") else None
     try:
-        auswertung, verbrauch = await beurteile(konto["name"], mitschrift)
+        auswertung, verbrauch = await beurteile(konto["name"], mitschrift, am)
     except Exception as fehler:
-        await asyncio.to_thread(ablage.setze, konto, nummer, "fehler", {"fehler": "Die Auswertung ist gescheitert. Du kannst sie noch einmal starten."})
+        await asyncio.to_thread(ablage.setze, konto, nummer, "fehler", {"fehler": "Die Auswertung ist gescheitert. Du kannst sie noch einmal starten.", "folgeschritte": schon})
         await asyncio.to_thread(protokolliere, konto["firma_id"], "anrufe", "ausgewertet", konto["id"], "fehler", None, 0, {"anruf": str(nummer), "fehler": str(fehler)[:300]})
         return "fehler"
+    # Termin-Vorschläge und Mail-Entwürfe entstehen nur einmal je Anruf, auch wenn noch einmal ausgewertet wird.
+    auswertung["folgeschritte"] = schon or await folgen.lege_an(konto, auswertung)
     zahlen = kennzahlen(mitschrift, auswertung["verkaeufer"], meeting.get("dauer_sekunden", 0))
     kosten = berechne_kosten({"denken": verbrauch, "sprechen": {}})
     await asyncio.to_thread(ablage.setze, konto, nummer, "fertig", auswertung, zahlen)

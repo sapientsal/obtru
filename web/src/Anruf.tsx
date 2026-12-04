@@ -11,6 +11,7 @@ export type Auswertung = {
   kundenart: { typ: string; rolle: string; interesse: string; begruendung: string; umgang: string };
   stimmung: { anfang: string; ende: string; text: string };
   bedarf: string[]; vorbereitung: string[];
+  folgeschritte?: { art: "termin" | "mail" | "aufgabe"; text: string; wann: string; an_name: string; angelegt: string; hinweis: string }[];
   phasen: { phase: string; note: number; begruendung: string }[];
   einwaende: Einwand[];
   kaufsignale: { zitat: string; bedeutung: string; genutzt: boolean }[];
@@ -30,6 +31,17 @@ const ROLLE: Record<string, string> = { entscheider: "entscheidet selbst", miten
 const INTERESSE: Record<string, string> = { hoch: "Interesse hoch", mittel: "Interesse mittel", gering: "Interesse gering", unklar: "Interesse unklar" };
 const PHASE: Record<string, string> = { einstieg: "Einstieg", bedarf: "Bedarf erfragen", nutzen: "Nutzen zeigen", einwaende: "Einwände", abschluss: "Nächster Schritt" };
 const URTEIL: Record<Einwand["bewertung"], string> = { gut: "gut gelöst", ausbaufaehig: "geht besser", uebergangen: "übergangen" };
+
+const FOLGE: Record<string, string> = { termin: "Termin", mail: "Mail", aufgabe: "Aufgabe" };
+
+/** „2026-12-07T15:00“ wird zu „Mo., 7.12., 15:00 Uhr“, ein reines Datum zu „Mo., 7.12.“. */
+export function wannText(wann: string): string {
+  const [tag, zeit] = wann.split("T");
+  const [jahr, monat, nr] = tag.split("-").map(Number);
+  if (!jahr || !monat || !nr) return wann;
+  const kurz = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][new Date(jahr, monat - 1, nr).getDay()];
+  return `${kurz}, ${nr}.${monat}.${zeit ? `, ${zeit.slice(0, 5)} Uhr` : ""}`;
+}
 
 /** Der Redeanteil in Worten: Wer verkauft, sollte eher zuhören als reden. */
 export function redeUrteil(anteil: number | undefined): string {
@@ -90,6 +102,12 @@ export function Anruf({ schluessel, id, zurueck, zumMeeting }: Eigenschaften) {
             <div><strong>{ERGEBNIS[a.ergebnis] ?? a.ergebnis}</strong><p>{a.ergebnis_text}</p><p className="leise">{dauerText(anruf.dauer_sekunden)} Minuten</p></div>
           </div>
           {a.naechstes_mal && <div className="karte merksatz"><span className="etikett gold">BEIM NÄCHSTEN ANRUF</span><p>{a.naechstes_mal}</p></div>}
+          {(a.folgeschritte ?? []).length > 0 && <div className="karte"><span className="etikett">WAS JETZT ZU TUN IST</span>
+            <ul className="folgen">{(a.folgeschritte ?? []).map((f) => <li key={f.art + f.text}>
+              <b>{FOLGE[f.art]}{f.wann ? `, ${wannText(f.wann)}` : ""}</b><span>{f.text}</span>
+              {f.angelegt && <em className="gut">{f.angelegt === "termin" ? "Liegt als Termin-Vorschlag unter Heute. Eingetragen wird nach deinem Ja." : "Der Entwurf liegt unter Heute. Gesendet wird nach deinem Ja."}</em>}
+              {f.hinweis && <em>{f.hinweis}</em>}
+              {f.art === "aufgabe" && <em>Kommt mit den Punkten des Gesprächs in deine Aufgaben, sobald du sie freigibst.</em>}</li>)}</ul></div>}
           <div className="karte"><span className="etikett">WORUM ES GING</span><p>{a.zusammenfassung}</p>
             {a.bedarf.length > 0 && <><span className="etikett">WAS DER KUNDE BRAUCHT</span><ul className="punkte">{a.bedarf.map((b) => <li key={b}>{b}</li>)}</ul></>}</div>
 

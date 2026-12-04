@@ -41,7 +41,8 @@ async def test_anruf_wird_ausgewertet_und_gemeldet(personen, monkeypatch):
     anruf = await asyncio.to_thread(meetings.hole, chef, nummer)
     assert await auswerten.werte_aus(chef, {**anruf, "art": "vor_ort"}) is None and gesehen == []                       # nur Anrufe
     assert await auswerten.werte_aus(chef, anruf) == "fertig"
-    assert gesehen == [({"besitzer": "inhaber nord", "mitschrift": MITSCHRIFT}, "high")]
+    assert gesehen[0][1] == "high" and gesehen[0][0]["besitzer"] == "inhaber nord" and gesehen[0][0]["mitschrift"] == MITSCHRIFT
+    assert set(gesehen[0][0]["heute"]) == {"datum", "wochentag", "uhrzeit"} and gesehen[0][0]["heute"]["wochentag"] in auswerten.WOCHENTAGE
     stand = await asyncio.to_thread(ablage.hole, chef, nummer)
     assert stand["status"] == "fertig" and stand["auswertung"]["kundenart"]["typ"] == "preisfokus" and stand["kennzahlen"]["fragen"] == 4 and stand["kennzahlen"]["dauer_sekunden"] == 95
     assert gemeldet == [("Dein Anruf ist ausgewertet", "Herr Brandt: Sieh dir an, was gut lief und was besser geht.", f"anruf:{nummer}")]
@@ -67,3 +68,44 @@ async def test_zu_kurz_grenze_und_fehler(personen, monkeypatch):
     assert stand["status"] == "fehler" and "noch einmal" in stand["auswertung"]["fehler"]
     monkeypatch.setattr(auswerten, "grenze_erreicht", lambda firma, art: True)
     assert await auswerten.werte_aus(chef, anruf) == "fehler" and "aufgebraucht" in (await asyncio.to_thread(ablage.hole, chef, nummer))["auswertung"]["fehler"]
+
+
+SCHRITTE = [
+    {"art": "termin", "text": "Rückruf  Herr Brandt: Angebot durchgehen", "wann": "2026-12-07T15:00", "dauer_minuten": 5},
+    {"art": "termin", "text": "Vorführung", "wann": "2026-12-09"},                                             # ohne Uhrzeit kein Termin
+    {"art": "mail", "text": "Angebot für acht Leute schicken", "wann": "irgendwann", "an_name": "Herr Brandt", "an_email": "brandt@erfunden.test"},
+    {"art": "mail", "text": "Unterlagen", "an_email": "Einkauf@Brandt.test"},
+    {"art": "aufgabe", "text": "  "},
+    {"art": "aufgabe", "text": "Preis intern klären", "wann": "2026-12-08T09:00"},
+    {"art": "aufgabe", "text": "sechster"},
+]
+
+
+def test_folgeschritte_in_fester_form():
+    mitschrift = MITSCHRIFT + [{"wer": "Stimme 2", "text": "Schicken Sie es an einkauf@brandt.test bitte."}]
+    schritte = auswerten.bereinige(URTEIL.model_copy(update={"folgeschritte": [auswerten.Folgeschritt(**s) for s in SCHRITTE]}), mitschrift)["folgeschritte"]
+    assert [(s["art"], s["wann"]) for s in schritte] == [("termin", "2026-12-07T15:00"), ("aufgabe", "2026-12-09"), ("mail", ""), ("mail", "")]   # höchstens fünf gelesen, der leere fällt weg
+    assert schritte[0]["text"] == "Rückruf Herr Brandt: Angebot durchgehen" and schritte[0]["dauer_minuten"] == 15 and schritte[0]["angelegt"] == ""
+    assert schritte[2]["an_email"] == "" and schritte[2]["an_name"] == "Herr Brandt"                            # die Adresse fiel im Gespräch nicht
+    assert schritte[3]["an_email"] == "einkauf@brandt.test"
+    assert auswerten.bereinige(URTEIL, MITSCHRIFT)["folgeschritte"] == []
+
+
+async def test_folgeschritte_entstehen_nur_einmal(personen, monkeypatch):
+    chef, gerufen = personen["nord_inhaber"], []
+
+    async def arbeite(auftrag, daten, form, beilagen=None, muehe="medium"):
+        return URTEIL.model_copy(update={"folgeschritte": [auswerten.Folgeschritt(**SCHRITTE[0])]}), VERBRAUCH
+
+    async def lege_an(konto, auswertung, jetzt=None):
+        gerufen.append(len(auswertung["folgeschritte"]))
+        return [{**s, "angelegt": "termin"} for s in auswertung["folgeschritte"]]
+
+    monkeypatch.setattr(auswerten.anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(auswerten.folgen, "lege_an", lege_an)
+    monkeypatch.setattr(auswerten.mitteilungen, "melde", lambda *a, **k: None)
+    nummer = await asyncio.to_thread(meetings.lege_an, chef, "anruf", MITSCHRIFT, "bereit", 95)
+    anruf = await asyncio.to_thread(meetings.hole, chef, nummer)
+    assert await auswerten.werte_aus(chef, anruf) == "fertig" and await auswerten.werte_aus(chef, anruf) == "fertig"
+    assert gerufen == [1]                                                                                       # beim zweiten Mal bleibt, was schon vorbereitet ist
+    assert [s["angelegt"] for s in (await asyncio.to_thread(ablage.hole, chef, nummer))["auswertung"]["folgeschritte"]] == ["termin"]

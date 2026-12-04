@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { redeUrteil } from "./Anruf";
+import { redeUrteil, wannText } from "./Anruf";
 import { standText, type AnrufKurz } from "./Anrufe";
 import { ort } from "./App";
 
@@ -25,4 +25,10 @@ test("Redeanteil in Worten", () => {
 
 test("Eine Mitteilung führt zu den Anrufen", () => {
   expect(ort("anrufe")).toEqual({ vorn: "anrufe" });
+});
+
+test("Zeitpunkt eines Folgeschritts in Worten", () => {
+  expect(wannText("2026-12-07T15:00")).toBe("Mo., 7.12., 15:00 Uhr");
+  expect(wannText("2026-12-10")).toBe("Do., 10.12.");
+  expect(wannText("bald")).toBe("bald");
 });

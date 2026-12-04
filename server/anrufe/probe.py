@@ -5,11 +5,13 @@ Läuft gegen das echte Modell und kostet deshalb ein paar Cent. Die Datenbank wi
 
 import asyncio
 import tomllib
+from datetime import datetime
 from pathlib import Path
 
 from server.anbieter import tuer as anbieter
 from server.anrufe import auswerten
 
+AM = datetime(2026, 12, 4, 11, 0)          # die Fälle rechnen von diesem Freitag aus
 DATEI = Path(__file__).with_name("probefaelle.toml")
 
 
@@ -46,6 +48,8 @@ def beurteile(fall: dict, auswertung: dict) -> list[str]:
     alles = " ".join([auswertung["zusammenfassung"], auswertung["naechstes_mal"], *auswertung["vorbereitung"], *auswertung["bedarf"],
                       *(f"{v['punkt']} {v['besser']}" for v in auswertung["verbesserungen"])]).lower()
     maengel += [f"„{wort.split('|')[0]}“ kommt nirgends vor" for wort in fall.get("soll", []) if not any(w.lower() in alles for w in wort.split("|"))]
+    schritte = [f"{f['art']} {f['wann']}" for f in auswertung.get("folgeschritte", [])]
+    maengel += [f"Folgeschritt „{soll}“ fehlt (gefunden: {', '.join(schritte) or 'keiner'})" for soll in fall.get("folgen", []) if not any(s.startswith(soll) for s in schritte)]
     if fall.get("leer") and (auswertung["verbesserungen"] or auswertung["einwaende"] or auswertung["staerken"]):
         maengel.append("wertet ein Gespräch aus, das kein Kundengespräch ist")
     if not fall.get("leer"):
@@ -60,7 +64,7 @@ async def pruefe_alle() -> dict:
     async def einer(fall: dict) -> dict:
         zeilen = mitschrift(fall)
         try:
-            auswertung, _ = await auswerten.beurteile("Salem Rmeihi", zeilen)
+            auswertung, _ = await auswerten.beurteile("Salem Rmeihi", zeilen, AM)
             maengel = beurteile(fall, auswertung)
         except anbieter.AnbieterFehler as fehler:
             auswertung, maengel = {}, [str(fehler)]

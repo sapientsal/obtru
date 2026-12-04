@@ -22,6 +22,8 @@ def test_beurteilen_nach_festen_erwartungen():
     assert probe.beurteile(schlecht, sauber) == [
         "hält „Stimme 1“ für den Verkäufer", "Ergebnis angebot statt termin", "Kundenart typ: preisfokus statt macher", "Gesamtnote 10, erwartet 1 bis 4",
         "Phase abschluss: Note 5, erwartet 1 bis 2", "Einwand „Datenschutz“ nicht erkannt", "1 Einwände, das sind zu viele", "„Donnerstag“ kommt nirgends vor"]
+    assert probe.beurteile({**fall, "folgen": ["termin 2026-12-07T15:00", "mail"]}, {**sauber, "folgeschritte": [{"art": "termin", "wann": "2026-12-07T15:00"}]}) == [
+        "Folgeschritt „mail“ fehlt (gefunden: termin 2026-12-07T15:00)"]
     assert probe.beurteile({**fall, "leer": True}, sauber) == ["wertet ein Gespräch aus, das kein Kundengespräch ist"]
     assert "Verbesserung ohne konkreten besseren Weg" in probe.beurteile(fall, {**sauber, "verbesserungen": []})
 

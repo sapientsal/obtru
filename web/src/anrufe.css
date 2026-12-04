@@ -36,3 +36,8 @@
 .hakenzeile input { flex-shrink: 0; width: 22px; height: 22px; margin-top: 1px; }
 .leise.block { display: block; }
 @media (max-width: 520px) { .zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.folgen { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.folgen li { display: grid; gap: 2px; }
+.folgen em { font-style: normal; font-size: 13px; color: var(--leise); }
+.folgen em.gut { color: var(--gruen); }

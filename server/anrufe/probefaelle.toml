@@ -46,6 +46,7 @@ phasen = { bedarf = [4, 5], abschluss = [4, 5] }
 einwaende = ["Datenschutz|Daten|Server"]
 hoechstens_einwaende = 3
 soll = ["Donnerstag", "Datenschutz|Auftragsverarbeitung|Server"]
+folgen = ["termin 2026-12-10T10:00", "mail"]
 zeilen = [
   "Stimme 1: Keller Haustechnik, Miriam Keller.",
   "Stimme 2: Guten Morgen Frau Keller, hier ist Salem Rmeihi von Nordlicht Vertrieb. Sie hatten sich auf unserer Seite die Demo angesehen. Passt es gerade für fünf Minuten?",

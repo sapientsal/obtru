@@ -1,7 +1,7 @@
 """Was Obtru auf einer Website allein tun darf und wofür er das Ja der Person braucht (Entscheidung 043, Scheibe 4).
 
 Das entscheidet dieses Programm, nicht die KI. Ansehen (Link, aufklappen, blättern) und Felder ausfüllen geht ohne Ja:
-Es ist sichtbar und noch nichts ist abgeschickt. Alles, was etwas abschickt oder verändert, braucht ein Ja. Hat die
+Es ist sichtbar und noch nichts ist abgeschickt. Auch eine Suche abschicken ist Ansehen. Alles andere, was etwas abschickt oder verändert, braucht ein Ja. Hat die
 Person eine Website auf „allein“ gestellt, entfällt das Ja dort für Unverfängliches (suchen, filtern, weiter); für
 Heikles (kaufen, bezahlen, senden, löschen, veröffentlichen …) bleibt es immer.
 """
@@ -33,9 +33,11 @@ def braucht_ja(auftrag: dict, stelle: dict | None, modus: str) -> bool:
         # heikel klingt, braucht es weiter. Meldet eine ältere Erweiterung „sendet“ nicht, gilt die Stelle als sendend.
         if heikel(stelle["text"]):
             return True
-        return modus != "allein" and stelle.get("sendet", True)
+        return modus != "allein" and stelle.get("sendet", True) and not stelle.get("suche")
     if stelle["art"] == "feld" and auftrag.get("absenden"):
-        return modus != "allein" or not stelle.get("suche") or heikel(stelle["text"])
+        # Seit dem 04.12.2026: Eine Suche abschicken ist Ansehen (aus dem Gespräch vom 03.12.: drei Ja-Fragen, nur um in den
+        # eigenen Mails zu suchen). Jedes andere Feld schickt etwas ab und braucht das Ja.
+        return not stelle.get("suche") or heikel(stelle["text"])
     return False                                      # Link, Aufklapper, Feld ausfüllen ohne Absenden
 
 

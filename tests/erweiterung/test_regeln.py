@@ -19,7 +19,11 @@ def test_wann_ein_ja_noetig_ist():
         assert regeln.braucht_ja({"art": "klicke"}, kaufen, modus)                                   # Heikles immer
         assert regeln.braucht_ja({"art": "tippe", "absenden": True}, text, modus)                    # abschicken aus einem Feld, das keine Suche ist
     assert regeln.braucht_ja({"art": "klicke"}, suchen, "fragen") and not regeln.braucht_ja({"art": "klicke"}, suchen, "allein")
-    assert regeln.braucht_ja({"art": "tippe", "absenden": True}, ort, "fragen") and not regeln.braucht_ja({"art": "tippe", "absenden": True}, ort, "allein")
+    for modus in regeln.MODI:                                                                        # eine Suche abschicken ist Ansehen
+        assert not regeln.braucht_ja({"art": "tippe", "absenden": True}, ort, modus)
+        assert not regeln.braucht_ja({"art": "klicke"}, {"art": "aktion", "text": "In E-Mails suchen", "sendet": True, "suche": True}, modus)
+        assert regeln.braucht_ja({"art": "klicke"}, {"art": "aktion", "text": "Nachricht senden", "sendet": True, "suche": True}, modus)
+        assert regeln.braucht_ja({"art": "tippe", "absenden": True}, {"art": "feld", "text": "Nachricht suchen und senden", "suche": True}, modus)
 
 
 def test_frage_zum_ja_nennt_was_ausgefuellt_ist():

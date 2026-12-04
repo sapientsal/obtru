@@ -114,6 +114,13 @@ function seitenarbeit(auftrag) {
         if (eintrag.art === "link") eintrag.ziel = stelle.href.split("#")[0].slice(0, 400);
         // Schickt diese Stelle etwas ab? In einem Formular oder als Absende-Knopf ja; eine Karte oder ein Knopf im Inhalt nicht.
         if (eintrag.art === "aktion") eintrag.sendet = Boolean(stelle.closest("form")) || stelle.type === "submit" || stelle.getAttribute("role") === "switch";
+        // Der Knopf einer reinen Suche (Suchleiste mit einem einzigen Feld): Suchen ist Ansehen und braucht kein Ja.
+        if (eintrag.art === "aktion" && eintrag.sendet) {
+          const rahmen = stelle.closest("[role=search], form");
+          const felder = rahmen ? rahmen.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), textarea, select") : [];
+          eintrag.suche = felder.length === 1 && (Boolean(stelle.closest("[role=search]")) || felder[0].type === "search"
+            || felder[0].getAttribute("role") === "searchbox" || /^(q|s|search|suche|query)$/i.test(felder[0].name || ""));
+        }
       }
       const schluessel = eintrag.art + eintrag.text + eintrag.ziel + (istFeld ? liste.length : "");
       if (gesehen.has(schluessel)) continue;

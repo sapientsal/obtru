@@ -496,12 +496,19 @@ Etappe 0, gebaut: ehrliches Selbstbild beim Postfach, Suche ohne Ja, Zwischenruf
 Post-Agent widerspricht dem Browser-Agenten nicht. Browser-Prüfsatz 23 Fälle. Erweiterung 0.6.4.
 Offen aus Etappe 0: Admin-Passwort (Salem setzt es bewusst noch nicht; Pflicht vor dem ersten Testkunden).
 
-## 0.95.0: Browser-Agent als durchgehender Lauf, noch AUS (Entscheidung 048, 04.12.2026)
+## 0.96.0: Browser-Agent als durchgehender Lauf, für die Testphase AN (Entscheidung 048, 04.12.2026)
 
 Neben der alten Schleife (`schritte.erledige_alt`) steht der durchgehende Lauf (`durchlauf.py`, Handgriffe in
 `handgriffe.py`, Modell über `anbieter/agentenkopf.py`). `schritte.erledige` ist der Eingang und wählt den Weg:
-neu nur, wenn `durchlauf.EINGESCHALTET` und das Konto in der Testphase ist. Stand: **ausgeschaltet**, bis der
-Ablauf-Prüfsatz gemessen ist. Messen: `POST /erweiterung/ablaufprobe?weg=neu|alt`, Ergebnis unter
-`GET /erweiterung/ablaufprobe/stand` (Leitung, ohne verbundenen Chrome; zählt auf das Kontingent der Firma).
-Die nachgestellten Websites stehen in `server/erweiterung/probeablaeufe.toml` (vier Abläufe). Nach dem Messen:
-Ergebnis hier eintragen, dann einschalten oder den alten Weg behalten. Am echten Booking ist nichts geprüft.
+neu nur, wenn `durchlauf.EINGESCHALTET` und das Konto in der Testphase ist. Alle anderen Konten: alte Schleife.
+Zurück für alle: `EINGESCHALTET = False`.
+
+Messen: `POST /erweiterung/ablaufprobe?weg=neu|alt`, Ergebnis unter `GET /erweiterung/ablaufprobe/stand` (Leitung,
+ohne verbundenen Chrome; zählt auf das Kontingent der Firma). Nachgestellte Websites: `probeablaeufe.toml`.
+
+Messung am 04.12. (vier Abläufe, Testfirma Süd, live): alt 4 von 4, 0,32 $, 72 s, 31 Aufrufe. Neu im ersten Lauf
+3 von 4 (bei einer Buchung nicht in den Eintrag geschaut; Anweisung nachgeschärft), danach dreimal 4 von 4,
+0,07 bis 0,09 $, 44 bis 52 s. Also: auf den nachgestellten Seiten gleich gut, aber rund viermal billiger und
+schneller. Die nachgestellten Seiten sind einfacher als das echte Booking; ob der neue Weg dort sichtbar besser
+ist, zeigt erst Salems Versuch. Ist er es nicht, bleibt der alte (Abmachung). Am echten Chrome ist der neue Weg
+noch nicht gelaufen (Bildschirmfotos, sehr lange Seiten, Kostengrenze 1,50 $ je Aufgabe).

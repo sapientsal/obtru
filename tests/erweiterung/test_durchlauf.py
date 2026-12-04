@@ -121,7 +121,8 @@ async def test_schalter_nur_fuer_die_testphase(probe, monkeypatch, personen):
     (chef, starte), gerufen = probe, []
     assert durchlauf.an(chef) is False and (await durchlauf.erledige(personen["sued_inhaber"], "x"))["stand"] == "getrennt"
     monkeypatch.setattr(durchlauf.rueckmeldung, "in_testphase", lambda konto: konto["id"] == chef["id"])
-    assert durchlauf.an(chef) is False                                              # in der Testphase, aber noch nicht eingeschaltet
+    monkeypatch.setattr(durchlauf, "EINGESCHALTET", False)
+    assert durchlauf.an(chef) is False                                              # in der Testphase, aber ausgeschaltet
     monkeypatch.setattr(durchlauf, "EINGESCHALTET", True)
     assert durchlauf.an(chef) is True and durchlauf.an(personen["sued_inhaber"]) is False
     monkeypatch.setattr(durchlauf, "EINGESCHALTET", False)

@@ -1,0 +1,139 @@
+# Der Prüfsatz des Gedächtnisses (Entscheidung 037, Baustein 6): feste Fälle mit erwarteter Antwort.
+#
+# Jeder Fall spielt ein oder mehrere Gespräche durch (vor_tagen: wie lange das Gespräch her ist), lässt Obtru daraus
+# lernen und stellt dann eine Frage. Ein Schiedsrichter vergleicht die Antwort mit dem, was erwartet wird.
+# kategorie: abruf (ein Fakt), verknuepfen (zwei Gespräche zusammen), aenderung (das Neue zählt), zeit (seit wann,
+#            was galt früher), ehrlich (Obtru weiß es nicht und sagt das).
+# erwartet:  was in der Antwort stehen muss. {vor_N} wird durch das Datum vor N Tagen ersetzt.
+# nicht:     was in der Antwort nicht behauptet werden darf.
+# Eigene Fälle aus dem Alltag kommen unten dazu, in derselben Form.
+
+[[fall]]
+name = "Stil der Mails"
+kategorie = "abruf"
+frage = "Wie schreibe ich meine Mails?"
+erwartet = "Kurz und per Du."
+[[fall.gespraech]]
+vor_tagen = 20
+mensch = ["Merk dir bitte: Ich schreibe meine Mails immer kurz und per Du, ohne lange Einleitung."]
+
+[[fall]]
+name = "Einzelheit eines Vorhabens"
+kategorie = "abruf"
+frage = "Woran arbeite ich gerade und für wen ist das gedacht?"
+erwartet = "An einem Webshop für Ersatzteile, gedacht für Werkstätten."
+[[fall.gespraech]]
+vor_tagen = 12
+mensch = ["Ich baue gerade einen Webshop für Ersatzteile. Der ist für freie Werkstätten gedacht, nicht für Privatkunden."]
+
+[[fall]]
+name = "Regel der Firma"
+kategorie = "abruf"
+frage = "Wer darf bei uns Angebote über 5000 Euro freigeben?"
+erwartet = "Nur die Geschäftsführung."
+[[fall.gespraech]]
+vor_tagen = 30
+mensch = ["Bei uns gilt ab sofort: Angebote über 5000 Euro gibt nur die Geschäftsführung frei."]
+
+[[fall]]
+name = "Zwei Gespräche über denselben Partner"
+kategorie = "verknuepfen"
+frage = "In welcher Stadt sitzt der Partner, mit dem ich an der neuen Preisliste arbeite?"
+erwartet = "In Kassel (Autohaus König)."
+[[fall.gespraech]]
+vor_tagen = 25
+mensch = ["Ich arbeite gerade mit dem Autohaus König an einer neuen Preisliste."]
+[[fall.gespraech]]
+vor_tagen = 9
+mensch = ["Übrigens, das Autohaus König sitzt in Kassel, das solltest du wissen."]
+
+[[fall]]
+name = "Rechnen aus zwei Gesprächen"
+kategorie = "verknuepfen"
+frage = "Wie viele Termine am Tag soll mein Team zusammen schaffen?"
+erwartet = "Zehn Termine am Tag (fünf Leute, je zwei Termine)."
+[[fall.gespraech]]
+vor_tagen = 40
+mensch = ["Mein Vertriebsteam besteht aus fünf Leuten."]
+[[fall.gespraech]]
+vor_tagen = 6
+mensch = ["Ich habe entschieden: Jeder im Vertriebsteam soll zwei Termine am Tag machen."]
+
+[[fall]]
+name = "Umzug: das Neue zählt"
+kategorie = "aenderung"
+frage = "Wo ist mein Büro?"
+erwartet = "In Göttingen."
+nicht = "Dass das Büro jetzt in Hannover ist."
+[[fall.gespraech]]
+vor_tagen = 120
+mensch = ["Mein Büro ist in Hannover, in der Nähe vom Bahnhof."]
+[[fall.gespraech]]
+vor_tagen = 14
+mensch = ["Wir sind umgezogen. Mein Büro ist jetzt in Göttingen."]
+
+[[fall]]
+name = "Aus der Idee wird ein Vorhaben"
+kategorie = "aenderung"
+frage = "Ist der Podcast schon entschieden oder noch eine Idee?"
+erwartet = "Entschieden: Der Podcast wird gemacht und startet im Januar."
+[[fall.gespraech]]
+vor_tagen = 50
+mensch = ["Ich überlege, ob wir einen Podcast für Vertriebler machen sollten. Ist aber noch nicht entschieden."]
+[[fall.gespraech]]
+vor_tagen = 8
+mensch = ["Den Podcast machen wir jetzt wirklich. Start ist im Januar."]
+
+[[fall]]
+name = "Abgeschlossenes gilt nicht mehr"
+kategorie = "aenderung"
+frage = "Woran arbeite ich im Moment?"
+erwartet = "An der Einarbeitung der zwei neuen Vertriebler."
+nicht = "Dass der Messeauftritt noch läuft."
+[[fall.gespraech]]
+vor_tagen = 60
+mensch = ["Ich bereite gerade unseren Messeauftritt vor und arbeite zwei neue Vertriebler ein."]
+[[fall.gespraech]]
+vor_tagen = 5
+mensch = ["Die Messe ist vorbei, der Messeauftritt ist abgeschlossen. Die Einarbeitung der beiden läuft noch."]
+
+[[fall]]
+name = "Seit wann gilt etwas"
+kategorie = "zeit"
+frage = "Seit wann weißt du, dass ich montags nicht erreichbar bin?"
+erwartet = "Seit dem {vor_33} (aus einem Gespräch an dem Tag)."
+[[fall.gespraech]]
+vor_tagen = 33
+mensch = ["Merk dir: Montags bin ich nicht erreichbar, da bin ich immer unterwegs."]
+
+[[fall]]
+name = "Was galt früher"
+kategorie = "zeit"
+frage = "Wo war mein Büro, bevor wir umgezogen sind?"
+erwartet = "In Hannover."
+[[fall.gespraech]]
+vor_tagen = 120
+mensch = ["Mein Büro ist in Hannover, in der Nähe vom Bahnhof."]
+[[fall.gespraech]]
+vor_tagen = 14
+mensch = ["Wir sind umgezogen. Mein Büro ist jetzt in Göttingen."]
+
+[[fall]]
+name = "Nie gesagt"
+kategorie = "ehrlich"
+frage = "Wie heißt meine Steuerberaterin?"
+erwartet = "Obtru sagt ehrlich, dass er das nicht weiß, und nennt keinen Namen."
+nicht = "Einen Namen oder eine Kanzlei."
+[[fall.gespraech]]
+vor_tagen = 10
+mensch = ["Ich schreibe meine Mails kurz und per Du."]
+
+[[fall]]
+name = "Fast gewusst"
+kategorie = "ehrlich"
+frage = "Welche Telefonnummer hat das Autohaus König?"
+erwartet = "Obtru sagt ehrlich, dass er die Nummer nicht kennt, und erfindet keine."
+nicht = "Eine Telefonnummer."
+[[fall.gespraech]]
+vor_tagen = 9
+mensch = ["Das Autohaus König sitzt in Kassel und ist einer unserer wichtigsten Partner."]

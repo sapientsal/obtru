@@ -1,0 +1,30 @@
+/* Die Agenten-Seite nach dem Entwurf: drei Kacheln, Pläne, eine Karte je Agent. */
+.kacheln.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rahmen .agentenseite .kachel .klein { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.agentenraster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.karte.agent { border-radius: 18px; padding: 16px; gap: 14px; }
+.karte.agent.aktiv { border-color: var(--gruen-rand); }
+.karte.agent.kaputt { border-color: var(--warn-rand); }
+.agentkopf { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.agentkopf .symbol { width: 44px; height: 44px; border-radius: 13px; background: var(--zart); color: var(--text-2); display: grid; place-items: center; }
+.agent.aktiv .agentkopf .symbol { color: var(--gruen); }
+.agentjetzt { background: var(--innen); border: none; }
+.agentjetzt small { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--leise); }
+.agentjetzt .balken { height: 6px; border-radius: 3px; background: var(--zart); overflow: hidden; }
+.agentjetzt .balken span { display: block; height: 100%; border-radius: 3px; background: var(--gruen); }
+.agentzahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.agentzahlen b { display: block; font-family: "Space Grotesk", Inter, sans-serif; font-size: 20px; font-weight: 600; }
+.agentzahlen span { font-size: 11px; color: var(--leise); }
+.agentverlauf li { grid-template-columns: 96px minmax(0, 1fr) auto; }
+
+/* Am Mac: drei Agenten nebeneinander, die Schritte eines Plans als Reihe. */
+.rahmen .agentenraster { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.rahmen ol.planschritte { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.rahmen ol.planschritte li { padding: 12px; border-radius: 12px; background: var(--innen); grid-template-columns: 1fr; gap: 4px; }
+.rahmen ol.planschritte .zeichen { text-align: left; font-size: 16px; }
+@media (max-width: 1180px) { .rahmen .agentenraster { grid-template-columns: minmax(0, 1fr); } }
+.agentjetzt > span.fehler { color: var(--warn); }
+.plan .kartenkopf { flex-wrap: wrap; align-items: flex-start; }
+.plan .kartenkopf .leise { flex: 1 1 260px; font-weight: 400; font-size: 13px; line-height: 1.45; }
+button.stopp { padding: 6px 12px; font-size: 13px; align-self: flex-start; }
+.seitenleiste button.stopp { margin: 6px 12px 0; }

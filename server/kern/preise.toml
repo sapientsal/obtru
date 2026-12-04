@@ -1,0 +1,60 @@
+# Preise der Anbieter in US-Dollar. Daraus rechnet Obtru die Kosten jeder Antwort.
+#
+# Stand: 26.11.2026. Die Werte stammen aus einer Websuche, nicht von den
+# Preisseiten der Anbieter selbst. "geprueft = false" heißt: bitte mit der
+# eigenen Abrechnung beim Anbieter vergleichen und dann auf true setzen.
+
+# Textmodelle: Dollar je 1 Million Token (Wortteile).
+[denken."claude-haiku-5-5"]
+eingabe = 0.10
+ausgabe = 0.50
+cache_gelesen = 0.01
+cache_geschrieben = 0.125
+geprueft = false
+
+[denken."gpt-6-luna"]
+eingabe = 0.10
+ausgabe = 0.50
+cache_gelesen = 0.01
+cache_geschrieben = 0.125
+geprueft = false
+
+# Stimme: Dollar je 1.000 Zeichen.
+[sprechen.eleven_flash_v2_5]
+je_1000_zeichen = 0.04
+geprueft = false
+
+[sprechen.eleven_v4_turbo]
+je_1000_zeichen = 0.04
+geprueft = false
+
+# Zuhören: Dollar je Minute offener Verbindung.
+[zuhoeren."flux-general-multi"]
+je_minute = 0.0078
+geprueft = false
+
+# Mitschreiben im Meeting, mit Unterscheidung der Stimmen (Grundpreis plus Aufschlag für Stimmen).
+[zuhoeren."nova-3"]
+je_minute = 0.0112
+geprueft = false
+
+# Dieselbe Aufnahme nach dem Meeting am Stück ausgewertet, damit die Stimmen sauber getrennt sind.
+[zuhoeren."nova-3-aufnahme"]
+je_minute = 0.0072
+geprueft = false
+
+# Schiedsrichter für Testläufe (nicht im Gespräch).
+[denken."claude-opus-5-5"]
+eingabe = 4.00
+ausgabe = 20.00
+cache_gelesen = 0.20
+cache_geschrieben = 5.00
+geprueft = false
+
+# Arbeitskopf: sortiert nach dem Gespräch im Hintergrund.
+[denken."claude-sonnet-5-5"]
+eingabe = 2.00
+ausgabe = 10.00
+cache_gelesen = 0.10
+cache_geschrieben = 2.50
+geprueft = false

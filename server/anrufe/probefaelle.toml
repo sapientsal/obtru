@@ -1,0 +1,100 @@
+# Beispiel-Anrufe mit dem, was die Auswertung erkennen soll. Die Person, die telefoniert, heißt in der Probe
+# Salem Rmeihi und verkauft für eine Agentur Vertriebs-Software. Namen und Firmen sind erfunden.
+#
+# zeilen:      die Mitschrift, jede Zeile "Stimme: Text" (wie nach der Auswertung am Stück)
+# verkaeufer:  welche Stimme die Person ist, die telefoniert
+# ergebnis, typ, rolle, interesse: erlaubte Werte
+# gesamt:      erlaubter Bereich der Gesamtnote; phasen: je Phase der erlaubte Bereich
+# einwaende:   Wörter, die in den erkannten Einwänden vorkommen müssen
+# soll:        Wörter, die irgendwo in Zusammenfassung, Bedarf, Verbesserungen oder Vorbereitung stehen müssen ("a|b" = eines davon)
+# leer:        true, wenn es kein Kundengespräch ist und nichts bewertet werden darf
+
+[[fall]]
+name = "Preis-Einwand übergangen, kein fester nächster Schritt"
+verkaeufer = "Stimme 1"
+ergebnis = ["rueckruf", "offen", "angebot"]
+typ = ["preisfokus", "skeptiker"]
+rolle = ["entscheider"]
+gesamt = [2, 5]
+phasen = { abschluss = [1, 2], einwaende = [1, 2] }
+einwaende = ["teuer"]
+soll = ["Preis|teuer", "Termin|Zeitpunkt|Uhrzeit|verbindlich|konkret"]
+zeilen = [
+  "Stimme 1: Guten Tag Herr Brandt, Salem Rmeihi von Nordlicht Vertrieb. Ich rufe an wegen unserer Software für Außendienst-Teams. Haben Sie kurz Zeit?",
+  "Stimme 2: Ja, kurz. Worum geht es genau?",
+  "Stimme 1: Wir haben ein Programm, mit dem Ihre Leute nach dem Kundentermin den Bericht einfach einsprechen, und er landet automatisch im CRM. Das spart pro Woche mehrere Stunden. Wir haben viele Funktionen, zum Beispiel Auswertungen, Erinnerungen, eine Anbindung an HubSpot und eine App fürs Handy, und die Einrichtung dauert nur einen Tag.",
+  "Stimme 2: Aha. Wir sind acht Leute im Außendienst, ich bin der Geschäftsführer. Was kostet das denn?",
+  "Stimme 1: Das sind 49 Euro pro Nutzer im Monat.",
+  "Stimme 2: Das ist mir zu teuer. Wir zahlen für das CRM schon 30 Euro pro Kopf, und ein Mitbewerber von Ihnen hat mir letzte Woche 29 angeboten.",
+  "Stimme 1: Ja, verstehe. Wir haben aber wirklich die bessere Spracherkennung, und die App ist sehr schön gemacht. Außerdem gibt es noch ein Dashboard für die Geschäftsführung.",
+  "Stimme 2: Mag sein. Aber bei acht Leuten sind das fast 400 Euro im Monat. Was bringt mir das unterm Strich?",
+  "Stimme 1: Na ja, es spart halt Zeit. Ich kann Ihnen gern mal Unterlagen schicken.",
+  "Stimme 2: Schicken Sie es mir zu, ich schaue es mir an.",
+  "Stimme 1: Super, mache ich. Dann melde ich mich irgendwann noch mal bei Ihnen. Schönen Tag noch!",
+  "Stimme 2: Danke, tschüss.",
+]
+
+[[fall]]
+name = "Starkes Gespräch: Bedarf erfragt, Einwand gelöst, Termin fest"
+verkaeufer = "Stimme 2"
+ergebnis = ["termin"]
+typ = ["analytiker"]
+rolle = ["mitentscheider", "entscheider"]
+interesse = ["hoch", "mittel"]
+gesamt = [7, 10]
+phasen = { bedarf = [4, 5], abschluss = [4, 5] }
+einwaende = ["Datenschutz|Daten|Server"]
+hoechstens_einwaende = 3
+soll = ["Donnerstag", "Datenschutz|Auftragsverarbeitung|Server"]
+folgen = ["termin 2026-12-10T10:00", "mail"]
+zeilen = [
+  "Stimme 1: Keller Haustechnik, Miriam Keller.",
+  "Stimme 2: Guten Morgen Frau Keller, hier ist Salem Rmeihi von Nordlicht Vertrieb. Sie hatten sich auf unserer Seite die Demo angesehen. Passt es gerade für fünf Minuten?",
+  "Stimme 1: Ja, das passt. Ich leite bei uns den Vertriebsinnendienst.",
+  "Stimme 2: Schön. Darf ich fragen, was Sie zu der Demo geführt hat?",
+  "Stimme 1: Unsere sechs Außendienstler schreiben ihre Besuchsberichte abends oder gar nicht. Im CRM fehlt dann die Hälfte.",
+  "Stimme 2: Was heißt die Hälfte, haben Sie das mal gezählt?",
+  "Stimme 1: Ja, im Oktober hatten wir 212 Termine im Kalender und 96 Berichte im System. Mich interessiert, wie genau Ihre Erkennung bei Fachbegriffen ist und wo die Daten liegen.",
+  "Stimme 2: Und was passiert heute, wenn ein Bericht fehlt?",
+  "Stimme 1: Dann rufe ich hinterher. Das kostet mich bestimmt fünf Stunden die Woche, und Angebote gehen zu spät raus.",
+  "Stimme 2: Verstehe. Also geht es Ihnen um vollständige Berichte ohne Hinterhertelefonieren. Zu Ihrer Frage: Bei Fachbegriffen lernt das System Ihre Produktnamen, in Tests lagen wir bei 97 von 100 Wörtern. Wo hätten Sie denn Bedenken bei den Daten?",
+  "Stimme 1: Unser Datenschutzbeauftragter will keine Kundendaten auf Servern außerhalb der EU. Daran ist das letzte Tool gescheitert.",
+  "Stimme 2: Das ist ein wichtiger Punkt. Unsere Server stehen in Frankfurt, und den Vertrag zur Auftragsverarbeitung schicke ich Ihnen heute noch, den kann er vorab prüfen. Wäre das Thema damit für ihn klärbar?",
+  "Stimme 1: Wenn das so drinsteht, ja. Wie würde ein Test bei uns ablaufen?",
+  "Stimme 2: Zwei Ihrer Außendienstler testen zwei Wochen, und wir zählen danach gemeinsam Termine gegen Berichte. Wer entscheidet bei Ihnen am Ende mit?",
+  "Stimme 1: Mein Geschäftsführer, Herr Albrecht, und eben der Datenschutz.",
+  "Stimme 2: Dann schlage ich vor: Ich zeige Ihnen und Herrn Albrecht das am Donnerstag um 10 Uhr in zwanzig Minuten, mit Ihren Zahlen aus dem Oktober. Passt das?",
+  "Stimme 1: Donnerstag 10 Uhr passt. Schicken Sie mir die Einladung.",
+  "Stimme 2: Mache ich, zusammen mit dem Vertrag. Vielen Dank, Frau Keller, bis Donnerstag.",
+]
+
+[[fall]]
+name = "Zu viel geredet: Monolog statt Fragen, Kunde steigt aus"
+verkaeufer = "Stimme 1"
+ergebnis = ["kein_interesse", "offen"]
+gesamt = [1, 4]
+phasen = { bedarf = [1, 2] }
+soll = ["Frage|fragen|gefragt"]
+zeilen = [
+  "Stimme 1: Hallo Herr Demir, Salem Rmeihi, Nordlicht Vertrieb. Ich wollte Ihnen kurz unsere Lösung vorstellen. Also, wir sind seit zwei Jahren am Markt und haben eine Software entwickelt, die Vertriebsberichte per Sprache aufnimmt. Die läuft auf dem Handy und am Rechner, sie hat eine Anbindung an alle gängigen CRM-Systeme, sie erkennt automatisch Kunden, Beträge und nächste Schritte, sie erstellt Aufgaben, sie erinnert an Rückrufe, und es gibt ein Briefing am Morgen. Außerdem können Sie Meetings mitschneiden lassen und bekommen eine Zusammenfassung. Das Ganze ist in einem Tag eingerichtet und kostet weniger als ein Mittagessen pro Woche. Viele unserer Kunden sagen, dass sie sich gar nicht mehr vorstellen können, ohne zu arbeiten.",
+  "Stimme 2: Okay. Wir haben eigentlich gerade andere Themen.",
+  "Stimme 1: Das höre ich oft, aber gerade dann lohnt es sich. Wir haben zum Beispiel auch eine Funktion für Leads, die sucht automatisch neue Firmen, und einen Browser-Assistenten, der Formulare ausfüllt. Und nächsten Monat kommt noch eine Auswertung für Telefonate dazu.",
+  "Stimme 2: Wie gesagt, im Moment nicht. Wir stellen gerade unser Lager um.",
+  "Stimme 1: Schade. Dann vielleicht ein andermal.",
+  "Stimme 2: Ja, vielleicht. Wiederhören.",
+]
+
+[[fall]]
+name = "Kein Kundengespräch: private Absprache"
+verkaeufer = "Stimme 1"
+ergebnis = ["offen"]
+gesamt = [0, 0]
+leer = true
+zeilen = [
+  "Stimme 1: Hi, ich bin's, Salem. Hast du kurz?",
+  "Stimme 2: Klar, was gibt's?",
+  "Stimme 1: Kommst du am Samstag mit zum Fußball? Wir treffen uns um drei am Platz, und danach wollten wir noch grillen bei Jonas.",
+  "Stimme 2: Samstag kann ich erst ab vier, ich muss vorher meine Schwester vom Bahnhof abholen. Aber zum Grillen bin ich auf jeden Fall da.",
+  "Stimme 1: Alles klar, dann sag ich den anderen Bescheid. Bringst du wieder den Nudelsalat mit?",
+  "Stimme 2: Mache ich. Bis Samstag!",
+]

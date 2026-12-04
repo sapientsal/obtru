@@ -24,6 +24,9 @@ ADAPTER = (
     Adapter("meeting_rechner_ton", "meeting", "Online-Meeting über den Ton des Rechners",
             "Für Teams, Zoom und Meet im Browser: Du teilst den Ton des Meetings, Obtru schreibt mit. "
             "Geht am Rechner in Chrome oder Edge.", True),
+    Adapter("anruf_aufnahme", "meeting", "Anrufe aufnehmen und auswerten",
+            "Du startest die Aufnahme selbst, bevor du einen Kunden anrufst. Danach bekommst du eine Auswertung nur für dich: "
+            "was gut lief, was besser geht, was für ein Kunde das war und was daraus folgt. Dein Gesprächspartner muss zustimmen.", True),
     Adapter("meeting_teilnehmer", "meeting", "Online-Meeting mit Obtru als Teilnehmer",
             "Obtru tritt dem Meeting über den Link bei, für alle sichtbar. Braucht einen zusätzlichen Dienst.", False, gebaut=False),
 )

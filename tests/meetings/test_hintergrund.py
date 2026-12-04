@@ -20,6 +20,29 @@ async def test_nacherzaehltes_wird_meeting_und_sortiert(personen, monkeypatch):
     assert voll["mitschrift"] == [{"wer": "Obtru", "text": "Erzähl."}, {"wer": "inhaber nord", "text": "Wir haben beschlossen, zu warten."}]
 
 
+async def test_nach_dem_sortieren_arbeiten_andere_weiter(personen, monkeypatch):
+    wer, gesehen = personen["nord_inhaber"], []
+
+    async def sortiere(konto, meeting_id):
+        await asyncio.to_thread(ablage.setze_ergebnis, konto, meeting_id, "Anruf Weber", [])
+
+    async def danach(konto, meeting):
+        gesehen.append((meeting["art"], meeting["titel"], meeting["mitschrift"]))
+        raise RuntimeError("Auswertung kaputt")
+
+    monkeypatch.setattr(sortieren, "sortiere", sortiere)
+    monkeypatch.setattr(hintergrund, "_danach", [])
+    monkeypatch.setattr(hintergrund.archiv, "nimm_auf", lambda *angaben: None)
+    hintergrund.melde_an(danach)
+    hintergrund.melde_an(danach)
+    nummer = await asyncio.to_thread(ablage.lege_an, wer, "anruf", [{"wer": "Stimme 1", "text": "Guten Tag"}])
+    await hintergrund.starte_sortieren(wer, nummer)
+    assert gesehen == [("anruf", "Anruf Weber", [{"wer": "Stimme 1", "text": "Guten Tag"}])]
+    assert (await asyncio.to_thread(ablage.hole, wer, nummer))["status"] == "bereit"                    # der Fehler danach stört das Meeting nicht
+    eintrag = (await asyncio.to_thread(protokoll.lies, wer))[0]
+    assert eintrag["aktion"] == "danach" and "Auswertung kaputt" in eintrag["einzelheiten"]["fehler"]
+
+
 async def test_fehler_beim_sortieren_behaelt_die_mitschrift(personen, monkeypatch):
     wer = personen["nord_inhaber"]
 

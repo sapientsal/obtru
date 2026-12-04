@@ -9,12 +9,19 @@ from server.mitteilungen import tuer as mitteilungen
 from server.meetings import ablage, sortieren
 
 _laufend: set[asyncio.Task] = set()
+_danach: list = []                   # wer nach dem Sortieren weiterarbeitet (etwa die Auswertung eines Anrufs): fn(konto, meeting)
 _schritt: dict[UUID, str] = {}       # woran für ein Meeting gerade gearbeitet wird: "stimmen" oder "sortieren"
 
 
 def schritt(meeting_id: UUID) -> str | None:
     """Der laufende Arbeitsschritt. None heißt: Für dieses Meeting arbeitet gerade niemand."""
     return _schritt.get(meeting_id)
+
+
+def melde_an(danach) -> None:
+    """Ein anderer Bereich will nach dem Sortieren weiterarbeiten. Er bekommt (konto, meeting) und darf nicht stören."""
+    if danach not in _danach:
+        _danach.append(danach)
 
 
 def setze_schritt(meeting_id: UUID, wert: str | None) -> None:
@@ -33,6 +40,12 @@ async def sortiere_sicher(konto: dict, meeting_id: UUID) -> None:
         meeting = await asyncio.to_thread(ablage.hole, konto, meeting_id)
         if meeting:                              # das Meeting im Wortlaut ins Archiv, durchsuchbar wie Gespräche
             archiv.nimm_auf(konto, "meeting", meeting["mitschrift"], meeting["erstellt_am"], meeting["titel"] or "", meeting_id)
+            for danach in _danach:
+                try:
+                    await danach(konto, meeting)
+                except Exception as fehler:      # was danach kommt, darf das Meeting nicht als gescheitert zeigen
+                    await asyncio.to_thread(protokolliere, konto["firma_id"], "meetings", "danach", konto["id"], "fehler", None, 0,
+                                            {"meeting": str(meeting_id), "fehler": str(fehler)[:300]})
     except Exception as fehler:      # Der Fehler wird festgehalten, die Mitschrift bleibt erhalten.
         await asyncio.to_thread(ablage.setze_status, konto, meeting_id, "fehler", "wird_sortiert")
         await asyncio.to_thread(protokolliere, konto["firma_id"], "meetings", "sortiert", konto["id"],

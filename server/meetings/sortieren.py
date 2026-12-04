@@ -17,7 +17,10 @@ WOCHENTAGE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samsta
 AUFTRAG = """Du wertest für einen Assistenten namens Obtru ein Meeting aus. Du bekommst die Mitschrift, das \
 heutige Datum, den Namen der Person, der das Ergebnis gehört (besitzer), und die Personen der Firma. \
 Bei art "nacherzaehlt" erzählt der Besitzer Obtru im Nachhinein, was besprochen wurde. Dann zählen nur seine \
-Aussagen, Obtrus Fragen sind bloß Zusammenhang. Bei art "vor_ort" (am Tisch) und "online" (Teams, Zoom, Meet) ist es die Mitschrift des Meetings selbst.
+Aussagen, Obtrus Fragen sind bloß Zusammenhang. Bei art "vor_ort" (am Tisch) und "online" (Teams, Zoom, Meet) ist es die Mitschrift des Meetings selbst. \
+Bei art "anruf" ist es ein Telefonat des Besitzers mit einem Kunden oder Interessenten: Der Besitzer ist die Stimme, die \
+verkauft oder berät; die andere Stimme steht außerhalb der Firma. Halte vor allem fest, was nach dem Anruf zu tun ist \
+(Rückruf, Angebot schicken, Unterlagen, Termin), mit Datum, wenn eines genannt wurde; nennt jemand eine Uhrzeit, steht sie im text.
 
 Zieh heraus, was aus dem Meeting folgt, in vier Arten:
 - "entscheidung": Etwas wurde beschlossen und gilt ab jetzt ("Wir machen erst die Datenübernahme fertig").

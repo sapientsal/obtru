@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 
 from server.freigaben import ablage as freigaben_ablage
 from server.termine import ablage, gespraech, verstehen
@@ -50,3 +51,17 @@ async def test_ohne_kalender_nur_neue_termine_als_datei(personen, monkeypatch):
     assert await gespraech.schlage_vor(chef, ["Sag ab"], gesagt.append, lambda m: None) is None
     assert "nicht ändern" in gesagt[0]
     assert "keinen Kalender verbunden" in gespraech.als_text(chef)
+
+
+async def test_anderer_bereich_legt_einen_termin_vor(personen, outlook):
+    chef = personen["nord_inhaber"]
+    v = await gespraech.lege_vor(chef, "Rückruf  Herr Brandt", datetime(2026, 12, 7, 15, 0, 30), 5, "Aus dem Anruf.")
+    assert (v["titel"], v["beginn"], v["ende"], v["kalender"], v["teilnehmer"]) == ("Rückruf Herr Brandt", datetime(2026, 12, 7, 15, 0), datetime(2026, 12, 7, 15, 15), "outlook", [])
+    offen = await asyncio.to_thread(freigaben_ablage.liste, chef)
+    assert [f["titel"] for f in offen] == ["Termin eintragen: „Rückruf Herr Brandt“, Montag, 7.12., 15:00 bis 15:15 Uhr"] and outlook["gerufen"] == []
+
+
+async def test_ohne_kalender_liegt_er_als_datei_bereit(personen, mit_vorlage):
+    chef = personen["nord_inhaber"]
+    v = await gespraech.lege_vor(chef, "Rückruf", datetime(2026, 12, 7, 15, 0))
+    assert v["kalender"] == "datei" and await asyncio.to_thread(freigaben_ablage.liste, chef) == []

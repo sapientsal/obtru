@@ -8,7 +8,7 @@ import asyncio
 import logging
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from server.gedaechtnis import tuer as gedaechtnis
@@ -78,6 +78,20 @@ async def schlage_vor(konto: dict, gesagt: list[str], sprich: Callable[[str], No
                             einzelheiten={"aktion": vorschlag["aktion"], "kalender": art})
     sprich(satz(vorschlag, wunsch["teilnehmer_namen"] if not wunsch["teilnehmer"] else []))
     zeige({"art": "termin", "vorschlag": str(vorschlag["id"])})
+    return vorschlag
+
+
+async def lege_vor(konto: dict, titel: str, beginn: datetime, minuten: int = 30, notiz: str = "") -> dict:
+    """Ein anderer Bereich schlägt einen neuen Termin vor (etwa der Rückruf aus einem Anruf). Eingetragen wird erst nach dem Ja;
+    ohne verbundenen Kalender liegt er als Datei bereit. beginn in deutscher Zeit, ohne Zeitzone."""
+    beginn = beginn.replace(tzinfo=None, second=0, microsecond=0)
+    wunsch = {"aktion": "anlegen", "titel": " ".join(titel.split())[:200] or "Termin", "beginn": beginn, "ende": beginn + timedelta(minutes=max(15, min(minuten, 480))),
+              "ganztag": False, "ort": "", "notiz": notiz.strip()[:2000], "teilnehmer": [], "bezug_fremd_id": "", "bezug_titel": ""}
+    art = await asyncio.to_thread(kalender.welcher, konto)
+    vorschlag = await asyncio.to_thread(ablage.lege_an, konto, wunsch, art, await asyncio.to_thread(kalender.ueberschneidungen, konto, wunsch))
+    if art != "datei":
+        await asyncio.to_thread(beantrage, konto, vorschlag)
+    await asyncio.to_thread(protokolliere, konto["firma_id"], "termine", "vorgeschlagen", konto["id"], einzelheiten={"aktion": "anlegen", "kalender": art, "aus": "bereich"})
     return vorschlag
 
 

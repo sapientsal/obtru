@@ -8,6 +8,7 @@ angeklickter Stellen; nie Inhalte, nie eingetippte Werte.
 
 import json
 import re
+from contextvars import ContextVar
 from urllib.parse import urlsplit
 
 from server.kern.tuer import firmen_verbindung
@@ -16,6 +17,7 @@ SEITEN_JE_WEBSITE = 40
 WEGE_JE_WEBSITE = 12
 SEITEN_FUER_DEN_KOPF = 14
 WEGE_FUER_DEN_KOPF = 3
+PROBE: ContextVar[bool] = ContextVar("erweiterung_probe", default=False)      # im Ablauf-Prüfsatz (ablaufprobe.py) wird nichts gelernt und nichts abgelegt
 GEHT_WEITER = re.compile(r"^„.{1,80}“ (angeklickt|geöffnet \(.+\))$|^.{3,80} geöffnet$")      # Schritte, die irgendwohin führen; Eingetipptes zählt nicht
 
 
@@ -37,6 +39,8 @@ def weg_aus(schritte: list[str]) -> list[str]:
 
 def merke(konto: dict, bereich: str, aufgabe: str, schritte: list[str], besucht: dict[str, str], geklappt: bool) -> None:
     """Hält nach einer Aufgabe fest, welche Seiten Obtru dabei sah und, wenn sie geklappt hat, auf welchem Weg."""
+    if PROBE.get():
+        return
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         for roh, titel in list(besucht.items())[:30]:
             adresse = ohne_anhang(roh)
@@ -63,6 +67,8 @@ def _aehnlich(a: str, b: str) -> float:
 def fuer(konto: dict, bereich: str, aufgabe: str) -> dict:
     """Was der Arbeitskopf zu dieser Website mitbekommt: {unterseiten: [{titel, adresse}], wege: [{aufgabe, weg}]}.
     Die Wege sind die früheren Aufgaben, die der neuen am ähnlichsten sind."""
+    if PROBE.get():
+        return {"unterseiten": [], "wege": []}
     bereich = stamm(bereich)
     with firmen_verbindung(konto["firma_id"]) as verbindung:
         seiten = verbindung.execute("SELECT titel, adresse FROM erweiterung_seiten WHERE konto_id = %s AND bereich = %s ORDER BY zuletzt DESC LIMIT %s",

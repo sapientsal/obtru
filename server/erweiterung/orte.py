@@ -6,6 +6,7 @@ Mal, was „das CRM“ ist. Hier steht je Person, welche Rechner sie mit Obtru b
 
 import re
 
+from server.erweiterung.erfahrung import PROBE
 from server.kern.tuer import firmen_verbindung
 
 HOECHSTENS = 15
@@ -13,7 +14,7 @@ HOECHSTENS = 15
 
 def merke(konto: dict, bereich: str, titel: str = "") -> None:
     """Hält fest, dass Obtru für die Person auf dieser Website war. Der Titel wird nur gesetzt, wenn er etwas sagt."""
-    if not 3 <= len(bereich) <= 253:
+    if not 3 <= len(bereich) <= 253 or PROBE.get():
         return
     titel = " ".join(titel.split())[:120]
     with firmen_verbindung(konto["firma_id"]) as verbindung:

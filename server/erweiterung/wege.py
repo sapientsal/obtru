@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSoc
 from pydantic import BaseModel, Field
 
 from server.anbieter import tuer as anbieter
-from server.erweiterung import ablage, adressen, aufgaben, dateien, kopplung, leitung, pruefsatz, regeln, schritte, websites
+from server.erweiterung import ablage, ablaufprobe, adressen, aufgaben, dateien, kopplung, leitung, pruefsatz, regeln, schritte, websites
 from server.kern.tuer import Bremse, aktuelles_konto, grenze_erreicht, protokolliere
 
 router = APIRouter(prefix="/erweiterung")
@@ -151,6 +151,28 @@ async def pruefsatz_starten(konto: dict = Depends(aktuelles_konto)) -> dict:
     if not pruefsatz.starte(konto):
         raise HTTPException(409, "Der Prüfsatz läuft gerade schon")
     return pruefsatz.stand()
+
+
+@router.get("/ablaufprobe/stand")
+def ablaufprobe_stand(konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Ob der Ablauf-Prüfsatz gerade läuft, und die letzten Ergebnisse je Weg. Nur für die Leitung."""
+    if konto["rolle"] not in LEITUNG:
+        raise HTTPException(403, "Den Ablauf-Prüfsatz sieht nur die Leitung")
+    return ablaufprobe.stand()
+
+
+@router.post("/ablaufprobe")
+async def ablaufprobe_starten(weg: str = "neu", konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Lässt ganze Aufgaben auf nachgestellten Websites laufen (weg: neu oder alt). Läuft gegen das echte Modell und zählt auf
+    das Kontingent der Firma. Es wird keine echte Website geöffnet."""
+    if konto["rolle"] not in LEITUNG:
+        raise HTTPException(403, "Den Ablauf-Prüfsatz startet nur die Leitung")
+    if grenze_erreicht(konto["firma_id"], "ki_aufrufe"):
+        raise HTTPException(429, "Die KI-Aufrufe dieses Monats sind aufgebraucht")
+    grund = ablaufprobe.starte(konto, weg)
+    if grund:
+        raise HTTPException(409, grund)
+    return ablaufprobe.stand()
 
 
 @router.get("/dateien")

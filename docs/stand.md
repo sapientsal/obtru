@@ -495,3 +495,13 @@ Etappen: 0 Aufräumen, 1 HubSpot über die Schnittstelle (einmal pro Firma, Frei
 Etappe 0, gebaut: ehrliches Selbstbild beim Postfach, Suche ohne Ja, Zwischenruf ergänzt die laufende Aufgabe,
 Post-Agent widerspricht dem Browser-Agenten nicht. Browser-Prüfsatz 23 Fälle. Erweiterung 0.6.4.
 Offen aus Etappe 0: Admin-Passwort (Salem setzt es bewusst noch nicht; Pflicht vor dem ersten Testkunden).
+
+## 0.95.0: Browser-Agent als durchgehender Lauf, noch AUS (Entscheidung 048, 04.12.2026)
+
+Neben der alten Schleife (`schritte.erledige_alt`) steht der durchgehende Lauf (`durchlauf.py`, Handgriffe in
+`handgriffe.py`, Modell über `anbieter/agentenkopf.py`). `schritte.erledige` ist der Eingang und wählt den Weg:
+neu nur, wenn `durchlauf.EINGESCHALTET` und das Konto in der Testphase ist. Stand: **ausgeschaltet**, bis der
+Ablauf-Prüfsatz gemessen ist. Messen: `POST /erweiterung/ablaufprobe?weg=neu|alt`, Ergebnis unter
+`GET /erweiterung/ablaufprobe/stand` (Leitung, ohne verbundenen Chrome; zählt auf das Kontingent der Firma).
+Die nachgestellten Websites stehen in `server/erweiterung/probeablaeufe.toml` (vier Abläufe). Nach dem Messen:
+Ergebnis hier eintragen, dann einschalten oder den alten Weg behalten. Am echten Booking ist nichts geprüft.

@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from server.kern.tuer import firmen_verbindung
 
 ARTEN = ("aufgabe", "zusage")
-HERKUNFT = ("getippt", "gesagt", "nebenbei", "meeting")
+HERKUNFT = ("getippt", "gesagt", "nebenbei", "meeting", "anruf")
 LEITUNG = ("inhaber", "fuehrungskraft")
 MAX_ZEICHEN = 300
 MAX_OFFEN_JE_PERSON = 300
@@ -169,6 +169,19 @@ def ueberblick(konto: dict) -> list[dict]:
     return [{"titel": a["titel"], "art": a["art"], "nur_vorschlag": a["status"] == "vorschlag",
              "faellig_am": a["faellig_am"].isoformat() if a["faellig_am"] else None, "seit": a["erstellt_am"].date().isoformat()}
             for a in liste(konto) if a["status"] != "erledigt" and (a["fuer_konto_id"] == konto["id"] or a["status"] == "vorschlag")]
+
+
+def folgen_aus_anrufen(konto: dict, seit: date) -> dict[UUID, dict]:
+    """Für die Leitung: je Person, wie viele Aufgaben aus ihren Anrufen seit dem Tag erledigt, offen und überfällig sind.
+    Nur Zahlen, keine Titel. Wer nicht leitet, bekommt nichts."""
+    if not ist_leitung(konto):
+        return {}
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeilen = verbindung.execute(
+            "SELECT fuer_konto_id, count(*) FILTER (WHERE status = 'erledigt') AS erledigt, count(*) FILTER (WHERE status = 'offen') AS offen, "
+            "count(*) FILTER (WHERE status = 'offen' AND faellig_am < %s) AS ueberfaellig FROM aufgaben "
+            "WHERE herkunft = 'anruf' AND erstellt_am >= %s GROUP BY fuer_konto_id", (heute(), seit)).fetchall()
+    return {z["fuer_konto_id"]: {"erledigt": z["erledigt"], "offen": z["offen"], "ueberfaellig": z["ueberfaellig"]} for z in zeilen}
 
 
 def wartet_text(konto: dict) -> str:

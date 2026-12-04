@@ -35,6 +35,14 @@ def liste(konto: dict, hoechstens: int = 50) -> list[dict]:
         ).fetchall()
 
 
+def anrufe_ohne_freigabe(konto: dict) -> dict[UUID, int]:
+    """Für die Übersicht der Leitung: je Person, wie viele ausgewertete Anrufe noch auf die Freigabe ihrer Punkte warten. Nur Zahlen."""
+    with firmen_verbindung(konto["firma_id"]) as verbindung:
+        zeilen = verbindung.execute("SELECT konto_id, count(*) AS n FROM meetings m WHERE art = 'anruf' AND status = 'bereit' AND EXISTS "
+                                    "(SELECT 1 FROM meeting_punkte p WHERE p.meeting_id = m.id) GROUP BY konto_id").fetchall()
+    return {z["konto_id"]: z["n"] for z in zeilen}
+
+
 def wartet_text(konto: dict) -> str:
     """Für den Gesprächskopf: Meetings, deren Ergebnis auf die Freigabe dieses Kontos wartet."""
     return "\n".join(f"- Meeting „{m['titel'] or 'ohne Titel'}“ vom {m['erstellt_am']:%d.%m.%Y}: Ergebnis prüfen und freigeben"

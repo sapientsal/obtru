@@ -43,3 +43,12 @@ def test_mitarbeiter_gibt_frei_alles_firmenwissen_bleibt_vorschlag_und_fremde_au
     eigene = aufgaben.liste(mitarbeiter)
     assert "inhaber nord: Preisliste schicken" in [a["titel"] for a in eigene]
     assert all(a["fuer_konto_id"] == mitarbeiter["id"] for a in eigene)
+
+
+def test_aufgaben_aus_einem_anruf_tragen_die_herkunft_anruf(personen):
+    chef = personen["nord_inhaber"]
+    nummer = ablage.lege_an(chef, "anruf", [{"wer": "x", "text": "y"}])
+    ablage.setze_ergebnis(chef, nummer, "Anruf", [{"art": "zusage", "text": "Angebot schicken"}])
+    assert freigabe.gib_frei(chef, nummer)["zusagen"] == 1
+    assert [(a["titel"], a["herkunft"]) for a in aufgaben.liste(chef)] == [("Angebot schicken", "anruf")]
+    assert ablage.anrufe_ohne_freigabe(chef) == {}

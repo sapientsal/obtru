@@ -11,15 +11,15 @@ from server.gedaechtnis import tuer as gedaechtnis
 from server.meetings import ablage
 
 
-def _als_aufgabe(konto: dict, punkt: dict) -> bool:
+def _als_aufgabe(konto: dict, punkt: dict, herkunft: str = "meeting") -> bool:
     fuer, name = punkt["fuer_konto_id"], punkt["fuer_name"]
     if fuer is not None and fuer != konto["id"]:
         try:
-            return aufgaben.lege_an(konto, punkt["text"][:300], fuer, punkt["faellig_am"], punkt["art"], "meeting") is not None
+            return aufgaben.lege_an(konto, punkt["text"][:300], fuer, punkt["faellig_am"], punkt["art"], herkunft) is not None
         except ValueError:          # Aufgaben für andere vergibt nur die Leitung: Dann bleibt sie bei mir, mit Namen.
             fuer, name = None, punkt["person"] or ""
     titel = f"{name}: {punkt['text']}" if name else punkt["text"]
-    return aufgaben.lege_an(konto, titel[:300], None, punkt["faellig_am"], punkt["art"], "meeting") is not None
+    return aufgaben.lege_an(konto, titel[:300], None, punkt["faellig_am"], punkt["art"], herkunft) is not None
 
 
 def gib_frei(konto: dict, meeting_id: UUID) -> dict[str, int] | None:
@@ -27,10 +27,12 @@ def gib_frei(konto: dict, meeting_id: UUID) -> dict[str, int] | None:
     if not ablage.setze_status(konto, meeting_id, "freigegeben", nur_von="bereit"):
         return None
     zaehler = {"aufgaben": 0, "zusagen": 0, "entscheidungen": 0, "vorschlaege": 0, "uebersprungen": 0}
-    for punkt in ablage.hole(konto, meeting_id)["punkte"]:
+    meeting = ablage.hole(konto, meeting_id)
+    herkunft = "anruf" if meeting["art"] == "anruf" else "meeting"          # so bleibt zählbar, was aus Anrufen folgt
+    for punkt in meeting["punkte"]:
         try:
             if punkt["art"] in ("aufgabe", "zusage"):
-                ok, feld = _als_aufgabe(konto, punkt), "aufgaben" if punkt["art"] == "aufgabe" else "zusagen"
+                ok, feld = _als_aufgabe(konto, punkt, herkunft), "aufgaben" if punkt["art"] == "aufgabe" else "zusagen"
             elif punkt["art"] == "entscheidung":
                 ok, feld = gedaechtnis.halte_fuer_firma_fest(konto, "entscheidung", punkt["text"], "meeting", True), "entscheidungen"
             else:

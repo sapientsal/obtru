@@ -124,3 +124,15 @@ def test_ueberblick_fuer_das_mitdenken(personen):
     assert sorted(a["titel"] for a in blick) == ["Bei WOBCOM nachfassen", "Nur Vorschlag"]
     zusage = next(a for a in blick if a["art"] == "zusage")
     assert zusage["faellig_am"] == "2026-11-20" and len(zusage["seit"]) == 10 and zusage["nur_vorschlag"] is False
+
+
+def test_folgen_aus_anrufen_nur_zahlen_nur_leitung(personen):
+    from datetime import date
+    chef, mitarbeiter = personen["nord_inhaber"], personen["nord_mitarbeiter"]
+    erledigt = ablage.lege_an(mitarbeiter, "Angebot schicken", herkunft="anruf")
+    ablage.setze_erledigt(mitarbeiter, erledigt, True)
+    ablage.lege_an(mitarbeiter, "Rückruf", faellig_am=date(2020, 1, 1), herkunft="anruf")
+    ablage.lege_an(mitarbeiter, "Später", faellig_am=date(2099, 1, 1), herkunft="anruf")
+    ablage.lege_an(mitarbeiter, "Getippt", herkunft="getippt")
+    assert ablage.folgen_aus_anrufen(chef, date(2020, 1, 1)) == {mitarbeiter["id"]: {"erledigt": 1, "offen": 2, "ueberfaellig": 1}}
+    assert ablage.folgen_aus_anrufen(mitarbeiter, date(2020, 1, 1)) == {} and ablage.folgen_aus_anrufen(chef, date(2099, 1, 1)) == {}

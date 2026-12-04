@@ -111,7 +111,8 @@ async def _sichere(konto: dict, schritt: Schritt, seite: dict, belege: list[str]
     if not gesichert["fehler"]:
         try:
             typ, inhalt = ("application/pdf", gesichert["pdf"]) if gesichert["pdf"] else ("image/jpeg", gesichert["bild"])
-            await asyncio.to_thread(dateien.speichere, konto, name, typ, inhalt, gesichert["adresse"], gesichert["titel"])
+            if not erfahrung.PROBE.get():             # im Ablauf-Prüfsatz wird kein Beleg abgelegt
+                await asyncio.to_thread(dateien.speichere, konto, name, typ, inhalt, gesichert["adresse"], gesichert["titel"])
         except ValueError as grund:
             gesichert["fehler"] = str(grund)
     await asyncio.to_thread(protokolliere, konto["firma_id"], "erweiterung", "beleg", konto["id"], "fehler" if gesichert["fehler"] else "ok",
@@ -257,6 +258,17 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
 async def erledige(konto: dict, frage: str, adresse: str | None = None, vorher: list[str] | None = None, handeln: bool = False,
                    frag: Frager | None = None, melde: Callable[[dict], None] | None = None,
                    nachtrag: Callable[[], list[str]] | None = None) -> dict:
+    """Der Eingang für jede Aufgabe im Chrome: für Konten in der Testphase der durchgehende Lauf (Entscheidung 048), sonst die alte Schleife."""
+    from server.erweiterung import durchlauf          # hier erst, weil durchlauf dieses Modul braucht
+
+    if await asyncio.to_thread(durchlauf.an, konto):
+        return await durchlauf.erledige(konto, frage, adresse, vorher, handeln, frag, melde, nachtrag)
+    return await erledige_alt(konto, frage, adresse, vorher, handeln, frag, melde, nachtrag)
+
+
+async def erledige_alt(konto: dict, frage: str, adresse: str | None = None, vorher: list[str] | None = None, handeln: bool = False,
+                       frag: Frager | None = None, melde: Callable[[dict], None] | None = None,
+                       nachtrag: Callable[[], list[str]] | None = None) -> dict:
     """Beantwortet die Frage aus der Seite im Obtru-Tab (oder adresse) oder erledigt dort mit handeln die Aufgabe.
 
     frag stellt der Person eine Rückfrage und wartet auf die Antwort; melde bekommt Plan und Schritte zum Anzeigen.

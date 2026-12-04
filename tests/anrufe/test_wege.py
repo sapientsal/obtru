@@ -15,7 +15,7 @@ def _kopf(web, email):
 def test_liste_und_ein_anruf_nur_fuer_die_person(personen):
     chef, web = personen["nord_inhaber"], TestClient(app)
     ich, kollege = _kopf(web, "inhaber@nord.test"), _kopf(web, "mitarbeiter@nord.test")
-    assert web.get("/anrufe", headers=ich).json() == {"erlaubt": True, "anrufe": []}
+    assert web.get("/anrufe", headers=ich).json() == {"erlaubt": True, "leitung": True, "anrufe": []}
     anruf = meetings.lege_an(chef, "anruf", MITSCHRIFT, "bereit", 95)
     meetings.lege_an(chef, "vor_ort", MITSCHRIFT, "bereit")
     liste = web.get("/anrufe", headers=ich).json()["anrufe"]
@@ -47,3 +47,20 @@ async def test_nochmal_wertet_im_hintergrund_neu_aus(personen, monkeypatch):
         raise AssertionError("läuft schon")
     except wege.HTTPException as fehler:
         assert fehler.status_code == 409
+
+
+def test_team_uebersicht_nur_fuer_die_leitung_und_ohne_wortlaut(personen):
+    chef, mitarbeiter, web = personen["nord_inhaber"], personen["nord_mitarbeiter"], TestClient(app)
+    ich, kollege = _kopf(web, "inhaber@nord.test"), _kopf(web, "mitarbeiter@nord.test")
+    assert web.get("/anrufe/team", headers=kollege).status_code == 403 and web.get("/anrufe", headers=kollege).json()["leitung"] is False
+    for note in (4, 5, 6):
+        anruf = meetings.lege_an(mitarbeiter, "anruf", MITSCHRIFT, "bereit", 95)
+        ablage.setze(mitarbeiter, anruf, "fertig", {"verkaeufer": "Stimme 1", "gesamt": note, "kunde": "Herr Brandt", "ergebnis": "offen", "zusammenfassung": "Geheimer Wortlaut",
+                                                    "phasen": [{"phase": "nutzen", "note": 2}], "einwaende": []}, {"redeanteil": 70, "fragen": 2})
+    antwort = web.get("/anrufe/team?tage=7", headers=ich)
+    team = antwort.json()
+    assert team["tage"] == 7 and [(p["name"], p["anrufe"], p["gesamt"]) for p in team["personen"]] == [("mitarbeiter nord", 3, 5.0)]
+    assert "Nutzen zeigen: im Schnitt 2,0 von 5" in team["personen"][0]["schwaechen"] and "Brandt" not in antwort.text and "Geheim" not in antwort.text
+    assert web.get("/anrufe/team?tage=12", headers=ich).json()["tage"] == 30
+    from server.kern import protokoll
+    assert protokoll.lies(chef)[0]["aktion"] == "team_angesehen"

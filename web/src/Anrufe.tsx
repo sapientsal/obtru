@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { AnrufeTeam } from "./AnrufeTeam";
 import { dauerText } from "./Mithoeren";
 import { frage } from "./server";
 import { vorWann } from "./texte";
@@ -27,20 +28,23 @@ export function standText(anruf: AnrufKurz): string {
 
 /** Die Seite „Anrufe“: Aufnahme starten und die eigenen Anrufe mit ihrer Auswertung. Niemand sonst sieht sie. */
 export function Anrufe({ schluessel, zurueck, oeffne, aufnehmen }: Eigenschaften) {
-  const [stand, setStand] = useState<{ erlaubt: boolean; anrufe: AnrufKurz[] } | null>(null);
+  const [stand, setStand] = useState<{ erlaubt: boolean; leitung?: boolean; anrufe: AnrufKurz[] } | null>(null);
+  const [team, setTeam] = useState(false);
   useEffect(() => {
-    const lade = () => frage<{ erlaubt: boolean; anrufe: AnrufKurz[] }>("/anrufe", { schluessel }).then(setStand, () => undefined);
+    const lade = () => frage<{ erlaubt: boolean; leitung?: boolean; anrufe: AnrufKurz[] }>("/anrufe", { schluessel }).then(setStand, () => undefined);
     void lade();
     const takt = window.setInterval(lade, 8000);
     return () => window.clearInterval(takt);
   }, [schluessel]);
   const rechner = kannRechnerTon();
+  if (team) return <AnrufeTeam schluessel={schluessel} zurueck={() => setTeam(false)} />;
   return (
     <main className="seite mitleiste">
       <div className="kopfzeile nurhandy"><span className="etikett">Anrufe</span><button className="schlicht" type="button" onClick={zurueck}>Zurück</button></div>
       <h1 className="links">Anrufe</h1>
       <section className="spalte eng meetings">
-        <p className="leise breit">Nimm ein Kundengespräch auf und sieh danach, was gut lief, was besser geht, was für ein Kunde das war und was daraus folgt. Die Auswertung siehst nur du.</p>
+        <p className="leise breit">Nimm ein Kundengespräch auf und sieh danach, was gut lief, was besser geht, was für ein Kunde das war und was daraus folgt. Mitschrift und Auswertung siehst nur du. Deine Leitung sieht daraus nur Zahlen und Schwerpunkte: Noten, Redeanteil, Ergebnisse und ob Folgeaufgaben erledigt sind.</p>
+        {stand?.leitung && <button className="haupt klein" type="button" onClick={() => setTeam(true)}>Anrufe im Team ansehen</button>}
         {stand && !stand.erlaubt ? <p className="karte leise">Das Aufnehmen von Anrufen ist für deine Firma ausgeschaltet. Die Leitung schaltet es unter Mehr, Anbindungen ein.</p> : (
           <div className="meetingwege">
             <button className="sprechkarte hoert" type="button" onClick={() => aufnehmen("anruf")}>

@@ -521,6 +521,15 @@ Salem hat Etappe 3 vorgezogen („mach erstmal Etappe 3 vollständig“). Reihen
 2. **App (fertig, 0.98.0):** Seite „Anrufe“ (Seitenleiste und Handy), Aufnahme starten erst nach dem Haken zur
    Einwilligung, Seite mit der Auswertung (`Anruf.tsx`), Folgeschritte führen zur Freigabe des Meetings.
    Probe live am 04.12.: 4 von 4 Beispiel-Anrufen. Mit einem echten Telefonat noch nicht geprüft.
-3. **Folgeschritte mit Uhrzeit** als Termin-Vorschlag; Anruf im Gespräch ansprechbar („wie war mein letzter Anruf“).
-4. **Zwei getrennte Kanäle** (Mikrofon und Tab-Ton einzeln), damit sicher ist, wer spricht.
-Offen: rechtliche Prüfung der Aufnahme; ob Omar Aircall/CloudTalk im Chrome-Tab nutzt (dann Weg „Telefonanlage im Browser“).
+3. **Folgeschritte (fertig, 0.99.0, Entscheidung 050):** Termin mit Uhrzeit wird Termin-Vorschlag, zugesagte Mail
+   wird Entwurf (`server/anrufe/folgen.py`), beides wartet auf das Ja; nichts doppelt beim erneuten Auswerten.
+4. **Zwei getrennte Kanäle (fertig, 0.99.0):** Beim Weg „Telefonanlage im Browser“ Mikrofon links, Tab rechts;
+   der Mikrofon-Kanal trägt den Namen der Person, der Verkäufer ist damit sicher.
+5. **Übersicht für die Leitung (fertig, 0.99.0, vorgezogen aus Etappe 4):** Seite „Anrufe im Team“,
+   `GET /anrufe/team`, Zahlen und errechnete Schwächen je Person ab drei Anrufen, Folgeaufgaben (Herkunft
+   `anruf`), kein Wortlaut, kein Coaching-Text, kein Ranking. Hinweis dazu steht bei jedem auf der Seite „Anrufe“.
+Offen: rechtliche Prüfung (Aufnahme und Auswertung für die Leitung); echtes Telefonat über Aircall/CloudTalk im
+Tab (Omar nutzt beide) noch nicht geprüft, auch nicht der Zwei-Kanal-Weg; direkte Anbindung an Aircall/CloudTalk
+(Aufnahmen von dort holen) ist der nächste große Schritt; Anruf im Gespräch ansprechbar („wie war mein letzter
+Anruf“) fehlt noch. Als Nächstes laut Salem: Post zeigt wichtige Mails nicht (Testfirma Nord) – Ursache suchen,
+dann Vorschlag „alle Mails zeigen, Firma markiert wichtig/unwichtig, Obtru lernt“.

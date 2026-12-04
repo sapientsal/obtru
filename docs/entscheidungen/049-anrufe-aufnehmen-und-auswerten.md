@@ -29,9 +29,10 @@ Telefonanlage als Voraussetzung.
   gegen die Mitschrift geprüft; steht es dort nicht, fällt es weg. Lässt sich
   nicht sicher sagen, welche Stimme die Person ist, gibt es keine Zahlen über
   sie.
-- **Nur für die Person selbst.** Die Auswertung sieht nur, wer telefoniert
-  hat, auch die Leitung nicht. Eine Auswertung fürs Team (Etappe 4) braucht
-  eine eigene Entscheidung.
+- **Nur für die Person selbst.** Mitschrift und Auswertung sieht nur, wer
+  telefoniert hat. Geändert durch Entscheidung 050: Die Leitung sieht daraus
+  Zahlen und errechnete Schwerpunkte je Person, aber weder Wortlaut noch
+  Coaching-Text.
 - **Folgeschritte brauchen das Ja.** Was nach dem Anruf zu tun ist, liegt wie
   bei Meetings zur Freigabe bereit und wird erst danach zu Aufgaben.
 - **Einwilligung.** Aufgenommen wird nur, wenn der Gesprächspartner Bescheid

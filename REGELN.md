@@ -14,7 +14,7 @@ server/              Python, FastAPI
   gedaechtnis/
   aufgaben/          Aufgaben und Zusagen
   meetings/          Mitschrift, Sortierung, Freigabe
-  anrufe/            aufgenommene Kundengespräche: Auswertung und Coaching nur für die Person selbst
+  anrufe/            aufgenommene Kundengespräche: Auswertung und Coaching für die Person selbst, Zahlen und Schwerpunkte für die Leitung
   anbindungen/       welche Adapter eine Firma eingeschaltet hat
   sprache/           Echtzeit-Dienst
   briefing/          das tägliche Briefing: jeder Bereich bringt seine Quelle mit

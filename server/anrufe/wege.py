@@ -5,20 +5,30 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from server.anrufe import ablage, auswerten, probe
-from server.kern.tuer import aktuelles_konto, demo_anmeldung
+from server.anrufe import ablage, auswerten, probe, uebersicht as teamsicht
+from server.kern.tuer import aktuelles_konto, braucht_rolle, demo_anmeldung, protokolliere
 from server.meetings import tuer as meetings
 
+LEITUNG = ("inhaber", "fuehrungskraft")
 router = APIRouter(prefix="/anrufe")
 _laufend: set = set()
 
 
 @router.get("")
 def uebersicht(konto: dict = Depends(aktuelles_konto)) -> dict:
-    """Die eigenen Anrufe, neueste zuerst, je mit dem Stand der Auswertung. Niemand sonst sieht sie."""
+    """Die eigenen Anrufe, neueste zuerst, je mit dem Stand der Auswertung. Wortlaut und Auswertung sieht niemand sonst;
+    die Leitung sieht daraus nur Zahlen und Schwerpunkte (Entscheidung 050)."""
     kurz = ablage.kurz(konto)
     anrufe = [{**anruf, "auswertung": kurz.get(anruf["id"])} for anruf in meetings.liste_meetings(konto) if anruf["art"] == "anruf"]
-    return {"erlaubt": meetings.anruf_erlaubt(konto["firma_id"]), "anrufe": anrufe}
+    return {"erlaubt": meetings.anruf_erlaubt(konto["firma_id"]), "leitung": konto["rolle"] in LEITUNG, "anrufe": anrufe}
+
+
+@router.get("/team")
+def team(tage: int = 30, konto: dict = Depends(braucht_rolle(*LEITUNG))) -> dict:
+    """Für die Leitung: je Person Zahlen und Schwerpunkte aus ihren Anrufen. Kein Wortlaut, kein Coaching-Text."""
+    ergebnis = teamsicht.team(konto, tage)
+    protokolliere(konto["firma_id"], "anrufe", "team_angesehen", konto["id"], einzelheiten={"tage": ergebnis["tage"], "personen": len(ergebnis["personen"])})
+    return ergebnis
 
 
 @router.get("/{anruf_id}")

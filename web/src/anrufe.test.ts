@@ -32,3 +32,14 @@ test("Zeitpunkt eines Folgeschritts in Worten", () => {
   expect(wannText("2026-12-10")).toBe("Do., 10.12.");
   expect(wannText("bald")).toBe("bald");
 });
+
+test("Übersicht der Leitung: Entwicklung und Folgeschritte in Worten", async () => {
+  const { folgenText, trendText } = await import("./AnrufeTeam");
+  expect(trendText(null)).toBe("");
+  expect(trendText(0.2)).toBe("gleichbleibend");
+  expect(trendText(0.8)).toBe("+0,8 gegenüber den Anrufen davor");
+  expect(trendText(-1)).toBe("−1,0 gegenüber den Anrufen davor");
+  expect(folgenText({ erledigt: 0, offen: 0, ueberfaellig: 0, ohne_freigabe: 0 })).toBe("noch keine Folgeaufgaben aus Anrufen");
+  expect(folgenText({ erledigt: 0, offen: 0, ueberfaellig: 0, ohne_freigabe: 1 })).toBe("1 Anruf wartet auf die Freigabe der Folgeschritte");
+  expect(folgenText({ erledigt: 3, offen: 2, ueberfaellig: 1, ohne_freigabe: 2 })).toBe("3 von 5 erledigt · 1 überfällig · 2 Anrufe ohne Freigabe");
+});

@@ -15,6 +15,7 @@ import "./rahmen.css";
 import "./uebersicht.css";
 import "./bereich.css";
 import "./agenten.css";
+import "./anrufe.css";
 import "./glas.css";
 import "./figur.css";
 import "./platz.css";

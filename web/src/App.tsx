@@ -9,6 +9,8 @@ import { Gedaechtnis } from "./Gedaechtnis";
 import { Leiste, type Reiter } from "./Leiste";
 import { Meeting } from "./Meeting";
 import { Anbindungen } from "./Anbindungen";
+import { Anruf } from "./Anruf";
+import { Anrufe } from "./Anrufe";
 import { Angebote } from "./Angebote";
 import { Leads } from "./Leads";
 import { Mithoeren, type Quelle } from "./Mithoeren";
@@ -24,7 +26,7 @@ import { uebergang } from "./uebergang";
 import { useLage } from "./wartet";
 
 /** Was über den Reitern liegt. Am Mac erscheint es im Gerüst mit Seitenleiste, am Handy füllt es den Bildschirm. */
-type Vorn = null | "saetze" | "anbindungen" | "angebote" | "leads" | "post" | "meetings" | { mithoeren: Quelle } | { meeting: string | null };
+type Vorn = null | "saetze" | "anbindungen" | "angebote" | "leads" | "post" | "meetings" | "anrufe" | { mithoeren: Quelle } | { meeting: string | null } | { anruf: string };
 /** Das Gespräch. Am Mac liegt es rechts als Seitenfenster und bleibt offen, während man links weiterklickt. */
 type Gespraech = null | { modus: "gespraech" | "kennenlernen" | "nacherzaehlen"; frage?: string; nr: number };
 
@@ -53,7 +55,7 @@ function liesRueckkehr(aufraeumen = true): string {
 const REITER: Reiter[] = ["heute", "aufgaben", "agenten", "gedaechtnis", "mehr"];
 
 /** Wohin eine Mitteilung oder ein Punkt im Briefing führt: ein Reiter oder eine Seite davor. */
-const VORN_ORTE = ["angebote", "anbindungen", "leads", "post", "meetings"] as const;
+const VORN_ORTE = ["angebote", "anbindungen", "leads", "post", "meetings", "anrufe"] as const;
 type VornOrt = (typeof VORN_ORTE)[number];
 const istVornOrt = (ziel: unknown): ziel is VornOrt => (VORN_ORTE as readonly unknown[]).includes(ziel);
 
@@ -151,9 +153,12 @@ export function App() {
     else if (vorn === "post") vornSeite = <Postseite schluessel={schluessel} zurueck={() => oeffne(null)} geaendert={lage.neu} />;
     else if (vorn === "meetings") vornSeite = <Meetingseite schluessel={schluessel} zurueck={() => oeffne(null)} oeffne={(id) => oeffne({ meeting: id })}
       nacherzaehlen={(bekannt) => { setBekannteMeetings(bekannt); rede("nacherzaehlen"); }} mithoeren={(quelle) => oeffne({ mithoeren: quelle })} />;
+    else if (vorn === "anrufe") vornSeite = <Anrufe schluessel={schluessel} zurueck={() => oeffne(null)} oeffne={(id) => oeffne({ anruf: id })} aufnehmen={(quelle) => oeffne({ mithoeren: quelle })} />;
+    else if (vorn !== null && typeof vorn === "object" && "anruf" in vorn) vornSeite = <Anruf key={vorn.anruf} schluessel={schluessel} id={vorn.anruf} zurueck={() => oeffne("anrufe")} zumMeeting={(id) => oeffne({ meeting: id })} />;
     else if (vorn === "anbindungen") vornSeite = <Anbindungen schluessel={schluessel} zurueck={() => oeffne(null)} hinweis={rueckkehr} />;
     else if (vorn !== null && "mithoeren" in vorn) {
-      vornSeite = <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => zeige("heute")} fertig={(id) => oeffne({ meeting: id })} />;
+      const istAnruf = vorn.mithoeren === "anruf" || vorn.mithoeren === "anruf_rechner";
+      vornSeite = <Mithoeren schluessel={schluessel} quelle={vorn.mithoeren} zurueck={() => (istAnruf ? oeffne("anrufe") : zeige("heute"))} fertig={(id) => oeffne(istAnruf ? { anruf: id } : { meeting: id })} />;
     } else if (vorn !== null) {
       vornSeite = <Meeting key={vorn.meeting ?? "neu"} schluessel={schluessel} id={vorn.meeting} bekannt={bekannteMeetings}
         zurueck={() => zeige("heute")} zuAufgaben={() => zeige("aufgaben")} />;

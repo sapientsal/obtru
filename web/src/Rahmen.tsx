@@ -40,7 +40,7 @@ export function ThemaSchalter() {
 }
 
 /** Wo man in der Seitenleiste hingehen kann. */
-export type Ort = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr" | "angebote" | "leads" | "anbindungen" | "post" | "meetings";
+export type Ort = "heute" | "aufgaben" | "agenten" | "gedaechtnis" | "mehr" | "angebote" | "leads" | "anbindungen" | "post" | "meetings" | "anrufe";
 
 type Laufend = { agent: string; lauf: AgentLauf };
 type Stand = { agenten: { name: string; laeuft: AgentLauf[] }[]; arbeitet: boolean };
@@ -89,6 +89,7 @@ export function Seitenleiste({ schluessel, ort, gehe, sprechen, wartet, spricht,
         {punkt("aufgaben", "Aufgaben")}
         {punkt("post", "Post", mailsWarten > 0 && <span className="zahl">{mailsWarten}</span>)}
         {punkt("meetings", "Meetings")}
+        {punkt("anrufe", "Anrufe")}
         {punkt("agenten", "Agenten", jetzt.length > 0 && <span className="zahl">{jetzt.length} aktiv</span>)}
       </div>
 

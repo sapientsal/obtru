@@ -32,7 +32,7 @@ etwas anbietet oder einen Termin vorschlägt. Kannst du es nicht erkennen, bleib
 nur, was ohne diese Zuordnung sicher ist.
 
 Was du lieferst:
-- kunde: mit wem gesprochen wurde, Name und Firma, soweit genannt. Sonst leer.
+- kunde: mit wem gesprochen wurde: nur Name und Firma, soweit genannt, etwa "Miriam Keller, Keller Haustechnik". Keine Zusätze, keine Klammern. Sonst leer.
 - zusammenfassung: drei bis fünf Sätze. Worum ging es, was will der Kunde, wie ging es aus.
 - ergebnis: "termin" (ein Termin steht), "angebot" (Angebot oder Unterlagen zugesagt), "abschluss" (gekauft oder fest \
 zugesagt), "rueckruf" (man hört wieder voneinander, mit oder ohne Zeitpunkt), "kein_interesse" oder "offen" (endet ohne \
@@ -228,5 +228,5 @@ async def werte_aus(konto: dict, meeting: dict) -> str | None:
     await asyncio.to_thread(protokolliere, konto["firma_id"], "anrufe", "ausgewertet", konto["id"], kosten_mikro=kosten["summe"],
                             einzelheiten={"anruf": str(nummer), "gesamt": auswertung["gesamt"], "ergebnis": auswertung["ergebnis"], "kosten": kosten})
     await asyncio.to_thread(mitteilungen.melde, konto, "braucht_dich", "Dein Anruf ist ausgewertet",
-                            f"{auswertung['kunde'] or meeting.get('titel') or 'Anruf'}: Sieh dir an, was gut lief und was besser geht.", "heute", f"anruf:{nummer}")
+                            f"{auswertung['kunde'] or meeting.get('titel') or 'Anruf'}: Sieh dir an, was gut lief und was besser geht.", "anrufe", f"anruf:{nummer}")
     return "fertig"

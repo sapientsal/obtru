@@ -4,7 +4,7 @@ import { SERVER_ADRESSE } from "./server";
 import { istStille, Tonanlage } from "./ton";
 import { tippgefuehl } from "./uebergang";
 
-export type Quelle = "vor_ort" | "rechner";
+export type Quelle = "vor_ort" | "rechner" | "anruf" | "anruf_rechner";
 type Eigenschaften = { schluessel: string; quelle?: Quelle; zurueck: () => void; fertig: (meeting: string) => void };
 type Zustand = "bereit" | "verbindet" | "laeuft" | "endet" | "leer";
 type Wachhalter = { release: () => Promise<void> };
@@ -19,7 +19,9 @@ export function dauerText(sekunden: number): string {
 
 /** Meeting vor Ort: Obtru hört mit, schreibt mit und sagt nichts. Für alle im Raum deutlich sichtbar. */
 export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: Eigenschaften) {
-  const online = quelle === "rechner";
+  const online = quelle === "rechner" || quelle === "anruf_rechner";
+  const anruf = quelle === "anruf" || quelle === "anruf_rechner";
+  const [einverstanden, setEinverstanden] = useState(false);
   const [zustand, setZustand] = useState<Zustand>("bereit");
   const [fehler, setFehler] = useState("");
   const [zeilen, setZeilen] = useState<string[]>([]);
@@ -99,7 +101,7 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
       neu.onopen = () => neu.send(JSON.stringify({ schluessel, quelle }));
       neu.onmessage = (ereignis) => { if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data)); };
       neu.onclose = () => setZustand((jetzt) => {
-        if (jetzt === "laeuft") setFehler("Die Verbindung ist abgerissen. Was bis dahin mitgeschrieben wurde, ist gespeichert und wird sortiert. Du findest es unter Heute.");
+        if (jetzt === "laeuft") setFehler(`Die Verbindung ist abgerissen. Was bis dahin mitgeschrieben wurde, ist gespeichert und wird sortiert. Du findest es unter ${anruf ? "Anrufe" : "Heute"}.`);
         return jetzt === "laeuft" || jetzt === "verbindet" ? "bereit" : jetzt;
       });
       if (!online) await anlage.current.starteMikrofon(schicke, true);
@@ -128,14 +130,27 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
   return (
     <main className="seite mithoeren">
       <div className="kopfzeile">
-        <span className="etikett">MEETING · {online ? "ONLINE" : "VOR ORT"}</span>
+        <span className="etikett">{anruf ? "ANRUF" : "MEETING"} · {anruf ? (online ? "TELEFON IM BROWSER" : "TELEFON AUF LAUTSPRECHER") : online ? "ONLINE" : "VOR ORT"}</span>
         {!laeuft && <button className="schlicht" type="button" onClick={zurueck}>SCHLIESSEN</button>}
       </div>
 
       {!laeuft ? (
         <>
-          <h1 className="links">{zustand === "leer" ? "Ich habe nichts gehört" : online ? "Online-Meeting mithören" : "Meeting mithören"}</h1>
-          {online ? (
+          <h1 className="links">{zustand === "leer" ? "Ich habe nichts gehört" : anruf ? "Anruf aufnehmen" : online ? "Online-Meeting mithören" : "Meeting mithören"}</h1>
+          {anruf ? (
+            <>
+              <p className="leise">Starte die Aufnahme, bevor du wählst. Ich schreibe mit und sage nichts. Danach bekommst du eine Auswertung nur für dich: was gut lief, was besser geht, was für ein Kunde das war und was daraus folgt.</p>
+              <ul className="hinweise">
+                {online
+                  ? <li>Für eine Telefonanlage im Browser (etwa Aircall oder CloudTalk im Tab). Nach „Aufnahme starten“ fragt der Browser, was du teilen willst: Wähle den Tab mit der Telefonanlage und setze den Haken bei „Tab-Audio teilen“. Nimm ein Headset.</li>
+                  : <li>Stell das Telefon auf Lautsprecher und leg es neben dieses Gerät. Je ruhiger der Raum, desto besser verstehe ich euch beide.</li>}
+                <li>Sag deinem Gesprächspartner gleich am Anfang, dass du das Gespräch aufnimmst, und warte auf sein Ja. Ohne sein Einverständnis darfst du nicht aufnehmen.</li>
+                <li>Lass diese Seite offen. Der Ton wird nach der Auswertung gelöscht, es bleibt nur die Mitschrift. Die Auswertung siehst nur du.</li>
+              </ul>
+              <label className="hakenzeile"><input type="checkbox" checked={einverstanden} onChange={(e) => setEinverstanden(e.target.checked)} />
+                <span>Ich sage meinem Gesprächspartner, dass ich aufnehme, und nehme nur mit seinem Einverständnis auf.</span></label>
+            </>
+          ) : online ? (
             <>
               <p className="leise">Für Teams, Zoom oder Meet im Browser. Ich schreibe mit und sage nichts. Danach lege ich dir vor, was entschieden wurde und wer was erledigt.</p>
               <ul className="hinweise">
@@ -156,15 +171,15 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
             </>
           )}
           {fehler && <p className="fehler" role="alert">{fehler}</p>}
-          <button className="haupt breit unten" type="button" disabled={zustand === "verbindet"} onClick={() => void starte()}>
-            {zustand === "verbindet" ? "Verbinde …" : "Mithören starten"}
+          <button className="haupt breit unten" type="button" disabled={zustand === "verbindet" || (anruf && !einverstanden)} onClick={() => void starte()}>
+            {zustand === "verbindet" ? "Verbinde …" : anruf ? "Aufnahme starten" : "Mithören starten"}
           </button>
         </>
       ) : (
         <>
           <div className="hoertmit" role="status">
             <span className="rot" />
-            <span><strong>Obtru hört mit</strong><span>{online ? "Dein Mikrofon und der Ton des Meetings" : "Für alle im Raum sichtbar"} · {dauerText(sekunden)}</span></span>
+            <span><strong>{anruf ? "Obtru nimmt auf" : "Obtru hört mit"}</strong><span>{anruf ? (online ? "Dein Mikrofon und der Ton der Telefonanlage" : "Dein Mikrofon und der Lautsprecher des Telefons") : online ? "Dein Mikrofon und der Ton des Meetings" : "Für alle im Raum sichtbar"} · {dauerText(sekunden)}</span></span>
           </div>
           <div className="pegelbalken" aria-hidden="true">
             {BALKEN.map((anteil, nr) => <span key={nr} style={{ transform: `scaleY(${Math.max(0.12, Math.min(1, pegel * 6 * anteil))})` }} />)}
@@ -177,7 +192,7 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
             {gerade && <p className="gerade">{gerade}</p>}
           </div>
           <button className="beenden unten" type="button" disabled={zustand === "endet"} onClick={beende}>
-            {zustand === "endet" ? "Wird beendet …" : "Meeting beenden und sortieren"}
+            {zustand === "endet" ? "Wird beendet …" : anruf ? "Anruf beenden und auswerten" : "Meeting beenden und sortieren"}
           </button>
         </>
       )}

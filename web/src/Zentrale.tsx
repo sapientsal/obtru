@@ -63,6 +63,7 @@ export function Begruessung({ schluessel, lage, ersatz, sprechen, gehe, handy = 
           </button>
         ))}
         {handy && <button type="button" onClick={() => gehe("meetings")}><span>Meetings</span></button>}
+        {handy && <button type="button" onClick={() => gehe("anrufe")}><span>Anrufe</span></button>}
       </div>
     </div>
   );

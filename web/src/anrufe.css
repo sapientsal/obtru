@@ -1,0 +1,38 @@
+/* Die Auswertung eines Anrufs (Entscheidung 049). */
+.seite.anruf .auswertung { align-self: stretch; gap: 12px; }
+.auswertung .karte { display: flex; flex-direction: column; gap: 10px; }
+.auswertung .karte p { margin: 0; font-size: 14px; line-height: 1.5; }
+.karte.gesamt { flex-direction: row; align-items: center; gap: 16px; }
+.karte.gesamt .note { flex-shrink: 0; width: 76px; height: 76px; border-radius: 22px; background: var(--akzent-grund); border: 1px solid var(--akzent-rand); display: grid; place-items: center; align-content: center; }
+.karte.gesamt .note b { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.karte.gesamt .note span { font-size: 11px; color: var(--text-2); }
+.karte.gesamt strong { font-size: 17px; }
+.karte.merksatz { border-color: var(--akzent-rand); background: var(--akzent-grund); }
+.karte.merksatz p { font-size: 16px; font-weight: 600; }
+.karte.mittig { align-items: center; text-align: center; gap: 10px; }
+.marken { display: flex; flex-wrap: wrap; gap: 6px; }
+.marke { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--zart); font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.marke.stark { background: var(--akzent-grund); color: var(--text); border: 1px solid var(--akzent-rand); }
+.marke.gut { color: var(--gruen); }
+.marke.ausbaufaehig { color: var(--akzent); }
+.marke.uebergangen { color: var(--warn); }
+.zahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.zahlen div { display: flex; flex-direction: column; gap: 2px; }
+.zahlen b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.zahlen span { font-size: 11px; color: var(--text-2); }
+.phase { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--zart); }
+.phase:first-of-type { border-top: 0; }
+.phasenkopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.noten { display: inline-flex; gap: 4px; }
+.noten i { width: 14px; height: 6px; border-radius: 3px; background: var(--zart); }
+.noten i.voll { background: var(--akzent-voll); }
+.lehre { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--zart); }
+.lehre:first-of-type { border-top: 0; padding-top: 0; }
+.zitat { margin: 0; padding: 6px 12px; border-left: 2px solid var(--zart); font-size: 13px; line-height: 1.45; color: var(--text-2); font-style: italic; }
+.besser span { font-weight: 600; color: var(--gruen); }
+.punkte { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.wortlaut p { font-size: 13px; }
+.hakenzeile { align-self: stretch; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--warn-rand); border-radius: 14px; background: var(--warn-grund); font-size: 14px; line-height: 1.45; }
+.hakenzeile input { flex-shrink: 0; width: 22px; height: 22px; margin-top: 1px; }
+.leise.block { display: block; }
+@media (max-width: 520px) { .zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

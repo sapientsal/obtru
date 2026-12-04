@@ -512,3 +512,13 @@ Messung am 04.12. (vier Abläufe, Testfirma Süd, live): alt 4 von 4, 0,32 $, 72
 schneller. Die nachgestellten Seiten sind einfacher als das echte Booking; ob der neue Weg dort sichtbar besser
 ist, zeigt erst Salems Versuch. Ist er es nicht, bleibt der alte (Abmachung). Am echten Chrome ist der neue Weg
 noch nicht gelaufen (Bildschirmfotos, sehr lange Seiten, Kostengrenze 1,50 $ je Aufgabe).
+
+## 0.97.0: Etappe 3, Scheibe 1 – Anrufe auswerten, Server (Entscheidung 049, 04.12.2026)
+
+Salem hat Etappe 3 vorgezogen („mach erstmal Etappe 3 vollständig“). Reihenfolge der Scheiben:
+1. **Server (fertig):** Art `anruf` in den Meetings, Bereich `server/anrufe` mit Auswertung, Kennzahlen,
+   geprüften Zitaten, Adressen `/anrufe`, Probe `POST /anrufe/probe` (nur Test-Umgebung).
+2. **App:** Anruf starten (mit Bestätigung der Einwilligung), Seite mit der Auswertung, Liste der Anrufe.
+3. **Folgeschritte mit Uhrzeit** als Termin-Vorschlag; Anruf im Gespräch ansprechbar („wie war mein letzter Anruf“).
+4. **Zwei getrennte Kanäle** (Mikrofon und Tab-Ton einzeln), damit sicher ist, wer spricht.
+Offen: rechtliche Prüfung der Aufnahme; ob Omar Aircall/CloudTalk im Chrome-Tab nutzt (dann Weg „Telefonanlage im Browser“).

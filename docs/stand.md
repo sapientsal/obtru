@@ -483,3 +483,15 @@ Marktpreis-Vergleich (038), Testfirma übergeben (039), Agenten anhalten (040).
 - Testphase: breitere Erkennung von Rückmeldungen; Gespräche von Testphase-Konten über die Admin-Seite nachlesbar,
   jedes Nachlesen im Protokoll.
 - Offen: auf echten Seiten (Booking, HubSpot) noch nicht nachgemessen.
+
+## 0.94.0: Etappe 0 der Vertriebs-Richtung (04.12.2026)
+
+Richtung (Entscheidung von Salem, 04.12.): Obtru bleibt technisch breit, der erste richtig fertige Fall ist „nach dem
+Termin oder Anruf sprechen, danach steht alles im CRM“, für kleine B2B-Vertriebsteams mit HubSpot, eher Innendienst.
+Etappen: 0 Aufräumen, 1 HubSpot über die Schnittstelle (einmal pro Firma, Freigabe per Stimme genügt, Karte immer),
+2 Besuchsbericht mit festen Feldern und Kundenabgleich, 3 Anrufe direkt in Obtru aufnehmen mit Auswertung/Coaching
+(statt Sprachnotiz), 4 Team-Auswertung im Briefing. Nicht jetzt: SAP, Salesforce, SSO, weitere CRMs, Leads.
+
+Etappe 0, gebaut: ehrliches Selbstbild beim Postfach, Suche ohne Ja, Zwischenruf ergänzt die laufende Aufgabe,
+Post-Agent widerspricht dem Browser-Agenten nicht. Browser-Prüfsatz 23 Fälle. Erweiterung 0.6.4.
+Offen aus Etappe 0: Admin-Passwort (Salem setzt es bewusst noch nicht; Pflicht vor dem ersten Testkunden).

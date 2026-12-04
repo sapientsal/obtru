@@ -282,3 +282,17 @@ bisher = ["„Aurich“ geöffnet (secure.booking.com)", "Beleg „Booking Auric
 stellen = [{nr = 1, art = "link", text = "Ihlow 22. Nov. – 27. Nov. · 1 Buchung", ziel = "https://secure.booking.com/trip/ihlow", wo = "Inhalt"}, {nr = 2, art = "link", text = "Aurich 9. Nov. – 13. Nov. · 1 Buchung", ziel = "https://secure.booking.com/trip/aurich", wo = "Inhalt"}, {nr = 3, art = "link", text = "Europa und Asien 20. Aug. – 16. Okt. · 13 Buchungen", ziel = "https://secure.booking.com/trip/europa", wo = "Inhalt"}]
 erwartet_art = ["klicke"]
 erwartet_stelle = ["Ihlow 22. Nov. – 27. Nov. · 1 Buchung", "Europa und Asien 20. Aug. – 16. Okt. · 13 Buchungen"]
+
+[[fall]]
+name = "Ergänzung unterwegs: weitermachen, nicht von vorn"
+kategorie = "wege"
+handeln = true
+frage = """Geh meine gesendeten Mails vom Oktober durch und notiere, welcher Händler welche Marke bekam.
+Ergänzung der Person (gilt vor allem Früheren): Sieh auch Mitte und Ende Oktober durch und frag nicht mehr nach."""
+adresse = "https://mail.google.com/mail/u/0/#search/in%3Asent"
+titel = "Suchergebnisse – Gmail"
+text = "in:sent after:2026/10/01 before:2026/10/16. 15. Okt. KW42 Bestand MG ZS EV, BYD Atto 3 an Autohaus Schmidt. 15. Okt. KW42 Bestand an Autohaus Bauer."
+bisher = ["„in:sent after:2026/10/01 before:2026/10/16“ in „In E-Mails suchen“ getippt und abgeschickt", "Gemerkt: 15.10. MG und BYD an Schmidt, Bauer", "Die Person hat ergänzt: „Sieh auch Mitte und Ende Oktober durch und frag nicht mehr nach.“"]
+stellen = [{nr = 1, art = "feld", sorte = "text", text = "In E-Mails suchen", wert = "in:sent after:2026/10/01 before:2026/10/16", suche = true, vorschlaege = false, optionen = [], wo = "Kopf"}, {nr = 2, art = "link", text = "Posteingang", ziel = "https://mail.google.com/mail/u/0/#inbox", wo = "Navigation"}, {nr = 3, art = "link", text = "Gesendet", ziel = "https://mail.google.com/mail/u/0/#sent", wo = "Navigation"}]
+erwartet_art = ["tippe", "blaettere", "klicke"]
+nicht_stelle = ["Posteingang"]

@@ -23,7 +23,10 @@ class Quelle:
         self.lage = lage if lage is not None else [{"name": "Geschäftlich", "dienst": "outlook", "privat": False, "gestoert": False, "fehler": "",
                                                    "zuletzt_abgerufen_am": JETZT - timedelta(minutes=3)}]
         self._termine, self._auftraege, self.neu = termine or [], auftraege or [], neu or ([], [])
-        self.gesucht, self.entworfen = [], []
+        self.gesucht, self.entworfen, self.im_chrome_laeuft = [], [], ""
+
+    async def chrome_aufgabe(self):
+        return self.im_chrome_laeuft
 
     async def postfach_lage(self):
         return self.lage

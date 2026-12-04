@@ -73,3 +73,13 @@ async def test_websites_gehen_an_den_browser_agenten():
     assert await kasten.fuehre_aus("im_chrome_erledigen", {"aufgabe": "  Hol mir die   Belege vom November ", "website": " booking.com "}) == "Die Aufgabe läuft jetzt im Chrome der Person."
     assert quelle.chrome == [("Hol mir die Belege vom November", "booking.com")]
     assert await kasten.fuehre_aus("im_chrome_erledigen", {"aufgabe": " "}) == "Sag mir, was im Chrome geschehen soll." and len(quelle.chrome) == 1
+
+
+async def test_arbeitet_obtru_im_chrome_meldet_er_kein_fehlendes_postfach():
+    """Aus dem Gespräch vom 03.12.2026: Mitten in der Suche in Gmail kam „kein Postfach verbunden“ dazwischen."""
+    quelle = Quelle(lage=[])
+    quelle.im_chrome_laeuft = "Geh meine gesendeten Mails vom Oktober durch"
+    kasten = werkzeuge.Kasten(quelle, JETZT)
+    for name in ("postfach_suchen", "neu_abrufen"):
+        text = await kasten.fuehre_aus(name, {})
+        assert "gesendeten Mails vom Oktober" in text and "Sag nichts über ein fehlendes Postfach" in text and "im_chrome_erledigen" in text

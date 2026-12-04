@@ -91,3 +91,15 @@ es im Test-Chrome auf nachgebauten Seiten und mit dem Prüfsatz.
 - **Klick ohne Wirkung.** Das Programm merkt, wenn sich die Seite nach einem Klick nicht verändert, und schreibt es
   in den Verlauf; die Anweisung verbietet die Wiederholung.
 - Die Anweisung sagt außerdem: der Anleitung der Person folgen, „alle“ heißt alle, Druckdialog durch `sichere` ersetzen.
+
+## Nachtrag 04.12.2026: Lehren aus dem Gespräch über die Oktober-Mails
+
+- **Eine Suche abschicken ist Ansehen** und braucht kein Ja mehr, weder aus dem Suchfeld noch über den Knopf einer
+  reinen Suchleiste. Klingt die Beschriftung heikel, bleibt das Ja.
+- **Ein Zwischenruf ergänzt die laufende Aufgabe.** Nennt die Person keine oder dieselbe Website, bekommt die laufende
+  Aufgabe den Satz dazu und arbeitet an derselben Stelle weiter (`aufgaben.gehoert_dazu`, `nachtraege`). Eine andere
+  Website löst die Aufgabe ab wie bisher; ebenso alles Neue, während die Aufgabe auf ein Ja wartet, damit nichts hängt.
+  Wartet sie auf eine Angabe, ist der Satz die Antwort.
+- **Kein Widerspruch zwischen den Agenten.** Arbeitet Obtru im Chrome, meldet das Postfach-Werkzeug kein fehlendes
+  Postfach, sondern gibt den Wunsch als Ergänzung an den Browser-Agenten.
+- Das Selbstbild unterscheidet „kein Postfach verbunden“ von „verbunden, aber das Lesen ist ausgeschaltet“.

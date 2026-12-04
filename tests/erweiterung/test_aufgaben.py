@@ -138,9 +138,10 @@ async def test_ein_zwischenruf_ergaenzt_die_laufende_aufgabe(personen, monkeypat
         assert aufgaben.starte(chef, "Sieh auch Anfang Oktober nach und frag nicht mehr") == "ergaenzt"            # keine Website genannt
         assert aufgaben.starte(chef, "Nimm den 14. bis 29. Oktober", "https://mail.google.com/mail") == "ergaenzt"  # dieselbe Website
         assert gestartet == ["Geh meine gesendeten Mails vom Oktober durch"] and aufgaben.laeuft(chef)
+        assert aufgaben.laufende(chef) == "Geh meine gesendeten Mails vom Oktober durch"
         warten.set()
         await warte_auf(lambda: not aufgaben.laeuft(chef))
         assert bekommen == ["Sieh auch Anfang Oktober nach und frag nicht mehr", "Nimm den 14. bis 29. Oktober"]
-        assert aufgaben.nachtraege(chef) == []
+        assert aufgaben.nachtraege(chef) == [] and aufgaben.laufende(chef) == ""
     finally:
         leitung.melde_ab(chef["id"], "geraet")

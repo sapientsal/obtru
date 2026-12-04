@@ -36,6 +36,11 @@ def laeuft(konto: dict) -> bool:
     return konto["id"] in _laufend
 
 
+def laufende(konto: dict) -> str:
+    """Der Text der Aufgabe, an der Obtru gerade im Chrome arbeitet. '' wenn keine läuft."""
+    return _stand.get(konto["id"], {}).get("text", "") if laeuft(konto) else ""
+
+
 def _zeige(konto: dict) -> None:
     leitung.zeige(konto, {"art": "stand", "aufgabe": stand(konto)})
 

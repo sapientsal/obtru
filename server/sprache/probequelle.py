@@ -49,6 +49,9 @@ class Probe:
     async def auftraege(self) -> list[dict]:
         return self._auftraege
 
+    async def chrome_aufgabe(self) -> str:
+        return getattr(self, "laeuft_im_chrome", "")
+
     async def im_chrome(self, aufgabe: str, website: str) -> str:
         self.chrome.append((aufgabe, website))
         return "Die Aufgabe läuft jetzt im Chrome der Person. Der Browser-Agent meldet sich selbst mit Rückfragen und dem Ergebnis."

@@ -48,6 +48,9 @@ class Betrieb:
     async def im_chrome(self, aufgabe: str, website: str) -> str:
         return erweiterung.starte_aufgabe(self.konto, aufgabe, website, self.sprich)
 
+    async def chrome_aufgabe(self) -> str:
+        return erweiterung.laufende_aufgabe(self.konto)
+
     async def postfach_lage(self) -> list[dict]:
         return await asyncio.to_thread(post.postfach_lage, self.konto)
 

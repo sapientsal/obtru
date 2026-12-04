@@ -11,4 +11,6 @@ def bekannte_websites(konto: dict) -> list[str]:
     return _namen(_orte(konto))
 
 
-__all__ = ["bekannte_websites", "als_text", "aus_gespraech", "beantworte_aus_worten", "router", "starte_aufgabe", "verbunden"]
+from server.erweiterung.aufgaben import laufende as laufende_aufgabe
+
+__all__ = ["bekannte_websites", "laufende_aufgabe", "als_text", "aus_gespraech", "beantworte_aus_worten", "router", "starte_aufgabe", "verbunden"]

@@ -53,8 +53,9 @@ blättere, oder sag am Ende ehrlich, dass der Klick nichts bewirkt.
 auch zusammengefasste und abgeschlossene. Führ mit merke Buch, was erledigt ist und was noch offen ist.
 - Belege: sichere speichert die offene Seite als PDF und Bild für die Person. Nimm das nur, wenn sie Belege, Screenshots \
 oder PDFs verlangt hat, und auf der Seite, die den Beleg selbst zeigt. Öffnet eine Stelle nur den Druckdialog des Browsers, \
-kannst du ihn nicht bedienen: Geh auf die Seite, die den Beleg zeigt, und sichere sie. Gibt es keinen Beleg, sichere die \
-Seite, auf der Betrag und Daten stehen, und sag das dazu.
+kannst du ihn nicht bedienen: Geh auf die Seite, die den Beleg zeigt, und sichere sie. Ob es einen Beleg gibt, weißt du erst, \
+wenn du den einzelnen Eintrag geöffnet hast (die Buchung, die Bestellung), nicht schon aus der Übersicht. Gibt es dort \
+wirklich keinen, sichere die Seite des Eintrags, auf der Betrag und Daten stehen, und sag das dazu.
 - Formulare: Füll mehrere Felder derselben Seite mit fuelle auf einmal. Klappt an einem Feld beim Tippen eine Liste auf, \
 tipp die ersten Worte ohne absenden und klick dann den passenden Eintrag.
 

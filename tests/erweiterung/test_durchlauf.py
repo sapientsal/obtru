@@ -33,6 +33,8 @@ async def test_eine_aufgabe_in_einem_gespraech(probe, monkeypatch):
         [("klicke", {"stelle": "Rechnungen"})],
         [("merke", {"notiz": "Die letzte Rechnung ist Dezember 2026, 184,20 €"}), ("klicke", {"stelle": "Rechnung Dezember 2026"})],
         [("sichere", {"name": "Rechnung Dezember 2026"})],
+        [("oeffne", {"adresse": "https://kunden.energie-probe.de/rechnungen"})],
+        [("klicke", {"stelle": "Rechnung Dezember 2026"})],
         [("fertig", {"antwort": "Deine Rechnung für Dezember über 184,20 € ist gesichert.", "erledigt": True})]], gesehen))
     messung = {"ki_aufrufe": 0, "kosten_mikro": 0}
     marke = denken.MESSUNG.set(messung)
@@ -40,15 +42,15 @@ async def test_eine_aufgabe_in_einem_gespraech(probe, monkeypatch):
     denken.MESSUNG.reset(marke)
     assert ergebnis["stand"] == "gelesen" and ergebnis["steht_auf_der_seite"] and ergebnis["belege"] == ["Rechnung Dezember 2026"]
     assert ergebnis["antwort"] == "Deine Rechnung für Dezember über 184,20 € ist gesichert. 1 Beleg liegt in Obtru unter Heute bereit."
-    assert chrome.gesichert == ["rechnung_dez"] and chrome.besucht == ["portal", "rechnungen", "rechnung_dez"]
+    assert chrome.gesichert == ["rechnung_dez"] and chrome.besucht == ["portal", "rechnungen", "rechnung_dez", "rechnungen", "rechnung_dez"]
     assert ergebnis["schritte"][1].startswith("Gemerkt: Die letzte Rechnung") and "geöffnet" in ergebnis["schritte"][0] and {"liest": "kunden.energie-probe.de"} in gemeldet
     verlauf = gesehen[-1]["verlauf"]
-    assert len(gesehen) == 4 and gesehen[0]["verlauf"] is verlauf and len(ansichten(verlauf)) == 1               # ein Gespräch; nur die neueste Ansicht steht voll da
+    assert len(gesehen) == 6 and gesehen[0]["verlauf"] is verlauf and len(ansichten(verlauf)) == 1               # ein Gespräch; nur die neueste Ansicht steht voll da
     erste = verlauf[0]["content"]
     assert erste[0]["text"].startswith("AUFGABE der Person") and erste[1] == handgriffe.ausgeblendet({"adresse": "https://kunden.energie-probe.de/", "titel": "Kundenportal", "text": "", "stellen": []} | {"text": chrome.seiten["portal"]["text"]})
-    assert [b["role"] for b in verlauf] == ["user", "assistant"] * 4 and "tippe" in gesehen[0]["werkzeuge"]
-    assert messung["ki_aufrufe"] == 4 and messung["kosten_mikro"] > 0
-    assert verbrauch.stand(chef["firma_id"])["ki_aufrufe"]["wert"] == 4
+    assert [b["role"] for b in verlauf] == ["user", "assistant"] * 6 and "tippe" in gesehen[0]["werkzeuge"]
+    assert messung["ki_aufrufe"] == 6 and messung["kosten_mikro"] > 0
+    assert verbrauch.stand(chef["firma_id"])["ki_aufrufe"]["wert"] == 6
     assert any(e["aktion"] == "beleg" for e in await asyncio.to_thread(protokoll.lies, chef))
 
 

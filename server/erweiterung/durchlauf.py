@@ -141,7 +141,8 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
                 satz = await schritte._sichere(konto, Schritt(art="sichere", text=str(eingabe.get("name") or "")), seite, belege)
                 notiere(satz)
             elif name == "oeffne":
-                satz = await schritte._oeffne(konto, Schritt(art="oeffne", text=str(eingabe.get("adresse") or "")), " ".join([frage, *vorher]), kennt.get("unterseiten", []))
+                satz = await schritte._oeffne(konto, Schritt(art="oeffne", text=str(eingabe.get("adresse") or "")), " ".join([frage, *vorher]),
+                                             [*kennt.get("unterseiten", []), *({"adresse": a} for a in besucht)])      # auch Seiten, auf denen er in dieser Aufgabe schon war
                 notiere(satz)
                 bewegt = neu_lesen = neu_sehen = True
             elif name in ("frage", "uebergib") and handeln:

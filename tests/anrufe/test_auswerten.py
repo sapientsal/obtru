@@ -109,3 +109,18 @@ async def test_folgeschritte_entstehen_nur_einmal(personen, monkeypatch):
     assert await auswerten.werte_aus(chef, anruf) == "fertig" and await auswerten.werte_aus(chef, anruf) == "fertig"
     assert gerufen == [1]                                                                                       # beim zweiten Mal bleibt, was schon vorbereitet ist
     assert [s["angelegt"] for s in (await asyncio.to_thread(ablage.hole, chef, nummer))["auswertung"]["folgeschritte"]] == ["termin"]
+
+
+async def test_mit_namen_in_der_mitschrift_ist_der_verkaeufer_sicher(personen, monkeypatch):
+    chef = personen["nord_inhaber"]
+
+    async def arbeite(auftrag, daten, form, beilagen=None, muehe="medium"):
+        return URTEIL.model_copy(update={"verkaeufer": "Stimme 2"}), VERBRAUCH                 # das Modell irrt sich, der Kanal nicht
+
+    monkeypatch.setattr(auswerten.anbieter, "arbeite", arbeite)
+    monkeypatch.setattr(auswerten.mitteilungen, "melde", lambda *a, **k: None)
+    mitschrift = [{**z, "wer": chef["name"]} if z["wer"] == "Stimme 1" else z for z in MITSCHRIFT]
+    nummer = await asyncio.to_thread(meetings.lege_an, chef, "anruf", mitschrift, "bereit", 95)
+    assert await auswerten.werte_aus(chef, await asyncio.to_thread(meetings.hole, chef, nummer)) == "fertig"
+    stand = await asyncio.to_thread(ablage.hole, chef, nummer)
+    assert stand["auswertung"]["verkaeufer"] == chef["name"] and stand["auswertung"]["verkaeufer_sicher"] and stand["kennzahlen"]["fragen"] == 4

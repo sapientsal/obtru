@@ -79,6 +79,18 @@ def deute_ganzes(antwort: dict) -> list[Mitschriftstueck]:
     return _nach_stimmen(auswahl[0].get("words") or [], True)
 
 
+def deute_getrennt(antwort: dict) -> list[Mitschriftstueck]:
+    """Eine Aufnahme mit getrennten Kanälen: Kanal 1 ist Stimme 0 (das eigene Mikrofon), die Stimmen der anderen Kanäle
+    folgen danach. Die Wörter aller Kanäle werden nach ihrer Zeit geordnet."""
+    woerter, versatz = [], 0
+    for nummer, kanal in enumerate((antwort.get("results") or {}).get("channels") or []):
+        eigene = ((kanal.get("alternatives") or [{}])[0]).get("words") or []
+        for wort in eigene:
+            woerter.append({**wort, "speaker": 0 if nummer == 0 else versatz + int(wort.get("speaker") or 0)})
+        versatz += 1 if nummer == 0 else 1 + max((int(w.get("speaker") or 0) for w in eigene), default=0)
+    return _nach_stimmen(sorted(woerter, key=lambda w: float(w.get("start") or 0)), True)
+
+
 async def _aus_datei(pfad: str, stueck: int = 1 << 20):
     with open(pfad, "rb") as datei:
         while teil := datei.read(stueck):
@@ -90,17 +102,20 @@ async def schreibe_ganzes(ton: bytes, abtastrate: int = ABTASTRATE_MIKROFON, spr
     return await _schicke_ganzes(als_wav(ton, abtastrate), sprache)
 
 
-async def schreibe_datei(pfad: str, sprache: str = "de") -> list[Mitschriftstueck]:
-    """Wie schreibe_ganzes, aber aus einer WAV-Datei. Sie wird stückweise hochgeladen, nicht ganz in den Speicher geholt."""
+async def schreibe_datei(pfad: str, sprache: str = "de", getrennt: bool = False) -> list[Mitschriftstueck]:
+    """Wie schreibe_ganzes, aber aus einer WAV-Datei. Sie wird stückweise hochgeladen, nicht ganz in den Speicher geholt.
+    getrennt: Die Datei hat je Seite einen eigenen Kanal (Kanal 1 das eigene Mikrofon); Stimme 0 ist dann sicher die eigene."""
     # Mit fester Längenangabe, damit der Anbieter die Aufnahme als Ganzes behandelt und nicht als laufenden Strom.
-    return await _schicke_ganzes(_aus_datei(pfad), sprache, os.path.getsize(pfad))
+    return await _schicke_ganzes(_aus_datei(pfad), sprache, os.path.getsize(pfad), getrennt)
 
 
-async def _schicke_ganzes(inhalt, sprache: str, laenge: int | None = None) -> list[Mitschriftstueck]:
+async def _schicke_ganzes(inhalt, sprache: str, laenge: int | None = None, getrennt: bool = False) -> list[Mitschriftstueck]:
     schluessel = os.environ.get("DEEPGRAM_API_KEY", "")
     if not schluessel:
         raise AnbieterFehler("DEEPGRAM_API_KEY fehlt")
     werte = {"model": MODELL, "language": sprache, "diarize": "true", "punctuate": "true", "smart_format": "true"}
+    if getrennt:
+        werte["multichannel"] = "true"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(600.0, connect=10.0)) as kunde:
             kopf = {"Authorization": f"Token {schluessel}", "Content-Type": "audio/wav"}
@@ -111,7 +126,7 @@ async def _schicke_ganzes(inhalt, sprache: str, laenge: int | None = None) -> li
         raise AnbieterFehler(f"Deepgram nicht erreichbar: {fehler}") from fehler
     if antwort.status_code >= 400:
         raise AnbieterFehler(f"Deepgram {antwort.status_code}: {antwort.text[:300]}")
-    return deute_ganzes(antwort.json())
+    return deute_getrennt(antwort.json()) if getrennt else deute_ganzes(antwort.json())
 
 
 class DeepgramMitschreiber:

@@ -84,6 +84,8 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
     }
   }
 
+  const getrennt = quelle === "anruf_rechner";          // beim Anruf am Rechner: Mikrofon und Tab als getrennte Kanäle
+
   async function starte() {
     setFehler("");
     setZustand("verbindet");
@@ -94,11 +96,11 @@ export function Mithoeren({ schluessel, quelle = "vor_ort", zurueck, fertig }: E
         if (leitung.current?.readyState === WebSocket.OPEN) leitung.current.send(ton.buffer as ArrayBuffer);
       };
       // Erst der Ton, dann die Verbindung: Bricht man das Teilen ab, entsteht gar kein Meeting.
-      if (online) await anlage.current.starteRechnerTon(schicke, () => beendeRef.current());
+      if (online) await anlage.current.starteRechnerTon(schicke, () => beendeRef.current(), getrennt);
       const neu = new WebSocket(`${SERVER_ADRESSE.replace(/^http/, "ws")}/meetings/mithoeren`);
       neu.binaryType = "arraybuffer";
       leitung.current = neu;
-      neu.onopen = () => neu.send(JSON.stringify({ schluessel, quelle }));
+      neu.onopen = () => neu.send(JSON.stringify({ schluessel, quelle, kanaele: getrennt ? 2 : 1 }));
       neu.onmessage = (ereignis) => { if (typeof ereignis.data === "string") beiMeldung(JSON.parse(ereignis.data)); };
       neu.onclose = () => setZustand((jetzt) => {
         if (jetzt === "laeuft") setFehler(`Die Verbindung ist abgerissen. Was bis dahin mitgeschrieben wurde, ist gespeichert und wird sortiert. Du findest es unter ${anruf ? "Anrufe" : "Heute"}.`);

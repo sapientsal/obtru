@@ -55,3 +55,21 @@ test("Mikrofon belegt, etwa durch einen Anruf", () => {
   expect(mikrofonBelegt(false, "running", 0.01)).toBe(false);          // ein offenes Mikrofon rauscht immer ein wenig
   expect(mikrofonBelegt(false, "running", null)).toBe(false);
 });
+
+test("getrennte Kanäle: verschränken und paaren", async () => {
+  const { Paarer, verschraenke } = await import("./ton");
+  expect(Array.from(verschraenke(new Int16Array([1, 2]), new Int16Array([7, 8])))).toEqual([1, 7, 2, 8]);
+  const raus: number[][] = [];
+  const paarer = new Paarer((ton) => raus.push(Array.from(ton)), 2);
+  paarer.nimm(0, new Int16Array([1]));
+  paarer.nimm(0, new Int16Array([2]));
+  expect(raus).toEqual([]);
+  paarer.nimm(1, new Int16Array([9]));
+  expect(raus).toEqual([[1, 9]]);
+  paarer.nimm(0, new Int16Array([3]));
+  paarer.nimm(0, new Int16Array([4]));                    // der Tab schweigt: die älteste Seite läuft mit Stille weiter
+  expect(raus).toEqual([[1, 9], [2, 0]]);
+  const rechts = new Paarer((ton) => raus.push(Array.from(ton)), 0);
+  rechts.nimm(1, new Int16Array([5]));
+  expect(raus[raus.length - 1]).toEqual([0, 5]);
+});

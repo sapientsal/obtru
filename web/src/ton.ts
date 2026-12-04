@@ -53,6 +53,34 @@ export function zu16Bit(werte: Float32Array): Int16Array {
   return ergebnis;
 }
 
+/** Zwei gleich lange Stücke werden zu einem Stück mit zwei Kanälen: links, rechts, links, rechts … */
+export function verschraenke(links: Int16Array, rechts: Int16Array): Int16Array {
+  const ergebnis = new Int16Array(links.length * 2);
+  for (let i = 0; i < links.length; i++) {
+    ergebnis[2 * i] = links[i];
+    ergebnis[2 * i + 1] = rechts[i] ?? 0;
+  }
+  return ergebnis;
+}
+
+/** Paart die Stücke zweier Quellen zu Ton mit getrennten Kanälen. Schweigt eine Seite länger, läuft die andere mit Stille weiter. */
+export class Paarer {
+  private warten: [Int16Array[], Int16Array[]] = [[], []];
+  constructor(private beiTon: (ton: Int16Array) => void, private geduld = 6) {}
+
+  nimm(seite: 0 | 1, ton: Int16Array): void {
+    const [links, rechts] = this.warten;
+    this.warten[seite].push(ton);
+    while (links.length > 0 && rechts.length > 0) this.beiTon(verschraenke(links.shift()!, rechts.shift()!));
+    const voll = this.warten[seite];
+    while (voll.length > this.geduld) {
+      const stueck = voll.shift()!;
+      const stille = new Int16Array(stueck.length);
+      this.beiTon(seite === 0 ? verschraenke(stueck, stille) : verschraenke(stille, stueck));
+    }
+  }
+}
+
 const SAMMLER = `
 class Sammler extends AudioWorkletProcessor {
   constructor() { super(); this.puffer = new Float32Array(2048); this.fuellstand = 0; }
@@ -100,6 +128,7 @@ export class Tonanlage {
   private quelle: MediaStreamAudioSourceNode | null = null;
   private rechnerStrom: MediaStream | null = null;
   private rechnerQuelle: MediaStreamAudioSourceNode | null = null;
+  private rechnerKnoten: AudioWorkletNode | null = null;
   private knoten: AudioWorkletNode | null = null;
   private naechster = 0;
   private laufend = new Set<AudioBufferSourceNode>();
@@ -145,12 +174,26 @@ export class Tonanlage {
     const kontext = this.kontext!;
     await this.sammlerBereit;
     this.knoten = new AudioWorkletNode(kontext, "sammler");
-    const rate = kontext.sampleRate;
-    let puffer = new Float32Array(0);
     this.spitze = 0;
-    this.knoten.port.onmessage = (ereignis: MessageEvent<Float32Array>) => {
-      this.mikrofonPegel = lautstaerke(ereignis.data);
-      this.spitze = Math.max(this.spitze, this.mikrofonPegel);
+    this.knoten.port.onmessage = this.stueckle(kontext.sampleRate, beiTon, (pegel) => {
+      this.mikrofonPegel = pegel;
+      this.spitze = Math.max(this.spitze, pegel);
+    });
+    await this.oeffneMikrofon(raum);
+    if (beiBelegt) this.beobachte(kontext, beiBelegt);
+    if (raum) {
+      const knoten = this.knoten;
+      window.setTimeout(() => {
+        if (this.knoten === knoten && istStille(this.spitze)) void this.oeffneMikrofon(false).catch(() => undefined);
+      }, PRUEFE_STILLE_NACH_MS);
+    }
+  }
+
+  /** Macht aus dem, was ein Sammler liefert, gleich lange Stücke in der Rate des Servers. */
+  private stueckle(rate: number, beiTon: (ton: Int16Array) => void, beiPegel?: (pegel: number) => void) {
+    let puffer = new Float32Array(0);
+    return (ereignis: MessageEvent<Float32Array>) => {
+      beiPegel?.(lautstaerke(ereignis.data));
       const neu = rechneUm(ereignis.data, rate, MIKROFON_RATE);
       const zusammen = new Float32Array(puffer.length + neu.length);
       zusammen.set(puffer);
@@ -161,14 +204,6 @@ export class Tonanlage {
         puffer = puffer.slice(STUECK);
       }
     };
-    await this.oeffneMikrofon(raum);
-    if (beiBelegt) this.beobachte(kontext, beiBelegt);
-    if (raum) {
-      const knoten = this.knoten;
-      window.setTimeout(() => {
-        if (this.knoten === knoten && istStille(this.spitze)) void this.oeffneMikrofon(false).catch(() => undefined);
-      }, PRUEFE_STILLE_NACH_MS);
-    }
   }
 
   /** Meldet, wenn ein Anruf das Mikrofon übernimmt oder wieder freigibt. */
@@ -190,8 +225,9 @@ export class Tonanlage {
    * Für Online-Meetings: nimmt den Ton eines geteilten Tabs oder Bildschirms zusammen mit dem Mikrofon auf.
    * Der Browser fragt, was geteilt werden soll. Ohne geteilten Ton gibt es einen Fehler mit Erklärung.
    * beiEnde wird gerufen, wenn das Teilen im Browser beendet wird.
+   * getrennt: Der Ton kommt mit zwei Kanälen, links das Mikrofon, rechts der Tab. So ist sicher, wer was gesagt hat.
    */
-  async starteRechnerTon(beiTon: (ton: Int16Array) => void, beiEnde: () => void): Promise<void> {
+  async starteRechnerTon(beiTon: (ton: Int16Array) => void, beiEnde: () => void, getrennt = false): Promise<void> {
     this.wecke();
     const geteilt = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
     if (geteilt.getAudioTracks().length === 0) {
@@ -200,8 +236,9 @@ export class Tonanlage {
     }
     this.rechnerStrom = geteilt;
     geteilt.getTracks().forEach((spur) => spur.addEventListener("ended", beiEnde, { once: true }));
+    const paarer = getrennt ? new Paarer(beiTon) : null;
     try {
-      await this.starteMikrofon(beiTon);
+      await this.starteMikrofon(paarer ? (ton) => paarer.nimm(0, ton) : beiTon);
     } catch (grund) {
       geteilt.getTracks().forEach((spur) => spur.stop());
       this.rechnerStrom = null;
@@ -209,7 +246,14 @@ export class Tonanlage {
     }
     // Beide Quellen laufen in denselben Sammler und werden dort zu einem Ton.
     this.rechnerQuelle = this.kontext!.createMediaStreamSource(new MediaStream(geteilt.getAudioTracks()));
-    this.rechnerQuelle.connect(this.knoten!);
+    if (!paarer) {
+      this.rechnerQuelle.connect(this.knoten!);
+      return;
+    }
+    // Getrennt: Der Tab bekommt seinen eigenen Sammler und wird zum rechten Kanal.
+    this.rechnerKnoten = new AudioWorkletNode(this.kontext!, "sammler");
+    this.rechnerKnoten.port.onmessage = this.stueckle(this.kontext!.sampleRate, (ton) => paarer.nimm(1, ton));
+    this.rechnerQuelle.connect(this.rechnerKnoten);
   }
 
   /** Hängt ein Stück Ton lückenlos an das bisher Gespielte an. */
@@ -285,6 +329,8 @@ export class Tonanlage {
     this.knoten?.disconnect();
     this.strom?.getTracks().forEach((spur) => spur.stop());
     this.rechnerQuelle?.disconnect();
+    this.rechnerKnoten?.disconnect();
+    this.rechnerKnoten = null;
     this.rechnerStrom?.getTracks().forEach((spur) => spur.stop());
     this.rechnerQuelle = null;
     this.rechnerStrom = null;

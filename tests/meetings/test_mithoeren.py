@@ -172,3 +172,41 @@ def test_online_quelle_speichert_als_online_und_ausgeschaltete_quelle_wird_abgel
             leitung.send_json({"schluessel": schluessel, "quelle": quelle})
             assert leitung.receive_json() == {"art": "fehler", "text": "Dieser Weg ist für deine Firma nicht eingeschaltet"}
     assert web.get("/meetings", headers={"Authorization": f"Bearer {schluessel}"}).json()["quellen"] == ["vor_ort"]
+
+
+def test_zwei_kanaele_aufnehmen_und_mischen():
+    aufnahme = mithoeren.Aufnahme(kanaele=2)
+    aufnahme.schreibe(TON)
+    assert aufnahme.sekunden == 0.5
+    aufnahme.schliesse()
+    with wave.open(aufnahme.pfad) as datei:
+        assert datei.getnchannels() == 2
+    aufnahme.loesche()
+    from array import array
+    assert array("h", mithoeren.mische(array("h", [100, 300, -200, 0, 7]).tobytes()[:9])).tolist() == [200, -100]
+    assert mithoeren.als_mitschrift([(0, "Hallo."), (1, "Tag."), (0, "Gut.")], "Salem") == [
+        {"wer": "Salem", "text": "Hallo."}, {"wer": "Stimme 2", "text": "Tag."}, {"wer": "Salem", "text": "Gut."}]
+
+
+async def test_getrennte_kanaele_die_eigene_stimme_ist_sicher(aufbau, personen, monkeypatch):
+    wer, gerufen = personen["nord_inhaber"], []
+
+    async def schreibe_datei_mit(pfad, getrennt=False):
+        with wave.open(pfad) as datei:
+            gerufen.append((getrennt, datei.getnchannels()))
+        return aufbau["am_stueck"]
+
+    async def melde(meldung): pass
+
+    monkeypatch.setattr(anbieter, "schreibe_datei_mit", schreibe_datei_mit)
+    vorrat = [TON, TON, TON, TON, TON, TON, {"art": "ende"}]
+
+    async def empfange():
+        await asyncio.sleep(0.01)
+        return vorrat.pop(0) if vorrat else None
+
+    nummer = await mithoeren.hoere_mit(wer, empfange, melde, "anruf", 2)
+    await asyncio.gather(*list(hintergrund._laufend))
+    assert gerufen == [(True, 2)] and aufbau["mitschreiber"].gesendet == 3 * len(TON)        # live hört einen gemischten Kanal
+    meeting = await asyncio.to_thread(ablage.hole, wer, nummer)
+    assert meeting["dauer_sekunden"] == 3 and [z["wer"] for z in meeting["mitschrift"]] == ["inhaber nord", "Stimme 2"]

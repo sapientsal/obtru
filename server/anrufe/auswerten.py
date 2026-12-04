@@ -32,7 +32,7 @@ Sie will ehrlich wissen, was gut war und was sie beim nächsten Anruf anders mac
 ohne Floskeln und ohne Lob, das nichts sagt.
 
 Zuerst: Welche Stimme ist der Besitzer? Trag ihre Bezeichnung genau wie in der Mitschrift in "verkaeufer" ein \
-(etwa "Stimme 1"). Es ist die Stimme, die anruft oder sich mit der eigenen Firma meldet, die Fragen zum Bedarf stellt, \
+(etwa "Stimme 1"). Trägt eine Stimme schon den Namen des Besitzers, ist sie es. Sonst ist es die Stimme, die anruft oder sich mit der eigenen Firma meldet, die Fragen zum Bedarf stellt, \
 etwas anbietet oder einen Termin vorschlägt. Kannst du es nicht erkennen, bleibt "verkaeufer" leer; dann bewertest du \
 nur, was ohne diese Zuordnung sicher ist.
 
@@ -268,6 +268,8 @@ async def werte_aus(konto: dict, meeting: dict) -> str | None:
         await asyncio.to_thread(ablage.setze, konto, nummer, "fehler", {"fehler": "Die Auswertung ist gescheitert. Du kannst sie noch einmal starten.", "folgeschritte": schon})
         await asyncio.to_thread(protokolliere, konto["firma_id"], "anrufe", "ausgewertet", konto["id"], "fehler", None, 0, {"anruf": str(nummer), "fehler": str(fehler)[:300]})
         return "fehler"
+    if konto["name"] in {z["wer"] for z in mitschrift}:          # getrennte Kanäle: Das Mikrofon ist sicher die Person selbst
+        auswertung["verkaeufer"], auswertung["verkaeufer_sicher"] = konto["name"], True
     # Termin-Vorschläge und Mail-Entwürfe entstehen nur einmal je Anruf, auch wenn noch einmal ausgewertet wird.
     auswertung["folgeschritte"] = schon or await folgen.lege_an(konto, auswertung)
     zahlen = kennzahlen(mitschrift, auswertung["verkaeufer"], meeting.get("dauer_sekunden", 0))

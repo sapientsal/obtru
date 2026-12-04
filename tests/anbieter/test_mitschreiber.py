@@ -65,3 +65,14 @@ async def test_datei_wird_stueckweise_gelesen(tmp_path, monkeypatch):
     monkeypatch.delenv("DEEPGRAM_API_KEY", raising=False)
     with pytest.raises(AnbieterFehler, match="DEEPGRAM_API_KEY"):
         await mitschreiber.schreibe_datei(str(pfad))
+
+
+def test_getrennte_kanaele_nach_zeit_geordnet():
+    wort = lambda text, start, stimme=0: {"punctuated_word": text, "start": start, "speaker": stimme}      # noqa: E731
+    antwort = {"results": {"channels": [
+        {"alternatives": [{"words": [wort("Guten", 0.1, 1), wort("Tag.", 0.4, 1), wort("Passt", 3.0)]}]},
+        {"alternatives": [{"words": [wort("Hallo.", 1.0), wort("Moment.", 2.0, 1), wort("Ja.", 4.0)]}]}]}}
+    assert mitschreiber.deute_getrennt(antwort) == [
+        Mitschriftstueck(0, "Guten Tag.", True), Mitschriftstueck(1, "Hallo.", True), Mitschriftstueck(2, "Moment.", True),
+        Mitschriftstueck(0, "Passt", True), Mitschriftstueck(1, "Ja.", True)]                               # Kanal 1 ist immer Stimme 0
+    assert mitschreiber.deute_getrennt({}) == []

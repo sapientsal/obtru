@@ -11,7 +11,7 @@ def ablauf(monkeypatch):
     """schritte.erledige, nachgestellt: meldet Plan und Schritt, stellt eine Rückfrage und endet mit dem vorbereiteten Ergebnis."""
     ende, gemeldet = [{"stand": "gelesen", "antwort": "312 Unterkünfte gefunden.", "steht_auf_der_seite": True, "schritte": []}], []
 
-    async def erledige(konto, frage, adresse=None, vorher=None, handeln=False, frag=None, melde=None):
+    async def erledige(konto, frage, adresse=None, vorher=None, handeln=False, frag=None, melde=None, nachtrag=None):
         assert handeln
         if isinstance(ende[0], Exception):
             raise ende[0]
@@ -91,7 +91,7 @@ async def test_etwas_neues_ersetzt_die_wartende_aufgabe(personen, monkeypatch):
     chef, gesagt, gestartet = personen["nord_inhaber"], [], []
     warten = asyncio.Event()
 
-    async def erledige(konto, text, adresse, vorher, handeln=False, frag=None, melde=None):
+    async def erledige(konto, text, adresse, vorher, handeln=False, frag=None, melde=None, nachtrag=None):
         gestartet.append(text)
         if len(gestartet) == 1:
             await warten.wait()                        # die erste Aufgabe hängt
@@ -105,7 +105,7 @@ async def test_etwas_neues_ersetzt_die_wartende_aufgabe(personen, monkeypatch):
     try:
         assert aufgaben.starte(chef, "Geh auf Recruiting und dann auf Akquise", sag=gesagt.append) == ""
         await asyncio.sleep(0.01)
-        assert aufgaben.starte(chef, "Öffne Booking und zeig mir meine Buchungen", sag=gesagt.append) == ""
+        assert aufgaben.starte(chef, "Öffne Booking und zeig mir meine Buchungen", "https://www.booking.com", sag=gesagt.append) == ""
         await warte_auf(lambda: not aufgaben.laeuft(chef))
         assert gestartet == ["Geh auf Recruiting und dann auf Akquise", "Öffne Booking und zeig mir meine Buchungen"]
         assert aufgaben.stand(chef)["antwort"] == "Fertig: Öffne Booking und zeig mir meine Buchungen"
@@ -113,3 +113,34 @@ async def test_etwas_neues_ersetzt_die_wartende_aufgabe(personen, monkeypatch):
     finally:
         leitung.melde_ab(chef["id"], "geraet")
     assert aufgaben.gleiche("Such auf Airbnb nach Hamburg", "such auf airbnb nach hamburg bitte") and not aufgaben.gleiche("Öffne Booking", "Geh ins CRM")
+
+
+async def test_ein_zwischenruf_ergaenzt_die_laufende_aufgabe(personen, monkeypatch):
+    """Aus dem Gespräch vom 03.12.2026: Jeder weitere Satz startete die Suche in den Mails von vorn."""
+    chef, gestartet, bekommen = personen["nord_inhaber"], [], []
+    warten = asyncio.Event()
+
+    async def erledige(konto, text, adresse, vorher, handeln=False, frag=None, melde=None, nachtrag=None):
+        gestartet.append(text)
+        melde({"liest": "mail.google.com"})
+        await warten.wait()
+        bekommen.extend(nachtrag())
+        return {"stand": "gelesen", "antwort": "Fertig.", "steht_auf_der_seite": True, "schritte": []}
+
+    async def sende(meldung):
+        pass
+
+    monkeypatch.setattr(aufgaben.schritte, "erledige", erledige)
+    leitung.melde_an(chef["id"], "geraet", sende)
+    try:
+        assert aufgaben.starte(chef, "Geh meine gesendeten Mails vom Oktober durch", "https://mail.google.com") == ""
+        await asyncio.sleep(0.01)
+        assert aufgaben.starte(chef, "Sieh auch Anfang Oktober nach und frag nicht mehr") == "ergaenzt"            # keine Website genannt
+        assert aufgaben.starte(chef, "Nimm den 14. bis 29. Oktober", "https://mail.google.com/mail") == "ergaenzt"  # dieselbe Website
+        assert gestartet == ["Geh meine gesendeten Mails vom Oktober durch"] and aufgaben.laeuft(chef)
+        warten.set()
+        await warte_auf(lambda: not aufgaben.laeuft(chef))
+        assert bekommen == ["Sieh auch Anfang Oktober nach und frag nicht mehr", "Nimm den 14. bis 29. Oktober"]
+        assert aufgaben.nachtraege(chef) == []
+    finally:
+        leitung.melde_ab(chef["id"], "geraet")

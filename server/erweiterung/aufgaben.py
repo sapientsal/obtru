@@ -46,6 +46,21 @@ def gleiche(neu: str, alt: str) -> bool:
     return bool(a and b) and len(a & b) / len(a | b) >= 0.7
 
 
+_nachtrag: dict = {}                 # konto_id → was die Person zur laufenden Aufgabe noch gesagt hat
+
+
+def gehoert_dazu(konto: dict, adresse: str | None) -> bool:
+    """Ob ein neuer Auftrag die laufende Aufgabe ergänzt, statt sie abzulösen: wenn er keine Website nennt oder die,
+    auf der Obtru gerade arbeitet. Nennt die Person eine andere Website, will sie etwas Neues."""
+    liest = _stand.get(konto["id"], {}).get("liest", "")
+    return adresse is None or (bool(liest) and schritte.adressen.bereich(adresse) == liest)
+
+
+def nachtraege(konto: dict) -> list[str]:
+    """Holt ab, was die Person inzwischen ergänzt hat. Jeder Satz kommt genau einmal."""
+    return _nachtrag.pop(konto["id"], [])
+
+
 def starte(konto: dict, text: str, adresse: str | None = None, vorher: list[str] | None = None,
            sag: Callable[[str], None] | None = None) -> str:
     """Startet die Aufgabe im Hintergrund. Gibt '' zurück oder warum nicht: laeuft, getrennt. sag: so meldet sich Obtru
@@ -55,8 +70,19 @@ def starte(konto: dict, text: str, adresse: str | None = None, vorher: list[str]
     if laeuft(konto):
         if gleiche(text, _stand.get(konto["id"], {}).get("text", "")):
             return "laeuft"                           # dieselbe Bitte noch einmal: Obtru arbeitet schon daran
+        if gehoert_dazu(konto, adresse):
+            # Ein Zwischenruf zur selben Website („auch Anfang Oktober“, „frag nicht mehr nach“): Die Aufgabe läuft weiter
+            # und bekommt den Satz dazu. Aus dem Gespräch vom 03.12.2026: Jeder Satz startete den Lauf von vorn.
+            offen = rueckfragen.offene(konto)
+            if offen is None:
+                _nachtrag.setdefault(konto["id"], []).append(" ".join(text.split())[:400])
+                return "ergaenzt"
+            if offen["art"] == "text" and rueckfragen.antworte(konto, text, offen["id"]):
+                return "ergaenzt"                     # Obtru wartete auf eine Angabe: Der Satz ist die Antwort
+            # Wartet die Aufgabe auf ein Ja, löst das Neue sie ab wie bisher, sonst hinge sie weiter (Entscheidung 046).
         _stand[konto["id"]]["ersetzt"] = True         # etwas Neues: Die alte Aufgabe endet still, die neue beginnt
         _laufend[konto["id"]].cancel()
+    _nachtrag.pop(konto["id"], None)
     _stand[konto["id"]] = {"id": str(uuid4()), "text": " ".join(text.split())[:300], "stand": "laeuft", "plan": [], "schritte": [], "liest": "",
                            "antwort": "", "erledigt": False, "begonnen": datetime.now(UTC).isoformat()}
     aufgabe = _laufend[konto["id"]] = asyncio.get_running_loop().create_task(_lauf(konto, text, adresse, vorher or [], sag))
@@ -93,7 +119,7 @@ async def _lauf(konto: dict, text: str, adresse: str | None, vorher: list[str], 
             _zeige(konto)
 
     try:
-        ergebnis = await schritte.erledige(konto, text, adresse, vorher, handeln=True, frag=frag, melde=melde)
+        ergebnis = await schritte.erledige(konto, text, adresse, vorher, handeln=True, frag=frag, melde=melde, nachtrag=lambda: nachtraege(konto))
     except schritte.GrenzeErreicht:
         ergebnis = {"stand": "grenze"}
     except asyncio.CancelledError:

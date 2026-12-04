@@ -101,6 +101,8 @@ Verlangt die Aufgabe alle Einträge (etwa alle Buchungen aus zwei Monaten), geh 
 zusammengefasste und abgeschlossene. Sag am Ende, was du geprüft hast und was nicht. Melde nie erledigt, wenn ein Teil fehlt.
 Öffnet eine Stelle nur den Druckdialog des Browsers (drucken, als PDF speichern), kannst du ihn nicht bedienen: Geh auf die \
 Seite, die den Beleg zeigt, und sichere sie mit sichere. Das Ergebnis ist dasselbe PDF.
+Steht in der Aufgabe oder in bisher eine Ergänzung der Person, arbeite an derselben Stelle weiter und berücksichtige sie; \
+fang nicht von vorn an. Sagt sie, du sollst nicht mehr nachfragen, wähl frage nur noch, wenn eine Angabe wirklich fehlt.
 Nach einem Schritt, der nicht ging, sieh dir die Seite neu an, statt denselben Schritt zu wiederholen.""" + GEMEINSAM
 
 
@@ -120,13 +122,15 @@ class Schritt(BaseModel):
     felder: list[Feld] = []
     aufgabe: str = ""
 
+ZEICHEN_AUFGABE = 1600               # die Aufgabe samt dem, was die Person unterwegs ergänzt hat
+
 
 def baue(name: str, frage: str, seite: dict, vorher: list[str], bisher: list[str], uebrig: int, handeln: bool = False,
          merkzettel: list[str] | None = None, bekannt: list[str] | None = None,
          kennt: dict | None = None) -> tuple[str, dict]:
     """Auftrag und Material für den Arbeitskopf. Auch der Prüfsatz (pruefsatz.py) baut seine Fälle hiermit."""
     text = seite["text"][:ZEICHEN_BEIM_ERLEDIGEN] if handeln else seite["text"]
-    material = {"frage": frage[:800], "zuvor_gesagt": [t[:300] for t in vorher[-3:]],
+    material = {"frage": frage[-ZEICHEN_AUFGABE:], "zuvor_gesagt": [t[:300] for t in vorher[-3:]],
                 "seite": {"adresse": seite["adresse"], "titel": seite["titel"], "sichtbarer_text": text, "bilder": seite.get("bilder", [])},
                 "stellen": seite["stellen"] if uebrig else [], "bisher": bisher[-40:], "merkzettel": merkzettel or [], "bekannt": (bekannt or [])[:30], "schritte_uebrig": uebrig,
                 "erfahrung": (kennt or {}).get("wege", []), "unterseiten": (kennt or {}).get("unterseiten", []), "angaben": (kennt or {}).get("angaben", "")}

@@ -149,7 +149,7 @@ async def _oeffne(konto: dict, schritt: Schritt, gesagt: str, unterseiten: list[
 
 
 async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[str], lauf, handeln: bool, frag: Frager | None,
-                    melde: Callable[[dict], None]) -> dict:
+                    melde: Callable[[dict], None], nachtrag: Callable[[], list[str]] | None = None) -> dict:
     bisher: list[str] = []
     belege: list[str] = []
     merkzettel: list[str] = []
@@ -203,6 +203,13 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
         if handeln and runde == NACHFRAGEN_NACH and frag and await frag(
                 "ja", f"Ich bin nach {NACHFRAGEN_NACH} Schritten noch nicht fertig. Soll ich weitermachen?", "") not in ("ja", "ja_immer"):
             uebrig = 0
+        for satz in (nachtrag() if nachtrag else []):
+            # Die Person hat zur laufenden Aufgabe etwas ergänzt: Es gilt ab jetzt mit, und vor dem Früheren. Erlaubnisse
+            # (welche Website sie genannt hat) prüft das Programm auch an diesem Satz, denn sie hat ihn selbst gesagt.
+            frage = f"{frage} {satz}"
+            klar = f"{klar}\nErgänzung der Person (gilt vor allem Früheren): {satz}"[-denken.ZEICHEN_AUFGABE:]
+            bisher.append(f"Die Person hat ergänzt: „{satz[:200]}“")
+            melde({"schritt": bisher[-1]})
         schritt = await denken.entscheide(konto, klar, seite, vorher, bisher, uebrig, handeln, gelesen.get("bild"), merkzettel, bekannt, kennt)
         if schritt.art == "antwort" or uebrig == 0:
             antwort = " ".join(schritt.antwort.split())[:HOECHSTENS_ANTWORT]
@@ -248,10 +255,12 @@ async def _schleife(konto: dict, frage: str, adresse: str | None, vorher: list[s
 
 
 async def erledige(konto: dict, frage: str, adresse: str | None = None, vorher: list[str] | None = None, handeln: bool = False,
-                   frag: Frager | None = None, melde: Callable[[dict], None] | None = None) -> dict:
+                   frag: Frager | None = None, melde: Callable[[dict], None] | None = None,
+                   nachtrag: Callable[[], list[str]] | None = None) -> dict:
     """Beantwortet die Frage aus der Seite im Obtru-Tab (oder adresse) oder erledigt dort mit handeln die Aufgabe.
 
     frag stellt der Person eine Rückfrage und wartet auf die Antwort; melde bekommt Plan und Schritte zum Anzeigen.
+    nachtrag liefert, was die Person zur laufenden Aufgabe inzwischen ergänzt hat.
     Gibt {stand, schritte, …} zurück. stand: gelesen (mit antwort, steht_auf_der_seite, adresse, titel), leer, getrennt,
     abgelehnt (Website nicht freigegeben), keine_antwort, keine_seite, gestoppt oder fehler.
     Sichtbar und anhaltbar als Lauf des Browser-Agenten."""
@@ -261,7 +270,7 @@ async def erledige(konto: dict, frage: str, adresse: str | None = None, vorher: 
     aufgabe = f"Erledigt im Chrome: {frage}" if handeln else f"Liest {name} im Chrome: {frage}"
     try:
         async with agenten.lauf(konto, "browser", aufgabe[:200]) as lauf:
-            ergebnis = await _schleife(konto, frage, adresse, vorher or [], lauf, handeln, frag, melde or (lambda _: None))
+            ergebnis = await _schleife(konto, frage, adresse, vorher or [], lauf, handeln, frag, melde or (lambda _: None), nachtrag)
             lauf.ergebnis = ergebnis.get("antwort", "")[:300] or {"gestoppt": "Gestoppt.", "abgesagt": "Abgesagt."}.get(ergebnis["stand"], "Nicht erledigt.")
             return ergebnis
     except asyncio.CancelledError:

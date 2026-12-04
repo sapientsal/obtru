@@ -56,7 +56,8 @@ def beginne(konto: dict, text: str, adresse: str = "") -> str:
     sauber = adressen.bereinige(adresse) if adresse.strip() else None
     if adresse.strip() and sauber is None:
         return "adresse"
-    return aufgaben.starte(konto, text, sauber)
+    grund = aufgaben.starte(konto, text, sauber)
+    return "" if grund == "ergaenzt" else grund      # ein Zusatz zur laufenden Aufgabe ist kein Fehler
 
 
 @router.get("")

@@ -333,3 +333,18 @@ async def test_ein_klick_ohne_wirkung_steht_in_bisher(personen, kopf):
     assert ergebnis["schritte"] == ["„Aurich, abgeschlossen“ angeklickt (die Seite hat sich dadurch nicht verändert)"]
     assert gefragt[1][1]["bisher"] == ergebnis["schritte"]
     assert [a["art"] for a in gesehen] == ["lies", "klicke", "lies"]
+
+
+async def test_eine_ergaenzung_gilt_im_selben_lauf(personen, kopf):
+    chef, (plan, gefragt) = personen["nord_inhaber"], kopf
+    seite = {"adresse": "https://mail.google.com/mail", "titel": "Gesendet", "text": "Jeep Avenger Bestand", "stellen": []}
+    plan += [{"art": "blaettere"}, {"art": "antwort", "antwort": "Fertig.", "steht_auf_der_seite": True}]
+    saetze = [[], ["Sieh auch Anfang Oktober nach"]]
+    gesehen, nummer = chrome(chef, [seite])
+    try:
+        ergebnis = await schritte.erledige(chef, "Geh meine Mails vom Oktober durch", handeln=True, nachtrag=lambda: saetze.pop(0) if saetze else [])
+    finally:
+        leitung.melde_ab(chef["id"], nummer)
+    assert "Die Person hat ergänzt: „Sieh auch Anfang Oktober nach“" in ergebnis["schritte"]
+    assert "Ergänzung der Person (gilt vor allem Früheren): Sieh auch Anfang Oktober nach" in gefragt[1][1]["frage"]
+    assert "Ergänzung" not in gefragt[0][1]["frage"]

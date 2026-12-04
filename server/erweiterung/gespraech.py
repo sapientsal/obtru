@@ -81,7 +81,9 @@ def beginne_aufgabe(konto: dict, wort: str, frage: str, vorher: list[str], spric
         sprich("Diese Adresse kann ich nicht öffnen. Ich öffne nur normale, öffentliche Websites. Sag das kurz und frag nach der genauen Adresse.")
         return
     grund = aufgaben.starte(konto, frage, adresse, vorher, sag=sprich)
-    if grund == "laeuft":
+    if grund == "ergaenzt":
+        sprich(ERGAENZT)
+    elif grund == "laeuft":
         sprich("Im Chrome läuft schon eine Aufgabe. Sag das kurz und dass die Person sie in der Seitenleiste von Chrome sieht und anhalten kann.")
     elif grund:
         sprich("Chrome ist gerade nicht verbunden. Sag das kurz und bitte die Person, Chrome zu öffnen; die Erweiterung richtet sie unter "
@@ -90,6 +92,10 @@ def beginne_aufgabe(konto: dict, wort: str, frage: str, vorher: list[str], spric
 
 LAEUFT_JETZT = ("Die Aufgabe läuft jetzt im Chrome der Person. Der Browser-Agent meldet sich selbst mit Rückfragen und dem Ergebnis; "
                 "sag jetzt nur kurz, dass du dran bist.")
+
+
+ERGAENZT = ("Der Browser-Agent arbeitet schon an dieser Aufgabe und hat die Ergänzung der Person bekommen. Er fängt nicht von vorn an. "
+            "Sag nur kurz, dass du es berücksichtigst.")
 
 
 def starte_aufgabe(konto: dict, aufgabe: str, website: str, sprich: Callable[[str], None]) -> str:
@@ -102,6 +108,8 @@ def starte_aufgabe(konto: dict, aufgabe: str, website: str, sprich: Callable[[st
     if website and adresse is None:
         return "Diese Adresse kann ich nicht öffnen. Ich öffne nur normale, öffentliche Websites wie „booking.com“. Frag nach der genauen Adresse."
     grund = aufgaben.starte(konto, aufgabe, adresse, [], sag=sprich)
+    if grund == "ergaenzt":
+        return ERGAENZT
     if grund == "laeuft":
         return "Im Chrome läuft schon eine Aufgabe. Die Person sieht sie in der Seitenleiste von Chrome und kann sie dort anhalten."
     return "Chrome ist gerade nicht verbunden. Bitte die Person, Chrome zu öffnen." if grund else LAEUFT_JETZT

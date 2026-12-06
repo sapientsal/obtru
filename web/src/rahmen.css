@@ -1,0 +1,70 @@
+/* Das Gerüst am Mac (Entscheidung 033): Seitenleiste links, Inhalt in der Mitte, Gespräch rechts als Seitenfenster. */
+.rahmen { display: flex; min-height: 100dvh; background: var(--grund); }
+.rahmen-inhalt { flex: 1 1 auto; min-width: 0; }
+
+.seitenleiste {
+  position: sticky; top: 0; height: 100dvh; flex: 0 0 248px; overflow-y: auto;
+  padding: 20px 14px; display: flex; flex-direction: column; gap: 22px;
+  background: var(--leiste); border-right: 1px solid var(--zart);
+}
+.marke-obtru { display: flex; align-items: center; gap: 10px; padding: 4px 8px; }
+.marke-obtru b { font-family: "Space Grotesk", Inter, sans-serif; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.kugel { width: 26px; height: 26px; flex: none; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #dbe8ff, #5b8dff 45%, #4a45d6); }
+.kugel.klein { width: 18px; height: 18px; box-shadow: 0 0 14px var(--schein); }
+
+.seitenleiste button.fragen {
+  min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  border: 1px solid var(--akzent-rand); border-radius: 12px; background: var(--akzent-grund); color: var(--akzent); font-weight: 600;
+}
+.seitenleiste button.fragen:hover { border-color: var(--schein); color: var(--text); }
+.seitenleiste button.fragen.an .kugel { animation: blinken 1.6s ease-in-out infinite; }
+
+.navgruppe { display: flex; flex-direction: column; gap: 2px; }
+.navgruppe.unten { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--zart); }
+.navtitel { padding: 0 10px 6px; font-size: 11px; font-weight: 600; color: var(--leise); text-transform: uppercase; letter-spacing: 0.08em; }
+.seitenleiste button.nav {
+  min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
+  border: none; border-radius: 10px; color: var(--text-2); font-size: 14px; text-align: left;
+}
+.seitenleiste button.nav:hover { background: var(--zart); color: var(--text); }
+.seitenleiste button.nav[aria-current="page"] { background: var(--zart); color: #fff; font-weight: 600; }
+.seitenleiste button.nav.leise { color: var(--leise); font-size: 13px; }
+.seitenleiste .zahl { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--leise); white-space: nowrap; }
+.seitenleiste .zahl.gold { padding: 1px 8px; border-radius: 999px; background: var(--akzent-voll); color: var(--auf-akzent); font-weight: 600; }
+.seitenleiste .zahl.gruen { color: var(--gruen); }
+
+.ruhig { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 13px; color: var(--leise); }
+.seitenleiste button.agentjetzt-klein {
+  min-height: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left;
+  border: 1px solid var(--gruen-rand); border-radius: 12px; background: var(--gruen-grund);
+}
+.agentjetzt-klein .oben { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.agentjetzt-klein .oben .zahl { margin-left: auto; }
+.agentjetzt-klein .was { font-size: 12px; color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agentjetzt-klein .balken { height: 4px; border-radius: 2px; background: var(--zart); overflow: hidden; }
+.agentjetzt-klein .balken span { display: block; height: 100%; background: var(--gruen); }
+
+/* Die Seiten im Gerüst: links ausgerichtet, breiter als am Handy, ohne Leiste unten. */
+.rahmen-inhalt .seite {
+  max-width: 820px; min-height: 100dvh; margin: 0; padding: 28px 40px 56px;
+  align-items: stretch; gap: 16px; background: none;
+}
+.rahmen-inhalt .seite.weit { max-width: 1240px; }
+.rahmen-inhalt .seite h1 { font-size: 30px; text-align: left; }
+.rahmen-inhalt .seite.mitleiste { padding-bottom: 56px; }
+.rahmen .nurhandy { display: none !important; }
+
+/* Das Gespräch als Seitenfenster rechts. Es bleibt offen, während man links weiterklickt. */
+.seitenfenster {
+  position: sticky; top: 0; height: 100dvh; flex: 0 0 400px; overflow: hidden;
+  background: var(--leiste); border-left: 1px solid var(--zart);
+}
+.seitenfenster .seite.gespraech { height: 100dvh; min-height: 0; max-width: none; padding: 16px 22px 18px; }
+.seitenfenster .buehne { margin-top: 1vh; }
+.seitenfenster .seite.gespraech { background: radial-gradient(circle at 50% 24%, var(--schein-zart) 0%, transparent 300px); }
+
+/* Breite Fenster ohne Gerüst (Anmeldung, Gespräch vor dem Gerüst): der Schimmer liegt auf der ganzen Seite, nicht nur auf der Spalte. */
+@media (min-width: 520px) {
+  body { background: radial-gradient(circle at 50% 120px, var(--schein-zart) 0%, transparent 460px) no-repeat var(--grund); }
+  .seite, .seite.gespraech { background: none; }
+}

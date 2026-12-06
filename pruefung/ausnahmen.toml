@@ -1,0 +1,23 @@
+# Begründete Ausnahmen von den Regeln. Jede Ausnahme braucht einen Grund.
+#
+# Datei darf länger als 600 Zeilen sein:
+# [[dateilaenge]]
+# datei = "server/beispiel/lang.py"
+# grund = "Warum sich diese Datei nicht sinnvoll teilen lässt"
+#
+# Tabelle ohne Firmenkennung:
+# [[tabelle]]
+# name = "beispiel"
+# grund = "Warum diese Tabelle keiner Firma gehört"
+
+[[tabelle]]
+name = "schema_stand"
+grund = "Technische Liste der eingespielten Tabellen-Dateien. Enthält keine Kundendaten und gehört keiner Firma."
+
+[[tabelle]]
+name = "admin_sitzungen"
+grund = "Sitzungen des Obtru-Admins. Der Admin gehört zu Obtru selbst und keiner Kundenfirma. Firmen-Verbindungen haben keinen Zugriff."
+
+[[tabelle]]
+name = "push_schluessel"
+grund = "Das eine VAPID-Schlüsselpaar, mit dem sich der Server beim Push-Dienst ausweist. Gehört dem Server, keiner Firma; der private Teil ist mit dem Tresor verschlossen. Firmen-Verbindungen haben keinen Zugriff."

@@ -1,0 +1,91 @@
+/* Ein Bereich wie die Händler-Angebote (Entscheidung 033): Titel mit einem Satz dazu, Reiter, am Mac Liste links und Mail rechts. */
+.titelblock { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.titelblock h1 { text-align: left; }
+.titelblock p.leise { font-size: 14px; }
+.seitenkopf { align-items: flex-start; }
+.reiterleiste button { padding: 0 4px; font-size: 13px; }
+
+.maildetailkopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; }
+.maildetailkopf .stueck { flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--akzent); padding: 4px 10px; border-radius: 999px;
+  background: var(--akzent-grund); }
+
+/* Am Mac: links die Händler, rechts die gewählte Mail zum Lesen. */
+.rahmen .reiterleiste { max-width: 560px; }
+.rahmen .reiterleiste button { font-size: 14px; }
+.mailraster { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rand); }
+.mailraster .mailliste { border-top: none; border-right: 1px solid var(--rand); max-height: 72dvh; overflow-y: auto; }
+.mailraster .mailzeile { padding: 0 12px; }
+.mailraster .mailzeile.auf { background: var(--zart); box-shadow: inset 3px 0 0 var(--akzent); }
+.mailraster .mailzeile.auf .mailzeilenkopf { cursor: default; }
+.maildetail { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 0 8px 22px; }
+.maildetail .mailansicht { border: none; padding: 0; }
+.maildetail .mailkoerper { max-height: none; font-size: 15px; line-height: 1.6; }
+.maildetail .knopfreihe, .maildetail button.breit { max-width: 460px; }
+.reiterleiste .anzahl.grau { background: var(--zart); color: var(--leise); }
+.reiterleiste .anzahl.grau { display: none; }
+.rahmen .reiterleiste .anzahl.grau { display: inline; }
+
+/* Einstellungen (Mehr): Konto, Wegweiser, Entwicklerwerkzeuge eingeklappt. */
+.kontokarte { flex-direction: row; align-items: center; gap: 14px; }
+.kontokarte .kugel { width: 40px; height: 40px; }
+.kontokarte > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wegweiser button.zeile { min-height: 60px; padding: 8px 0; border: none; border-bottom: 1px solid var(--rand); border-radius: 0; text-align: left; color: var(--text); }
+.wegweiser button.zeile:last-child { border-bottom: none; }
+.wegweiser .zeile > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.wegweiser strong { font-weight: 600; font-size: 15px; }
+details.entwickler { border: 1px dashed var(--rand-stark); border-radius: 16px; padding: 4px 14px; }
+details.entwickler summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
+details.entwickler[open] { padding-bottom: 14px; }
+.rahmen .reiter { max-width: 560px; }
+
+/* Mitteilungen aufs Handy */
+.mitteilungen .arten { display: flex; flex-direction: column; gap: 4px; }
+.mitteilungen label.haken { min-height: 40px; font-size: 14px; }
+.hinweistext { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--akzent-grund); border: 1px solid var(--akzent-rand);
+  font-size: 13px; line-height: 1.5; color: var(--text-2); }
+
+/* Terminvorschläge (Entscheidung 036) */
+.karte.terminkarte { border-color: var(--akzent-rand); background: var(--akzent-grund); gap: 6px; }
+.karte.terminkarte.warnung { border-color: var(--warn-rand); }
+.karte.terminkarte.erledigt { border-color: var(--rand); background: var(--flaeche); }
+.termintitel { font-size: 16px; }
+.terminwann { font-size: 14px; color: var(--text); }
+.terminkarte .knopfreihe { margin-top: 6px; }
+.zeitwahl { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.zeitwahl input { min-height: 44px; font-size: 15px; color-scheme: dark; }
+.terminimgespraech { align-self: stretch; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+
+/* Gedächtnis: was nicht mehr gilt (Entscheidung 037) */
+details.frueher { align-self: stretch; border-top: 1px solid var(--rand); padding-top: 4px; }
+details.frueher summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--leise); }
+.frueherzeile { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; color: var(--text-2); }
+.frueherzeile > span:first-child { text-decoration: line-through; text-decoration-color: var(--zart-stark); }
+.frueherzeile.gilt > span:first-child { text-decoration: none; }
+
+/* Gesprächsarchiv (Entscheidung 037, Baustein 3) */
+.reiter.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.archiv input[type="search"] { min-height: 48px; }
+.archivkarte { gap: 8px; }
+button.archivkopf { min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: none; color: var(--text); }
+.archivkopf strong { font-size: 15px; }
+.archivkopf mark { background: var(--akzent-rand); color: var(--akzent); border-radius: 3px; padding: 0 2px; }
+.wortlaut { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--rand); max-height: 60vh; overflow-y: auto; }
+.wortlaut p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.wortlaut b { color: var(--text); font-weight: 600; }
+.reiter.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reiter.vier button { font-size: 13px; padding: 0 2px; }
+.kontakte input[type="search"] { min-height: 48px; }
+.kontakt .karte.eintrag { gap: 4px; }
+.karte a { color: var(--akzent); text-decoration: none; }
+.karte .karte { background: transparent; }
+.reiterleiste.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.einstieg { padding: 10px 12px; border-left: 2px solid var(--akzent); background: var(--akzent-grund); border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
+a.knopf { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; text-decoration: none; }
+a.knopf.haupt { background: var(--akzent-voll); color: var(--auf-akzent); }
+a.knopf:not(.haupt) { border: 1px solid var(--rand); color: var(--text); font-weight: 500; min-height: 48px; }
+.schalterzeile { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
+.schalterzeile input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--akzent); flex: none; }
+.schalterzeile > span { display: flex; flex-direction: column; gap: 4px; }
+
+/* Mehrere Postfächer (Entscheidung 044): jedes mit Namen und Kennzeichen, durch eine Linie getrennt */
+.postfachzeile { padding-top: 12px; border-top: 1px solid var(--rand); }

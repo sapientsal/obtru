@@ -1,0 +1,89 @@
+/* Die Figuren (Entscheidung 045): Obtru und die vier Agenten. Ruhig, freundlich, nie hektisch. */
+.figur { --pegel: 0; position: relative; flex-shrink: 0; }
+.figur svg, .agentfigur svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.figur .f-leib { fill: #24705a; }
+.f-glanz { stroke: rgba(255, 255, 255, 0.35); stroke-width: 6; stroke-linecap: round; }
+.f-blatt { fill: #5fae7c; transform-origin: 101px 34px; animation: f-wiegen 5s ease-in-out infinite; }
+.f-stiel { stroke: #1b4f3c; stroke-width: 4; stroke-linecap: round; }
+.f-wange { fill: #ee8a66; opacity: 0.45; }
+.f-auge ellipse { fill: #fffdf8; }
+.f-pupille { fill: #16241d; transition: transform 0.35s ease; }
+.f-licht { fill: #fff; }
+.f-laecheln { stroke: #12241c; stroke-width: 4; stroke-linecap: round; }
+.f-mund { fill: #12241c; opacity: 0; transform-origin: 100px 134px; transform: scaleY(calc(0.25 + var(--pegel) * 1.3)); }
+.f-froh { opacity: 0; }
+.f-froh path { stroke: #12241c; stroke-width: 5; stroke-linecap: round; }
+.f-boden { fill: rgba(40, 35, 20, 0.14); transform-origin: 100px 186px; animation: f-schatten 4s ease-in-out infinite; }
+.f-wellen circle { stroke: var(--akzent); stroke-width: 2; opacity: 0; transform-origin: 100px 106px; }
+.f-denkt circle { fill: var(--akzent); opacity: 0; }
+.f-koerper { transform-origin: 100px 180px; animation: f-atmen 4s ease-in-out infinite; }
+.f-auge { transform-origin: 100px 102px; animation: f-blinzeln 5.2s infinite; }
+
+/* Zustände */
+.figur.aus .f-koerper, .figur.ruht .f-koerper { animation-duration: 5s; }
+.figur.verbindet .f-pupille { animation: f-schauen 1.4s ease-in-out infinite; }
+.figur.bereit .f-wellen circle, .figur.hoert .f-wellen circle { animation: f-welle 2.4s ease-out infinite; }
+.figur.hoert .f-wellen circle { animation-duration: 1.3s; }
+.figur.bereit .f-wellen circle:last-child, .figur.hoert .f-wellen circle:last-child { animation-delay: 0.6s; }
+.figur.hoert .f-koerper { animation: f-lauschen 1.6s ease-in-out infinite; }
+.figur.hoert .f-auge ellipse { ry: 17px; }
+.figur.denkt .f-pupille { transform: translate(3px, -5px); }
+.figur.denkt .f-denkt circle { animation: f-denken 1.5s ease-in-out infinite; }
+.figur.denkt .f-denkt circle:nth-child(2) { animation-delay: 0.2s; }
+.figur.denkt .f-denkt circle:nth-child(3) { animation-delay: 0.4s; }
+.figur.spricht .f-laecheln { opacity: 0; }
+.figur.spricht .f-mund { opacity: 1; }
+.figur.spricht .f-koerper { animation: f-atmen 1.8s ease-in-out infinite; }
+.figur.freut .f-augen { opacity: 0; }
+.figur.freut .f-froh { opacity: 1; }
+.figur.freut .f-koerper { animation: f-huepfen 0.7s ease-in-out 2; }
+.figur.still * { animation: none !important; }
+
+@keyframes f-atmen { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.975); } }
+@keyframes f-schatten { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.06); } }
+@keyframes f-blinzeln { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes f-wiegen { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes f-schauen { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes f-welle { 0% { transform: scale(0.82); opacity: 0.5; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes f-lauschen { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) scale(1.02); } }
+@keyframes f-denken { 0%, 100% { opacity: 0.2; transform: translateY(0); } 50% { opacity: 0.9; transform: translateY(-3px); } }
+@keyframes f-huepfen { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px) scale(0.98, 1.03); } }
+
+/* Die Agenten */
+.agentfigur { display: inline-block; flex: none; }
+.agentfigur .a-leib { fill: var(--figur); }
+.agentfigur .a-hut { fill: var(--figur-dunkel); }
+.agentfigur .a-strich { stroke: rgba(255, 255, 255, 0.4); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.agentfigur .a-lupe { stroke: var(--figur-dunkel); stroke-width: 3.5; stroke-linecap: round; }
+.agentfigur .a-augen circle { fill: #fffdf8; }
+.agentfigur .a-augen .a-pupille { fill: #1a1a1a; }
+.agentfigur .a-froh { opacity: 0; }
+.agentfigur .a-froh path, .agentfigur .a-mund { stroke: #1a1a1a; stroke-width: 2.4; stroke-linecap: round; }
+.agentfigur .a-boden { fill: rgba(40, 35, 20, 0.14); }
+.agentfigur .a-koerper { transform-origin: 40px 72px; animation: f-atmen 4.5s ease-in-out infinite; }
+.agentfigur .a-augen { transform-origin: 40px 44px; animation: f-blinzeln 6s infinite; }
+.agentfigur.post { --figur: #e2714d; --figur-dunkel: #b9502f; }
+.agentfigur.browser { --figur: #3f8fae; --figur-dunkel: #2a6c87; }
+.agentfigur.schreib { --figur: #e0a53a; --figur-dunkel: #b47d1c; }
+.agentfigur.recherche { --figur: #8a72b4; --figur-dunkel: #5f4a8c; }
+.agentfigur.browser .a-augen, .agentfigur.schreib .a-augen { animation-delay: 1.3s; }
+.agentfigur.recherche .a-augen { animation-delay: 2.6s; }
+.agentfigur.bereit { filter: saturate(0.75); opacity: 0.9; }
+.agentfigur.laeuft .a-koerper { animation: a-arbeiten 0.9s ease-in-out infinite; }
+.agentfigur.laeuft .a-pupille { transform: translateY(1.5px); }
+.agentfigur.fertig .a-augen { opacity: 0; }
+.agentfigur.fertig .a-froh { opacity: 1; }
+.agentfigur.fertig .a-koerper { animation: f-huepfen 0.7s ease-in-out 2; }
+.agentfigur.fehler .a-mund { transform: scaleY(-1); transform-origin: 40px 55px; }
+.agentfigur.fehler { filter: saturate(0.5); }
+@keyframes a-arbeiten { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .figur *, .agentfigur * { animation: none !important; }
+}
+
+/* Wo die Figuren stehen. */
+.marke-obtru .figur { margin: -4px 0; }
+button.orb { width: 92px; height: 92px; }
+.leistenkern .figur { margin: 0 auto; }
+.agentzeichen.aktiv { color: var(--text); }

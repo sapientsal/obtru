@@ -1,0 +1,34 @@
+/* Die Gedächtnis-Seite */
+h1.links { align-self: flex-start; font-size: 28px; text-align: left; }
+.reiter { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; }
+.reiter button { min-height: 44px; border: none; border-radius: 10px; background: transparent; color: var(--text-2); font-size: 14px; }
+.reiter button[aria-selected="true"] { background: var(--zart); color: var(--text); font-weight: 600; }
+
+.sprechkarte { align-self: stretch; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; border: 1px solid var(--akzent-rand); background: var(--akzent-grund); border-radius: 16px; }
+.sprechkarte > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.sprechkarte strong { font-size: 14px; font-weight: 600; }
+.sprechkarte .leise { font-size: 12px; }
+.mikro { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: var(--akzent-voll); display: flex; align-items: center; justify-content: center; }
+
+.lernt { align-self: stretch; margin: 0; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--akzent); }
+h2.gruppe { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--leise); }
+.gold { color: var(--akzent); }
+.etikett.gold { color: var(--akzent); }
+
+.karte p { margin: 0; font-size: 15px; line-height: 1.4; }
+.karte.eintrag { gap: 6px; transition: border-color 0.6s; }
+.karte.eintrag.neu { border-color: var(--akzent-rand); }
+.karte.vorschlag { border: 1px dashed var(--akzent-rand); }
+.eintragfuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
+.eintragknoepfe { display: flex; gap: 16px; flex-shrink: 0; }
+.eintragknoepfe button { min-height: 44px; letter-spacing: 0; font-family: inherit; font-size: 13px; color: var(--text-2); }
+.frisch { color: var(--akzent); }
+button.klein { min-height: 48px; font-size: 14px; }
+.leer { align-self: stretch; margin: 8px 0; padding: 18px 16px; border: 1px dashed var(--zart-stark); border-radius: 16px; color: var(--leise); font-size: 14px; line-height: 1.45; }
+.fuss { align-self: flex-start; margin-top: 8px; }
+.seite > .karte, .seite > section { align-self: stretch; }
+.eintragfuss > .leise { font-size: 12px; }
+/* Herkunft eine Zeile, die Knöpfe darunter (Entscheidung 037: drei Knöpfe passen nicht mehr daneben). */
+.eintragfuss { flex-direction: column; align-items: stretch; gap: 2px; }
+.eintragknoepfe { display: flex; gap: 18px; flex-wrap: wrap; }
+.eintragknoepfe .schlicht { min-height: 36px; font-size: 11px; }

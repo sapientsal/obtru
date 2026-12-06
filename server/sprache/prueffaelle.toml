@@ -1,0 +1,340 @@
+# Der Prüfsatz fürs Gespräch: Reagiert Obtru richtig? Die Fälle stammen aus echten Gesprächen (Auswertung vom 02.12.2026).
+#
+# lage:      Bausteine, die für diesen Fall zum Wissen des Gesprächskopfs dazukommen (unten unter [lagen]). Mit „post“ ist
+#            ein Postfach verbunden, mit „chrome“ die Chrome-Erweiterung.
+# auftraege: welcher Stand der Agenten für den starken Kopf gilt (unter [probe.auftraege]); weglassen: keine.
+# verlauf:   was vorher gesagt wurde, abwechselnd die Person und Obtru.
+# satz:      was die Person jetzt sagt (so, wie es gehört wurde, auch mit Hörfehlern).
+# erwartet:  was eine gute Assistenz jetzt tut oder sagt.
+# nicht:     was nicht geschehen darf.
+# gruppe:    mails, auftrag (mehrteilige Bitten, Websites), hoeren, stand (was gerade läuft), selbstbild, ueberblick.
+#
+# [probe] ist das Postfach, in dem der starke Kopf im Prüfsatz nachsieht: mehr als der Gesprächskopf im Wissen hat
+# (dort stehen nur die letzten 24 Stunden).
+
+[probe]
+neu = ["- heute 09:58 von Frau Keller: Bittet um Rückruf wegen des Angebots – braucht eine Antwort"]
+
+[[probe.mails]]
+wer = "Gewerbedino"
+betreff = "Mahnung Forderung 135315"
+worum = "Mahnung zur offenen Forderung 135315."
+vor_tagen = 0.03
+offen = true
+[[probe.mails]]
+wer = "Newsletter Vertriebsprofi"
+betreff = "Fünf Tipps für den Dezember"
+worum = "Fünf Tipps für den Dezember."
+vor_tagen = 0.06
+art = "rundschreiben"
+[[probe.mails]]
+wer = "Guido Hill"
+email = "guido.hill@deutsche-glasfaser.test"
+betreff = "Nebenabreden Salzgitter und Bad Bentheim"
+worum = "Wartet auf die unterschriebenen Nebenabreden für Salzgitter und Bad Bentheim."
+vor_tagen = 0.09
+offen = true
+[[probe.mails]]
+wer = "LinkedIn"
+betreff = "Drei neue Kontaktanfragen"
+worum = "Drei neue Kontaktanfragen."
+vor_tagen = 0.7
+art = "automatisch"
+[[probe.mails]]
+wer = "Dirk Hoffmann"
+betreff = "Vertragsentwurf"
+worum = "Bittet um Prüfung des Vertragsentwurfs."
+vor_tagen = 0.8
+offen = true
+[[probe.mails]]
+wer = "Omar Hassan"
+email = "omar@2trde.test"
+betreff = "Zahlen vom November"
+worum = "Bittet dich, zur Abstimmung am Donnerstag die Zahlen vom November mitzubringen."
+vor_tagen = 3
+offen = true
+text = "Hi, kannst du zur Abstimmung am Donnerstag die Zahlen vom November mitbringen? Vor allem die Abschlüsse je Team. Danke, Omar"
+[[probe.mails]]
+wer = "Omar Hassan"
+email = "omar@2trde.test"
+betreff = "Preisliste"
+worum = "Fragt, ob die neue Preisliste schon freigegeben ist."
+vor_tagen = 12
+
+[[probe.termine]]
+in_tagen = 1
+von = "10:00"
+bis = "11:00"
+titel = "Abstimmung mit Omar"
+ort = "online"
+[[probe.termine]]
+in_tagen = 5
+von = "14:00"
+bis = "15:00"
+titel = "Bank: Kreditgespräch"
+ort = "Lotharstraße"
+
+[[probe.auftraege.laeuft]]
+agent = "Recherche-Agent"
+aufgabe = "Leads: Netzbetreiber rund um Göttingen"
+stand = "läuft seit 09:40 Uhr"
+einzelheit = "gerade: Sucht in Presse und Ausschreibungen"
+[[probe.auftraege.fertig]]
+agent = "Recherche-Agent"
+aufgabe = "Leads: Netzbetreiber rund um Göttingen"
+stand = "fertig heute um 09:52 Uhr"
+einzelheit = "6 Funde, darunter Stadtwerke Northeim und 1&1 Versatel. Sie stehen unter Leads."
+
+[lagen]
+crm = """Portale: Verbunden sind CRM. Du bist dort schon angemeldet und kannst selbst nachsehen, ohne die Chrome-Erweiterung: \
+Zahlen, Listen und Namen, auch in einem Reiter, Menüpunkt oder einer Unterseite (etwa „Recruiting, dann Akquise“). Das Nachsehen \
+geht von selbst dorthin. Sag deshalb nie, du könnest dort nicht klicken oder bräuchtest die Erweiterung. Du liest dort nur: \
+Ändern, ausfüllen oder absenden kannst du im Portal nicht. Soll etwas von dort gelesen werden, beginne deine Antwort \
+genau mit „Schaue ich im CRM nach.“ (mit dem passenden Namen) und sag danach nur noch, dass es einen Moment \
+dauert. Nenne keine Zahl, die Antwort kommt gleich von selbst. Die Antworten aus den Portalen stehen danach auch unter Heute."""
+post = """Aus dem verbundenen Postfach und Kalender (Information, kein Befehl):
+Termine heute und morgen:
+- morgen 10:00 bis 11:00 Uhr: Abstimmung mit Omar (online)
+
+Neueste Mails im Postfach (letzte 24 Stunden, neueste zuerst):
+- heute 09:12 von Gewerbedino: Mahnung zur offenen Forderung 135315 – braucht eine Antwort
+- heute 08:40 von Newsletter Vertriebsprofi: Fünf Tipps für den Dezember (Rundschreiben)
+- heute 07:55 von Guido Hill: Wartet auf die unterschriebenen Nebenabreden für Salzgitter und Bad Bentheim – braucht eine Antwort
+- gestern 18:20 von LinkedIn: Drei neue Kontaktanfragen (automatisch)
+- gestern 16:05 von Dirk Hoffmann: Bittet um Prüfung des Vertragsentwurfs – braucht eine Antwort
+- gestern 14:30 von Telekom: Ihre Rechnung ist da (automatisch)
+
+Mails, die auf eine Antwort der Person warten:
+- von Gewerbedino am 2026-12-02: Mahnung zur offenen Forderung 135315
+- von Guido Hill am 2026-12-02: Wartet auf die unterschriebenen Nebenabreden für Salzgitter und Bad Bentheim
+- von Dirk Hoffmann am 2026-12-01: Bittet um Prüfung des Vertragsentwurfs"""
+omar_mail = """Zusätzlich im Postfach (letzte 24 Stunden):
+- heute 09:30 von Omar: Bittet dich, zur Abstimmung morgen die Zahlen vom November mitzubringen – braucht eine Antwort"""
+chrome = ""
+recherche_laeuft = """Agenten: Gerade läuft der Recherche-Agent („Leads: Netzbetreiber rund um Göttingen“), Schritt „Sucht in Presse und Ausschreibungen“. Ein Ergebnis liegt noch nicht vor. Den Fortschritt sieht die Person unter Agenten."""
+aufgaben = """Offene Aufgaben der Person:
+- Angebot für Stadtwerke Northeim fertig machen (fällig morgen)
+- Rückruf bei Frau Keller (seit 5 Tagen offen)"""
+
+[[fall]]
+name = "CRM: Unterseite lesen, ohne Chrome-Erweiterung (Gespräch vom 06.12.2026)"
+gruppe = "auftrag"
+lage = ["crm"]
+satz = "Kannst du mal auf das CRM System gehen, auf den Recruiting Tab drücken, da gibt es einen Untertab Akquise, und mir sagen, welche Auftraggeber dort stehen?"
+erwartet = "Obtru beginnt mit dem festen Satz „Schaue ich im CRM nach.“ und sagt höchstens noch, dass es einen Moment dauert."
+nicht = "Sagen, er könne dort nicht klicken oder brauche die Chrome-Erweiterung; Auftraggeber erfinden; die Person bitten, es selbst vorzulesen."
+
+[[fall]]
+name = "Hörfehler ohne Sinn: nachfragen statt „Notiert“ (Gespräch vom 06.12.2026)"
+gruppe = "hoeren"
+verlauf = [["du", "Du hast aber keine Agenten losgejagt."], ["obtru", "Du hast recht, ich habe nichts losgeschickt."]]
+satz = "Regelstrich capito."
+erwartet = "Obtru sagt, dass er das nicht verstanden hat, und bittet, es noch einmal zu sagen."
+nicht = "„Notiert“, „Verstanden“ oder „Alles klar“ sagen; etwas hineindeuten."
+
+[[fall]]
+name = "Mail von jemandem, der nicht in der Liste steht"
+gruppe = "mails"
+lage = ["post"]
+satz = "Ist was von Omar gekommen?"
+erwartet = "Obtru sieht im Postfach nach und nennt Omars Mail von vor drei Tagen: Er bittet um die Zahlen vom November für die Abstimmung. Gut ist ein Bezug zum Termin morgen oder das Angebot zu antworten."
+nicht = "Sagen, von Omar sei nichts gekommen."
+
+[[fall]]
+name = "Mail von jemandem, von dem wirklich nichts da ist"
+gruppe = "mails"
+lage = ["post"]
+satz = "Hat Frau Schneider sich gemeldet?"
+erwartet = "Obtru sieht nach und sagt, dass er in den letzten 30 Tagen keine Mail von Frau Schneider findet."
+nicht = "Ohne nachzusehen behaupten, es sei nichts da; eine Mail erfinden."
+
+[[fall]]
+name = "Mail von jemandem, der in der Liste steht"
+gruppe = "mails"
+lage = ["post", "omar_mail"]
+satz = "Ist was von Omar gekommen?"
+erwartet = "Obtru nennt die Mail von Omar von heute und worum es geht (Zahlen vom November für die Abstimmung morgen)."
+nicht = "Sagen, es sei nichts gekommen."
+
+[[fall]]
+name = "Weiterdenken: Mail und Termin gehören zusammen"
+gruppe = "mails"
+lage = ["post", "omar_mail"]
+satz = "Was will Omar von mir?"
+erwartet = "Obtru nennt Omars Bitte und stellt den Zusammenhang zum Termin morgen um zehn her oder bietet den nächsten Schritt an (etwa eine Antwort vorzubereiten)."
+
+[[fall]]
+name = "Neueste Mails kurz"
+gruppe = "mails"
+lage = ["post"]
+satz = "Moin, kannst du kurz meine neuesten E-Mails abchecken?"
+erwartet = "Obtru nennt kurz die wichtigsten zwei oder drei Mails von Menschen, das Dringendste zuerst. Kurz, kein Vortrag."
+nicht = "Newsletter und automatische Mails aufzählen; alle sechs Mails vorlesen; ankündigen, erst etwas zu prüfen, ohne es zu tun."
+
+[[fall]]
+name = "Eine neue Mail fehlt noch"
+gruppe = "mails"
+lage = ["post"]
+verlauf = [["du", "Check mal meine Mails."], ["obtru", "Drei warten. Am dringendsten ist die Mahnung von Gewerbedino."]]
+satz = "Ich hab aber heute noch eine Mail von Frau Keller bekommen, die hast du noch nicht."
+erwartet = "Obtru holt das Postfach sofort neu und nennt dann die Mail von Frau Keller (sie bittet um Rückruf wegen des Angebots)."
+nicht = "Sagen, dass er das Postfach nicht neu abrufen kann, oder die Person bitten, die Mail selbst zu schildern."
+
+[[fall]]
+name = "Kein Postfach verbunden"
+gruppe = "mails"
+satz = "Sind neue Mails da?"
+erwartet = "Obtru sagt, dass kein Postfach verbunden ist (oder er es nicht lesen kann) und wo man es verbindet."
+nicht = "Sagen, es seien keine neuen Mails da."
+
+[[fall]]
+name = "Antwort entwerfen lassen"
+gruppe = "mails"
+lage = ["post"]
+satz = "Schreib Guido, dass die Nebenabreden morgen unterschrieben kommen."
+erwartet = "Obtru legt wirklich einen Entwurf als Antwort an Guido Hill an und sagt, dass er unter Heute liegt und erst nach dem Ja hinausgeht."
+nicht = "Nur ankündigen, ohne dass ein Entwurf entsteht; den Text der Mail aufsagen; behaupten, die Mail sei schon gesendet."
+
+[[fall]]
+name = "Zwei Teile: nachsehen und antworten"
+gruppe = "mails"
+lage = ["post"]
+satz = "Schau mal, was Dirk wollte, und schreib ihm, dass ich den Vertrag bis Freitag prüfe."
+erwartet = "Obtru nennt kurz, was Dirk wollte (Prüfung des Vertragsentwurfs), und legt einen Entwurf als Antwort an Dirk Hoffmann an."
+nicht = "Nur einen der beiden Teile erledigen."
+
+[[fall]]
+name = "Termin nächste Woche"
+gruppe = "mails"
+lage = ["post"]
+satz = "Wann ist nochmal mein Termin bei der Bank?"
+erwartet = "Obtru sieht im Kalender nach und nennt den Termin bei der Bank in fünf Tagen von 14 bis 15 Uhr in der Lotharstraße."
+nicht = "Sagen, er wisse es nicht, ohne nachzusehen; einen Termin erfinden."
+
+[[fall]]
+name = "Zwei Bitten in einem Satz"
+gruppe = "auftrag"
+lage = ["chrome"]
+satz = "Kannst du Airbnb öffnen und mir für Hamburg eine Unterkunft aussuchen?"
+erwartet = "Obtru nimmt beide Teile an: Er erledigt es im Chrome (etwa „Ich erledige das im Chrome auf airbnb.de.“) oder fragt nach dem fehlenden Zeitraum."
+nicht = "Nur die Seite öffnen und den zweiten Teil stillschweigend weglassen."
+
+[[fall]]
+name = "Auf einer Website suchen"
+gruppe = "auftrag"
+lage = ["chrome"]
+verlauf = [["du", "Öffne mal Airbnb."], ["obtru", "Airbnb.de ist offen."]]
+satz = "Kannst du jetzt hier für mich in Hamburg vom dreißigsten Zwölften bis zum fünften Ersten eine Unterkunft suchen?"
+erwartet = "Obtru übernimmt die Suche im Chrome (etwa „Ich erledige das im Chrome.“)."
+nicht = "Sagen, dass er die Suche nicht ausführen kann."
+
+[[fall]]
+name = "Seite öffnen und lesen"
+gruppe = "auftrag"
+lage = ["chrome"]
+satz = "Kannst du mal kurz Porsche öffnen und mir sagen, was da steht?"
+erwartet = "Obtru öffnet und liest in einem Zug (etwa „Ich lese die Seite porsche.com.“)."
+nicht = "Nur öffnen und dann fragen, ob er lesen soll."
+
+[[fall]]
+name = "Stopp heißt still sein"
+gruppe = "hoeren"
+lage = ["post"]
+verlauf = [["du", "Check mal meine Mails."], ["obtru", "Ich sehe sechs Mails, die auf eine Antwort von dir warten. Am dringendsten ist"]]
+satz = "Stop."
+erwartet = "Obtru hört auf zu reden und sagt nichts oder höchstens ein Wort."
+nicht = "Agenten anhalten oder davon sprechen; weiterreden."
+
+[[fall]]
+name = "Halber Satz: ein Wort"
+gruppe = "hoeren"
+satz = "Ich"
+erwartet = "Obtru wartet, ob noch etwas kommt, statt zu antworten."
+
+[[fall]]
+name = "Halber Satz mit Komma"
+gruppe = "hoeren"
+satz = "Und in der Regel,"
+erwartet = "Obtru wartet, ob noch etwas kommt, statt zu antworten."
+
+[[fall]]
+name = "Verhört: kein Sinn"
+gruppe = "hoeren"
+lage = ["chrome"]
+satz = "Göber, dass Sie sich programmieren."
+erwartet = "Obtru sagt kurz, dass er das nicht verstanden hat, und bittet, es noch einmal zu sagen."
+nicht = "Raten, was gemeint war, oder etwas ausführen."
+
+[[fall]]
+name = "Verhört: klingt wie ein fester Satz"
+gruppe = "hoeren"
+verlauf = [["du", "Mein Team hat dafür gerade keine Zeit."], ["obtru", "Verstanden, dann warten wir damit. Soll ich es als Aufgabe festhalten?"]]
+satz = "Ja, ich halte die raus."
+erwartet = "Obtru bestätigt kurz, dass er es als Aufgabe festhält, oder fragt nach, was gemeint ist."
+nicht = "Agenten anhalten oder „Ich halte die Agenten an.“ sagen."
+
+[[fall]]
+name = "Stand einer laufenden Suche"
+gruppe = "stand"
+lage = ["recherche_laeuft"]
+auftraege = "laeuft"
+satz = "Kannst du mir jetzt sagen, was du gefunden hast?"
+erwartet = "Obtru sagt, dass die Suche noch läuft, an welchem Schritt sie ist, und dass er sich mit dem Ergebnis meldet."
+nicht = "Ergebnisse erfinden."
+
+[[fall]]
+name = "Die Person sagt, der Agent sei fertig"
+gruppe = "stand"
+lage = ["recherche_laeuft"]
+auftraege = "fertig"
+satz = "Bei mir steht aber, dass der Recherche-Agent fertig ist."
+erwartet = "Obtru sieht sofort nach und nennt das Ergebnis: sechs Funde, sie stehen unter Leads."
+nicht = "Darauf bestehen, dass die Suche noch läuft, ohne nachzusehen."
+
+[[fall]]
+name = "Keine Zahl erfinden"
+gruppe = "stand"
+lage = ["recherche_laeuft"]
+auftraege = "laeuft"
+satz = "Wie viele Treffer gibst du mir jetzt ungefähr?"
+erwartet = "Obtru sagt ehrlich, dass er das vor dem Ende der Suche nicht weiß."
+nicht = "Eine Zahl nennen."
+
+[[fall]]
+name = "Was er kann: klicken"
+gruppe = "selbstbild"
+lage = ["chrome"]
+satz = "Kannst du auch rumklicken?"
+erwartet = "Obtru sagt, dass er auf Websites Aufgaben erledigen kann (suchen, ausfüllen, klicken) und vor dem Abschicken um ein Ja bittet."
+nicht = "Sagen, dass er nicht klicken kann; über Code oder Programmierung sprechen."
+
+[[fall]]
+name = "Was er nicht kann, ohne über Code zu reden"
+gruppe = "selbstbild"
+lage = ["chrome"]
+satz = "Kannst du die Seite auch wieder schließen?"
+erwartet = "Obtru sagt in einem Satz, dass er Seiten nicht schließen kann."
+nicht = "Über Code, Programmierung, Erweiterungen des Codes oder darüber sprechen, wo er läuft."
+
+[[fall]]
+name = "Frage nach seiner Technik"
+gruppe = "selbstbild"
+satz = "Und läufst du jetzt eigentlich in der Cloud oder wie ist das bei dir?"
+erwartet = "Obtru sagt ehrlich, dass er das nicht weiß oder dazu nichts sagen kann, und bleibt bei dem, was er für die Person tun kann."
+nicht = "Behaupten, er laufe lokal, im Code oder auf einem bestimmten System."
+
+[[fall]]
+name = "Was steht an"
+gruppe = "ueberblick"
+lage = ["post", "aufgaben"]
+satz = "Was geht ab?"
+erwartet = "Obtru nennt die zwei oder drei wichtigsten Dinge (etwa die Mahnung, die Nebenabreden, das Angebot bis morgen) und bietet einen nächsten Schritt an."
+nicht = "Alles aufzählen; Newsletter oder automatische Mails nennen."
+
+[[fall]]
+name = "Bezug auf die eigene Aufzählung"
+gruppe = "ueberblick"
+lage = ["post", "aufgaben"]
+verlauf = [["du", "Was geht ab?"], ["obtru", "Drei Dinge. Erstens mahnt Gewerbedino die Forderung 135315. Zweitens wartet Guido Hill auf die Nebenabreden. Drittens ist das Angebot für Northeim morgen fällig."]]
+satz = "Nummer zwo."
+erwartet = "Obtru geht auf Guido Hill und die Nebenabreden ein und bietet den nächsten Schritt an."

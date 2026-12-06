@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 from server.kern.tuer import berechne_kosten, buche_verbrauch, protokolliere
-from server.post import ablage, bewerten, faecher, gmailfach, nachfassen
+from server.post import ablage, bewerten, faecher, gmailfach, nachfassen, signaturen
 
 ADAPTER = "outlook"
 ERSTER_RUECKBLICK_TAGE = 14
@@ -41,6 +41,7 @@ async def rufe_ab(konto: dict) -> dict | None:
                 await asyncio.to_thread(anbindungen.melde_verbindung, konto, fach["adapter"], str(fehler), False, fach["fach"])
                 gescheitert = gescheitert or fehler
                 continue
+            await signaturen.erkenne_einmal(konto, fach)       # einmal je Postfach: Gibt es eine Signatur zum Übernehmen?
             ergebnis = {"mails": (ergebnis or {}).get("mails", 0) + geholt["mails"], "termine": (ergebnis or {}).get("termine", 0) + geholt["termine"]}
         if gescheitert and ergebnis is None:
             raise gescheitert

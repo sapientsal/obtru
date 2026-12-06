@@ -11,7 +11,7 @@ from uuid import UUID
 from server.anbieter import tuer as anbieter
 from server.freigaben import tuer as freigaben
 from server.gedaechtnis import tuer as gedaechtnis
-from server.post import dateien, entwuerfe, faecher, gmailfach
+from server.post import dateien, entwuerfe, faecher, gmailfach, signaturen
 from server.werkzeuge import tuer as werkzeuge
 
 WERKZEUG = "mail_senden"
@@ -42,16 +42,19 @@ async def sende(konto: dict, entwurf_id: UUID) -> dict:
     if fach is None:
         raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     gesendet = {"an": entwurf["an"], "betreff": entwurf["betreff"], "dateien": [datei["name"] for datei in mit or []], "aus": fach["email"]}
+    gestaltet = await asyncio.to_thread(signaturen.zum_senden, konto, fach, entwurf["text"])      # nur mit bestätigter Signatur
+    mehr = {"gestaltet": gestaltet} if gestaltet else {}
+    gesendet["signatur"] = bool(gestaltet)
     if fach["adapter"] == gmailfach.ADAPTER:
-        await gmailfach.sende(konto, entwurf, mit, fach)
+        await gmailfach.sende(konto, entwurf, mit, fach, **mehr)
         return gesendet
     zugang = await faecher.outlook_zugang(konto, fach)
     if zugang is None:
         raise ValueError("Das Postfach ist nicht verbunden oder die Anmeldung gilt nicht mehr")
     if entwurf["bezug_fremd_id"]:
-        await anbieter.microsoft.antworte(zugang, entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"], mit)
+        await anbieter.microsoft.antworte(zugang, entwurf["bezug_fremd_id"], entwurf["an"], entwurf["text"], mit, **mehr)
     else:
-        await anbieter.microsoft.sende_neu(zugang, entwurf["an"], entwurf["betreff"], entwurf["text"], mit)
+        await anbieter.microsoft.sende_neu(zugang, entwurf["an"], entwurf["betreff"], entwurf["text"], mit, **mehr)
     return gesendet
 
 

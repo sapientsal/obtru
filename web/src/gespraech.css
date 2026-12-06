@@ -108,3 +108,5 @@ button.unten { align-self: center; padding: 0 16px; }
 .erledigt b { color: var(--text); font-weight: 600; }
 .seitenfenster { flex-basis: 440px; }
 .seitenfenster .buehne { gap: 10px; }
+
+.signaturbild { width: 100%; height: 150px; border: 1px solid var(--rand); border-radius: 12px; background: #fff; }

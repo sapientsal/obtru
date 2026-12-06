@@ -6,6 +6,7 @@ import { GoogleKalender } from "./GoogleKalender";
 import { Portal } from "./Portal";
 import { Postfach, type Verbindung } from "./Postfach";
 import { frage } from "./server";
+import { Signaturen } from "./Signaturen";
 import { type Fach, WeiterePostfaecher } from "./WeiterePostfaecher";
 
 type Anbindung = { id: string; bereich: string; name: string; beschreibung: string; gebaut: boolean; eingeschaltet: boolean; persoenlich: boolean };
@@ -67,6 +68,7 @@ export function Anbindungen({ schluessel, zurueck, hinweis = "" }: { schluessel:
               {a.persoenlich && a.eingeschaltet && (a.id === "outlook" || a.id === "gmail") && (
                 <WeiterePostfaecher schluessel={schluessel} dienst={a.id} faecher={stand!.postfaecher ?? []} hoechstens={stand!.hoechstens_postfaecher ?? 5} geaendert={lade} />
               )}
+              {a.persoenlich && a.eingeschaltet && (a.id === "outlook" || a.id === "gmail") && <Signaturen schluessel={schluessel} dienst={a.id} />}
               {a.persoenlich && a.eingeschaltet && a.bereich === "portale" && <Portal schluessel={schluessel} adapter={a.id} />}
               {a.persoenlich && a.eingeschaltet && a.id === "google_kalender" && (
                 <GoogleKalender schluessel={schluessel} verbindung={stand!.verbindungen.google_kalender} eingerichtet={stand!.google_eingerichtet} geaendert={lade} />

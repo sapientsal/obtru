@@ -90,14 +90,14 @@ def betreff_fuer(entwurf: dict, bezug: dict | None) -> str:
     return alter if alter.lower().startswith(("re:", "aw:")) else f"Re: {alter}".strip()
 
 
-async def sende(konto: dict, entwurf: dict, dateien: list[dict] | None, fach: dict | None = None) -> None:
+async def sende(konto: dict, entwurf: dict, dateien: list[dict] | None, fach: dict | None = None, gestaltet: dict | None = None) -> None:
     """Sendet einen freigegebenen Entwurf über Gmail: als Antwort im selben Faden oder als neue Mail. fach: aus welchem
     Gmail-Postfach, ohne Angabe aus dem Haupt-Gmail."""
     (adresse, passwort), kennung = await _zugang(konto, fach)
     bezug = await asyncio.to_thread(ablage.nach_fremd_id, konto, entwurf["bezug_fremd_id"]) if entwurf.get("bezug_fremd_id") else None
     nachricht = anbieter.gmail.baue_mail(adresse, entwurf["an"], betreff_fuer(entwurf, bezug), entwurf["text"],
                                          [{"name": d["name"], "typ": d["typ"], "daten": d["daten"]} for d in dateien or []],
-                                         antwort_auf=(bezug or {}).get("nachricht_id", ""))
+                                         antwort_auf=(bezug or {}).get("nachricht_id", ""), gestaltet=gestaltet)
     try:
         await asyncio.to_thread(anbieter.gmail.sende, adresse, passwort, nachricht)
     except anbieter.AnbieterFehler as fehler:

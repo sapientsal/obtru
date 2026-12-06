@@ -184,3 +184,19 @@ def test_bei_mehreren_postfaechern_geht_jede_mail_aus_dem_richtigen(personen, po
     assert entwuerfe.setze_postfach(chef, gewaehlt, privat["id"])
     assert senden.gib_frei(chef, gewaehlt)["status"] == "gesendet" and benutzt[-1] == "drei"
     assert [g[0] for g in postfach["gesendet"]] == ["antwort", "neu", "neu"]
+
+
+async def test_mit_bestaetigter_signatur_geht_die_mail_gestaltet_hinaus(personen, postfach, monkeypatch):
+    from server.post import signaturen
+    chef, gestaltet = personen["nord_inhaber"], []
+
+    async def sende_neu(zugang, an, betreff, text, dateien=None, gestaltet_=None, **mehr):
+        gestaltet.append(mehr.get("gestaltet"))
+
+    monkeypatch.setattr(anbieter.microsoft, "sende_neu", sende_neu)
+    nummer = fertiger_entwurf(chef, text="Hallo Herr Brandt,\n\npasst.\n\nSalem")
+    assert (await senden.sende(chef, nummer))["signatur"] is False and gestaltet == [None]     # ohne Signatur wie bisher: reiner Text
+    signaturen.merke(chef, postfach["fach"]["id"], {"html": "<div>Salem Beispiel</div>", "text": "Salem Beispiel"}, [])
+    signaturen.setze_status(chef, postfach["fach"]["id"], "bestaetigt")
+    assert (await senden.sende(chef, nummer))["signatur"] is True
+    assert gestaltet[1]["html"].endswith("<div>Salem Beispiel</div>") and gestaltet[1]["text"].endswith("passt.\n\nSalem Beispiel")

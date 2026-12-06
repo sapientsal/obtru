@@ -116,3 +116,33 @@ async def test_anhaenge_holen_und_mitschicken(monkeypatch):
     anhang = gesendet[0][1]["message"]["attachments"][0]
     assert anhang == {"@odata.type": "#microsoft.graph.fileAttachment", "name": "Einwilligung.pdf", "contentType": "application/pdf", "contentBytes": "JVBERg=="}
     assert gesendet[1][1]["message"]["attachments"][0]["name"] == "Einwilligung.pdf"
+
+
+async def test_mit_signatur_geht_die_mail_gestaltet_und_das_logo_eingebettet(monkeypatch):
+    gesendet = []
+
+    async def schicke(zugang, pfad, daten):
+        gesendet.append(daten)
+
+    monkeypatch.setattr(microsoft, "_schicke", schicke)
+    gestaltet = {"html": '<p>Hallo</p><img src="cid:logo1">', "bilder": [{"cid": "logo1", "name": "logo.png", "typ": "image/png", "daten": b"PNG"}]}
+    await microsoft.sende_neu("zu", ["tim@unfold.test"], "Preisliste", "Hallo", [{"name": "a.pdf", "typ": "application/pdf", "daten": b"x"}], gestaltet)
+    await microsoft.antworte("zu", "m1", ["tim@unfold.test"], "Hallo", None, gestaltet)
+    neu, antwort = gesendet
+    assert neu["message"]["body"] == {"contentType": "HTML", "content": gestaltet["html"]}
+    datei, bild = neu["message"]["attachments"]
+    assert "isInline" not in datei and bild["isInline"] is True and bild["contentId"] == "logo1" and bild["contentBytes"] == "UE5H"
+    assert antwort["comment"] == gestaltet["html"] and antwort["message"]["attachments"][0]["contentId"] == "logo1"
+
+
+async def test_gesendete_mails_und_ihre_eingebetteten_bilder_werden_gelesen(monkeypatch):
+    async def hole(zugang, pfad, werte=None, kopf=None):
+        if pfad.endswith("/attachments"):
+            return {"value": [{"contentId": "logo1", "name": "logo.png", "contentType": "IMAGE/PNG", "contentBytes": "UE5H"},
+                              {"name": "ohne-cid.pdf", "contentBytes": "UE5H"}]}
+        assert "sentitems" in pfad and "html" in kopf["Prefer"]
+        return {"value": [{"id": "m9", "body": {"content": "<p>Hi</p>"}}, {"id": "m8"}]}
+
+    monkeypatch.setattr(microsoft, "_hole", hole)
+    assert await microsoft.gesendete_html("zu") == [{"fremd_id": "m9", "html": "<p>Hi</p>"}, {"fremd_id": "m8", "html": ""}]
+    assert await microsoft.eingebettete("zu", "m9") == [{"cid": "logo1", "name": "logo.png", "typ": "image/png", "daten": b"PNG"}]

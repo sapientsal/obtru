@@ -11,11 +11,12 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
-from server.post import abruf, dateien, entwerfen, entwuerfe, faecher, nachfassen, probe, schreiben, senden, ueberblick, vorgaenge, wege_dateien
+from server.post import abruf, dateien, entwerfen, entwuerfe, faecher, nachfassen, probe, schreiben, senden, signaturen, ueberblick, vorgaenge, wege_dateien, wege_signatur
 from server.post.wege_dateien import zeige_datei
 
 router = APIRouter(prefix="/post")
 router.include_router(wege_dateien.router)
+router.include_router(wege_signatur.router)
 PAUSE_SEKUNDEN = 60
 _zuletzt: dict[UUID, float] = {}
 
@@ -87,7 +88,8 @@ def _aus_postfach(konto: dict, entwurf: dict) -> dict:
     """Aus welchem Postfach der Entwurf hinausgeht, und ob die Person es noch wählen kann (nur bei einer neuen Mail)."""
     fach = faecher.fuer_entwurf(konto, entwurf)
     return {"postfach_id": fach["id"] if fach else None, "postfach": faecher.name(fach) if fach else "", "postfach_privat": bool(fach and fach["privat"]),
-            "postfach_waehlbar": not entwurf["bezug_fremd_id"]}
+            "postfach_waehlbar": not entwurf["bezug_fremd_id"],
+            "mit_signatur": bool(fach) and (signaturen.hole(konto, fach["id"]) or {}).get("status") == "bestaetigt"}
 
 
 def _anhaenge_der_mail(konto: dict, entwurf: dict) -> list[dict]:

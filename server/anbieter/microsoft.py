@@ -107,24 +107,44 @@ def als_html(text: str) -> str:
     return html.escape(text).replace("\n", "<br>")
 
 
-async def antworte(zugang: str, fremd_id: str, an: list[str], text: str, dateien: list[dict] | None = None) -> None:
+def _mit_bildern(nachricht: dict, dateien: list[dict] | None, gestaltet: dict | None) -> dict:
+    """Hängt Dateien an und bettet die Bilder der Signatur ein (im Text stehen sie als cid:…)."""
+    anhang = _dateien(dateien or []) + [
+        {"@odata.type": "#microsoft.graph.fileAttachment", "name": bild["name"], "contentType": bild["typ"], "isInline": True,
+         "contentId": bild["cid"], "contentBytes": base64.b64encode(bild["daten"]).decode()} for bild in (gestaltet or {}).get("bilder", [])]
+    return {**nachricht, "attachments": anhang} if anhang else nachricht
+
+
+async def antworte(zugang: str, fremd_id: str, an: list[str], text: str, dateien: list[dict] | None = None, gestaltet: dict | None = None) -> None:
     """Antwortet auf eine Mail im selben Verlauf. Die ursprüngliche Mail wird darunter zitiert.
 
     Die Empfänger werden ausdrücklich gesetzt, damit eine Antwort auf eine eigene gesendete Mail
-    (Nachfassen) an die damaligen Empfänger geht und nicht an einen selbst.
+    (Nachfassen) an die damaligen Empfänger geht und nicht an einen selbst. gestaltet: die Mail mit Signatur (html, bilder).
     """
-    nachricht: dict = {"toRecipients": _empfaenger(an)}
-    if dateien:
-        nachricht["attachments"] = _dateien(dateien)
-    await _schicke(zugang, f"/me/messages/{fremd_id}/reply", {"message": nachricht, "comment": als_html(text)})
+    nachricht = _mit_bildern({"toRecipients": _empfaenger(an)}, dateien, gestaltet)
+    await _schicke(zugang, f"/me/messages/{fremd_id}/reply", {"message": nachricht, "comment": gestaltet["html"] if gestaltet else als_html(text)})
 
 
-async def sende_neu(zugang: str, an: list[str], betreff: str, text: str, dateien: list[dict] | None = None) -> None:
-    """Sendet eine neue Mail. Sie liegt danach im Ordner „Gesendet“."""
-    nachricht = {"subject": betreff, "body": {"contentType": "Text", "content": text}, "toRecipients": _empfaenger(an)}
-    if dateien:
-        nachricht["attachments"] = _dateien(dateien)
+async def sende_neu(zugang: str, an: list[str], betreff: str, text: str, dateien: list[dict] | None = None, gestaltet: dict | None = None) -> None:
+    """Sendet eine neue Mail. Sie liegt danach im Ordner „Gesendet“. gestaltet: die Mail mit Signatur (html, bilder)."""
+    inhalt = {"contentType": "HTML", "content": gestaltet["html"]} if gestaltet else {"contentType": "Text", "content": text}
+    nachricht = _mit_bildern({"subject": betreff, "body": inhalt, "toRecipients": _empfaenger(an)}, dateien, gestaltet)
     await _schicke(zugang, "/me/sendMail", {"saveToSentItems": True, "message": nachricht})
+
+
+async def gesendete_html(zugang: str, hoechstens: int = 12) -> list[dict]:
+    """Die letzten selbst gesendeten Mails in ihrer Gestaltung (fremd_id, html), neueste zuerst. Daraus liest Obtru die Signatur ab."""
+    daten = await _hole(zugang, "/me/mailFolders/sentitems/messages", {"$select": "id,body", "$orderby": "sentDateTime desc", "$top": hoechstens},
+                        {"Prefer": 'outlook.body-content-type="html"'})
+    return [{"fremd_id": roh["id"], "html": (roh.get("body") or {}).get("content") or ""} for roh in daten.get("value", [])]
+
+
+async def eingebettete(zugang: str, fremd_id: str) -> list[dict]:
+    """Die in eine Mail eingebetteten Bilder (cid, name, typ, daten), etwa das Logo in der Signatur."""
+    daten = await _hole(zugang, f"/me/messages/{fremd_id}/attachments")
+    return [{"cid": roh["contentId"], "name": (roh.get("name") or "bild")[:120], "typ": (roh.get("contentType") or "image/png").lower(),
+             "daten": base64.b64decode(roh["contentBytes"])}
+            for roh in daten.get("value", []) if roh.get("contentId") and roh.get("contentBytes")]
 
 
 async def profil(zugang: str) -> dict:

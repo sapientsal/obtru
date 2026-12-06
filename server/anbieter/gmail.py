@@ -77,8 +77,9 @@ def pruefe(adresse: str, passwort: str) -> None:
 
 
 def baue_mail(absender: str, an: list[str], betreff: str, text: str, dateien: list[dict] | None = None,
-              antwort_auf: str = "") -> EmailMessage:
-    """Eine Mail mit Text, HTML und Anhängen (name, typ, daten). Blindkopien gibt sende() nur im Umschlag mit."""
+              antwort_auf: str = "", gestaltet: dict | None = None) -> EmailMessage:
+    """Eine Mail mit Text, HTML und Anhängen (name, typ, daten). Blindkopien gibt sende() nur im Umschlag mit.
+    gestaltet: die Mail mit Signatur (text, html, bilder mit cid, typ, daten); die Bilder werden eingebettet."""
     nachricht = EmailMessage()
     nachricht["From"] = absender
     nachricht["To"] = ", ".join(an)
@@ -87,9 +88,12 @@ def baue_mail(absender: str, an: list[str], betreff: str, text: str, dateien: li
     nachricht["Message-ID"] = email.utils.make_msgid(domain=absender.split("@")[-1])
     if antwort_auf:
         nachricht["In-Reply-To"] = nachricht["References"] = antwort_auf
-    nachricht.set_content(text)
+    nachricht.set_content(gestaltet["text"] if gestaltet else text)
     absaetze = "".join(f"<p>{html.escape(absatz).replace(chr(10), '<br>')}</p>" for absatz in text.split("\n\n"))
-    nachricht.add_alternative(f"<html><body>{absaetze}</body></html>", subtype="html")
+    nachricht.add_alternative(f"<html><body>{gestaltet['html'] if gestaltet else absaetze}</body></html>", subtype="html")
+    for bild in (gestaltet or {}).get("bilder", []):
+        haupt, _, unter = bild["typ"].partition("/")
+        nachricht.get_payload()[1].add_related(bytes(bild["daten"]), maintype=haupt or "image", subtype=unter or "png", cid=f"<{bild['cid']}>")
     gesamt = 0
     for datei in dateien or []:
         gesamt += len(datei["daten"])
@@ -282,3 +286,33 @@ def anhang_aus(adresse: str, passwort: str, kennung_: str, name: str) -> bytes:
         if teil.get_filename() and _lesbar(teil.get_filename()) == name:
             return teil.get_payload(decode=True) or b""
     raise AnbieterFehler("Gmail: Diesen Anhang gibt es in der Mail nicht")
+
+
+def deute_gestaltung(roh: bytes) -> dict:
+    """Die Gestaltung einer Mail: ihr HTML und die eingebetteten Bilder (cid, name, typ, daten)."""
+    gestaltung, bilder = "", []
+    for teil in email.message_from_bytes(roh).walk():
+        if teil.get_content_type() == "text/html" and not gestaltung and not teil.get_filename():
+            gestaltung = (teil.get_payload(decode=True) or b"").decode(teil.get_content_charset() or "utf-8", "replace")
+        elif teil.get_content_maintype() == "image" and teil["Content-ID"]:
+            bilder.append({"cid": teil["Content-ID"].strip().strip("<>"), "name": _lesbar(teil.get_filename() or "bild")[:120],
+                           "typ": teil.get_content_type(), "daten": teil.get_payload(decode=True) or b""})
+    return {"html": gestaltung, "bilder": bilder}
+
+
+def gesendete_html(adresse: str, passwort: str, hoechstens: int = 12) -> list[dict]:
+    """Die letzten selbst gesendeten Mails in ihrer Gestaltung (html, bilder), neueste zuerst. Daraus liest Obtru die Signatur ab."""
+    verbindung = _imap(adresse, passwort)
+    try:
+        name = _ordner(verbindung).get("gesendet")
+        if not name or not _waehle(verbindung, name):
+            return []
+        status, treffer = verbindung.uid("SEARCH", None, "ALL")
+        ergebnis = []
+        for uid in (treffer[0].split()[-hoechstens:][::-1] if status == "OK" else []):
+            status, daten = verbindung.uid("FETCH", uid, "(BODY.PEEK[])")
+            if status == "OK" and daten and isinstance(daten[0], tuple):
+                ergebnis.append(deute_gestaltung(daten[0][1]))
+        return ergebnis
+    finally:
+        verbindung.logout()

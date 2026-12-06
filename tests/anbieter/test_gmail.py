@@ -205,3 +205,22 @@ def test_text_und_anhang_einer_mail_aus_beiden_ordnern(monkeypatch):
     for kennung, name in (("AAMk-outlook", "x"), ("gmail:eingang:99", "x"), ("gmail:eingang:8", "fehlt.pdf")):
         with pytest.raises(AnbieterFehler):
             gmail.anhang_aus("ich@gmail.com", "p", kennung, name)
+
+
+def test_mit_signatur_wird_das_logo_eingebettet_und_laesst_sich_wieder_lesen():
+    gestaltet = {"text": "Hallo\n\nSalem Beispiel", "html": '<p>Hallo</p><img src="cid:logo1">',
+                 "bilder": [{"cid": "logo1", "name": "logo.png", "typ": "image/png", "daten": b"PNG"}]}
+    nachricht = gmail.baue_mail("a@b.test", ["c@d.test"], "Betreff", "Hallo", [{"name": "x.pdf", "typ": "application/pdf", "daten": b"PDF"}],
+                                gestaltet=gestaltet)
+    gelesen = gmail.deute_gestaltung(nachricht.as_bytes())
+    assert '<img src="cid:logo1">' in gelesen["html"]
+    assert [(b["cid"], b["typ"], b["daten"]) for b in gelesen["bilder"]] == [("logo1", "image/png", b"PNG")]
+    assert "Salem Beispiel" in gmail.deute(nachricht.as_bytes(), "1")["text"]
+    assert [teil.get_filename() for teil in nachricht.walk() if teil.get_content_type() == "application/pdf"] == ["x.pdf"]
+
+
+def test_gesendete_mails_werden_in_ihrer_gestaltung_gelesen(monkeypatch):
+    monkeypatch.setattr(gmail, "_ordner", lambda verbindung: {"eingang": "INBOX", "gesendet": "[Gmail]/Gesendet"})
+    monkeypatch.setattr(gmail, "_waehle", lambda verbindung, name: True)
+    gefunden = gmail.gesendete_html("omar@2trde.test", "pw", hoechstens=2)
+    assert len(gefunden) == 2 and "anbei die Liste" in gefunden[0]["html"] and gefunden[0]["bilder"] == []

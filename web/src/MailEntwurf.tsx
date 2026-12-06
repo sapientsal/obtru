@@ -8,7 +8,7 @@ export type Entwurf = {
   id: string; status: "wird_geschrieben" | "offen" | "fehler"; anlass: string; an: string[]; an_name: string; betreff: string; text: string;
   offene_punkte: string[]; fehler: string; antwort: boolean; im_blick: boolean; nachfassen: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
   dateien?: Datei[]; anhaenge_der_mail?: MailAnhang[];
-  postfach_id?: string | null; postfach?: string; postfach_privat?: boolean; postfach_waehlbar?: boolean;
+  postfach_id?: string | null; postfach?: string; postfach_privat?: boolean; postfach_waehlbar?: boolean; mit_signatur?: boolean;
 };
 type Postfach = { id: string; name: string; privat: boolean };
 
@@ -100,6 +100,7 @@ export function MailEntwurf({ schluessel, entwurf, geaendert, postfaecher = [] }
           </select>
         </label>
       ) : ausPostfach(entwurf, postfaecher.length) && <span className="leise">{ausPostfach(entwurf, postfaecher.length)}</span>}
+      {entwurf.mit_signatur && <span className="leise">Deine Signatur hänge ich beim Senden an.</span>}
       {entwurf.offene_punkte.length > 0 && (
         <span className="leise">Offen: {entwurf.offene_punkte.join(" · ")}</span>
       )}

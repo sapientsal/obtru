@@ -18,7 +18,7 @@ from server.post.ueberblick import fuer as ueberblick
 from server.post.wege import router
 
 __all__ = ["briefing", "als_text", "entwirf", "lies_mail", "postfach_lage", "postfach_ohne_lesen", "suche_mails", "gleiche_google_ab", "kontakte", "starte_google_abgleich", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "sende_geplante", "starte_abruf", "starte_entwuerfe_aus_gespraech",
-           "ueberblick", "verbunden"]
+           "ueberblick", "verbunden", "verwirf_entwuerfe"]
 
 
 def bei_trennen(konto: dict, adapter: str, verbindung_id=None) -> None:
@@ -59,6 +59,14 @@ def entwirf(konto: dict, anlass: str, mail_id=None, an: list[str] | None = None,
     Mail an die Adressen. Gibt die Nummer des Entwurfs zurück. Wirft LookupError, wenn es die Mail nicht mehr gibt. Braucht
     laufende Server-Arbeit. Gesendet wird hier nichts."""
     from server.post import entwerfen
+    if art != "nachfassen":
+        entwerfen.ersetze_bisherige(konto, mail_id, an or [], an_name)        # derselbe Empfänger noch einmal: der neue Entwurf ersetzt den alten
     nummer = entwerfen.bereite_vor(konto, anlass, mail_id, an, an_name, "nachfassen" if art == "nachfassen" else "antwort")
     entwerfen.starte_schreiben(konto, nummer)
     return nummer
+
+
+def verwirf_entwuerfe(konto: dict, an_name: str = "") -> list[str]:
+    """Verwirft auf Wunsch der Person Entwürfe an einen Empfänger (ohne Namen den einzigen, der da liegt). Gibt zurück, an wen sie gingen."""
+    from server.post import entwerfen
+    return entwerfen.verwirf_auf_wunsch(konto, an_name)

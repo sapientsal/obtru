@@ -62,3 +62,16 @@ def test_bei_mehreren_postfaechern_steht_dabei_woher_etwas_kommt(personen, monke
     text = ueberblick.als_text(chef)
     assert "Fragt nach Sonntag. – braucht eine Antwort [Postfach Privat, privat]" in text and "[Postfach Geschäftlich]" in text
     assert "Zahnarzt [Postfach Privat, privat]" in text
+
+
+def test_obtru_kennt_im_gespraech_den_text_seiner_entwuerfe():
+    from datetime import UTC, datetime
+    from server.post import ueberblick
+    grund = {"an": ["tim@unfold.test"], "an_name": "Tim", "betreff": "Zahlen", "anlass": "Zahlen vom November", "senden_am": None}
+    text = ueberblick.entwuerfe_text([
+        {**grund, "status": "offen", "text": "Hallo Tim,\n\nschickst du mir die Zahlen?\n\nSalem"},
+        {**grund, "status": "offen", "text": "Kurz", "an": [], "an_name": "", "senden_am": datetime(2026, 12, 7, 7, 0, tzinfo=UTC)},
+        {**grund, "status": "wird_geschrieben", "text": ""}])
+    assert "Text: Hallo Tim, schickst du mir die Zahlen? Salem" in text and "wartet auf das Ja" in text
+    assert "geht am 07.12. um 08:00 Uhr von selbst hinaus" in text and "Die Adresse fehlt noch." in text
+    assert "wird gerade geschrieben. Anlass: Zahlen vom November" in text

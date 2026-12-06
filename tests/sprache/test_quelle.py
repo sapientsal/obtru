@@ -58,3 +58,15 @@ async def test_betrieb_gibt_websites_an_den_browser_agenten(personen, monkeypatc
     sprich = lambda text: None                                                     # noqa: E731
     assert await quelle.Betrieb(personen["nord_inhaber"], lambda text: None, sprich).im_chrome("Hol die Belege", "booking.com") == "läuft"
     assert gesehen == [("Hol die Belege", "booking.com", sprich)]
+
+
+async def test_verwerfen_sagt_klar_was_geschah(personen, monkeypatch):
+    from server.post import tuer as post
+    from server.sprache import quelle
+    klasse = next(wert for wert in vars(quelle).values() if isinstance(wert, type) and hasattr(wert, "verwirf_entwurf"))
+    eigene = klasse.__new__(klasse)
+    eigene.konto = personen["nord_inhaber"]
+    monkeypatch.setattr(post, "verwirf_entwuerfe", lambda konto, an_name: {"Tim": ["Tim"], "alle": ["Tim", "Tim"]}.get(an_name, []))
+    assert "kein eindeutiger" in await eigene.verwirf_entwurf("")
+    assert await eigene.verwirf_entwurf("Tim") == "Verworfen: 1 Entwurf an Tim. Gesendet wurde nichts."
+    assert (await eigene.verwirf_entwurf("alle")).startswith("Verworfen: 2 Entwürfe an Tim.")

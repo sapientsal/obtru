@@ -70,6 +70,13 @@ class Betrieb:
     async def auftraege(self) -> list[dict]:
         return [auftragszeile(lauf) for lauf in await asyncio.to_thread(agenten.letzte_laeufe, self.konto, 8)]
 
+    async def verwirf_entwurf(self, an_name: str) -> str:
+        verworfen = await asyncio.to_thread(post.verwirf_entwuerfe, self.konto, an_name)
+        if not verworfen:
+            return "Dazu liegt kein eindeutiger Entwurf da. Frag die Person, an wen der Entwurf geht, den sie verwerfen will."
+        return f"Verworfen: {len(verworfen)} Entwurf an {', '.join(dict.fromkeys(verworfen))}. Gesendet wurde nichts." if len(verworfen) == 1 \
+            else f"Verworfen: {len(verworfen)} Entwürfe an {', '.join(dict.fromkeys(verworfen))}. Gesendet wurde nichts."
+
     async def entwirf(self, anlass: str, mail_id, an: list[str], an_name: str) -> str:
         if await asyncio.to_thread(grenze_erreicht, self.konto["firma_id"], "ki_aufrufe"):
             return "Die KI-Aufrufe dieses Monats sind aufgebraucht. Einen Entwurf kann ich gerade nicht schreiben."

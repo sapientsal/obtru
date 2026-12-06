@@ -97,6 +97,32 @@ def bereite_vor(konto: dict, anlass: str, mail_id: UUID | None = None, an: list[
     return entwuerfe.lege_an(konto, anlass, bezug, an_bezug or an or [], name_bezug or an_name, im_blick, verbindung_id)
 
 
+def ersetze_bisherige(konto: dict, mail_id: UUID | None, an: list[str], an_name: str) -> int:
+    """Bittet die Person im Gespräch noch einmal um eine Mail an denselben Empfänger, ersetzt der neue Entwurf den bisherigen.
+    Sonst lägen zwei fast gleiche Entwürfe da. Was schon mit Zeitpunkt freigegeben ist, bleibt. Gibt zurück, wie viele wichen."""
+    ziel, name = sorted(entwuerfe.gueltige_adressen(an)), " ".join(an_name.lower().split())
+    ersetzt = 0
+    for entwurf in entwuerfe.liste(konto):
+        gleich = entwurf["bezug_mail_id"] == mail_id if mail_id or entwurf["bezug_mail_id"] else \
+            (bool(ziel) and sorted(entwurf["an"]) == ziel) or (bool(name) and " ".join(entwurf["an_name"].lower().split()) == name)
+        if gleich and entwurf["senden_am"] is None and entwurf["vorgang_id"] is None and senden.verwirf(konto, entwurf["id"]):
+            ersetzt += 1
+    return ersetzt
+
+
+def verwirf_auf_wunsch(konto: dict, an_name: str = "") -> list[str]:
+    """Die Person bittet im Gespräch, einen Entwurf zu verwerfen. Mit Namen: alle Entwürfe an diesen Empfänger. Ohne Namen nur,
+    wenn genau einer da liegt. Gibt zurück, an wen die verworfenen gingen. Verwerfen sendet nichts."""
+    name = " ".join(an_name.lower().split())
+    offene = [e for e in entwuerfe.liste(konto) if not name or name in e["an_name"].lower() or any(name in adresse for adresse in e["an"])]
+    if not name and len(offene) != 1:
+        return []
+    verworfen = [e["an_name"] or ", ".join(e["an"]) or "ohne Empfänger" for e in offene if senden.verwirf(konto, e["id"])]
+    if verworfen:
+        protokolliere(konto["firma_id"], "post", "verworfen", konto["id"], einzelheiten={"im_gespraech": True, "entwuerfe": len(verworfen)})
+    return verworfen
+
+
 def starte_schreiben(konto: dict, entwurf_id: UUID) -> asyncio.Task:
     """Schreibt den Entwurf im Hintergrund und stellt ihn danach zur Freigabe. Braucht laufende Server-Arbeit."""
     return _starte(_schreibe_und_beantrage(konto, entwurf_id))

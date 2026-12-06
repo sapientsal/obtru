@@ -51,6 +51,10 @@ WERKZEUGE = [
                                  an={"type": "string", "description": "bei einer neuen Mail: die Adresse, wenn die Person sie genannt hat"},
                                  anlass={"type": "string", "description": "was in der Mail stehen soll, in den Worten der Person"}),
                       "required": ["anlass"]}},
+    {"name": "mail_entwurf_verwerfen",
+     "description": "Verwirft einen Mail-Entwurf, der auf das Ja wartet, wenn die Person das ausdrücklich will („lösch den Entwurf an Tim“, "
+                    "„den doppelten brauche ich nicht“). Gesendet wird dabei nichts. Ohne Namen nur, wenn genau ein Entwurf da liegt.",
+     "input_schema": _eingabe(an_name={"type": "string", "description": "an wen der Entwurf geht, etwa „Tim“; weglassen, wenn nur einer da liegt"})},
     {"name": "im_chrome_erledigen",
      "description": "Lässt den Browser-Agenten im Chrome der Person auf einer Website nachsehen oder etwas erledigen: Seiten öffnen, sich durchklicken, "
                     "suchen, Felder ausfüllen, Belege als PDF sichern, von einer Website etwas zu einer anderen mitnehmen. Er arbeitet im Hintergrund, "
@@ -73,6 +77,7 @@ class Quelle(Protocol):
     async def termine(self, ab: date, tage: int) -> list[dict]: ...
     async def auftraege(self) -> list[dict]: ...
     async def entwirf(self, anlass: str, mail_id, an: list[str], an_name: str) -> str: ...
+    async def verwirf_entwurf(self, an_name: str) -> str: ...
     async def im_chrome(self, aufgabe: str, website: str) -> str: ...
     async def chrome_aufgabe(self) -> str: ...
 
@@ -181,6 +186,8 @@ class Kasten:
                                                  " ".join(str(eingabe.get("an_name") or "").split())[:120])
             self.entwuerfe += ergebnis.startswith("Der Entwurf")
             return ergebnis
+        if name == "mail_entwurf_verwerfen":
+            return await self.quelle.verwirf_entwurf(" ".join(str(eingabe.get("an_name") or "").split())[:120])
         if name == "im_chrome_erledigen":
             aufgabe = " ".join(str(eingabe.get("aufgabe") or "").split())[:800]
             if len(aufgabe) < 3:

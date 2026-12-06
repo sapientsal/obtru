@@ -36,3 +36,12 @@ async def test_probe_merkt_sich_was_an_den_browser_agenten_ging():
 
     probe = Probe({"mails": [], "termine": [], "auftraege": {}}, datetime(2026, 12, 2, 10, 0))
     assert "läuft jetzt im Chrome" in await probe.im_chrome("Hol die Belege", "booking.com") and probe.chrome == [("Hol die Belege", "booking.com")]
+
+
+async def test_im_probe_postfach_laesst_sich_ein_entwurf_verwerfen():
+    from server.sprache import probequelle
+    probe = next(wert for wert in vars(probequelle).values() if isinstance(wert, type) and hasattr(wert, "verwirf_entwurf"))
+    quelle = probe.__new__(probe)
+    quelle.entworfen = ["Neue Mail an Tim: Preisliste", "Neue Mail an Omar: Termin"]
+    assert "kein eindeutiger" in await quelle.verwirf_entwurf("") and "kein eindeutiger" in await quelle.verwirf_entwurf("Jonas")
+    assert "Verworfen: 1" in await quelle.verwirf_entwurf("tim") and quelle.entworfen == ["Neue Mail an Omar: Termin"]

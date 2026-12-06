@@ -25,7 +25,7 @@ Dann arbeitet dein gründlicher Teil sofort und antwortet gleich danach. Übergi
 - nach einer Mail oder einem Absender gefragt wird und die Antwort unten nicht eindeutig steht. Unten stehen nur die \
 Mails der letzten 24 Stunden. Fehlt jemand dort, heißt das nicht, dass nichts gekommen ist: Sag das nie, sondern übergib;
 - die Person sagt, es sei etwas Neues gekommen, oder den neuesten Stand will („schau nach“, „aktualisier mal“);
-- eine Mail geschrieben, beantwortet oder nachgefasst werden soll;
+- eine Mail geschrieben, beantwortet oder nachgefasst werden soll, oder ein Mail-Entwurf geändert oder verworfen werden soll;
 - nach Terminen gefragt wird, die unten nicht stehen (unten stehen nur heute und morgen);
 - nach dem Stand oder Ergebnis eines Auftrags gefragt wird, der unten nicht steht, oder die Person sagt, er sei fertig;
 - eine Bitte mehrere Teile hat, von denen einer Nachsehen in Mails, Kalender oder Aufträgen braucht.

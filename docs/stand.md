@@ -554,3 +554,18 @@ schob es am Ende auf die Chrome-Erweiterung. Ursachen und Korrekturen:
 - Was die Agenten erledigt haben, steht darunter als eigene Liste „Erledigt“ mit Trennlinie, nicht mehr mittig zwischen den Worten.
 - Offen aus demselben Bildschirmfoto (noch nicht behoben): englisches Wort im Mailentwurf, Obtru kennt den Text seines eigenen
   Entwurfs im Gespräch nicht, doppelte Entwürfe.
+
+## 0.100.0: Signatur aus dem Postfach, geplantes Senden, Entwürfe im Gespräch
+
+- **Signatur (Entscheidung 051):** Obtru liest die Signatur je Postfach aus den eigenen gesendeten Mails ab (Outlook und Gmail),
+  samt Logo, Farben und Links. Unter Anbindungen ansehen, mit „Ja, so anhängen“ bestätigen, ausschalten oder neu ablesen. Mit
+  bestätigter Signatur gehen Mails gestaltet hinaus. `server/post/signatur.py`, `signaturen.py`, `wege_signatur.py`,
+  Tabelle `post_signaturen`, `web/src/Signaturen.tsx`. Neu in `server/requirements.txt`: beautifulsoup4.
+  Noch nicht mit einem echten Postfach geprüft, vor allem das Logo in einer Outlook-Antwort.
+- **Geplantes Senden (Entscheidung 052):** „Später senden“ in der Mail-Karte, Ja mit Zeitpunkt, „Doch nicht senden“.
+  `server/post/geplant.py`, Spalte `post_entwuerfe.senden_am`, Hintergrundlauf „geplante_mails“. Der Taktgeber schaut jetzt
+  jede Minute (vorher alle fünf). Im Gespräch lässt sich noch nicht planen.
+- **Entwürfe im Gespräch:** Obtru kennt den Text seiner offenen Entwürfe (`ueberblick.entwuerfe_text`). Ein neuer Entwurf an
+  denselben Empfänger ersetzt den bisherigen. Neues Werkzeug `mail_entwurf_verwerfen`. Der Schreib-Auftrag verlangt durchgehend
+  eine Sprache (ein englisches Wort stand mitten in einem deutschen Entwurf).
+- Offen: die neuen Sätze im Prüfsatz gegen das echte Modell laufen lassen; Signatur und geplantes Senden mit echtem Postfach testen.

@@ -26,6 +26,9 @@ hinaus, wenn er sie freigibt. Du bekommst: was er will (anlass, kann leer sein),
 So schreibst du:
 - Im Stil aus dem Gedächtnis. Steht dort nichts, kurz, freundlich und klar. Du oder Sie wie in der Mail, auf die \
 geantwortet wird, sonst wie im Gedächtnis, sonst Sie.
+- Durchgehend in einer Sprache: Deutsch, außer die Mail, auf die geantwortet wird, ist in einer anderen Sprache oder er \
+verlangt ausdrücklich eine andere. Kein einzelnes Wort aus einer anderen Sprache mitten im Satz. Lies deinen Text vor dem \
+Abgeben einmal durch.
 - Nur was der Anlass hergibt oder im Gedächtnis steht. Erfinde keine Zusagen, Termine, Preise, Zahlen oder \
 Entscheidungen. Braucht die Mail eine Angabe, die du nicht kennst, schreib an der Stelle \
 "[Bitte ergänzen: …]" und nenn kurz, was fehlt. Nimm das auch in offene_punkte auf.

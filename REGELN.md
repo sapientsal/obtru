@@ -27,7 +27,7 @@ server/              Python, FastAPI
   erweiterung/       Server-Teil der Chrome-Erweiterung: koppeln, Leitung, Seiten im Chrome der Person öffnen, lesen, dort Aufgaben erledigen
   auftraege/         Hintergrundläufe: was regelmäßig von selbst geschieht
   hinweise/          was Obtru von sich aus auffällt
-  post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige
+  post/              Mails und Termine aus dem verbundenen Postfach, nur das Nötige; Entwürfe, Signatur je Postfach, geplantes Senden
   portale/           Portale ohne Schnittstelle: begleitetes Einloggen und Lesen
   vertrieb/          Bereich Vertrieb: Kennzahlen aus dem CRM, Vertriebs-Karte, Briefing
   angebote/          Angebotslisten eines Lieferanten: einlesen, zuordnen, Mails an Händler

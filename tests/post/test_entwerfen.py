@@ -117,3 +117,34 @@ async def test_im_blick_aus_dem_gespraech(verbunden, monkeypatch):
     assert beobachtet == [(er_wartet, 2)]
     entwurf = (await asyncio.to_thread(entwuerfe.liste, verbunden))[0]
     assert entwurf["im_blick"] is True and len(gestartet) == 1
+
+
+def test_ein_neuer_entwurf_an_denselben_empfaenger_ersetzt_den_bisherigen(personen, monkeypatch):
+    from server.post import entwuerfe as ablage_entwuerfe
+    from server.post import entwerfen, geplant, tuer
+    from tests.post.hilfe import verbinde
+    from datetime import UTC, datetime, timedelta
+    chef = personen["nord_inhaber"]
+    verbinde(monkeypatch, chef)
+    monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: None)
+    erster = tuer.entwirf(chef, "Zahlen vom November", None, ["tim@unfold.test"], "Tim")
+    andere = tuer.entwirf(chef, "Termin", None, ["omar@unfold.test"], "Omar")
+    zweiter = tuer.entwirf(chef, "Zahlen vom November, bis Freitag", None, ["tim@unfold.test"], "Tim")
+    assert {e["id"] for e in ablage_entwuerfe.liste(chef)} == {andere, zweiter} and erster != zweiter
+    ablage_entwuerfe.ist_fertig(chef, zweiter, "Zahlen", "Hallo Tim", [])
+    geplant.plane(chef, zweiter, datetime.now(UTC) + timedelta(hours=2))
+    dritter = tuer.entwirf(chef, "Noch etwas", None, [], "tim")                   # was schon mit Zeitpunkt freigegeben ist, bleibt
+    assert {e["id"] for e in ablage_entwuerfe.liste(chef)} == {andere, zweiter, dritter}
+
+
+def test_verwerfen_auf_wunsch_nur_wenn_klar_ist_welcher(personen, monkeypatch):
+    from server.post import entwuerfe as ablage_entwuerfe
+    from server.post import entwerfen, tuer
+    chef = personen["nord_inhaber"]
+    monkeypatch.setattr(entwerfen, "starte_schreiben", lambda konto, nummer: None)
+    tuer.entwirf(chef, "a", None, ["tim@unfold.test"], "Tim Berger")
+    tuer.entwirf(chef, "b", None, ["omar@unfold.test"], "Omar")
+    assert tuer.verwirf_entwuerfe(chef) == [] and tuer.verwirf_entwuerfe(chef, "Jonas") == []
+    assert tuer.verwirf_entwuerfe(personen["sued_inhaber"], "Tim") == []
+    assert tuer.verwirf_entwuerfe(chef, "tim") == ["Tim Berger"]
+    assert tuer.verwirf_entwuerfe(chef) == ["Omar"] and ablage_entwuerfe.liste(chef) == []

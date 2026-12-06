@@ -56,6 +56,13 @@ class Probe:
         self.chrome.append((aufgabe, website))
         return "Die Aufgabe läuft jetzt im Chrome der Person. Der Browser-Agent meldet sich selbst mit Rückfragen und dem Ergebnis."
 
+    async def verwirf_entwurf(self, an_name: str) -> str:
+        passend = [e for e in self.entworfen if not an_name or an_name.lower() in e.lower()]
+        if not passend or (not an_name and len(passend) != 1):
+            return "Dazu liegt kein eindeutiger Entwurf da. Frag die Person, an wen der Entwurf geht, den sie verwerfen will."
+        self.entworfen = [e for e in self.entworfen if e not in passend]
+        return f"Verworfen: {len(passend)} Entwurf. Gesendet wurde nichts."
+
     async def entwirf(self, anlass: str, mail_id, an: list[str], an_name: str) -> str:
         if not self.postfach:
             return "Es ist kein Postfach verbunden. Ohne Postfach kann ich keine Mail entwerfen."

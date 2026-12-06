@@ -5,7 +5,7 @@ from tests.sprache.probe import JETZT, Quelle
 
 
 def test_werkzeuge_haben_namen_beschreibung_und_schema():
-    assert werkzeuge.NAMEN == {"postfach_suchen", "mail_lesen", "neu_abrufen", "termine", "laufende_auftraege", "mail_entwerfen", "im_chrome_erledigen"}
+    assert werkzeuge.NAMEN == {"postfach_suchen", "mail_lesen", "neu_abrufen", "termine", "laufende_auftraege", "mail_entwerfen", "mail_entwurf_verwerfen", "im_chrome_erledigen"}
     for werkzeug in werkzeuge.WERKZEUGE:
         assert len(werkzeug["description"]) > 40 and werkzeug["input_schema"]["type"] == "object"
     assert "senden" not in werkzeuge.NAMEN and not any("senden" in name for name in werkzeuge.NAMEN)      # Senden gibt es als Werkzeug nicht
@@ -83,3 +83,8 @@ async def test_arbeitet_obtru_im_chrome_meldet_er_kein_fehlendes_postfach():
     for name in ("postfach_suchen", "neu_abrufen"):
         text = await kasten.fuehre_aus(name, {})
         assert "gesendeten Mails vom Oktober" in text and "Sag nichts über ein fehlendes Postfach" in text and "im_chrome_erledigen" in text
+
+
+async def test_einen_entwurf_auf_wunsch_verwerfen():
+    quelle = Quelle()
+    assert "Verworfen" in await werkzeuge.Kasten(quelle, JETZT).fuehre_aus("mail_entwurf_verwerfen", {"an_name": " Tim "}) and quelle.verworfen == "Tim"

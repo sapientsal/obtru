@@ -49,6 +49,10 @@ class Quelle:
     async def auftraege(self):
         return self._auftraege
 
+    async def verwirf_entwurf(self, an_name):
+        self.verworfen = an_name
+        return "Verworfen: 1 Entwurf an Tim. Gesendet wurde nichts."
+
     async def entwirf(self, anlass, mail_id, an, an_name):
         self.entworfen.append((anlass, mail_id, an, an_name))
         return "Der Entwurf wird geschrieben und liegt gleich unter „Heute“ zum Prüfen. Er geht erst nach dem Ja der Person hinaus."

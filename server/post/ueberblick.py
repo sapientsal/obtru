@@ -3,9 +3,11 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from server.post import ablage, faecher, vorgaenge
+from server.post import ablage, entwuerfe, faecher, vorgaenge
 
 ORT = ZoneInfo("Europe/Berlin")
+ENTWUERFE_HOECHSTENS = 4
+ENTWURF_ZEICHEN = 700
 
 
 def heute() -> date:
@@ -70,4 +72,23 @@ def als_text(konto: dict) -> str:
     if blick["du_wartest_auf_antwort"]:
         teile.append("Die Person wartet auf Antwort:\n" + "\n".join(
             f"- an {mail['an']} seit {mail['am']}: {mail['worum'] or mail['betreff']}{_aus(mail)}" for mail in blick["du_wartest_auf_antwort"][:8]))
+    if (offene := entwuerfe.liste(konto)):
+        teile.append(entwuerfe_text(offene))
     return "\n\n".join(teile)
+
+
+def entwuerfe_text(offene: list[dict]) -> str:
+    """Die Mail-Entwürfe, die Obtru geschrieben hat, mit ihrem Text: So weiß Obtru im Gespräch, was drinsteht."""
+    zeilen = []
+    for entwurf in offene[-ENTWUERFE_HOECHSTENS:]:
+        wem = entwurf["an_name"] or ", ".join(entwurf["an"]) or "noch ohne Empfänger"
+        if entwurf["status"] == "wird_geschrieben":
+            zeilen.append(f"- an {wem}: wird gerade geschrieben. Anlass: {entwurf['anlass']}")
+            continue
+        lage = "Senden ist gescheitert" if entwurf["status"] == "fehler" else \
+            f"geplant, geht am {entwurf['senden_am'].astimezone(ORT):%d.%m. um %H:%M} Uhr von selbst hinaus" if entwurf["senden_am"] else "wartet auf das Ja"
+        adresse = "" if entwurf["an"] else " Die Adresse fehlt noch."
+        zeilen.append(f"- an {wem}, Betreff „{entwurf['betreff']}“, {lage}.{adresse} Text: {' '.join(entwurf['text'].split())[:ENTWURF_ZEICHEN]}")
+    return ("Mail-Entwürfe, die du geschrieben hast (sie liegen unter „Braucht dein Ja“; du kennst ihren Text und kannst sagen, was drinsteht; "
+            "ändern, senden oder später senden kann die Person in der Karte; verwerfen kannst du sie auf ihren Wunsch; ein neuer Entwurf an "
+            "denselben Empfänger ersetzt den bisherigen):\n" + "\n".join(zeilen))

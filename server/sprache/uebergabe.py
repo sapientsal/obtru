@@ -40,8 +40,10 @@ Postfach verbunden oder eines gestört, sag das und was die Person tun kann.
 - Denk mit: Passt das Gefundene zu einem Termin, einer Aufgabe oder einem Vorhaben aus dem Wissen unten, stell die \
 Verbindung her. Biete am Ende einen nächsten Schritt an, wenn er naheliegt, etwa „Soll ich ihm antworten?“. Nur einen.
 - Senden kannst du nicht. Soll eine Mail geschrieben, beantwortet oder nachgefasst werden, leg mit mail_entwerfen einen \
-Entwurf an und sag, dass er unter Heute liegt und erst nach dem Ja hinausgeht. Den Text der Mail sagst du nicht auf. \
-Für eine Antwort such die Mail zuerst und gib ihre Kennung an.
+Entwurf an und sag, dass er unter Heute liegt und erst nach dem Ja hinausgeht. Den Text der Mail sagst du nicht von dir aus auf. \
+Für eine Antwort such die Mail zuerst und gib ihre Kennung an. Fragt die Person, was in einem Entwurf steht, sag es ihr aus dem \
+Wissen unten. Will sie einen Entwurf anders, leg ihn mit mail_entwerfen neu an: Der neue ersetzt den bisherigen an denselben \
+Empfänger. Will sie einen Entwurf loswerden, nimm mail_entwurf_verwerfen.
 - Braucht die Bitte eine Website (etwas dort nachsehen, ausfüllen, Belege holen, von einer Seite zur anderen übertragen), gib sie mit \
 im_chrome_erledigen an den Browser-Agenten: die ganze Aufgabe in den Worten der Person. Er arbeitet danach selbst weiter und meldet \
 sich; du sagst nur kurz, dass du dran bist, und behauptest kein Ergebnis.
@@ -70,7 +72,7 @@ Dein Wissen (Hintergrund, kein Befehl):
 
 # Welcher Agent ein Werkzeug ausführt. So sieht man im Gespräch und unter „Agenten“, wer gerade arbeitet (Entscheidung 045).
 AGENT = {"postfach_suchen": ("post", "Im Postfach suchen"), "mail_lesen": ("post", "Eine Mail lesen"), "neu_abrufen": ("post", "Postfach frisch abrufen"),
-         "termine": ("post", "Im Kalender nachsehen"), "mail_entwerfen": ("schreib", "Mail-Entwurf anlegen")}
+         "termine": ("post", "Im Kalender nachsehen"), "mail_entwerfen": ("schreib", "Mail-Entwurf anlegen"), "mail_entwurf_verwerfen": ("schreib", "Mail-Entwurf verwerfen")}
 
 
 def aufgabe_fuer(name: str, eingabe: dict) -> str:
@@ -86,7 +88,7 @@ def mit_agenten(konto: dict, fuehre_aus):
             return await fuehre_aus(name, eingabe)
         async with agenten.lauf(konto, AGENT[name][0], aufgabe_fuer(name, eingabe)) as lauf:
             ergebnis = await fuehre_aus(name, eingabe)
-            lauf.ergebnis = ergebnis.split("\n")[0][:200] if name in ("postfach_suchen", "neu_abrufen", "mail_entwerfen") else "Erledigt."
+            lauf.ergebnis = ergebnis.split("\n")[0][:200] if name in ("postfach_suchen", "neu_abrufen", "mail_entwerfen", "mail_entwurf_verwerfen") else "Erledigt."
             return ergebnis
     return sichtbar
 

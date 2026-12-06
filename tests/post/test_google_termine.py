@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 
 from server.anbieter import tuer as anbieter
@@ -6,7 +8,8 @@ from uuid import uuid4
 
 from server.post import ablage, google_termine, tuer, ueberblick
 
-TERMIN = {"fremd_id": "g1", "titel": "Jour fixe", "beginn": "2026-12-03T09:00:00", "ende": "2026-12-03T10:00:00", "ganztag": False,
+MORGEN = (ueberblick.heute() + timedelta(days=1)).isoformat()          # ein festes Datum läge irgendwann in der Vergangenheit
+TERMIN = {"fremd_id": "g1", "titel": "Jour fixe", "beginn": f"{MORGEN}T09:00:00", "ende": f"{MORGEN}T10:00:00", "ganztag": False,
           "ort": "", "online": False, "teilnehmer": [], "abgesagt": False}
 
 

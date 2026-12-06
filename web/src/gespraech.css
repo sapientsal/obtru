@@ -28,7 +28,16 @@
   mask-image: linear-gradient(to bottom, black 85%, transparent);
 }
 .mitte { max-width: 300px; text-align: center; font-size: 13px; line-height: 1.45; }
-.du { margin: 0; color: var(--leise); font-size: 15px; line-height: 1.4; }
+/* Der Wortwechsel: du rechts in einer Blase, Obtru links; frühere Wechsel klein, der laufende groß. */
+.wechsel { align-self: stretch; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.wechsel + .wechsel { margin-top: 10px; }
+.wechsel p { margin: 0; overflow-wrap: anywhere; }
+.wechsel .wer { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--leise); }
+.wechsel .du { align-self: flex-end; max-width: 85%; padding: 8px 14px; border-radius: 16px 16px 4px 16px; background: var(--zart); border: 1px solid var(--rand);
+  color: var(--text); font-size: 15px; line-height: 1.4; }
+.wechsel .du .wer { display: none; }
+.wechsel .obtru { align-self: flex-start; max-width: 92%; padding-left: 12px; border-left: 2px solid var(--rand-stark); font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.wechsel.jetzt .obtru { max-width: 100%; border-left-color: var(--akzent); }
 .gesagt {
   margin: 0;
   font-family: "Space Grotesk", Inter, sans-serif;
@@ -91,7 +100,8 @@ button.unten { align-self: center; padding: 0 16px; }
 .frueher { display: flex; flex-direction: column; gap: 4px; opacity: 0.55; font-size: 14px; line-height: 1.4; }
 .frueher p { margin: 0; }
 .frueher .du { font-size: 13px; }
-.ergebnisse { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.ergebnisse { align-self: stretch; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rand); text-align: left; }
+.ergebniskopf { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--leise); }
 .erledigt { margin: 0; display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .erledigt > span:first-child { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--gruen-grund); color: var(--gruen); }
 .erledigt.fehler > span:first-child { background: var(--warn-grund); color: var(--warn); }

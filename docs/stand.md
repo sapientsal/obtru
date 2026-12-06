@@ -546,3 +546,11 @@ schob es am Ende auf die Chrome-Erweiterung. Ursachen und Korrekturen:
   ändern kann er dort nichts.
 - Bei Sätzen ohne Sinn („Regelstrich capito“) nie „Notiert“, sondern nachfragen.
 - Zwei neue Fälle im Prüfsatz fürs Gespräch (CRM-Unterseite, Hörfehler).
+
+## 0.99.2: Gesprächsseite übersichtlicher
+
+- Der Wortwechsel steht jetzt linksbündig und klar getrennt: was die Person gesagt hat, rechts in einer Blase, Obtrus Antwort links
+  mit Strich und Kennzeichen. Frühere Wechsel klein, der laufende groß wie bisher (`web/src/Wortwechsel.tsx`).
+- Was die Agenten erledigt haben, steht darunter als eigene Liste „Erledigt“ mit Trennlinie, nicht mehr mittig zwischen den Worten.
+- Offen aus demselben Bildschirmfoto (noch nicht behoben): englisches Wort im Mailentwurf, Obtru kennt den Text seines eigenen
+  Entwurfs im Gespräch nicht, doppelte Entwürfe.

@@ -71,6 +71,7 @@ export function Ergebnisse({ schluessel, arbeit, ohneEntwuerfe = false }: { schl
   if (!arbeit.fertig.length && !bereit.length) return null;
   return (
     <div className="ergebnisse">
+      {arbeit.fertig.length > 0 && <span className="ergebniskopf">Erledigt</span>}
       {arbeit.fertig.slice(0, 4).map(({ agent, lauf }) => (
         <p key={lauf.id} className={`erledigt${lauf.status === "fehler" ? " fehler" : ""}`}>
           <span aria-hidden="true">{lauf.status === "fehler" ? "!" : "✓"}</span>

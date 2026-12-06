@@ -13,9 +13,9 @@
 .gespraech.platz .kopfzeile { min-height: 32px; }
 .gespraech.platz .buehne { margin-top: 0; gap: 6px; flex: 0 0 auto; }
 .gespraech.platz.still .buehne { flex: 1 1 auto; justify-content: center; }
-.gespraech.platz .worte { flex: 1 1 0; min-height: 0; margin-top: 4px; align-items: center; text-align: center; }
+.gespraech.platz .worte { flex: 1 1 0; min-height: 0; margin-top: 4px; align-items: center; padding: 0 4px 16px; }
 .gespraech.platz.still .worte { flex: 0 0 0; }
-.gespraech.platz .worte > * { max-width: 640px; }
+.gespraech.platz .worte > * { width: 100%; max-width: 640px; }
 .gespraech.platz .gesagt { font-family: var(--titel); font-size: clamp(20px, 2vw, 26px); font-weight: 500; line-height: 1.4; }
 .gespraech.platz .gesagt span { color: var(--blass); }
 .gespraech.platz .gesagt span.gesprochen { color: var(--text); }

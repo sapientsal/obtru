@@ -4,6 +4,7 @@ import { Einstellungen, STANDARD, type Wahl } from "./Einstellungen";
 import { AgentenPlaetze, AgentenReihe, Ergebnisse, useGespraechsarbeit } from "./GespraechAgenten";
 import { Figur } from "./Figur";
 import { TerminVorschlaege } from "./Termine";
+import { Wortwechsel } from "./Wortwechsel";
 import { SuchplanImGespraech } from "./Leads";
 import { merke, type Messpunkt, zeichne } from "./kernwirkung";
 import { type Antwort, Messwerte, schnell, sek } from "./Messwerte";
@@ -275,13 +276,7 @@ export function Sprache({ schluessel, zurueck, modus = "gespraech", ersteFrage, 
       </div>
 
       <div className="worte" aria-live="polite" ref={worte}>
-        {verlauf.map((w, i) => <div className="frueher" key={i}>{w.du && <p className="du">{w.du}</p>}<p>{w.obtru}</p></div>)}
-        {gehoert && <p className="du">{gehoert}</p>}
-        {woerter.length > 0 && (
-          <p className="gesagt">
-            {woerter.map((wort, i) => <span key={i} className={i < hell ? "gesprochen" : ""}>{wort} </span>)}
-          </p>
-        )}
+        <Wortwechsel verlauf={verlauf} gehoert={gehoert} woerter={woerter} hell={hell} />
         <Ergebnisse schluessel={schluessel} arbeit={arbeit} ohneEntwuerfe={platz} />
       </div>
       {platz && feld}

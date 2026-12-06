@@ -181,9 +181,18 @@ async def klicke(seite, verweis: dict) -> None:
     if not await ziel.count():
         ziel = seite.get_by_text(verweis["text"], exact=True).first
     try:
-        await ziel.click(timeout=8000)
-    except Exception as fehler:                  # verdeckt, nicht mehr da oder reagiert nicht: diese Seite auslassen
-        raise PortalFehler(f"Den Menüpunkt „{verweis['text']}“ konnte ich nicht anklicken") from fehler
+        await ziel.click(timeout=5000)
+    except Exception as fehler:
+        # Am 06.12.2026 im CRM: Der Unterpunkt „Akquise“ war zu sehen, der Klick kam aber nicht durch (etwas lag darüber oder das
+        # Menü bewegte sich noch). Ist der Punkt noch auf der Seite zu sehen, löst Obtru ihn direkt aus. Ist er weg: auslassen.
+        try:
+            da = await ziel.evaluate("(el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 "
+                                     "&& s.visibility !== 'hidden' && s.display !== 'none'; }", timeout=2000)
+            if not da:
+                raise PortalFehler("nicht mehr zu sehen")
+            await ziel.evaluate("(el) => { el.scrollIntoView({ block: 'center' }); el.click(); }", timeout=2000)
+        except Exception:
+            raise PortalFehler(f"Den Menüpunkt „{verweis['text'].strip()}“ konnte ich nicht anklicken") from fehler
     await warte_auf_ruhe(seite)
 
 

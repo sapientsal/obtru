@@ -79,3 +79,15 @@ async def test_ein_menuepunkt_der_nicht_reagiert_wird_ausgelassen(portal):
         await seite.evaluate("document.querySelector('nav').style.display = 'none'")      # etwa von einem Fenster verdeckt
         with pytest.raises(PortalFehler, match="nicht anklicken"):
             await browser.klicke(seite, verweis)
+
+
+async def test_ein_verdeckter_menuepunkt_wird_direkt_ausgeloest(portal):
+    from server.portale import browser
+
+    async with browser.oeffne(portal.adresse) as kontext:
+        seite = await kontext.new_page()
+        await seite.set_content('<nav><button onclick="document.body.append(\'Auftraggeber: Nordwind\')">Akquise</button></nav>'
+                                '<div style="position:fixed;inset:0;z-index:9"></div>')      # eine unsichtbare Fläche liegt über dem Menü
+        verweis = next(v for v in (await browser.lies(seite))["verweise"] if v["text"] == "Akquise")
+        await browser.klicke(seite, verweis)
+        assert "Auftraggeber: Nordwind" in await seite.inner_text("body")

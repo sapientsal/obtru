@@ -3,6 +3,7 @@
 from server.post.briefing import briefing
 from server.anbindungen import tuer as anbindungen
 from server.post import ablage, entwuerfe, faecher, gmailfach, google_termine, senden
+from server.post.geplant import sende_faellige as sende_geplante
 from server.post.google_termine import gleiche_ab as gleiche_google_ab
 from server.post.google_termine import starte as starte_google_abgleich
 from server.post.abruf import ADAPTER, rufe_ab, starte_abruf
@@ -16,7 +17,7 @@ from server.post.ueberblick import als_text
 from server.post.ueberblick import fuer as ueberblick
 from server.post.wege import router
 
-__all__ = ["briefing", "als_text", "entwirf", "lies_mail", "postfach_lage", "postfach_ohne_lesen", "suche_mails", "gleiche_google_ab", "kontakte", "starte_google_abgleich", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "starte_abruf", "starte_entwuerfe_aus_gespraech",
+__all__ = ["briefing", "als_text", "entwirf", "lies_mail", "postfach_lage", "postfach_ohne_lesen", "suche_mails", "gleiche_google_ab", "kontakte", "starte_google_abgleich", "termine", "bei_trennen", "router", "rufe_ab", "sende_entwurf", "sende_geplante", "starte_abruf", "starte_entwuerfe_aus_gespraech",
            "ueberblick", "verbunden"]
 
 

@@ -8,7 +8,7 @@ export type Entwurf = {
   id: string; status: "wird_geschrieben" | "offen" | "fehler"; anlass: string; an: string[]; an_name: string; betreff: string; text: string;
   offene_punkte: string[]; fehler: string; antwort: boolean; im_blick: boolean; nachfassen: boolean; schritt: string | null; sendebereit: boolean; hindernis: string;
   dateien?: Datei[]; anhaenge_der_mail?: MailAnhang[];
-  postfach_id?: string | null; postfach?: string; postfach_privat?: boolean; postfach_waehlbar?: boolean; mit_signatur?: boolean;
+  postfach_id?: string | null; postfach?: string; postfach_privat?: boolean; postfach_waehlbar?: boolean; mit_signatur?: boolean; senden_am?: string | null;
 };
 type Postfach = { id: string; name: string; privat: boolean };
 
@@ -21,6 +21,19 @@ type Eigenschaften = { schluessel: string; entwurf: Entwurf; geaendert: () => vo
 export function ausPostfach(entwurf: Pick<Entwurf, "postfach" | "postfach_privat" | "antwort">, anzahl: number): string {
   if (anzahl < 2 || !entwurf.postfach) return "";
   return `Geht aus dem Postfach „${entwurf.postfach}“${entwurf.postfach_privat ? " (privat)" : ""}${entwurf.antwort ? ", weil die Mail dort ankam" : ""}.`;
+}
+
+/** Wann eine geplante Mail hinausgeht, in Worten: „Mo., 7. Dez., 08:00 Uhr“. */
+export function geplantText(zeit: string): string {
+  const wann = new Date(zeit);
+  return `${wann.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" })}, ${wann.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`;
+}
+
+/** Der Vorschlag für „Später senden“: der nächste Morgen um acht, in der Form des Eingabefelds (Ortszeit). */
+export function spaeterVorschlag(jetzt = new Date()): string {
+  const morgen = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + (jetzt.getHours() < 7 ? 0 : 1), 8, 0);
+  const zwei = (zahl: number) => String(zahl).padStart(2, "0");
+  return `${morgen.getFullYear()}-${zwei(morgen.getMonth() + 1)}-${zwei(morgen.getDate())}T08:00`;
 }
 
 /** Adressen aus einem Eingabefeld: getrennt durch Komma, Semikolon oder Leerzeichen. */
@@ -38,6 +51,7 @@ export function MailEntwurf({ schluessel, entwurf, geaendert, postfaecher = [] }
   const [meldung, setMeldung] = useState("");
   const [sicher, setSicher] = useState(false);
   const [imBlick, setImBlick] = useState(entwurf.im_blick);
+  const [spaeter, setSpaeter] = useState("");                 // leer: sofort senden; sonst der gewählte Zeitpunkt
   const basis = `/post/entwuerfe/${entwurf.id}`;
   const empfaenger = entwurf.an_name || entwurf.an.join(", ") || "noch ohne Empfänger";
   const art = entwurf.nachfassen ? "NACHFASSEN BEI" : entwurf.antwort ? "ANTWORT AN" : "NEUE MAIL AN";
@@ -113,12 +127,35 @@ export function MailEntwurf({ schluessel, entwurf, geaendert, postfaecher = [] }
       {entwurf.status === "fehler" && <span className="fehler">{entwurf.fehler}</span>}
       {!bearbeitet && entwurf.hindernis && <span className="fehler">{entwurf.hindernis}.{entwurf.hindernis.includes("Text") ? " Tippe den Text an, um ihn zu ändern." : ""}</span>}
       {meldung && <span className="fehler" role="alert">{meldung}</span>}
-      <div className="knopfreihe zwei">
-        <button type="button" className={sicher ? "gefahr" : ""} disabled={beschaeftigt}
-          onClick={() => (sicher ? void tue(`${basis}/verwerfen`) : setSicher(true))}>{sicher ? "Wirklich verwerfen?" : "Verwerfen"}</button>
-        <button className="haupt klein" type="button" disabled={beschaeftigt || (!bearbeitet && !entwurf.sendebereit) || ohneAdresse || (bearbeitet && !text.trim())}
-          onClick={() => void tue(`${basis}/senden`, aenderungen)}>{beschaeftigt ? "Sende …" : entwurf.status === "fehler" ? "Noch einmal senden" : "Senden"}</button>
-      </div>
+      {entwurf.senden_am ? (
+        <>
+          <span className="geplant">Geplant: Geht am {geplantText(entwurf.senden_am)} von selbst hinaus.</span>
+          <div className="knopfreihe zwei">
+            <button type="button" className={sicher ? "gefahr" : ""} disabled={beschaeftigt}
+              onClick={() => (sicher ? void tue(`${basis}/verwerfen`) : setSicher(true))}>{sicher ? "Wirklich verwerfen?" : "Verwerfen"}</button>
+            <button type="button" disabled={beschaeftigt} onClick={() => void tue(`${basis}/planung-aufheben`)}>Doch nicht senden</button>
+          </div>
+        </>
+      ) : (
+        <>
+          {spaeter && (
+            <label>Senden am
+              <input type="datetime-local" value={spaeter} onChange={(e) => setSpaeter(e.target.value)} />
+            </label>
+          )}
+          <div className="knopfreihe zwei">
+            <button type="button" className={sicher ? "gefahr" : ""} disabled={beschaeftigt}
+              onClick={() => (sicher ? void tue(`${basis}/verwerfen`) : setSicher(true))}>{sicher ? "Wirklich verwerfen?" : "Verwerfen"}</button>
+            <button className="haupt klein" type="button" disabled={beschaeftigt || (!bearbeitet && !entwurf.sendebereit) || ohneAdresse || (bearbeitet && !text.trim())}
+              onClick={() => void (spaeter ? tue(`${basis}/planen`, { ...aenderungen, senden_am: new Date(spaeter).toISOString() }) : tue(`${basis}/senden`, aenderungen))}>
+              {beschaeftigt ? "Sende …" : spaeter ? "Zu dieser Zeit senden" : entwurf.status === "fehler" ? "Noch einmal senden" : "Senden"}</button>
+          </div>
+          {entwurf.status !== "fehler" && (
+            <button className="schlicht" type="button" disabled={beschaeftigt} onClick={() => setSpaeter(spaeter ? "" : spaeterVorschlag())}>
+              {spaeter ? "Lieber gleich senden" : "Später senden …"}</button>
+          )}
+        </>
+      )}
     </div>
   );
 }

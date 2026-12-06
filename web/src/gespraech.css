@@ -110,3 +110,4 @@ button.unten { align-self: center; padding: 0 16px; }
 .seitenfenster .buehne { gap: 10px; }
 
 .signaturbild { width: 100%; height: 150px; border: 1px solid var(--rand); border-radius: 12px; background: #fff; }
+.geplant { padding: 8px 12px; border-radius: 12px; background: var(--akzent-grund); border: 1px solid var(--akzent-rand); font-size: 13px; color: var(--text); }

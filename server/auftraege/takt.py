@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from server.auftraege import ablage, plan
 from server.kern.tuer import kuerzlich_aktive_konten, protokolliere
 
-ALLE_SEKUNDEN = 300
+ALLE_SEKUNDEN = 60                    # jede Minute: Geplante Mails sollen pünktlich hinausgehen; jeder Lauf kennt seinen eigenen Abstand
 ERSTE_NACH_SEKUNDEN = 90
 ORT = ZoneInfo("Europe/Berlin")
 

@@ -66,6 +66,7 @@ async def lebenslauf(app: FastAPI):
 def starte_hintergrund() -> None:
     """Was regelmäßig von selbst geschieht. Hier wird verdrahtet, welches Modul welchen Lauf anmeldet."""
     auftraege.registriere_takt("post", POST_ALLE_MINUTEN, post.rufe_ab)
+    auftraege.registriere_takt("geplante_mails", 1, post.sende_geplante)       # was die Person mit Zeitpunkt freigegeben hat
     auftraege.registriere_takt("google_kalender", POST_ALLE_MINUTEN, post.gleiche_google_ab)
     auftraege.registriere_takt("portale", TEUER_ALLE_MINUTEN, portale.hole_ab, TEUER_BEIM_START_MINUTEN)
     auftraege.registriere_takt("vertrieb", TEUER_ALLE_MINUTEN, vertrieb.erfasse, TEUER_BEIM_START_MINUTEN)

@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +12,7 @@ from server.anbieter import tuer as anbieter
 from server.anbindungen import tuer as anbindungen
 
 from server.kern.tuer import aktuelles_konto, demo_anmeldung, grenze_erreicht, protokolliere
-from server.post import abruf, dateien, entwerfen, entwuerfe, faecher, nachfassen, probe, schreiben, senden, signaturen, ueberblick, vorgaenge, wege_dateien, wege_signatur
+from server.post import abruf, dateien, entwerfen, entwuerfe, faecher, geplant, nachfassen, probe, schreiben, senden, signaturen, ueberblick, vorgaenge, wege_dateien, wege_signatur
 from server.post.wege_dateien import zeige_datei
 
 router = APIRouter(prefix="/post")
@@ -77,7 +78,7 @@ def _zeige(entwurf: dict, konto: dict) -> dict:
     angehaengt = dateien.liste(konto, entwurf["id"])
     hindernis = entwuerfe.bereit_zum_senden(entwurf, angehaengt) if entwurf["status"] != "wird_geschrieben" else ""
     return {**{feld: entwurf[feld] for feld in ("id", "status", "anlass", "an", "an_name", "betreff", "text", "offene_punkte", "fehler")},
-            "im_blick": entwurf["im_blick"], "nachfassen": entwurf["vorgang_id"] is not None,
+            "im_blick": entwurf["im_blick"], "senden_am": entwurf["senden_am"], "nachfassen": entwurf["vorgang_id"] is not None,
             "antwort": bool(entwurf["bezug_fremd_id"]), "schritt": schreiben.schritt(entwurf["id"]), "bezug_id": entwurf["bezug_mail_id"],
             "sendebereit": entwurf["status"] in ("offen", "fehler") and not hindernis, "hindernis": hindernis,
             "dateien": [zeige_datei(datei) for datei in angehaengt], "anhaenge_der_mail": _anhaenge_der_mail(konto, entwurf),
@@ -169,6 +170,30 @@ async def entwurf_senden(entwurf_id: UUID, eingabe: Aenderung, konto: dict = Dep
         senden.lerne_aus_korrektur(konto, ergebnis["entwurf_ki"], ergebnis["fassung"], "Mail-Entwurf vor dem Senden geändert")
     protokolliere(konto["firma_id"], "post", "gesendet", konto["id"], einzelheiten={"entwurf": str(entwurf_id), "korrigiert": ergebnis["korrigiert"]})
     return {"status": "gesendet"}
+
+
+class Planung(Aenderung):
+    senden_am: datetime
+
+
+@router.post("/entwuerfe/{entwurf_id}/planen")
+def entwurf_planen(entwurf_id: UUID, eingabe: Planung, konto: dict = Depends(aktuelles_konto)) -> dict:
+    """Das Ja mit Zeitpunkt: letzte Änderungen übernehmen, dann geht die Mail zur genannten Zeit von selbst hinaus."""
+    _uebernimm(konto, entwurf_id, Aenderung(**eingabe.model_dump(exclude={"senden_am"})))
+    try:
+        wann = geplant.plane(konto, entwurf_id, eingabe.senden_am)
+    except LookupError as fehler:
+        raise HTTPException(404, str(fehler)) from None
+    except ValueError as fehler:
+        raise HTTPException(422, str(fehler)) from None
+    return {"status": "geplant", "senden_am": wann}
+
+
+@router.post("/entwuerfe/{entwurf_id}/planung-aufheben")
+def entwurf_planung_aufheben(entwurf_id: UUID, konto: dict = Depends(aktuelles_konto)) -> dict:
+    if not geplant.hebe_auf(konto, entwurf_id):
+        raise HTTPException(404, "Für diesen Entwurf ist kein Zeitpunkt geplant")
+    return {"status": "offen"}
 
 
 @router.post("/entwuerfe/{entwurf_id}/verwerfen")

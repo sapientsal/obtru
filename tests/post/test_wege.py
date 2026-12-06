@@ -150,3 +150,11 @@ def test_postfaecher_in_der_uebersicht_und_am_entwurf(web, personen, mit_vorlage
     assert web.patch(f"/post/entwuerfe/{antwort}", json={"postfach_id": str(firma["id"])}, headers=ich).status_code == 409   # die Antwort bleibt, wo die Mail ankam
     assert web.patch(f"/post/entwuerfe/{neu}", json={"postfach_id": "00000000-0000-0000-0000-000000000001"}, headers=ich).status_code == 409
     assert {e["id"]: e["postfach"] for e in web.get("/post", headers=ich).json()["entwuerfe"]}[neu] == "Privat"
+
+
+def test_planen_und_zuruecknehmen_ueber_die_adressen(web, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    ich = kopf(web, "inhaber@nord.test")
+    assert web.post(f"/post/entwuerfe/{UUID(int=1)}/planen", json={"senden_am": (datetime.now(UTC) + timedelta(hours=1)).isoformat()}, headers=ich).status_code == 404
+    assert web.post(f"/post/entwuerfe/{UUID(int=1)}/planung-aufheben", headers=ich).status_code == 404
+    assert web.post(f"/post/entwuerfe/{UUID(int=1)}/planen", json={}, headers=ich).status_code == 422

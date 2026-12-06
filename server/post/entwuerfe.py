@@ -12,7 +12,7 @@ EMAIL = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 PLATZHALTER = "[Bitte ergänzen"
 MAX_TEXT = 8000
 _SPALTEN = ("id, status, anlass, bezug_mail_id, bezug_fremd_id, an, an_name, betreff, text, entwurf_ki, offene_punkte, "
-            "freigabe_id, fehler, erstellt_am, gesendet_am, im_blick, vorgang_id, verbindung_id")
+            "freigabe_id, fehler, erstellt_am, gesendet_am, im_blick, vorgang_id, verbindung_id, senden_am")
 
 
 def gueltige_adressen(adressen: list[str]) -> list[str]:
@@ -118,7 +118,7 @@ def schliesse_ab(konto: dict, entwurf_id: UUID, status: str, fehler: str = "") -
             verbindung.execute("UPDATE post_entwuerfe SET status = 'gesendet', text = '', entwurf_ki = '', anlass = '', fehler = '', "
                                "gesendet_am = now() WHERE id = %s AND konto_id = %s", (entwurf_id, konto["id"]))
         else:
-            verbindung.execute("UPDATE post_entwuerfe SET status = 'fehler', fehler = %s WHERE id = %s AND konto_id = %s",
+            verbindung.execute("UPDATE post_entwuerfe SET status = 'fehler', fehler = %s, senden_am = NULL WHERE id = %s AND konto_id = %s",
                                (fehler[:300], entwurf_id, konto["id"]))
 
 

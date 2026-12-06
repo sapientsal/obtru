@@ -178,7 +178,8 @@ async def gespraech(leitung: WebSocket) -> None:
             gesagt = [*vorher, bericht["frage"]]
             # Zuerst die Übergabe: Sagt der schnelle Kopf „Moment, …“, sieht der starke Kopf mit seinen Werkzeugen nach und antwortet.
             betrieb, merke_entwuerfe = quelle.Betrieb(konto, setze_wissen, ablauf.melde_dich), lambda ergebnis: merker.update(entwuerfe=merker["entwuerfe"] + ergebnis["entwuerfe"])
-            if not uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], betrieb, ablauf.sage, merke_entwuerfe) and \
+            sage = portale.nach_dem_nachsehen(konto, bericht["frage"], vorher, ablauf.sage, ablauf.melde_dich)      # auch der gründliche Kopf kann ins Portal schicken
+            if not uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], betrieb, sage, merke_entwuerfe) and \
                     not frisch.aus_gespraech(konto, bericht["antwort"], setze_wissen, ablauf.melde_dich) and \
                     not erweiterung.aus_gespraech(konto, bericht["antwort"], ablauf.melde_dich, zeige, bericht["frage"], vorher) and \
                     not agenten.aus_gespraech(konto, bericht["antwort"], gesagt, ablauf.melde_dich, zeige) and \
@@ -191,7 +192,7 @@ async def gespraech(leitung: WebSocket) -> None:
                     not portale.aus_gespraech(konto, bericht["frage"], bericht["antwort"], vorher, ablauf.melde_dich) and \
                     not beantwortet and uebergabe.verspricht(bericht["antwort"]):
                 # Obtru hat angekündigt, etwas zu tun, und nichts davon hat es ausgelöst: Der starke Kopf tut es jetzt wirklich.
-                uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], betrieb, ablauf.sage, merke_entwuerfe, erzwungen=True)
+                uebergabe.aus_gespraech(konto, bericht["antwort"], list(ablauf.verlauf), merker["wissen"], betrieb, sage, merke_entwuerfe, erzwungen=True)
         if not bericht["eroeffnung"]:
             frisch.im_hintergrund(frisch.erneuere(konto, setze_wissen))      # was eben gespeichert wurde, kennt Obtru bei der nächsten Frage
 

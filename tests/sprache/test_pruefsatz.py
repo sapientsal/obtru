@@ -80,7 +80,7 @@ async def test_jeder_satz_geht_erst_durch_das_programm_dann_zum_schnellen_und_be
     assert set(daten[0]) == {"nr", "wissen", "nachschlagbar", "verlauf", "satz", "erwartet", "nicht", "reaktion"}
     assert next(d for d in daten if d["satz"] == "Nummer zwo.")["wissen"].startswith("Aus dem verbundenen Postfach")
     assert not je["Mail von jemandem, von dem wirklich nichts da ist"]["richtig"] and ergebnis["bestanden"] == len(faelle) - 2
-    assert ergebnis["je_kategorie"]["hoeren"]["anzahl"] == 5 and ergebnis["kosten_mikro"] > 0 and ergebnis["ki_aufrufe"] > len(faelle) - 3
+    assert ergebnis["je_kategorie"]["hoeren"]["anzahl"] == 6 and ergebnis["kosten_mikro"] > 0 and ergebnis["ki_aufrufe"] > len(faelle) - 3
 
 
 async def test_start_im_hintergrund_bucht_und_haelt_fest(personen, modelle, monkeypatch):
@@ -93,4 +93,4 @@ async def test_start_im_hintergrund_bucht_und_haelt_fest(personen, modelle, monk
         await asyncio.sleep(0.02)
     assert pruefsatz.stand()["ergebnis"]["anzahl"] == len(pruefsatz.faelle()[0])
     eintrag = (await asyncio.to_thread(protokoll.lies, chef))[0]
-    assert (eintrag["modul"], eintrag["aktion"]) == ("sprache", "pruefsatz") and eintrag["einzelheiten"]["je_gruppe"]["hoeren"] == "5/5"
+    assert (eintrag["modul"], eintrag["aktion"]) == ("sprache", "pruefsatz") and eintrag["einzelheiten"]["je_gruppe"]["hoeren"] == "6/6"

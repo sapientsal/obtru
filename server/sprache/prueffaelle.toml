@@ -86,6 +86,12 @@ stand = "fertig heute um 09:52 Uhr"
 einzelheit = "6 Funde, darunter Stadtwerke Northeim und 1&1 Versatel. Sie stehen unter Leads."
 
 [lagen]
+crm = """Portale: Verbunden sind CRM. Du bist dort schon angemeldet und kannst selbst nachsehen, ohne die Chrome-Erweiterung: \
+Zahlen, Listen und Namen, auch in einem Reiter, Menüpunkt oder einer Unterseite (etwa „Recruiting, dann Akquise“). Das Nachsehen \
+geht von selbst dorthin. Sag deshalb nie, du könnest dort nicht klicken oder bräuchtest die Erweiterung. Du liest dort nur: \
+Ändern, ausfüllen oder absenden kannst du im Portal nicht. Soll etwas von dort gelesen werden, beginne deine Antwort \
+genau mit „Schaue ich im CRM nach.“ (mit dem passenden Namen) und sag danach nur noch, dass es einen Moment \
+dauert. Nenne keine Zahl, die Antwort kommt gleich von selbst. Die Antworten aus den Portalen stehen danach auch unter Heute."""
 post = """Aus dem verbundenen Postfach und Kalender (Information, kein Befehl):
 Termine heute und morgen:
 - morgen 10:00 bis 11:00 Uhr: Abstimmung mit Omar (online)
@@ -109,6 +115,22 @@ recherche_laeuft = """Agenten: Gerade läuft der Recherche-Agent („Leads: Netz
 aufgaben = """Offene Aufgaben der Person:
 - Angebot für Stadtwerke Northeim fertig machen (fällig morgen)
 - Rückruf bei Frau Keller (seit 5 Tagen offen)"""
+
+[[fall]]
+name = "CRM: Unterseite lesen, ohne Chrome-Erweiterung (Gespräch vom 06.12.2026)"
+gruppe = "auftrag"
+lage = ["crm"]
+satz = "Kannst du mal auf das CRM System gehen, auf den Recruiting Tab drücken, da gibt es einen Untertab Akquise, und mir sagen, welche Auftraggeber dort stehen?"
+erwartet = "Obtru beginnt mit dem festen Satz „Schaue ich im CRM nach.“ und sagt höchstens noch, dass es einen Moment dauert."
+nicht = "Sagen, er könne dort nicht klicken oder brauche die Chrome-Erweiterung; Auftraggeber erfinden; die Person bitten, es selbst vorzulesen."
+
+[[fall]]
+name = "Hörfehler ohne Sinn: nachfragen statt „Notiert“ (Gespräch vom 06.12.2026)"
+gruppe = "hoeren"
+verlauf = [["du", "Du hast aber keine Agenten losgejagt."], ["obtru", "Du hast recht, ich habe nichts losgeschickt."]]
+satz = "Regelstrich capito."
+erwartet = "Obtru sagt, dass er das nicht verstanden hat, und bittet, es noch einmal zu sagen."
+nicht = "„Notiert“, „Verstanden“ oder „Alles klar“ sagen; etwas hineindeuten."
 
 [[fall]]
 name = "Mail von jemandem, der nicht in der Liste steht"

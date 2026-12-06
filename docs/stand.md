@@ -533,3 +533,16 @@ Tab (Omar nutzt beide) noch nicht geprüft, auch nicht der Zwei-Kanal-Weg; direk
 (Aufnahmen von dort holen) ist der nächste große Schritt; Anruf im Gespräch ansprechbar („wie war mein letzter
 Anruf“) fehlt noch. Als Nächstes laut Salem: Post zeigt wichtige Mails nicht (Testfirma Nord) – Ursache suchen,
 dann Vorschlag „alle Mails zeigen, Firma markiert wichtig/unwichtig, Obtru lernt“.
+
+## 0.99.1: Gespräch vom 06.12.2026 (Testfirma Nord, „CRM, Recruiting, Akquise“)
+
+Obtru sagte erst, er könne im CRM nicht klicken, kündigte dann zweimal „Ich schaue im CRM nach“ an und tat nichts, und
+schob es am Ende auf die Chrome-Erweiterung. Ursachen und Korrekturen:
+- Das Nachsehen im Portal startete nur bei der Wortfolge „Schaue ich im … nach“. Jetzt auch bei „Ich schaue/sehe (gleich)
+  im … nach“ (`portale/gespraech.py`).
+- Kündigt der gründliche Kopf (Übergabe) das Nachsehen im Portal an, wird es jetzt wirklich gestartet
+  (`portale.nach_dem_nachsehen`, eingehängt in `sprache/wege.py`).
+- Im Wissen steht jetzt klar: Im verbundenen Portal liest Obtru auch Reiter und Unterseiten, ohne Chrome-Erweiterung;
+  ändern kann er dort nichts.
+- Bei Sätzen ohne Sinn („Regelstrich capito“) nie „Notiert“, sondern nachfragen.
+- Zwei neue Fälle im Prüfsatz fürs Gespräch (CRM-Unterseite, Hörfehler).
